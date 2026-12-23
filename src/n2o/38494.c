@@ -406,19 +406,24 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
 }
 
 #ifdef NON_MATCHING
-/* 57 differing words (us 57, eu 57): the registers of here, next and size */
+/* 61 differing words (us 61, eu 61): the registers of here, next and size */
+
 /* where an object stands at an angle: vy the wall's distance from the ring's
    middle, vx the angle there and vz the wall's, rounded near a corner */
+static inline s32 corner(u16 here, u16 next, s16 over, s16 half) {
+    here <<= 4;
+    next <<= 4;
+    return (((s16) (next - here) * (s16) (over - half) / (s16) (half * 2) + here) >> 4) & 0xFFF;
+}
 void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
     u16 *side = ring->unkC0;
     s32 i;
-    s32 here, next;
+    u16 here, next;
     u16 size;
     s32 rest;
     s32 turn;
     s16 over;
-    u16 half;
-    u16 from;
+    s16 half;
 
     angle &= 0xFFF;
     i = 0;
@@ -443,34 +448,33 @@ void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
     }
     rest -= angle;
     size = OF_SIDE(side, unkA0);
-    next = ((u16) next - (u16) here) * rest / size;
+    next = (next - here) * rest / size;
     turn = (s16) OF_SIDE(side, unk80) * (s16) rest / size;
-    size = size >> 1;
+    size >>= 1;
     rest = (rest - size) * 2;
     over = rest;
-    place->vy = here + next;
+    next = here + next;
+    place->vy = next;
     place->vx = -(OF_SIDE(side, normal) + turn);
     half = size;
     if (size < (s16) over) {
         here = OF_SIDE(side, angle);
-        from = here << 4;
         if (i == 0) {
             next = OF_SIDE(side + 15, angle);
         } else {
             next = OF_SIDE(side - 1, angle);
         }
-        place->vz = (((s16) ((next << 4) - from) * (s16) (over - half) / (s16) (half * 2) + from) >> 4) & 0xFFF;
+        place->vz = corner(here, next, over, half);
     } else {
         over = -rest;
         if (size < (s16) over) {
             here = OF_SIDE(side, angle);
-        from = here << 4;
-        if (i == 15) {
-            next = OF_SIDE(side - 15, angle);
-        } else {
-            next = OF_SIDE(side + 1, angle);
-        }
-        place->vz = (((s16) ((next << 4) - from) * (s16) (over - half) / (s16) (half * 2) + from) >> 4) & 0xFFF;
+            if (i == 15) {
+                next = OF_SIDE(side - 15, angle);
+            } else {
+                next = OF_SIDE(side + 1, angle);
+            }
+            place->vz = corner(here, next, over, half);
         } else {
             place->vz = OF_SIDE(side, angle);
         }
@@ -759,7 +763,8 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
 }
 
 #ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the place of `right = pair >> 8` */
+/* 3 differing words (us 3, eu 3): the place of `right = pair >> 8` */
+
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
     SVECTOR *points = tmd->objects[0x54].vertices;
@@ -1262,7 +1267,7 @@ Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distan
                     func_80059DBC(matrix, &D_8008E780);
                 }
                 gte_SetRotMatrix2(matrix);
-                time -= 0x14;
+                time -= PER_FRAME(20);
                 if (time < 0) {
                     time = 0;
                 }
@@ -1277,10 +1282,10 @@ Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distan
                 PROJECT();
                 bright = object->unk8;
                 if (bright > 0x10) {
-                    if (bright < 0x44) {
+                    if (bright < PER_FRAME(100) - 0x20) {
                         bright = 0x20;
                     } else {
-                        bright = 100 - bright;
+                        bright = PER_FRAME(100) - bright;
                     }
                 } else {
                     bright <<= 1;
@@ -1323,8 +1328,8 @@ Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distan
                 rise -= 400;
                 v.vy = height + rise;
                 if (time != 0) {
-                    if (time > 0x12) {
-                        time = 0x24 - time;
+                    if (time > BY_VERSION(18, 15)) {
+                        time = BY_VERSION(36, 30) - time;
                         if (time <= 0) {
                             break;
                         }
@@ -1345,8 +1350,8 @@ Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distan
                 rise -= 0x5A;
                 v.vy = height + rise;
                 if (time != 0) {
-                    if (time > 0x12) {
-                        time = 0x24 - time;
+                    if (time > BY_VERSION(18, 15)) {
+                        time = BY_VERSION(36, 30) - time;
                         if (time <= 0) {
                             break;
                         }
@@ -1444,7 +1449,7 @@ Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distan
                 v.vz = place.vz - here;
                 time = object->unk8;
                 time += 12;
-                if (!(state->flags & 0x2DB)) {
+                if (!(state->flags & BY_VERSION(0x2DB, 0x6DB))) {
                     object->unk8 = time;
                 }
                 if (time & 0x80) {
@@ -1459,7 +1464,7 @@ Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distan
                 v.vz = place.vz - here;
                 time = object->unk8;
                 time += 12;
-                if (!(state->flags & 0x2DB)) {
+                if (!(state->flags & BY_VERSION(0x2DB, 0x6DB))) {
                     object->unk8 = time;
                 }
                 if (time & 0x80) {
@@ -1491,6 +1496,12 @@ placed:
                     PROJECT();
                     gte_stsz(&v);
                     switch (kind) {
+#if VERSION_EU
+                    case 0x22:
+                        p = func_80059C48(ot, models, p, 0x93, object);
+                        p = func_80059C48(ot, models, p, 0x04, object);
+                        break;
+#endif
                     case KIND_BLACK_WIDOW:
                         func_800351B8(state);
                         if (hit != 0) {
