@@ -8,6 +8,9 @@
 #define RETURN 0xFFFFFFFCu /* where a call returns to: the end */
 
 static void stop(R3000 *c, const char *why, uint32_t what) {
+    if (c->fail) {
+        c->fail(c, why, what);
+    }
     fprintf(stderr, "r3000: %s (%08X) at %08X\n", why, what, c->pc);
     abort();
 }
@@ -32,6 +35,9 @@ void *r3000_at(R3000 *c, uint32_t addr) {
     if ((addr & 0x1FFFFC00) == 0x1F800000) {
         return &c->scratch[addr & 0x3FF];
     }
+    if (addr - R3000_CODE < c->code_size) {
+        return &c->code[addr - R3000_CODE];
+    }
     if ((addr & 0x1FFFFFFF) >= sizeof(c->ram)) {
         stop(c, "an address that is neither RAM nor the scratchpad", addr);
     }
@@ -55,24 +61,45 @@ void r3000_sw(R3000 *c, uint32_t addr, uint32_t v) {
     memcpy(r3000_at(c, addr), &v, 4);
 }
 
-static uint32_t lh(R3000 *c, uint32_t addr) {
-    uint16_t v;
+static int is_memory(R3000 *c, uint32_t addr) {
+    return (addr & 0x1FFFFC00) == 0x1F800000 || (addr & 0x1FFFFFFF) < sizeof(c->ram) || addr - R3000_CODE < c->code_size;
+}
 
-    if (addr & 1) {
-        stop(c, "an unaligned halfword", addr);
+static uint32_t load(R3000 *c, uint32_t addr, int size) {
+    uint32_t v = 0;
+
+    if (addr & (size - 1)) {
+        stop(c, "an unaligned load", addr);
     }
-    memcpy(&v, r3000_at(c, addr), 2);
+    if (c->io && !is_memory(c, addr)) {
+        c->io(c, addr, size, 0, &v);
+        return v;
+    }
+    if (c->access) {
+        c->access(c, addr, size, 0);
+    }
+    memcpy(&v, r3000_at(c, addr), size);
     return v;
 }
 
+static void store(R3000 *c, uint32_t addr, uint32_t v, int size) {
+    if (addr & (size - 1)) {
+        stop(c, "an unaligned store", addr);
+    }
+    if (c->io && !is_memory(c, addr)) {
+        c->io(c, addr, size, 1, &v);
+        return;
+    }
+    if (c->access) {
+        c->access(c, addr, size, 1);
+    }
+    memcpy(r3000_at(c, addr), &v, size);
+}
+
 uint32_t r3000_call(R3000 *c, uint32_t pc, int nargs, const uint32_t *args) {
-    uint32_t next, steps = 0;
-    int load_reg = 0; /* a load on its way: its register has it an instruction later */
-    uint32_t load_val = 0;
     int i;
 
     c->r[29] = 0x801FFF00;
-    c->r[31] = RETURN;
     for (i = 0; i < nargs; i++) {
         if (i < 4) {
             c->r[4 + i] = args[i];
@@ -80,6 +107,15 @@ uint32_t r3000_call(R3000 *c, uint32_t pc, int nargs, const uint32_t *args) {
             r3000_sw(c, c->r[29] + 4 * i, args[i]);
         }
     }
+    return r3000_run(c, pc);
+}
+
+uint32_t r3000_run(R3000 *c, uint32_t pc) {
+    uint32_t next, steps = 0, limit = c->max_steps ? c->max_steps : 50000000;
+    int load_reg = 0; /* a load on its way: its register has it an instruction later */
+    uint32_t load_val = 0;
+
+    c->r[31] = RETURN;
     c->pc = pc;
     next = pc + 4;
     while (c->pc != RETURN) {
@@ -92,7 +128,8 @@ uint32_t r3000_call(R3000 *c, uint32_t pc, int nargs, const uint32_t *args) {
         int new_reg = 0;  /* a load started */
         uint32_t new_val = 0;
 
-        if (++steps > 50000000) {
+        c->steps = ++steps;
+        if (steps > limit) {
             stop(c, "no end in sight", steps);
         }
         switch (op) {
@@ -182,16 +219,29 @@ uint32_t r3000_call(R3000 *c, uint32_t pc, int nargs, const uint32_t *args) {
             default: stop(c, "an instruction it doesn't know", w);
             }
             break;
-        case 32: new_reg = rt; new_val = (uint32_t) (int32_t) *(int8_t *) r3000_at(c, a + se); break;
-        case 33: new_reg = rt; new_val = (uint32_t) (int32_t) (int16_t) lh(c, a + se); break;
-        case 35: new_reg = rt; new_val = r3000_lw(c, a + se); break;
-        case 36: new_reg = rt; new_val = *(uint8_t *) r3000_at(c, a + se); break;
-        case 37: new_reg = rt; new_val = lh(c, a + se); break;
-        case 40: *(uint8_t *) r3000_at(c, a + se) = (uint8_t) b; break;
-        case 41: (void) lh(c, a + se); memcpy(r3000_at(c, a + se), &b, 2); break;
-        case 43: r3000_sw(c, a + se, b); break;
-        case 50: psx_gte_write_data(&c->gte, rt, r3000_lw(c, a + se)); break;
-        case 58: r3000_sw(c, a + se, psx_gte_read_data(&c->gte, rt)); break;
+        case 32: new_reg = rt; new_val = (uint32_t) (int32_t) (int8_t) load(c, a + se, 1); break;
+        case 33: new_reg = rt; new_val = (uint32_t) (int32_t) (int16_t) load(c, a + se, 2); break;
+        case 34: case 38: { /* lwl, lwr: what their other half loads just before them is seen */
+            uint32_t at = a + se, k = (at & 3) * 8, m = load(c, at & ~3u, 4), old = load_reg == (int) rt ? load_val : b;
+            new_reg = rt;
+            new_val = op == 34 ? (k == 24 ? m : (old & 0xFFFFFFu >> k) | m << (24 - k))
+                               : (k == 0 ? m : (old & ~(0xFFFFFFFFu >> k)) | m >> k);
+            break;
+        }
+        case 35: new_reg = rt; new_val = load(c, a + se, 4); break;
+        case 36: new_reg = rt; new_val = load(c, a + se, 1); break;
+        case 37: new_reg = rt; new_val = load(c, a + se, 2); break;
+        case 40: store(c, a + se, b & 0xFF, 1); break;
+        case 41: store(c, a + se, b & 0xFFFF, 2); break;
+        case 42: case 46: { /* swl, swr */
+            uint32_t at = a + se, k = (at & 3) * 8, m = load(c, at & ~3u, 4);
+            store(c, at & ~3u, op == 42 ? (k == 24 ? b : (m & ~(0xFFFFFFFFu >> (24 - k))) | b >> (24 - k))
+                                        : (k == 0 ? b : (m & ~(0xFFFFFFFFu << k)) | b << k), 4);
+            break;
+        }
+        case 43: store(c, a + se, b, 4); break;
+        case 50: psx_gte_write_data(&c->gte, rt, load(c, a + se, 4)); break;
+        case 58: store(c, a + se, psx_gte_read_data(&c->gte, rt), 4); break;
         default: stop(c, "an instruction it doesn't know", w);
         }
         if (load_reg && load_reg != new_reg) {

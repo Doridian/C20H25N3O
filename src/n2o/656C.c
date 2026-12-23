@@ -120,7 +120,7 @@ static HintText D_800914B8;    /* the hint shown */
 /* the demo's steering: which way to go round and whether to fire, from what
    is in front.  The ring is 32 sectors, a bit each. */
 #ifdef NON_MATCHING
-/* 41 differing words (us 40, eu 41): registers only */
+/* 40 differing words (us 40, eu 40): registers only */
 s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 angle, s32 pads) {
     u16 turn = 0;
     u16 why = 0;
