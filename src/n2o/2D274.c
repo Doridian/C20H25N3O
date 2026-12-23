@@ -2633,17 +2633,26 @@ INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051430);
    (within the segment) says so; for its first 0x80 frames it grows out of
    its place */
 #ifdef NON_MATCHING
-/* 229 differing words (us 229, eu 229): registers and the frame */
+/* 69 differing words (us 69, eu 69): registers and the order of the last loop, and one more value on the stack in the original */
 u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 depth, u16 distance, RingPoint *nextPoints) {
     PrimFT4 *p = (PrimFT4 *) prim;
     s16 time;
     s16 x;
     s16 y;
+    s32 n; /* a corner, the brightness, then the last corner */
+    s32 color;
+    s32 clut;
+    s32 uv2;
+    s32 uv3;
+    s32 w;
     s32 dx;
+    s32 middle;
     s32 dy;
-    s32 bright;
+    s32 dy2;
+    s32 nextY;
+    s32 px;
+    s32 py;
     s32 u;
-    u32 last;
     u32 tag;
     u32 *entry;
     u16 cornerX;
@@ -2651,6 +2660,8 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
     u16 middleX;
     u16 middleY;
     u8 i;
+    u8 j;
+    u8 k;
     u8 v;
     u8 nextV;
     u8 swap;
@@ -2664,87 +2675,127 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
             if (time < 0x80) {
                 time += 8;
                 if (!(distance & 0x100)) {
-                    i = 0;
+                    j = 0;
                     do {
-                        dx = points[i].x + nextPoints[i].x;
-                        dx = ((dx >> 1) - x) * time;
-                        dy = points[i].y + nextPoints[i].y;
-                        dy = ((dy >> 1) - y) * time;
-                        D_8008FF34[i].x = (dx >> 7) + x;
-                        D_8008FF34[i].y = (dy >> 7) + y;
-                        i++;
-                    } while (i < RING_POINTS);
+                        dy = points[j].y;
+                        dx = points[j].x;
+                        clut = nextPoints[j].x;
+                        dx += clut;
+                        nextY = nextPoints[j].y;
+                        dy += nextY;
+                        dx >>= 1;
+                        dx -= x;
+                        dy >>= 1;
+                        dx *= time;
+                        dx >>= 7;
+                        dy -= y;
+                        dy *= time;
+                        dx += x;
+                        D_8008FF34[j].x = dx;
+                        dy >>= 7;
+                        dy += y;
+                        D_8008FF34[j].y = dy;
+                        j++;
+                    } while (j < RING_POINTS);
                 } else {
-                    i = 0;
+                    k = 0;
                     do {
-                        dx = (points[i].x - x) * time;
-                        dy = (points[i].y - y) * time;
-                        D_8008FF34[i].x = (dx >> 7) + x;
-                        D_8008FF34[i].y = (dy >> 7) + y;
-                        i++;
-                    } while (i < RING_POINTS);
+                        dy2 = points[k].y;
+                        dx = points[k].x;
+                        dx -= x;
+                        dx *= time;
+                        dy2 -= y;
+                        dy2 *= time;
+                        dx >>= 7;
+                        dx += x;
+                        D_8008FF34[k].x = dx;
+                        dy2 >>= 7;
+                        dy2 += y;
+                        D_8008FF34[k].y = dy2;
+                        k++;
+                    } while (k < RING_POINTS);
                 }
                 points = D_8008FF34;
             } else if (!(distance & 0x100)) {
-                i = 0;
+                j = 0;
                 do {
-                    dx = points[i].x + nextPoints[i].x;
-                    dy = points[i].y + nextPoints[i].y;
-                    D_8008FF34[i].x = dx >> 1;
-                    D_8008FF34[i].y = dy >> 1;
-                    i++;
-                } while (i < RING_POINTS);
+                    dx = points[j].x;
+                    n = nextPoints[j].x;
+                    dy2 = points[j].y;
+                    dx += n;
+                    dx >>= 1;
+                    nextY = nextPoints[j].y;
+                    dy2 += nextY;
+                    dy2 >>= 1;
+                    D_8008FF34[j].x = dx;
+                    D_8008FF34[j].y = dy2;
+                    j++;
+                } while (j < RING_POINTS);
                 points = D_8008FF34;
             }
             depth >>= 3;
-            bright = (depth >> 2) - 0x14;
-            if (bright < 0) {
-                bright = 0;
+            n = depth >> 2;
+            n -= 0x14;
+            if (n < 0) {
+                n = 0;
             }
-            if (bright > 0x80) {
-                bright = 0x80;
+            if (n > 0x80) {
+                n = 0x80;
             }
-            bright = 0x80 - bright;
-            bright = bright + (bright << 8) + (bright << 16) + 0x202000;
-            bright += 0x2E000000;
+            n = 0x80 - n;
+            color = n + (n << 8) + (n << 16);
+            color += 0x202000;
+            color += 0x2E000000;
             entry = &ot[depth];
             tag = *entry;
             u = object->unk8 >> 2;
+            dy = u;
             cornerX = points[RING_POINTS - 1].x;
             cornerY = points[RING_POINTS - 1].y;
             middleX = (u32) (points[RING_POINTS - 1].x + x) >> 1;
             middleY = (u32) (points[RING_POINTS - 1].y + y) >> 1;
-            if (u & 0x40) {
-                u = ~u;
+            if (dy & 0x40) {
+                dy = ~dy;
             }
-            u &= 0x3F;
+            u = dy & 0x3F;
             v = 0;
             nextV = 0x20;
             i = 0;
             do {
-                last = cornerX | (cornerY << 16);
-                SET_TAG(p, tag, 9);
-                tag = PRIM_ADDR(p);
-                p->color = bright;
-                p->clut = (u + (v | 0xA000)) | 0x7A710000;
-                p->uv2 = u + (v + 0xDF00);
                 swap = v;
-                v = nextV;
-                nextV = swap;
+                SET_TAG(p, tag, 9);
+                n = cornerX | (cornerY << 16);
+                uv2 = v + 0xDF00;
+                clut = v;
+                clut |= 0xA000;
                 cornerX = points[i].x;
+                px = points[i].x;
+                tag = PRIM_ADDR(p);
+                v = nextV;
+                clut = u + clut;
+                middle = px + x;
                 cornerY = points[i].y;
+                middle >>= 1;
+                w = v + 0x3CA000;
+                py = points[i].y;
+                clut |= 0x7A710000;
+                p->page = u + w;
+                p->color = color;
+                p->clut = clut;
+                uv3 = v + 0xDF00;
+                w = py + y;
+                nextV = swap;
                 p->xy1 = (middleY << 16) | middleX;
-                p->page = u + (v + 0x3CA000);
-                p->xy3 = last;
-                p->uv3 = u + (v + 0xDF00);
-                dx = (points[i].x + x) >> 1;
-                middleX = dx;
-                dy = (points[i].y + y) >> 1;
-                middleY = dy;
-                p->xy0 = (dy << 16) | (dx & 0xFFFF);
-                p->xy2 = (points[i].y << 16) | (points[i].x & 0xFFFF);
-                p++;
+                middleX = middle;
+                w >>= 1;
+                p->xy0 = (w << 16) | (middle & 0xFFFF);
+                p->uv2 = u + uv2;
+                p->xy3 = n;
+                p->xy2 = (py << 16) | (px & 0xFFFF);
+                p->uv3 = u + uv3;
+                middleY = w;
                 i++;
+                p++;
             } while (i < RING_POINTS);
             *entry = tag;
         }
