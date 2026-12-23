@@ -13,6 +13,8 @@
 #include "game/tunnel.h"
 #include "psyq/libgte.h"
 
+u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 a4);
+
 extern s32 D_8008F6AC; /* the texture page to go back to */
 extern s32 D_8008FF7C;
 
@@ -79,6 +81,9 @@ typedef struct Rays {
     MATRIX m;
 } Rays;
 SIZE_CHECK(Rays, 0xA8);
+
+/* a corner of a primitive (xy0 to xy3) as its x and y */
+#define HALF(xy) ((DVECTOR *) &(xy))
 
 /* the corners of a square from its first, xy, as words */
 #define SET_SQUARE(p, xy, size) \

@@ -113,12 +113,15 @@ ASSET_LIBS = build/tools/libpack.so build/tools/libvag.so build/tools/libmovie.s
 
 each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=$$p $(1); done
 
+# a compile that fails leaves no old or half object for the next make to link
+.DELETE_ON_ERROR:
+
 .PHONY: leftover all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
 	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
 	move-check always \
 	shift-build shift-check \
 	progress nonmatching-check nonmatching-check-prog structs \
-	port port-test port-record web web-test
+	port port-test port-record port-check web web-test
 
 all: disc
 
@@ -425,6 +428,17 @@ port-record: disc $(PSX_RUN)
 		PSX_RUN_SPULOG=build/port-rec/$(VERSION)/$(i).spulog \
 		$(PSX_RUN) $(PSX_CORE) build/$(VERSION)/n2o.$(VERSION).cue build/port-rec/$(VERSION)/$(i) \
 			$(PORT_REC_LAST_$(i)_$(VERSION)) $(TOOLS_DIR)/inputs/$(i).$(VERSION).txt;)
+
+# the port against the original in the shift check's emulator, picture by
+# picture (port/tools/port_check.py; docs/PORT.md, "Against the emulator"):
+# PROG=boot or new.  The port is built once more, with the emulator's MDEC
+port-check: disc $(PSX_RUN)
+	cmake -S port -B build/port-check-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) \
+		-DPORT_MDEC_PCSX=$(realpath $(dir $(PSX_CORE)))/src/libpcsxcore
+	cmake --build build/port-check-$(VERSION)
+	$(PYTHON) port/tools/port_check.py --version $(VERSION) --prog $(PROG) --port build/port-check-$(VERSION)/c20h25n3o \
+		--pictures build/port-check-$(VERSION)/gpu_pictures --runner $(PSX_RUN) --core $(PSX_CORE) \
+		--disc build/$(VERSION)/n2o.$(VERSION).cue --work build/port-check-$(VERSION)/runs $(PORT_CHECK_FLAGS)
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)

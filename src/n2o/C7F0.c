@@ -3,13 +3,12 @@
 #include "game/state.h"
 #include "game/timing.h"
 #include "n2o/34690.h"
+#include "n2o/3EA70.h"
 #include "n2o/83C.h"
 #include "n2o/146A4.h"
 #include "n2o/1AE4C.h"
 #include "n2o/2AE10.h"
 #include "n2o/C7F0.h"
-
-extern char *D_80084144[]; /* func_8003C390 takes [0] */
 
 /* a vertex's number, and then its z and y too (func_80034D54) */
 s32 D_8007EC1C[64] = {

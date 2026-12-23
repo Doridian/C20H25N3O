@@ -204,7 +204,7 @@ void func_8003BF18(GameState *state) {
 
 /* The buttons that pause the game and move in its menu: player 2's are in
    `pads`' high half, and unk31A & 1 says whose the menu is. */
-void func_8003BF58(GameState *state) {
+void func_8003BF58(GameState *state, s32 shift) {
     s32 pressed = state->pads & ~state->padsBefore;
     s32 flags = state->flags;
 
@@ -242,7 +242,7 @@ void func_8003BF58(GameState *state) {
                     }
                 } else if (!state->unk34C) {
                     state->flags |= 2;
-                    D_8008E890[0] = 0;
+                    D_8008E884.values[SETTING_6] = 0;
                     state->unk31A = 1;
                 }
             }
@@ -322,7 +322,7 @@ void func_8003BF58(GameState *state) {
                 }
             } else if (!state->unk34C) {
                 state->flags |= 2;
-                D_8008E890[0] = 0;
+                D_8008E884.values[SETTING_6] = 0;
                 state->unk31A = 0;
             }
         }
@@ -398,7 +398,7 @@ void func_8003C544(GameState *state) {
                 level -= 15;
             }
             text = state->text;
-            func_800567AC(text, D_80085AC0_eu.format, state->level + 1, D_80085AC0_eu.names[level]);
+            func_800567AC(text, D_80085AC0_eu, state->level + 1, D_80085AC4_eu[level]);
         }
     } else {
         text = state->text;

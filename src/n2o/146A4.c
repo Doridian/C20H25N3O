@@ -4228,7 +4228,7 @@ void func_8003B0C8(GameState *state, Object *object, s32 row, s32 side) {
     face5->color.c.r = r;
 }
 
-void func_8003B210(void) {
+void func_8003B210(GameState *state) {
     D_8007F664[KIND_SHIP1] = func_8003B0C8;
     D_8007F664[KIND_SHIP2] = func_8003B0C8;
     D_8007F664[KIND_PLAYER1_SHOT] = func_8003AEE8;

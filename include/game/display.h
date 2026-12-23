@@ -241,7 +241,6 @@ typedef union Prim {
    a word, not as p's field: GCC 2.7.2 then keeps the store in its place among
    the others. */
 #define SET_TAG(p, next, len) (*(OTTag *) (p) = (next) | ((len) << 24))
-#define PRIM_ADDR(p) ((u32) (p) & 0xFFFFFF)
 
 /* the lines the game draws to: what is below them is left out */
 #if VERSION_EU

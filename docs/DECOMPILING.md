@@ -250,8 +250,8 @@ Read the sequence off the asm and look for it in the header; splat's
   nccs and ncct are one. After a change to one, build everything.
 - `include/game/model_draw.h` has the steps that the drawing functions share,
   `include/game/display.h` the primitives' structs.
-- The `_at` macros add the port's wider tag: for primitives only. A plain
-  array takes the `c` forms. A new one goes in three lists: the asm, the
+- The `_at` macros are for primitives; a plain array takes the `c` forms. A
+  new one goes in three lists: the asm, the
   port's, and the empty ones for m2c.
 
 m2c's draft has an `M2C_ERROR(/* unknown instruction: rtps */)` for each such
@@ -457,6 +457,29 @@ Found in this game's functions:
 - **`a += k; vA = a; vB = vA + m;`** keeps two sums from becoming one.
 - **A primitive filled in a loop**: writing its words in order fixes which
   address the pointer is kept at.
+- **A load whose result is never used** can come from an `if` whose body only
+  changes a variable that is dead afterwards.
+- **`$sp` in inline asm**: maspsx sees its load delay only when the register is
+  written `$sp`, not `$29`.
+- **`starts = (s16 *) array; x = starts[(u16) i]`** exchanges the operands of
+  the `addu`. An empty `case` changes the tree of a switch's compares.
+- **After data has become C**: `make configs`, extract, and the shift check.
+  A pointer written relative to the wrong label passes the sha1 and find-abs.
+- **An expression written twice** is moved out of a loop across its blocks, a
+  declared variable only when one block has all its uses; whether it is moved
+  depends on the loop's length, so us and eu can differ from the same source.
+- **A sparse `switch`**: `default:` goes where the original's block stands.
+- **After a merge that changes structs** run `nonmatching-check`: the normal
+  build doesn't compile the near misses.
+- **`case 2:` and `default:` with the same body** are merged at the end, but
+  the register of a constant can show that each had its own store
+  (`func_8004DF74`).
+- **Two values exchanged through a temporary**: one local to the block gets
+  another register than one of the whole function (`func_80053D38`).
+- **`w = table[i]` with a store before its use** stays `lw; sll; sra`; without
+  the store it becomes two `lh` (`func_8004FD7C`).
+- **A `u32` as a `switch`'s variable** is tested `== 1`, `== 0`, `== 2`,
+  without `slti` (`func_80052F38`).
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

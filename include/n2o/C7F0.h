@@ -100,4 +100,7 @@ void func_80035050(GameState *state, Object *object);
 void func_800351B8(GameState *state);
 void func_800352B0(GameState *state);
 
+extern s32 D_8008EED8;                       /* the state's tunnelLength */
+extern RingPointWord D_8008EF70[RING_POINTS]; /* the outline that moves, before it does */
+
 #endif /* N2O_C7F0_H */

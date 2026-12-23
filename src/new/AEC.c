@@ -135,15 +135,15 @@ void func_new_800218F0(void) {
             count++;
             entry++;
         }
-        tracks = CdGetToc(&shared->discEnd);
+        tracks = CdGetToc(&shared->tracks.disc.end);
         if (tracks < 0) {
             tracks = 0;
         }
-        shared->trackCount = tracks;
+        shared->tracks.disc.count = tracks;
         for (i = 0; i < tracks; i++) {
-            shared->tracks[i].sector = CdPosToInt(&shared->tracks[i].loc) + 10;
+            shared->tracks.disc.starts[i].sector = CdPosToInt(&shared->tracks.disc.starts[i].loc) + 10;
         }
-        shared->tracks[tracks].sector = CdPosToInt(&shared->discEnd) + 10;
+        shared->tracks.disc.starts[tracks].sector = CdPosToInt(&shared->tracks.disc.end) + 10;
         if (count != 0) {
             shared->filesValid = 1;
             shared->fileCount = count;
@@ -234,7 +234,7 @@ void func_new_80021C78(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 fade, s32
     }
     {
         RECT clut = { 0, 0, 0, 0 };
-        u32 prims[17];
+        u32 prims[17] PRIM_ALIGN(128);
         u32 color, base, next;
         s32 pageLeft = 0x8A, pageRight = 0x8C;
         s32 i;
@@ -255,7 +255,7 @@ void func_new_80021C78(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 fade, s32
         if (fade == 2) {
             color = 0;
         }
-        base = (u32) prims & 0xFFFFFF;
+        base = PRIM_ADDR(prims);
         next = base + 2 * 4;
         prims[0] = next | 0x01000000;
         prims[1] = pageLeft | 0xE1000000;

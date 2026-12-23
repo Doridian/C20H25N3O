@@ -15,14 +15,23 @@ typedef union TrackPos {
     s32 sector;
 } TrackPos;
 
+/* the disc's tracks, and their first sectors by n2o's setting "track", which
+   counts from the same place: 1 is the end, 2 the first track (func_8004CEDC) */
+typedef union DiscTracks {
+    struct {
+        s32 count;
+        CdlLOC end;
+        TrackPos starts[99]; /* and after the last, the end of the disc */
+    } disc;
+    TrackPos bySetting[101];
+} DiscTracks;
+
 typedef struct Shared {
     s32 filesValid;      /* 0x000 files[] is filled in */
     u32 fileCount;       /* 0x004 */
     s32 size;            /* 0x008 this struct's: written when it is filled in */
     CdlFILE files[20];   /* 0x00C the disc's files, so nothing searches for them twice */
-    s32 trackCount;      /* 0x1EC */
-    CdlLOC discEnd;      /* 0x1F0 */
-    TrackPos tracks[99]; /* 0x1F4 and after the last, the end of the disc */
+    DiscTracks tracks;   /* 0x1EC */
     s32 unk380;          /* 0x380 n2o's main: which loading screen (func_8006F644) */
     s32 unk384;          /* 0x384 */
     s32 runCount;        /* 0x388 how often new has run; from 0xA on n2o takes what follows */
@@ -35,6 +44,6 @@ typedef struct Shared {
 SIZE_CHECK(Shared, 0x430);
 
 /* where it is: placed by number, below the programs */
-#define SHARED_MEM ((Shared *) 0x80010000)
+#define SHARED_MEM RAM_PTR(Shared, 0x80010000)
 
 #endif /* GAME_SHARED_H */
