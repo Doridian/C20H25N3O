@@ -6,10 +6,21 @@
 
 #include "game/display.h"
 #include "game/object.h"
+#include "game/tunnel.h"
+
+extern s32 D_8008F6AC; /* the texture page to go back to */
 
 u32 *func_8004F0F8(u32 *ot, u32 *prim, Object *object, s32 depth);
+u32 *func_8004F220(u32 *ot, u32 *prim, Object *object, s32 depth);
+u32 *func_8004F960(u32 *ot, u32 *prim, Object *object);
+u32 *func_8004FB68(u32 *ot, u32 *prim, Object *object, s32 depth);
+u32 *func_80050180(u32 *ot, u32 *prim, s32 time, u32 rays, s32 a4, u8 *sizes);
+u32 *func_800504CC(u32 *ot, u32 *prim, Object *object);
+u32 *func_80050AA8(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_80050F18(u32 *ot, u32 *prim, Object *object, s32 depth);
+s32 func_80051D3C(s32 angle, Ring *ring);
 u32 *func_80052DB4(u32 *ot, u32 *prim, Object *object);
+u32 *func_80053414(u32 *ot, u32 *prim, Object *object, s32 length, u32 depth);
 u32 *func_800539A8(u32 *ot, u32 *prim, Object *object);
 u32 *func_80053B70(u32 *ot, u32 *prim, Object *object);
 u32 *func_80053FF8(u32 *ot, u32 *prim, Object *object);

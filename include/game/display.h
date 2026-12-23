@@ -156,8 +156,9 @@ typedef struct PrimSprite {
     u32 color;
     u32 xy0;
     u32 clut;
+    u32 size;
 } PrimSprite;
-SIZE_CHECK(PrimSprite, 0x10);
+SIZE_CHECK(PrimSprite, 0x14);
 
 typedef struct PrimPage {
     OTTag tag;
@@ -172,5 +173,12 @@ SIZE_CHECK(PrimPage, 0x8);
    the others. */
 #define SET_TAG(p, next, len) (*(OTTag *) (p) = (next) | ((len) << 24))
 #define PRIM_ADDR(p) ((u32) (p) & 0xFFFFFF)
+
+/* the lines the game draws to: what is below them is left out */
+#if VERSION_EU
+#define SCREEN_HEIGHT 256
+#else
+#define SCREEN_HEIGHT 240
+#endif
 
 #endif /* GAME_DISPLAY_H */

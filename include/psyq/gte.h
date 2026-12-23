@@ -412,6 +412,9 @@
                      : "r"(r0)                                                      \
                      : "$12", "memory")
 
+/* SXY0 and SXY1 into two DVECTORs or words */
+#define gte_stsxy01(r0, r1) __asm__ volatile("swc2\t$12, 0(%0)\n\tswc2\t$13, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
+
 /* SXY0 alone; SZ1 and SZ2 */
 #define gte_stsxy0(r0) __asm__ volatile("swc2\t$12, 0(%0)" : : "r"(r0) : "memory")
 #define gte_stsz12(r0, r1) __asm__ volatile("swc2\t$17, 0(%0)\n\tswc2\t$18, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
@@ -541,6 +544,7 @@
 #define gte_ldrgb3c(...) port_gte_ldrgb3c(__VA_ARGS__)
 #define gte_ldrgb3(...) port_gte_ldrgb3(__VA_ARGS__)
 #define gte_stsxy0(...) port_gte_stsxy0(__VA_ARGS__)
+#define gte_stsxy01(...) port_gte_stsxy01(__VA_ARGS__)
 #define gte_stflg(...) port_gte_stflg(__VA_ARGS__)
 #define gte_stsz12(...) port_gte_stsz12(__VA_ARGS__)
 #define gte_stsxy3_at(...) port_gte_stsxy3_at(__VA_ARGS__)
@@ -615,6 +619,7 @@
 #define gte_ldrgb3c(...)
 #define gte_ldrgb3(...)
 #define gte_stsxy0(...)
+#define gte_stsxy01(...)
 #define gte_stflg(...)
 #define gte_stsz12(...)
 #define gte_stsxy3_at(...)
