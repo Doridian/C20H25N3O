@@ -39,7 +39,12 @@ make VERSION=us extract        # disc sha1s, assets/disc/, config/*/us.yaml, spl
 make VERSION=us                # the three programs, the disc; every step sha1-checked
 make VERSION=us find-abs       # addresses in the images without a relocation (must be 0)
 make VERSION=us SHIFT=1        # shifted build in build/us-shift/, not sha1-checked
+make VERSION=us shift-check    # both builds played in PCSX-ReARMed and compared (docs/LAYOUT.md)
 make PROG=new VERSION=us exe   # one program
+make VERSION=us assets         # the disc's files to read and change, built into the disc (docs/ASSETS.md)
+make VERSION=us views          # models as .obj, pictures and levels as .png
+make assets-check movies-check # every file there and back; every stream decodes
+make VERSION=us move-check     # a disc with moved and grown files, played
 make layout-check              # the generated configs are what the tools write (both versions)
 make symbols                   # the libraries' names and objects regenerated (then extract again)
 make selftest                  # the disc-free checks CI runs
@@ -110,6 +115,7 @@ outlive the session belongs in either.
 
 - docs/ROADMAP.md: the phases and the goals.
 - docs/LAYOUT.md: the discs, the programs, memory, the disassembly's fix-ups.
+- docs/ASSETS.md: the disc's files, their formats and tools.
 - docs/LIBRARIES.md: Psy-Q's release and how the libraries are matched.
 - `../FutureTankSR` and `../MechaJudgeLA`: docs/LAYOUT.md (objects, the
   shift check), docs/DECOMPILING.md (the loop for one object, data as C,

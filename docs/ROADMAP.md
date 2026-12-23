@@ -39,9 +39,9 @@ are what tell us each C function is right.
 - [x] `config/<prog>/<v>.yaml` generated, for `boot`, `new` and `n2o`.
 - [x] Everything symbolic: `make find-abs` reports 0 for all six.
 - [x] All six rebuilt from asm, sha1-checked.
-- [ ] **The shift check**: the original and the shifted build played headless
-      in PCSX-ReARMed (FutureTankSR's `tools/shift_check.py`), through all
-      three programs, picture, sound and RAM compared.
+- [x] **The shift check**: `make shift-check` plays the original and the
+      shifted build headless in PCSX-ReARMed, through all three programs, and
+      compares picture, sound and RAM (docs/LAYOUT.md, "The shifted build").
 - [x] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`), eu's
       mapped from us's (docs/LAYOUT.md, "Objects").
 - [ ] us's leftover `SLES_008.09`: built from `boot`'s source too, once that
@@ -69,9 +69,15 @@ are what tell us each C function is right.
 
 ## Phase 5: assets
 
-- [ ] The directories generated, so files can grow and move.
-- [ ] `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`/`.TIM`, the texts, the streams,
+docs/ASSETS.md has the inventory and the formats.
+
+- [x] The directories generated, so files can grow and move; `make
+      move-check` shows that the game finds them.
+- [x] `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`/`.TIM`, the texts and
       `CHECKSUM.BIN`: readable forms with a byte-exact rebuild.
+- [x] The streams decoded for checking; they stay as they are on the disc.
+- [ ] The packed pictures in `boot` and `new`, which can be viewed but not
+      changed yet (they come with those programs' data as C).
 
 ## Phase 6: the PC port, C20H25N3O
 

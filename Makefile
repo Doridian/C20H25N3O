@@ -20,7 +20,7 @@ export PROG
 
 # asm/ and assets/ hold one version at a time; leftovers from another
 # VERSION would link in silently and only show as a sha1 mismatch.
-ifneq ($(filter-out clean distclean setup selftest check symbols configs layout-check,$(or $(MAKECMDGOALS),all)),)
+ifneq ($(filter-out clean distclean setup selftest check symbols configs layout-check assets-check movies-check,$(or $(MAKECMDGOALS),all)),)
 TREE_VERSION := $(shell cat .version 2>/dev/null)
 ifneq ($(TREE_VERSION),)
 ifneq ($(TREE_VERSION),$(VERSION))
@@ -74,6 +74,7 @@ endif
 EXE_OUT   = $(BUILD_DIR)/$(EXE)
 TRACK1    = $(V_BUILD)/n2o.$(VERSION).01.bin
 CUE       = $(V_BUILD)/n2o.$(VERSION).cue
+CHECKSUM  = $(V_BUILD)/CHECKSUM.BIN
 exe_out   = $(V_BUILD)/$(1)/$(EXE_$(1)_$(VERSION))
 ALL_EXES  = $(foreach p,$(PROGS),$(call exe_out,$(p)))
 
@@ -83,11 +84,15 @@ UNDEF     = $(OBJ_DIR)/undefined_syms_auto.txt $(OBJ_DIR)/undefined_funcs_auto.t
 
 # sector framing in C (tools/cdsector.py falls back to Python)
 CDSECTOR_LIB = build/tools/libcdsector.so
+# the packing, the sounds and the streams in C (tools/pack.py, vag.py, movie.py)
+ASSET_LIBS = build/tools/libpack.so build/tools/libvag.so build/tools/libmovie.so
 
 each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=$$p $(1); done
 
 .PHONY: all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
-	layout-check configs find-abs find-abs-prog symbols
+	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
+	move-check always \
+	shift-build shift-check
 
 all: disc
 
@@ -97,7 +102,7 @@ setup:
 	$(VENV)/bin/pip install -q -r requirements.txt
 	$(TOOLS_DIR)/get_gcc.sh
 	$(TOOLS_DIR)/get_psyq_sigs.sh
-	$(MAKE) $(CDSECTOR_LIB)
+	$(MAKE) $(CDSECTOR_LIB) $(ASSET_LIBS)
 
 # The disc images come from the zips in this directory (Redump's names);
 # every track is sha1-checked against n2o.<v>.sha1.
@@ -115,7 +120,7 @@ stamp:
 
 # The data track becomes assets/disc/ (checked to rebuild), each program's
 # config is generated from its executable, and splat splits it into asm/<prog>/.
-extract: check stamp $(CDSECTOR_LIB)
+extract: check assets-kept stamp $(CDSECTOR_LIB)
 	$(PYTHON) $(TOOLS_DIR)/disc.py extract $(VERSION)
 	$(call each,extract-prog)
 
@@ -184,23 +189,103 @@ endif
 disc: exes
 	@$(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) $(CUE)
 
-$(TRACK1): $(ALL_EXES) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml
-	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p)))
+# With make assets, the files made from assets/game/ are what goes on the disc.
+# CHECK=0 leaves out the disc's sha1s, for a game with changed files.
+CHECK     ?= 1
+GAME_FILES = build/$(VERSION)-assets
+GAME_STAMP = $(if $(wildcard assets/game),$(GAME_FILES)/.stamp)
+
+# the sums of the files n2o loads, which it checks them against
+SUMMED = SHIP.TMD SHIP.TIM PSXSND.SND PSXMAP.TRM
+$(CHECKSUM): $(TOOLS_DIR)/checksum.py assets/disc/layout.yaml $(GAME_STAMP)
+	@mkdir -p $(dir $@)
+	$(PYTHON) $(TOOLS_DIR)/checksum.py $(VERSION) $@ $(if $(GAME_STAMP),$(foreach f,$(SUMMED),$(f)=$(GAME_FILES)/$(f)))
+
+$(TRACK1): $(ALL_EXES) $(CHECKSUM) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml $(GAME_STAMP)
+	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(if $(GAME_STAMP),--files $(GAME_FILES)) CHECKSUM.BIN=$(CHECKSUM) $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p)))
 
 $(CUE): $(TRACK1) n2o.$(VERSION).sha1
-	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(V_BUILD) $(if $(filter-out 0,$(SHIFT)),--no-check)
+	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(V_BUILD) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)
 
-$(CDSECTOR_LIB): $(TOOLS_DIR)/src/cdsector.c
+$(GAME_FILES)/.stamp: $(ASSET_LIBS) always
+	$(PYTHON) $(TOOLS_DIR)/assets.py build $(VERSION) $(GAME_FILES)
+
+always:
+
+# The disc's files as ones to read and change (docs/ASSETS.md) in
+# assets/game/, from which make then builds the disc.  What was changed there
+# is deleted only with FORCE=1 (assets-kept).
+assets: assets-kept assets/disc/layout.yaml $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/assets.py extract $(VERSION)
+
+assets-kept:
+	@python3 $(TOOLS_DIR)/edited.py check
+
+# models as .obj, the levels unrolled, the packed pictures (tools/views.py):
+# one way
+views: $(ASSET_LIBS)
+	$(if $(wildcard assets/game),,$(error make assets first))$(PYTHON) $(TOOLS_DIR)/views.py $(VERSION)
+
+# every such file of both discs there and back, byte for byte
+assets-check: $(foreach v,$(VERSIONS),.disc.$(v).ok) $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/assets.py test $(VERSIONS)
+
+# every stream of both discs decodes, its pictures and its sound
+movies-check: $(foreach v,$(VERSIONS),.disc.$(v).ok) $(ASSET_LIBS)
+	$(PYTHON) $(TOOLS_DIR)/movie.py check $(VERSIONS)
+
+# The shift check: the shifted build played against the original in
+# libretro's PCSX-ReARMed (tools/get_psx_core.sh), headless, driven by
+# tools/src/psx_run.c with tools/inputs/<script>.<v>.txt on the pads: every
+# frame's picture and sound, VRAM, SPU RAM and main RAM (through the link
+# maps) compared (tools/shift_check.py, docs/LAYOUT.md).  The core's HLE
+# BIOS boots the disc; $PSX_BIOS names a real one to use instead.
+# SHIFT_CHECK_FLAGS goes to shift_check.py (--keep DIR).
+PSX_CORE      = build/tools/pcsx_rearmed/pcsx_rearmed_libretro.so
+PSX_RUN       = build/tools/psx_run
+SHIFT_INPUTS ?= oneplayer twoplayer attract
+
+shift-check: shift-build $(PSX_RUN)
+	@set -e; for i in $(SHIFT_INPUTS); do \
+		$(PYTHON) $(TOOLS_DIR)/shift_check.py $(VERSION) --input $(TOOLS_DIR)/inputs/$$i.$(VERSION).txt $(SHIFT_CHECK_FLAGS); \
+	done
+
+shift-build:
+	$(MAKE) VERSION=$(VERSION) SHIFT=0 disc
+	$(MAKE) VERSION=$(VERSION) SHIFT=1 disc
+
+# (built once: build/tools/ may be shared by worktrees, whose scripts are
+# newer than it.  Remove build/tools/pcsx_rearmed/ to build it again.)
+$(PSX_CORE): | $(TOOLS_DIR)/get_psx_core.sh
+	$(TOOLS_DIR)/get_psx_core.sh
+
+# (put in place by a rename, as the core is: others may be running it)
+$(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c | $(PSX_CORE)
 	@mkdir -p $(dir $@)
-	$(CC) -O2 -shared -fPIC -o $@ $<
+	$(CC) -O2 -Wall -o $@.new.$$$$ $< -I build/tools/pcsx_rearmed -ldl -lm && mv -f $@.new.$$$$ $@
+
+# the original's disc with its files grown, and so moved, played against the
+# original in the shift check's emulator (tools/move_check.py)
+move-check: assets/disc/layout.yaml $(PSX_RUN)
+	$(PYTHON) $(TOOLS_DIR)/move_check.py $(VERSION)
+
+# (put in place by a rename: build/tools/ may be shared by worktrees)
+build/tools/lib%.so: $(TOOLS_DIR)/src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -shared -fPIC -o $@.$$$$ $< && mv $@.$$$$ $@
 
 # what CI checks without a disc
-selftest: $(CDSECTOR_LIB)
+selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/disc.py selftest
+	$(PYTHON) $(TOOLS_DIR)/edited.py selftest
+	$(PYTHON) $(TOOLS_DIR)/pack.py selftest
+	$(PYTHON) $(TOOLS_DIR)/vag.py
+	$(PYTHON) $(TOOLS_DIR)/movie.py selftest
+	$(PYTHON) $(TOOLS_DIR)/assets.py selftest
 	$(PYTHON) -m py_compile $(TOOLS_DIR)/*.py
 
-clean:
-	rm -rf asm assets build/us build/eu build/us-shift build/eu-shift .version
+clean: assets-kept
+	rm -rf asm assets .version $(foreach v,$(VERSIONS),build/$(v) $(addprefix build/$(v)-,shift assets views moved))
 	rm -f include/macro.inc include/labels.inc include/gte_macros.inc include/include_asm.h
 
 distclean: clean

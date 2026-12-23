@@ -1,0 +1,12 @@
+# Nothing pressed: the intro streams to their ends, one after the other, the
+# language menu until it takes English by itself, then the title screen and
+# the demo that plays itself in its window, over and over.
+#
+#    100-300   the warning
+#    400-5600  the intro film (N2O.SXA); then Gremlin's and The Crystal
+#              Method's, to 6700
+#   6880-8000  the language menu
+#   8160-8500  the loading screen; then the title screen
+#
+# frames: 200,1000,3000,5000,6000,6500,7000,8200,8700,10000,11000
+# programs: boot new n2o

@@ -1,0 +1,54 @@
+# One player, in German: the intro streams each skipped, the language, the
+# title screen, a new one-player game with the first ship on the level the
+# menu starts at (eu's is number 0, the training level), then the level
+# played: flying round the tunnel, every button, the pause.
+#
+#     60  boot's picture; it loads new, which shows the warning (to 300)
+#    360  new's films, skipped in turn, to 700
+#    720  the language menu; 800 one to the right, 880 X: German
+#   1040  the loading screen; 1500 the title screen, the demo in its window
+#   1580  X: the main menu, on one player; 1690 X: the ship; 1750 X: the
+#         level; 1880 X: into the tunnel
+#   1900  playing
+#   2900  START pauses, 3000 goes on
+#
+# frames: 40,200,360,560,760,900,1200,1540,1680,1850,2000,2500,2950,3500,4200
+# programs: boot new n2o
+300 - every 60 START
+740 -
+800 RIGHT
+802 -
+880 CROSS
+884 -
+1580 CROSS
+1584 -
+1690 CROSS
+1694 -
+1750 CROSS
+1754 -
+1880 CROSS
+1884 -
+1960 TRIANGLE
+1964 -
+2085 - every 12 CROSS
+2300 LEFT every 12 CROSS
+2400 - every 12 CROSS
+2500 RIGHT every 12 CROSS
+2650 LEFT every 12 CROSS
+2750 SQUARE every 12 CROSS
+2800 - every 12 CIRCLE
+2900 START
+2910 -
+3000 START
+3010 -
+3020 - every 12 CROSS
+3200 LEFT every 12 CROSS
+3300 RIGHT every 12 CROSS
+3400 R1 every 12 CROSS
+3500 L1 every 12 CROSS
+3600 R2 every 12 CROSS
+3650 L2 every 12 CROSS
+3700 UP every 12 CROSS
+3750 DOWN every 12 CROSS
+3800 TRIANGLE every 12 CROSS
+3850 - every 12 CROSS
