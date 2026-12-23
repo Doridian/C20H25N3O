@@ -2090,70 +2090,61 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
 }
 
 #ifdef NON_MATCHING
-/* 313 differing words (us 313, eu 313): registers and what is kept on the stack */
+/* 53 differing words (us 53, eu 53): the order in the first half of the inner loop */
 /* The same tunnel with its end at `to` (y << 16 | x), darker with each ring. */
 u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page, s32 to) {
-    s32 v;
-    s32 v2;
-    s32 v3;
-    s32 brightV;
-    s32 brightV2;
-    s32 brightV3;
-    u32 clut = 0x3FE00000 - (page << 22);
-    u32 color;
-    u32 u2;
-    u32 ring;
-    u32 bright;
-    u32 turn;
-    s32 centerX;
-    s32 centerY;
-    s32 stepX;
-    s32 stepY;
-    s32 left;
-    u32 last;
-    u32 clock;
-    u32 a;
-    s32 shift = 20;
-    u32 i;
-    s32 vA;
-    s32 vB;
-    s32 vC;
-    u32 at;
-    s32 x;
-    s32 y;
+    s32 rows[2][3]; /* the three rows of the texture: at the start, and from `bright` on */
+    s32 clut;
+    s32 color;
+    s32 step;
+    s32 ring;       /* the clock's turns first */
+    s32 bright;
+    s32 start;
+    s32 cx, cy;     /* the ring's middle, 16.16 */
+    s32 sx, sy;     /* from one ring's middle to the next's */
+    s32 left, top;  /* the outer edge's middle */
+    s32 iy, ix;     /* the inner edge's */
+    s32 row;
+    s32 row2;
+    s32 row3;
+    s32 a;
     s32 xy;
-    s32 inner;
+    s32 clock;
+    s32 i;
+    s32 last;
+    s32 shift;
+    s32 x;          /* also the inner corner */
+    s32 y;          /* the sine's word first */
+    s32 turn;
     s32 next;
-    s32 nextXy;
-    s32 uv0;
-    s32 uv2;
-    s32 uvC;
-    s32 uvD;
-    s32 top;
-    s32 innerX;
-    s32 innerY;
+    s32 sum;
+    s32 edge;       /* the texture's other column, `sum` + 0x20 */
 
+    shift = 20;
+    clut = 0x3FE00000;
+    clut -= page << 22;
     state->unk36A = 0;
+    last = *entry;
     clock = state->frames;
     a = clock;
-    last = *entry;
     if (clock & 0x80) {
         clock = ~clock;
     }
     clock &= 0x7F;
-    clock >>= 1;
+    clock = (u32) clock >> 1;
     if (a & 0x100) {
         clock <<= 8;
     } else if (a & 0x200) {
         clock <<= 16;
     }
-    color = clock + 0x2C808080;
+    color = 0x2C808080;
+    color = clock + color;
     clock = color - 0x646464;
-    SetFarColor(clock & 0xFF, (clock >> 8) & 0xFF, (clock >> 16) & 0xFF);
+    SetFarColor(clock & 0xFF, ((u32) clock >> 8) & 0xFF, ((u32) clock >> 16) & 0xFF);
     clock = a & 0x7F;
-    u2 = clock + 0x20;
-    ring = a >> 7;
-    bright = ~(a >> 3) & 0xF;
+    step = clock + 0x20;
+    ring = (u32) a >> 7;
+    bright = ~((u32) a >> 3) & 0xF;
     a = ring + 1;
     if (a & 0x40) {
         a = ~a;
@@ -2161,97 +2152,124 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
     a &= 0x3F;
     a <<= 8;
     a += 0x6000;
-    brightV = a;
-    brightV2 = a + 0x1F00;
-    brightV3 = a + 0xF00;
+    row2 = a + 0x1F00;
+    row3 = a + 0xF00;
+    rows[1][0] = a;
+    rows[1][1] = row2;
+    rows[1][2] = row3;
     a = ring;
     if (ring & 0x40) {
-        a = ~ring;
+        a = ~a;
     }
     a &= 0x3F;
     a <<= 8;
     a += 0x6000;
-    vB = a + 0x1F00;
-    vC = a + 0xF00;
-    v = a;
-    v2 = vB;
-    v3 = vC;
-    centerX = 0xB80000;
-    centerY = (SCREEN_HEIGHT / 2) << 16;
-    stepX = (((to * 2 - 0xB8) << 16) - centerX) / 6;
-    stepY = ((((to >> 16) * 2 - SCREEN_HEIGHT / 2) << 16) - centerY) / 6;
-    turn = angle >> 1;
-    for (ring = 0; ring < 5; ring++) {
+    row2 = a + 0x1F00;
+    row3 = a + 0xF00;
+    rows[0][0] = a;
+    rows[0][1] = row2;
+    rows[0][2] = row3;
+    cx = 0xB80000;
+    cy = (SCREEN_HEIGHT / 2) << 16;
+    sx = (((to * 2 - 0xB8) << 16) - cx) / 6;
+    sy = ((((to >> 16) * 2 - SCREEN_HEIGHT / 2) << 16) - cy) / 6;
+    start = angle >> 1;
+    for (ring = 0; (u32) ring < 5; ring++) {
         i = 0;
-        at = turn;
-        vA = v;
-        vB = v2;
-        vC = v3;
-        left = centerX >> 16;
-        centerX += stepX;
-        top = centerY >> 16;
-        centerY += stepY;
-        y = D_80085D9C[at & 0xFFF];
-        at += 0x80;
-        x = (y << 16) >> shift;
+        turn = start;
+        row = rows[0][0];
+        row2 = rows[0][1];
+        row3 = rows[0][2];
+        left = cx >> 16;
+        cx += sx;
+        top = cy >> 16;
+        cy += sy;
+        y = D_80085D9C[turn & 0xFFF];
+        turn += 0x80;
+        x = y << 16;
+        x >>= shift;
         y >>= shift;
-        xy = ((y + top) << 16) | ((x + left) & 0xFFFF);
+        next = (y + top) << 16;
+        xy = next | ((x + left) & 0xFFFF);
         y >>= 1;
         x >>= 1;
-        innerX = centerX >> 16;
-        innerY = centerY >> 16;
-        inner = ((y + innerY) << 16) | ((x + innerX) & 0xFFFF);
+        ix = cx >> 16;
+        iy = cy >> 16;
+        x = ((y + iy) << 16) | ((x + ix) & 0xFFFF);
         do {
             if (i == bright) {
-                vC = brightV3;
+                row3 = rows[1][2];
                 if (i & 1) {
-                    vB = brightV;
-                    vA = brightV2;
+                    row2 = rows[1][0];
+                    row = rows[1][1];
                 } else {
-                    vA = brightV;
-                    vB = brightV2;
+                    row = rows[1][0];
+                    row2 = rows[1][1];
                 }
             }
-            y = D_80085D9C[at & 0xFFF];
-            at += 0x80;
-            a = vB;
-            vB = vA;
-            vA = a;
+            prim[6] = x;
+            prim[1] = color;
+            y = D_80085D9C[turn & 0xFFF];
+            prim[0] = last | 0x09000000;
+            turn += 0x80;
+            a = row2;
+            last = PRIM_ADDR(prim);
+            edge = a + step;
             i++;
-            x = (y << 16) >> shift;
+            sum = a + clock;
+            row2 = row;
+            row = a;
+            prim[2] = xy;
+            prim[7] = row2 + step;
+            prim[3] = (row2 + clock) | clut;
+            prim[5] = (row3 + clock) | 0x9A0000;
+            prim[9] = row3 + step;
+            x = y << 16;
+            x >>= shift;
             y >>= shift;
-            nextXy = ((y + top) << 16) | ((x + left) & 0xFFFF);
+            xy = ((y + top) << 16) | ((x + left) & 0xFFFF);
             y >>= 1;
             x >>= 1;
-            next = ((y + innerY) << 16) | ((x + innerX) & 0xFFFF);
-            PUT_QUAD(prim, last, color, xy, (vB + clock) | clut, nextXy, (vC + clock) | 0x9A0000, inner, vB + u2, next,
-                     vC + u2);
-            inner = next;
-            xy = nextXy;
-            y = D_80085D9C[at & 0xFFF];
-            at += 0x80;
-            x = (y << 16) >> shift;
+            next = ((y + iy) << 16) | ((x + ix) & 0xFFFF);
+            prim[4] = xy;
+            prim[8] = next;
+            prim += 10;
+            x = next;
+            y = D_80085D9C[turn & 0xFFF];
+            next = sum;
+            prim[0] = last | 0x09000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = color;
+            prim[3] = next | clut;
+            prim[4] = xy;
+            prim[5] = row3 + clock + 0x9A0000;
+            turn += 0x80;
+            prim[7] = edge;
+            prim[8] = x;
+            x = y << 16;
+            x >>= shift;
             y >>= shift;
-            nextXy = ((y + top) << 16) | ((x + left) & 0xFFFF);
+            xy = ((y + top) << 16) | ((x + left) & 0xFFFF);
             y >>= 1;
             x >>= 1;
-            next = ((y + innerY) << 16) | ((x + innerX) & 0xFFFF);
-            PUT_QUAD(prim, last, color, nextXy, (vA + clock) | clut, xy, (vC + clock) + 0x9A0000, next, vA + u2, inner,
-                     vC + u2);
-            inner = next;
-            xy = nextXy;
-        } while (i < 16);
+            next = ((y + iy) << 16) | ((x + ix) & 0xFFFF);
+            prim[2] = xy;
+            prim[6] = next;
+            prim[9] = row3 + step;
+            prim += 10;
+            x = next;
+        } while ((u32) i < 16);
         clock += 0x20;
         clock &= 0x7F;
-        u2 = clock + 0x20;
+        step = clock + 0x20;
         shift++;
         color -= 0x191919;
     }
+    prim[3] = 0x100010;
     prim[0] = last | 0x03000000;
     last = PRIM_ADDR(prim);
     prim[1] = 0x60000000;
-    prim[2] = (innerX - 8) | ((innerY - 8) << 16);
-    prim[3] = 0x100010;
+    prim[2] = (ix - 8) | ((iy - 8) << 16);
     *entry = last;
     return prim + 4;
 }
