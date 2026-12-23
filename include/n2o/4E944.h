@@ -65,10 +65,12 @@ u32 *func_800706D8(char *text, u32 *prims, u32 color, s32 a3, s32 a4);
 #if VERSION_US
 u32 *func_80070814(u32 *prims);
 void func_80070B04(void);
+#define LOADING_GOES_ON() func_80070B04()
 #else
 void func_80071E64_eu(s32 fade);
 u32 *func_80071F5C_eu(u32 *prims);
 void func_80072528_eu(void);
+#define LOADING_GOES_ON() func_80072528_eu()
 #endif
 void func_80070B1C(void);
 void func_80070CD0(GameState *state);

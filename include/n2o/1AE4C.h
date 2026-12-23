@@ -61,7 +61,7 @@ Object *func_8003BBCC(Object *object, u32 count);
 void func_8003BC10(s32 viewMode);
 void func_8003BD24(GameState *state, s32 keepPosition);
 void func_8003BF18(GameState *state);
-void func_8003BF58(GameState *state);
+void func_8003BF58(GameState *state, s32 shift);
 void func_8003C390(GameState *state, char *text, s32 distance, TEXT_PLAYER player);
 void func_8003C4D0(GameState *state, s32 points, u8 player, s32 text);
 void func_8003C544(GameState *state);

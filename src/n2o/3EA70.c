@@ -79,7 +79,6 @@ extern u32 D_80083F20[0x40]; /* the colours of func_80065394 */
 extern MATRIX D_8008E7A0;
 extern MATRIX D_8008E7C0;
 extern MATRIX D_8008E7E0;
-extern u8 D_80090020[8]; /* the ships' models */
 s32 D_800901EC;
 s32 D_800901F0;
 extern u8 D_800901F4[8]; /* by ship: what goes with its model */
@@ -923,7 +922,7 @@ void func_800608D4(GameState *state) {
 }
 
 void func_800608F4(GameState *state, s32 level) {
-    func_80023678();
+    func_80023678(state, level);
     state->objects[0].position = 0;
     state->objects[1].position = 0;
     state->players[0].position = 0;
@@ -935,7 +934,7 @@ void func_800608F4(GameState *state, s32 level) {
 /* 93 differing words (us 93, eu 93): registers */
 /* A frame of the title's picture behind the menus: the logo's model turns about in its window, which closes once
  * the demo starts. */
-void func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift) {
+u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift) {
     Object logo;
     RECT *area = &D_80090484[0];
     u32 *entry;
@@ -1150,7 +1149,7 @@ void func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
     *entry = PRIM_ADDR(prim);
     demo++;
     prim = func_80060F50(prim + 3, &buffer->ot[1], &D_80090484[0], demo);
-    func_800613EC(prim, buffer->ot2, &D_80090484[0], state, demo);
+    return func_800613EC(prim, buffer->ot2, &D_80090484[0], state, demo);
 }
 #else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060930);
@@ -2364,7 +2363,7 @@ u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style
 /* 2 differing words (eu 2): the answer 2 stored from another register */
 /* A player without lives left in the split game asks the other for one: the question to him, his answer, and the life
  * that goes from the one to the other, drawn as a ship. */
-u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
+u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift) {
     s32 wait = state->unk428;
     u32 going = state->unk2B6;
     u32 flags;
@@ -2411,8 +2410,8 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
         matrix.t[1] = 0;
         matrix.t[2] = 500;
         gte_SetRotTransMatrix(&matrix);
-        prim = (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x94);
-        prim = (u32 *) func_80045214(ot + 0x1D7, state->models, (Prim *) prim, 0x94);
+        prim = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) prim, 0x94);
+        prim = (u32 *) func_80045214(&buffer->ot2[0], state->models, (Prim *) prim, 0x94);
     }
     if (wait == 0) {
         u32 lives;
@@ -2438,8 +2437,8 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                 state->flags = flags & ~0x400;
                 return prim;
             case 2:
-                prim = func_80062A28(D_80085B00_eu[3], prim, ot + 0x1E, lives2, &D_80092638_eu[0]);
-                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, ot + 0x1E, lives2, &D_80092658_eu[0]);
+                prim = func_80062A28(D_80085B00_eu[3], prim, &buffer->ot[2], lives2, &D_80092638_eu[0]);
+                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, &buffer->ot[2], lives2, &D_80092658_eu[0]);
             asked:
                 if (lives2 != 0) {
                     lives2 -= 1 << shift;
@@ -2513,9 +2512,9 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                 }
                 return prim;
             case 1:
-                prim = func_80062A28(D_80085B00_eu[2], prim, ot + 0x1E, lives2, &D_80092638_eu[1]);
+                prim = func_80062A28(D_80085B00_eu[2], prim, &buffer->ot[2], lives2, &D_80092638_eu[1]);
                 pads >>= 16;
-                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, ot + 0x1E, lives2, &D_80092658_eu[1]);
+                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, &buffer->ot[2], lives2, &D_80092658_eu[1]);
                 goto asked;
             }
         }
@@ -2538,7 +2537,7 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                     func_8004C504(0x1B);
                 }
             }
-            prim = func_80062A28(text, prim, ot + 0x1E, 0, &D_80092678_eu[0]);
+            prim = func_80062A28(text, prim, &buffer->ot[2], 0, &D_80092678_eu[0]);
             state->hud[0].hidden = 0x3A;
         }
         if (lives2 == 0) {
@@ -2553,7 +2552,7 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                     func_8004C504(0x1B);
                 }
             }
-            prim = func_80062A28(text, prim, ot + 0x1E, 0, &D_80092678_eu[1]);
+            prim = func_80062A28(text, prim, &buffer->ot[2], 0, &D_80092678_eu[1]);
             state->hud[1].hidden = 0x3A;
         }
     }
@@ -2568,7 +2567,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063A00_eu);
 /* 7 differing words (us 7, eu 7): the text and prim one register further */
 /* "Paused" or what else stands at the picture's foot, coming in and going out
    5 lines a frame. */
-u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink) {
+u32 *func_80062D48(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 blink) {
     s32 y = BY_VERSION(0x28, 0x30);
     s32 menu;
     char *text;
@@ -2609,7 +2608,7 @@ u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink) {
     D_80091214 += step;
     D_80090868.y = D_80091214;
     D_80090868.x = (u32) (state->screenWidth - 0x170) >> 1;
-    return func_80062A28(text, prim, ot + 0x1E, 0x8000, &D_80090868);
+    return func_80062A28(text, prim, &buffer->ot[2], 0x8000, &D_80090868);
 }
 #else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062D48);
@@ -2617,17 +2616,17 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062D48);
 
 #if VERSION_EU
 /* A line of text at a height of its own. */
-u32 *func_800640EC_eu(u32 *ot, u32 *prim, char *text, s32 y) {
+u32 *func_800640EC_eu(DisplayBuffer *buffer, u32 *prim, char *text, s32 y) {
     if (text != NULL) {
         D_80092708_eu.y = y;
-        prim = func_80062A28(text, prim, ot + 0x1E, 0x8000, &D_80092708_eu);
+        prim = func_80062A28(text, prim, &buffer->ot[2], 0x8000, &D_80092708_eu);
     }
     return prim;
 }
 #endif
 
 /* "Controller missing": stops the game while a player's is. */
-u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player) {
+u32 *func_80062E7C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 player) {
     s32 missing;
     s32 clearBoth;
     s32 clear;
@@ -2683,7 +2682,7 @@ u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player) {
         }
     }
     D_80090808.x = (u32) (state->screenWidth - 0x170) >> 1;
-    return func_80062A28(text, prim, ot + 0x1E, ((u32) time >> 3) | 0x8000, &D_80090808);
+    return func_80062A28(text, prim, &buffer->ot[2], ((u32) time >> 3) | 0x8000, &D_80090808);
 }
 
 /* One of four texts, fading in.  Its caller gives a tag, the address of the
@@ -3745,7 +3744,7 @@ u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064A50);
 #endif
 
-void func_80065090(GameState *state) {
+void func_80065090(GameState *state, s32 a1) {
     UnkStruct_80090624 *menu;
     s32 distance;
     u32 lives;

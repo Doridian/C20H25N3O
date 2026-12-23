@@ -21,6 +21,7 @@
 
 /* events: descriptors, specs, modes */
 #define EvSpIOE   0x0004
+#define EvSpDE    0x0040 /* the end of the data */
 #define EvSpERROR 0x8000
 #define EvSpTIMOUT 0x0100
 #define EvSpNEW   0x2000
@@ -28,6 +29,7 @@
 #define EvMdNOINTR 0x2000
 #define SwCARD    0xF4000001
 #define HwCARD    0xF0000011
+#define HwCdRom   0xF0000003
 
 #ifdef TARGET_PC
 /* the kernel's, the port's (port/psyq/libapi.c), not Windows' function of
