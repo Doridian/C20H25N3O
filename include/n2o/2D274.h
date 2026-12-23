@@ -13,6 +13,8 @@
 #include "game/tunnel.h"
 #include "psyq/libgte.h"
 
+u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 a4);
+
 extern s32 D_8008F6AC; /* the texture page to go back to */
 extern s32 D_8008FF7C;
 

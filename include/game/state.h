@@ -191,8 +191,8 @@ typedef struct GameState {
     s32 padStatus;          /* 0x2C8: 1, 2, 4 for pad 1, 8, 0x10, 0x20 for pad 2; 4 and 0x20: missing (func_8002153C, func_80021C9C) */
     u32 unk2CC;             /* two halves (func_80039BC0) */
     s32 unk2D0;
-    Tmd *unk2D4[2];         /* by player: the ship's models (func_8006D3BC), which func_8005AF88 draws */
-    s32 unk2DC[2];
+    Tmd *unk2D4[2];         /* by player: the ship's model in the player's colours, at the end of loadBuffer (func_8006D3BC) */
+    s32 unk2DC[2];          /* and which of models' objects it is of; 0: none yet */
     s32 unk2E4;             /* Shared's unk380 (main), saved with the options */
     s32 unk2E8;
     s32 levelBonus[2];      /* 0x2EC: by player: text 144, "Level bonus %d" (func_80063218) */
