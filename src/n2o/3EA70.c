@@ -2378,8 +2378,6 @@ u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style
 }
 
 #if VERSION_EU
-#ifdef NON_MATCHING
-/* 2 differing words (eu 2): the answer 2 stored from another register */
 /* A player without lives left in the split game asks the other for one: the question to him, his answer, and the life
  * that goes from the one to the other, drawn as a ship. */
 u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift) {
@@ -2469,50 +2467,47 @@ u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 sh
                 }
                 if (pads & 0x4000) {
                     switch (lives) {
-                    default:
-                        state->unk42A = 1;
-                        break;
                     case 1:
                         if (answer == 1) {
                             if (state->scores[1].lives != 0) {
-                            state->scores[0].lives++;
-                            state->objects[0].flags = OBJECT_USED | OBJECT_SHIELD;
-                            state->objects[0].unk8 = 0x1E;
-                            state->players[0].shieldTime = 0x2EE;
-                            state->unk3DC[0] = 0x2A;
-                            state->unk3D4[0] = 0x55;
-                            state->unk2B6 = 1;
-                            state->hud[0].hidden = 0;
-                            state->players[0].brakeLag = 0;
-                            state->players[0].brakeEnd = 0;
-                            state->players[0].unk8 = 0;
-                            state->players[0].lag = 0;
-                            state->unk2B5 = 0;
-                            state->scores[0].unk8++;
-                            state->scores[1].lives--;
-                        }
+                                state->scores[0].lives++;
+                                state->objects[0].flags = OBJECT_USED | OBJECT_SHIELD;
+                                state->objects[0].unk8 = 0x1E;
+                                state->players[0].shieldTime = 0x2EE;
+                                state->unk3DC[0] = 0x2A;
+                                state->unk3D4[0] = 0x55;
+                                state->unk2B6 = 1;
+                                state->hud[0].hidden = 0;
+                                state->players[0].brakeLag = 0;
+                                state->players[0].brakeEnd = 0;
+                                state->players[0].unk8 = 0;
+                                state->players[0].lag = 0;
+                                state->unk2B5 = 0;
+                                state->scores[0].unk8++;
+                                state->scores[1].lives--;
+                            }
                         } else if (answer == 2) {
                             if (state->scores[0].lives != 0) {
-                            state->scores[1].lives++;
-                            state->objects[1].flags = OBJECT_USED | OBJECT_SHIELD;
-                            state->objects[1].unk8 = 0x1E;
-                            state->players[1].shieldTime = 0x2EE;
-                            state->unk3DC[1] = 0x2A;
-                            state->unk3D4[1] = 0x55;
-                            state->unk2B6 = 2;
-                            state->hud[1].hidden = 0;
-                            state->players[1].brakeLag = 0;
-                            state->players[1].brakeEnd = 0;
-                            state->players[1].unk8 = 0;
-                            state->players[1].lag = 0;
-                            state->unk2B5 = 0;
-                            state->scores[1].unk8++;
-                            state->scores[0].lives--;
-                        }
+                                state->scores[1].lives++;
+                                state->objects[1].flags = OBJECT_USED | OBJECT_SHIELD;
+                                state->objects[1].unk8 = 0x1E;
+                                state->players[1].shieldTime = 0x2EE;
+                                state->unk3DC[1] = 0x2A;
+                                state->unk3D4[1] = 0x55;
+                                state->unk2B6 = 2;
+                                state->hud[1].hidden = 0;
+                                state->players[1].brakeLag = 0;
+                                state->players[1].brakeEnd = 0;
+                                state->players[1].unk8 = 0;
+                                state->players[1].lag = 0;
+                                state->unk2B5 = 0;
+                                state->scores[1].unk8++;
+                                state->scores[0].lives--;
+                            }
                         }
                         break;
                     case 2:
-                        state->unk42A = lives;
+                        state->unk42A = 1;
                         break;
                     }
                     state->flags &= ~0x400;
@@ -2577,9 +2572,6 @@ u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 sh
     }
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063A00_eu);
-#endif
 #endif
 
 /* "Paused" or what else stands at the picture's foot, coming in and going out
@@ -4584,8 +4576,6 @@ void func_800666C8(GameState *state) {
     func_8006D4B0(state);
 }
 
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7): the choices' texts in v1 and not t0 */
 /* the options' second screen: five settings, up and down choose one, left and
    right change it */
 u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, u32 pressed) {
@@ -4596,8 +4586,6 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
     u32 tag = fade >> 3;
     u32 i;
     u32 choice;
-    char **texts;
-    char **all;
     char *title;
     char *text;
     TextStyle style;
@@ -4629,39 +4617,34 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         }
         switch (i) {
         case 0:
-            texts = D_80084214;
             choice = D_8008FF7C;
             title = D_80084210;
             last = 2;
-            goto apart;
+            text = D_80084214[choice];
+            break;
         case 1:
-            texts = D_80084224;
             choice = state->lens;
             title = D_80084220;
             last = 2;
-        apart:
-            text = texts[choice];
+            text = D_80084224[choice];
             break;
         case 2:
             last = 1;
-            all = D_80084230;
             choice = state->cameraLocked;
-            title = all[0];
-            text = all[choice + 1];
+            title = D_80084230[0];
+            text = D_80084230[choice + 1];
             break;
         case 3:
             last = 1;
-            all = D_8008424C;
             choice = state->randomHatching;
-            title = all[0];
-            text = all[choice + 1];
+            title = D_8008424C[0];
+            text = D_8008424C[choice + 1];
             break;
         default:
             last = 1;
-            all = D_80084258;
             choice = state->weaponsSelectable;
-            title = all[0];
-            text = all[choice + 1];
+            title = D_80084258[0];
+            text = D_80084258[choice + 1];
             break;
         }
         style.y = y;
@@ -4722,9 +4705,6 @@ done:
     prim = func_800527B4(&buffer->ot[2], prim, 0xD1, BY_VERSION(0x5F, 0x67) - fade * 2, 0x80);
     return func_80029694(prim, buffer, 0x7C - fade, BY_VERSION(0x4F, 0x57), BY_VERSION(0xC2, 0xCA));
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
-#endif
 
 /* a loudspeaker of the sound's mode */
 #define SPEAKER(up, uv, w, h)                          \
