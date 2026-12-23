@@ -43,7 +43,7 @@ typedef u32 uintptr_t;
 #error "build with -DVERSION_US=1 or -DVERSION_EU=1"
 #endif
 
-/* A function still in asm: splat writes asm/nonmatchings/<object>/<name>.s
+/* A function still in asm: splat writes asm/<prog>/nonmatchings/<object>/<name>.s
    for each one a C file names here.  GCC 2.7.2 at -G8 puts every function
    after the file's data and after top-level asm, so each is wrapped in a
    function maspsx drops, keeping only the `# maspsx-keep` lines in place
@@ -61,8 +61,23 @@ typedef u32 uintptr_t;
             "\t.set at # maspsx-keep\n" \
         ); \
     }
+/* Data of an object that is no source code (a packed picture), in its place
+   among the C's: `make extract` writes the FILE, as config/<prog>/bins.txt
+   says.  Declare it as well: `extern u32 NAME[];`. */
+#define INCLUDE_BIN(FILE, NAME) \
+    void __maspsx_include_asm_hack_##NAME(void) { \
+        __asm__( \
+            ".section .data # maspsx-keep\n" \
+            "\t.align\t2 # maspsx-keep\n" \
+            "\t.globl " #NAME " # maspsx-keep\n" \
+            #NAME ": # maspsx-keep\n" \
+            "\t.incbin \"" FILE "\" # maspsx-keep\n" \
+            "\t.text # maspsx-keep\n" \
+        ); \
+    }
 #else
 #define INCLUDE_ASM(FOLDER, NAME)
+#define INCLUDE_BIN(FILE, NAME)
 #endif
 
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))

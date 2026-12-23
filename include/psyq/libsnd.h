@@ -52,7 +52,7 @@ s32 SsVoKeyOn(s32 vab_pro, s32 pitch, u16 voll, u16 volr);
 s32 SsVoKeyOff(s32 vab_pro, s32 pitch);
 
 /* LIBSPU's attributes (libspu.h's SpuVolume, SpuVoiceAttr, SpuExtAttr,
-   SpuCommonAttr) and the functions 119FC calls. */
+   SpuCommonAttr) and its functions */
 typedef struct SpuVolume {
     s16 left;
     s16 right;

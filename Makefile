@@ -68,7 +68,7 @@ VERSION_DEFINE := -DVERSION_$(shell echo $(VERSION) | tr a-z A-Z)=1
 CPP          = cpp -P -undef -nostdinc
 CPPFLAGS     = -I include $(VERSION_DEFINE)
 CC1          = $(TOOLS_DIR)/gcc/$(GCC)/cc1
-CFLAGS       = -quiet -G$(G_$(PROG))
+CFLAGS       = -quiet -G$(G_$(PROG)) $(CHAR_$(PROG))
 OPT_FLAGS    = -O2
 MASPSX       = $(PYTHON) $(TOOLS_DIR)/maspsx/maspsx.py
 MASPSX_FLAGS = --aspsx-version=$(ASPSX) -G$(G_$(PROG)) --use-comm-section --macro-inc

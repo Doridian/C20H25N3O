@@ -23,10 +23,11 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$in" ] && [ -n "$out" ] || { echo "usage: $0 [flags] in.c -o out.o" >&2; exit 2; }
 g=G_$prog; G=${!g:?unknown program $prog}
+c=CHAR_$prog; CHAR=${!c}
 in=$(realpath "$in") out=$(realpath -m "$out")
 cd "$ROOT"
 cpp -P -undef -nostdinc -I include "${cppflags[@]}" "$in" \
-    | "tools/gcc/$GCC/cc1" -quiet "-G$G" "$opt" -o - \
+    | "tools/gcc/$GCC/cc1" -quiet "-G$G" $CHAR "$opt" -o - \
     | .env/bin/python3 tools/maspsx/maspsx.py "--aspsx-version=$ASPSX" "-G$G" \
         --use-comm-section --macro-inc "${maspsx[@]}" \
     | mips-linux-gnu-as -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -I include -o "$out"

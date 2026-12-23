@@ -20,7 +20,8 @@ typedef struct Shared {
     s32 size;            /* 0x008 this struct's: written when it is filled in */
     CdlFILE files[20];   /* 0x00C the disc's files, so nothing searches for them twice */
     s32 trackCount;      /* 0x1EC */
-    TrackPos tracks[100]; /* 0x1F0 [0] is the end of the disc, [n] track n */
+    CdlLOC discEnd;      /* 0x1F0 */
+    TrackPos tracks[99]; /* 0x1F4 and after the last, the end of the disc */
     s32 unk380;          /* 0x380 */
     s32 unk384;          /* 0x384 */
     s32 runCount;        /* 0x388 how often new has run */

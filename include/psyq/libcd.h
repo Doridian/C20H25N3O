@@ -94,7 +94,13 @@ CdlCB CdReadyCallback(CdlCB func);
 s32 CdControl(u8 com, u8 *param, u8 *result);
 s32 CdControlF(u8 com, u8 *param);
 s32 CdControlB(u8 com, u8 *param, u8 *result);
-s32 CdMix(void *vol);
+typedef struct CdlATV {
+    u8 val0; /* left to left */
+    u8 val1; /* left to right */
+    u8 val2; /* right to right */
+    u8 val3; /* right to left */
+} CdlATV;
+s32 CdMix(CdlATV *vol);
 s32 CdGetSector(void *madr, s32 size);
 void (*CdDataCallback(void (*func)(void)))(void);
 s32 CdDataSync(s32 mode);
@@ -115,6 +121,8 @@ void StUnSetRing(void);
 void StSetStream(u32 mode, u32 start_frame, u32 end_frame, void (*func1)(void), void (*func2)(void));
 u32 StFreeRing(u32 *base);
 u32 StGetNext(u32 **addr, u32 **header);
+void StCdInterrupt(void);
+extern s32 StCdIntrFlag;
 void StSetMask(u32 mask, u32 start, u32 end);
 
 /* CdRead2()'s mode bit for streaming (StSetRing), with CdlMode* */
