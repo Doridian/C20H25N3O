@@ -26,11 +26,16 @@ typedef struct Object {
     u8 unk13;
     s32 position; /* along the tunnel: 0x200 a segment, below the state's tunnelLength */
     u16 angle;    /* around it: 0 to 0xFFF */
-    u16 unk1A;
+    u16 unk1A;    /* of an ant or a caterpillar's part: OBJECT_OFFSET of the one it follows; 0: none (func_8002DF0C, func_8002EB50) */
     s16 screenX;  /* func_8004D384 (the sound) takes them for the side */
     s16 screenY;
 } Object;
 SIZE_CHECK(Object, 0x20);
+
+/* An object that follows another keeps where that one is as the bytes from the
+   state's `objects` (func_8002D804, func_8002DF0C). */
+#define OBJECT_OFFSET(objects, object) ((u8 *) (object) - (u8 *) (objects))
+#define OBJECT_AT(objects, offset) ((Object *) ((offset) + (uintptr_t) (objects)))
 
 /* `flags`: only what is certain (docs/STATE.md has the others). */
 #define OBJECT_USED 0x10
@@ -59,10 +64,10 @@ enum {
     KIND_FLY = 0x19,
     KIND_WOOD_LOUSE = 0x1B,
     KIND_MUSHROOM = 0x1D,
-    KIND_COIN = 0x24,
-    KIND_WEAPON = 0x25,          /* a bonus weapon to pick up */
-    KIND_BONUS_EGG = 0x2A,
-    KIND_CATERPILLAR = 0x2B,
+    KIND_COIN = 0x24 + VERSION_EU,
+    KIND_WEAPON = 0x25 + VERSION_EU,          /* a bonus weapon to pick up */
+    KIND_BONUS_EGG = 0x2A + VERSION_EU,
+    KIND_CATERPILLAR = 0x2B + VERSION_EU,
     KIND_FIREFLY = 0x2E + VERSION_EU,
     KIND_DRILL = 0x31 + VERSION_EU,           /* when the time is out */
     KIND_SHOT_0 = 0x42 + VERSION_EU,          /* what func_8002FA80 fires for Player's weapon 0, */
@@ -76,8 +81,9 @@ enum {
     KIND_SHOT_7 = 0x74 + VERSION_EU           /* and the rest */
 };
 #define KIND_COUNT (0x76 + VERSION_EU)          /* D_8007F664's functions, D_8007F83C's hints */
-/* a kind without a name yet, by its number in us (eu has one more, 0x2E) */
-#define KIND(n) ((n) < 0x2E ? (n) : (n) + VERSION_EU)
+/* a kind without a name yet, by its number in us (eu has one
+   more, 0x22: func_80033690's jump tables line up so) */
+#define KIND(n) ((n) < 0x22 ? (n) : (n) + VERSION_EU)
 
 /* An element of the state's `lights`: a light that runs along the tunnel's
    walls (func_800357E4 adds one, func_80035978 moves it 0x200 a frame and

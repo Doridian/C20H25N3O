@@ -289,7 +289,8 @@ typedef struct GameState {
     Ring rings[16];         /* 0x534: of each of ringPoints */
     Face shownFaces[1 + SHOWN_SEGMENTS][RING_POINTS]; /* 0x1534: the segments from the camera's on, shaded (func_8003996C fills [1] to [25]) */
     u8 unk_2234[0x17C];
-    Object *objectsAt[1 + SHOWN_SEGMENTS]; /* 0x23B0: the objects to draw in each segment from the camera's on; [0] isn't used (func_80039E50) */
+    Object *unk23B0;        /* only the base of `objectsAt[distance - 1]` (func_80039E50, func_8003A528) */
+    Object *objectsAt[SHOWN_SEGMENTS]; /* 0x23B4: the objects to draw in each segment from the camera's on (func_80039E50) */
     u8 unk_2418[0x60];
     u8 tapSend[2][0x22];    /* 0x2478: SendTAP's two buffers, 7 bytes used: [2] and [3] are the motors (main) */
     u8 unk_24BC[4];
