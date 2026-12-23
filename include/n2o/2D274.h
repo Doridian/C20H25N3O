@@ -18,6 +18,14 @@ extern s32 D_8008FF7C;
 extern u8 D_8007FB60[256];        /* each character's glyph in D_8008454C, from 1; 0 has none */
 extern BitmapText D_8007FC60[32]; /* the words shown, used in turn */
 
+/* a square of the lens flare (func_800527B4) */
+typedef struct Flare {
+    s16 along; /* where, on the line from the screen's middle to the light: 0x100 at the light */
+    u16 size;  /* twice its size */
+    s32 color; /* the picture (1-6) in the top byte; 0 ends the list */
+} Flare;
+SIZE_CHECK(Flare, 8);
+
 /* what func_8005AF88 calls: each takes the next free primitive and returns
    the one after its own; depth: the object's (SZ) */
 u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth);
@@ -46,7 +54,7 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
 s32 func_80051D3C(s32 angle, Ring *ring);
 u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s16 distance);
 u32 *func_80052434(u32 *ot, u32 *prim, Object *object);
-u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 a4);
+u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 how);
 u32 *func_80052C68(u32 *ot, u32 *prim, s32 a2, RingPoint *points);
 u32 *func_80052DB4(u32 *ot, u32 *prim, Object *object);
 u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 time);

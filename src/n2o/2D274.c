@@ -5,6 +5,7 @@
 #include "game/tunnel.h"
 #include "n2o/2D274.h"
 #include "n2o/34690.h"
+#include "n2o/83C.h"
 #include "psyq/gte.h"
 
 extern u8 D_8008454C[2][14][32];  /* a font of 8x14 pixels a glyph: two rows of 32 */
@@ -20,6 +21,18 @@ s16 D_8008FE94[20 * 3];
 /* the rays that func_800504CC shows, by time, and their sizes */
 s32 D_8008FBF8[8];
 u8 D_8008FC18[12];
+
+/* the lens flares: for D_8008FF7C's 2, 1 and 0, each for a light of kind 0
+   and one of another */
+Flare D_8008FC8C[14];
+Flare D_8008FCFC[11];
+Flare D_8008FD54[10];
+Flare D_8008FDA4[10];
+Flare D_8008FDF4[10];
+Flare D_8008FE44[10];
+
+/* the kind of lens, from the options */
+s32 D_8008FF7C;
 
 /* the last of D_8007FC60 that func_80051034 has used */
 s32 D_8008FF2C;
@@ -1103,7 +1116,239 @@ INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051D88);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80052434);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_800527B4);
+/* the lens flare of a light at x, y on the screen: squares along the line
+   through the screen's middle, by the lens and the light's kind.  how: the
+   kind in its upper half, below it how much the flare is faded; further
+   from the middle it fades more, and past the state's unk410 there is none */
+u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 how) {
+    u32 rgb;
+    GameState *state = D_8008E87C;
+    PrimFT4 *p = (PrimFT4 *) prim;
+    u32 *entry;
+    u32 tag;
+    u32 distance;
+    Flare *flare;
+    s32 size;
+    s32 screenX;
+    s32 along;
+    s32 center;
+    s32 color;
+    s32 fromX;
+    s32 fromY;
+    s32 fade; /* then a sprite's size */
+    s32 half;
+    s32 halfLimit;
+    s32 i;
+    s32 kind;
+    s32 group; /* which entry of the ordering table: the squares' texture pages need the order */
+    s32 screenY;
+    s32 view;
+    s32 wanted;
+    u32 code;
+
+    fade = how;
+    view = state->view;
+    if (view != 1) {
+        if (view == 0 || view != 2) {
+            center = 0xB8;
+        } else {
+            center = 0x180;
+        }
+    } else {
+        center = 0x80;
+    }
+    fromX = x - center;
+    fromY = y - SCREEN_HEIGHT / 2;
+    distance = fromX * fromX + fromY * fromY;
+    kind = (u32) how >> 16;
+    how = state->unk410;
+    halfLimit = (u32) how >> 1;
+    if (distance > (u32) halfLimit) {
+        fade += (distance - halfLimit) >> 1;
+    }
+    if (distance < (u32) how) {
+        switch (D_8008FF7C) {
+        default:
+            flare = D_8008FC8C;
+            if (kind & 0xFF) {
+                flare = D_8008FCFC;
+            }
+            break;
+        case 1:
+            if (kind & 0xFF) {
+                flare = D_8008FDA4;
+                fade += 0x600;
+            } else {
+                flare = D_8008FD54;
+            }
+            break;
+        case 0:
+            if (kind & 0xFF) {
+                flare = D_8008FE44;
+                fade += 0x600;
+            } else {
+                flare = D_8008FDF4;
+            }
+            break;
+        }
+        gte_lddp(fade);
+        group = 0;
+        entry = &ot[3];
+        tag = *entry;
+        i = 0;
+        while (1) {
+            if (i >= 14) {
+                break;
+            }
+            color = flare->color;
+            size = flare->size;
+            if (color == 0) {
+                break;
+            }
+            gte_ldrgb_v(color);
+            gte_dpcs();
+            along = flare->along;
+            size >>= 1;
+            screenX = fromX * along;
+            switch (color >> 24) {
+            default:
+                p->clut = 0x5773DC00;
+                p->uv2 = 0xE700;
+                p->page = 0x38DC0B;
+                p->uv3 = 0xDC00;
+                if (group != 0) {
+                    *entry = tag;
+                    entry = &ot[3];
+                    tag = *entry;
+                    group = 0;
+                }
+                break;
+            case 3:
+            case 6:
+                p->clut = 0x7A31E000;
+                p->uv2 = 0xFF00;
+                p->page = 0x3CE01F;
+                p->uv3 = 0xE000;
+                if (group != 0) {
+                    *entry = tag;
+                    entry = &ot[3];
+                    group = 0;
+                    tag = *entry;
+                }
+                size += 0x40;
+                half = fromX;
+                if (half < 0) {
+                    size += half;
+                } else {
+                    size -= half;
+                }
+                if (fromY < 0) {
+                    size += fromY;
+                } else {
+                    size -= fromY;
+                }
+                if (size < 2) {
+                    size = 2;
+                }
+                break;
+            case 1:
+                p->clut = 0x54E355E0;
+                p->uv2 = 0x74E0;
+                p->page = 0x3855FF;
+                p->uv3 = 0x55E0;
+                if (group != 1) {
+                    *entry = tag;
+                    entry = &ot[4];
+                    tag = *entry;
+                    group = 1;
+                }
+                break;
+            case 4:
+                if (group != 1) {
+                    *entry = tag;
+                    entry = &ot[4];
+                    group = 1;
+                    tag = *entry;
+                }
+                screenX >>= 8;
+                screenX += center;
+                screenX -= 0x20;
+                screenY = fromY * along;
+                screenY >>= 8;
+                screenY += SCREEN_HEIGHT / 2 - 0x20;
+                gte_strgb(&rgb);
+                x = 0x4CF38E80;
+                fade = 0x400040;
+                color = rgb;
+                SET_TAG(p, tag, 4);
+                tag = PRIM_ADDR(p);
+                ((PrimSprite *) p)->xy0 = (screenY << 16) | (screenX & 0xFFFF);
+                ((PrimSprite *) p)->clut = x;
+                ((PrimSprite *) p)->size = fade;
+                ((PrimSprite *) p)->color = (color & 0xFFFFFF) | 0x66000000;
+                p = (PrimFT4 *) ((PrimSprite *) p + 1);
+                {
+                    u32 texture = D_8008F6AC | 0x3C;
+
+                    SET_TAG(p, tag, 1);
+                    tag = PRIM_ADDR(p);
+                    ((PrimPage *) p)->page = texture;
+                }
+                p = (PrimFT4 *) ((PrimPage *) p + 1);
+                goto next;
+            case 2:
+                p->clut = 0x56F33060;
+                p->uv2 = 0x4F60;
+                p->page = 0x38307F;
+                p->uv3 = 0x3060;
+                wanted = 2;
+                if (group != wanted) {
+                    *entry = tag;
+                    entry = &ot[5];
+                    group = 2;
+                    tag = *entry;
+                }
+                break;
+            case 5:
+                p->clut = 0x57336980;
+                p->uv2 = 0x8880;
+                p->page = 0x3C699F;
+                p->uv3 = 0x889F;
+                if (group != 2) {
+                    *entry = tag;
+                    entry = &ot[5];
+                    group = 2;
+                    tag = *entry;
+                }
+                break;
+            }
+            screenY = fromY * along;
+            screenX >>= 8;
+            screenX += center;
+            half = size >> 1;
+            screenX -= half;
+            screenY >>= 8;
+            screenY += SCREEN_HEIGHT / 2;
+            screenY -= half;
+            gte_strgb(&rgb);
+            color = rgb;
+            code = tag | 0x9000000;
+            tag = PRIM_ADDR(p);
+            p->color = (color & 0xFFFFFF) | 0x2E000000;
+            p->xy0 = (screenY << 16) | (screenX & 0xFFFF);
+            p->xy1 = (screenY << 16) | ((screenX + size) & 0xFFFF);
+            p->xy2 = ((screenY + size) << 16) | (screenX & 0xFFFF);
+            p->xy3 = ((screenY + size) << 16) | ((screenX + size) & 0xFFFF);
+            *(OTTag *) p = code;
+            p++;
+        next:
+            flare++;
+            i++;
+        }
+        *entry = tag;
+    }
+    return (u32 *) p;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80052C68);
 
