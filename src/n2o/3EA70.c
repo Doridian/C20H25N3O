@@ -933,8 +933,6 @@ void func_800608F4(GameState *state, s32 level) {
     state->unk304 = 0;
 }
 
-#ifdef NON_MATCHING
-/* 93 differing words (us 93, eu 93): registers */
 /* A frame of the title's picture behind the menus: the logo's model turns about in its window, which closes once
  * the demo starts. */
 u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift) {
@@ -946,24 +944,32 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
     s32 demo;
     s32 turn;
     s32 half;
+    s32 step;
     u32 random;
     UnkStruct_8009045C *logoState;
     u32 mode;
     u32 z;
+    s32 at;
+    s32 speed;
+    s32 wait;
+    u32 down;
+    s32 running;
     u32 second = state->unk27C;
 
     shift--;
-    time = state->demo;
-    if (time > BY_VERSION(0x104, 0x124)) {
-        time = BY_VERSION(0x104, 0x124);
+    mode = state->demo;
+    if (mode > BY_VERSION(0x104, 0x124)) {
+        mode = BY_VERSION(0x104, 0x124);
     }
-    half = BY_VERSION(0x8C, 0x9C) - (time >> 1);
-    time = (time + 2) >> 2;
+    down = mode + 2;
+    mode >>= 1;
+    half = BY_VERSION(0x8C, 0x9C) - mode;
+    mode = down >> 2;
     D_80090484[0].h = half;
-    D_80090484[0].y = time + 0x32;
+    D_80090484[0].y = mode + 0x32;
     if (second != 0) {
         area = &D_80090484[1];
-        D_80090484[1].y = time + 0x132;
+        D_80090484[1].y = mode + 0x132;
         D_80090484[1].h = half;
     }
     SetDrawArea((DR_AREA *) prim, area);
@@ -973,10 +979,11 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
     ClearOTagR(buffer->ot2, OT2_LENGTH);
     entry = &buffer->ot[3];
     logoState = &D_8009045C;
-    time = D_8009045C.time + (BY_VERSION(5, 6) << shift);
+    time = D_8009045C.time;
     roll = D_8009045C.roll;
     mode = D_8009045C.mode;
     z = D_8009045C.z;
+    time += BY_VERSION(5, 6) << shift;
     if (roll != 0) {
         roll += BY_VERSION(0x28, 0x30) << shift;
         if (roll > 0x1000) {
@@ -1011,10 +1018,9 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
         D_8009045C.z = z + (0x32 << shift);
         break;
     case 2: {
-        s32 wait = D_8009045C.wait;
-        s32 at = D_8009045C.y;
-
-        demo = D_8009045C.stepY;
+        wait = D_8009045C.wait;
+        at = D_8009045C.y;
+        speed = D_8009045C.stepY;
         if (wait > 100) {
             if (at > 0x1E4) {
                 random = 0x30;
@@ -1026,36 +1032,36 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
             random = (random >> 4) & 7;
             switch (random) {
             case 0:
-                demo = BY_VERSION(5, 6);
+                speed = BY_VERSION(5, 6);
                 break;
             case 1:
-                demo = BY_VERSION(10, 12);
+                speed = BY_VERSION(10, 12);
                 break;
             case 2:
-                demo = BY_VERSION(2, 3);
+                speed = BY_VERSION(2, 3);
                 break;
             case 3:
-                demo = BY_VERSION(-5, -6);
+                speed = BY_VERSION(-5, -6);
                 break;
             case 4:
-                demo = BY_VERSION(-10, -12);
+                speed = BY_VERSION(-10, -12);
                 break;
             case 5:
-                demo = BY_VERSION(-2, -3);
+                speed = BY_VERSION(-2, -3);
                 break;
             case 6:
-                demo = BY_VERSION(1, 2);
+                speed = BY_VERSION(1, 2);
                 break;
             case 7:
-                demo = BY_VERSION(-1, -2);
+                speed = BY_VERSION(-1, -2);
                 break;
             }
-            D_8009045C.stepY = demo;
+            D_8009045C.stepY = speed;
             wait = 0;
         }
-        D_8009045C.y = at + demo;
+        D_8009045C.y = at + speed;
         D_8009045C.wait = wait + BY_VERSION(5, 6);
-        demo = D_8009045C.stepX;
+        speed = D_8009045C.stepX;
         at = D_8009045C.x;
         if (time > 200) {
             if (at > 0x180) {
@@ -1071,13 +1077,11 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
             } else if (random < 6) {
                 D_8009045C.stepX = BY_VERSION(-5, -6) << shift;
             } else {
-                mode = 1;
-                logoState->mode = mode;
+                logoState->mode = 1;
             }
-            wait = 0;
-            time = wait;
+            time = 0;
         }
-        D_8009045C.x = at + demo;
+        D_8009045C.x = at + speed;
         break;
     }
     default:
@@ -1088,39 +1092,39 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
         }
         break;
     }
+    running = state->demo;
     D_8009045C.time = time;
-    if (state->demo >= 2) {
+    if (running >= 2) {
         logoState->mode = 1;
     }
     D_8009129C.vx = 0;
     D_8009129C.vy = D_8009045C.turn + 0x800;
-    RotMatrix_gte(&D_8009129C, &D_8009127C);
     D_8009129C.vz = D_8009045C.roll;
-    demo = D_8009045C.x;
-    D_8009127C.t[0] = demo;
-    demo = BY_VERSION(5, 6);
-    demo <<= shift;
+    RotMatrix_gte(&D_8009129C, &D_8009127C);
+    D_8009127C.t[0] = D_8009045C.x;
+    at = D_8009045C.z;
     turn = D_800904A4;
-    D_800904A4 = turn + demo;
-    if (D_8009045C.z < 0xE10) {
+    step = BY_VERSION(5, 6) << shift;
+    D_800904A4 = turn + step;
+    if (at < 0xE10) {
         s32 size;
         Tmd *models;
 
-        D_8009127C.t[2] = D_8009045C.z;
-        z = 0xFA0 - D_8009045C.z;
-        size = z;
+        D_8009127C.t[2] = at;
+        at = 0xFA0 - at;
+        size = at;
         D_8009127C.t[1] = D_8009045C.y;
         func_80059CCC(&D_8009127C, size, size, size);
         gte_SetRotTransMatrix(&D_8009127C);
         models = state->models;
         logo.model = 0x4C;
-        func_8005A404(&logo, models);
         logo.unk8 = turn;
+        func_8005A404(&logo, models);
         prim = (u32 *) func_80045214(buffer->ot2, models, (Prim *) prim, 0x4C);
     }
     demo = state->demo;
     if (demo >= 2) {
-        state->demo = demo + demo;
+        state->demo = demo + step;
         if (demo > 0x180) {
             func_80063CD8(state);
         }
@@ -1154,9 +1158,6 @@ u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift
     prim = func_80060F50(prim + 3, &buffer->ot[1], &D_80090484[0], demo);
     return func_800613EC(prim, buffer->ot2, &D_80090484[0], state, demo);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060930);
-#endif
 
 /* A menu window's frame around `rect`: four edges fading inwards and the darker outline around them; from time
  * 0x101 on only a plain rectangle. While it opens (time other than 1) a shade that lightens with `time` lies over
@@ -2500,17 +2501,17 @@ u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 sh
                         break;
                     }
                     state->flags &= ~0x400;
-                    func_8004C504(0x29);
+                    func_8004C4E0(0x29);
                     return prim;
                 }
                 if ((pads & 0x80) && lives != 0) {
                     lives--;
                     state->unk42E = lives;
-                    func_8004C504(0x1B);
+                    func_8004C4E0(0x1B);
                 }
                 if ((pads & 0x20) && lives < 2) {
                     lives++;
-                    func_8004C504(0x1B);
+                    func_8004C4E0(0x1B);
                     state->unk42E = lives;
                 }
                 return prim;
@@ -2537,7 +2538,7 @@ u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 sh
                     state->unk42C = 50;
                     state->unk42E = 0;
                     state->flags |= 0x400;
-                    func_8004C504(0x1B);
+                    func_8004C4E0(0x1B);
                 }
             }
             prim = func_80062A28(text, prim, &buffer->ot[2], 0, &D_80092678_eu[0]);
@@ -2552,7 +2553,7 @@ u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 sh
                     state->unk42C = 50;
                     state->unk42E = 0;
                     state->flags |= 0x400;
-                    func_8004C504(0x1B);
+                    func_8004C4E0(0x1B);
                 }
             }
             prim = func_80062A28(text, prim, &buffer->ot[2], 0, &D_80092678_eu[1]);
