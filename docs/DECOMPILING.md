@@ -471,6 +471,15 @@ Found in this game's functions:
 - **A sparse `switch`**: `default:` goes where the original's block stands.
 - **After a merge that changes structs** run `nonmatching-check`: the normal
   build doesn't compile the near misses.
+- **`case 2:` and `default:` with the same body** are merged at the end, but
+  the register of a constant can show that each had its own store
+  (`func_8004DF74`).
+- **Two values exchanged through a temporary**: one local to the block gets
+  another register than one of the whole function (`func_80053D38`).
+- **`w = table[i]` with a store before its use** stays `lw; sll; sra`; without
+  the store it becomes two `lh` (`func_8004FD7C`).
+- **A `u32` as a `switch`'s variable** is tested `== 1`, `== 0`, `== 2`,
+  without `slti` (`func_80052F38`).
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
