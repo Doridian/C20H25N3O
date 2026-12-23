@@ -1226,7 +1226,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053538);
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053748);
 
 /* a spiral of up to 8 squares, each further along it than the one before */
-u32 *func_800539A8(u32 *ot, u32 *prim, Object *object) {
+u32 *func_800539A8(u32 *ot, u32 *prim, Object *object, s32 depth) {
     SVECTOR v;
     PrimFT4 *p = (PrimFT4 *) prim;
     u32 *entry;
@@ -1297,7 +1297,7 @@ u32 *func_800539A8(u32 *ot, u32 *prim, Object *object) {
 }
 
 /* func_800539A8 with another texture */
-u32 *func_80053B70(u32 *ot, u32 *prim, Object *object) {
+u32 *func_80053B70(u32 *ot, u32 *prim, Object *object, s32 depth) {
     SVECTOR v;
     PrimFT4 *p = (PrimFT4 *) prim;
     u32 *entry;

@@ -173,7 +173,7 @@ segments:
       - [0x5D9FC, asm, libcard/patch]
       - [0x5DBCC, asm, libcard/end]
       - [0x5DC4C, data, 83C]
-      - [0x5DD4C, data, 656C]
+      - [0x5DD4C, .data, 656C]
       - [0x5DF1C, data, C7F0]
       - [0x5E964, data, 146A4]
       - [0x5EC28, data, 2AE10]
@@ -228,7 +228,7 @@ segments:
       - [0x6D824, rodata, libspu/s_sca]
       - [0x6D864, rodata, libspu/s_sva]
       - [0x6D8A4, sdata, 83C]
-      - [0x6DB84, sdata, 656C]
+      - [0x6DB84, .sdata, 656C]
       - [0x6E064, sdata, C7F0]
       - [0x6E4A0, sdata, 146A4]
       - [0x6E7D8, sdata, 1AE4C]
@@ -238,21 +238,22 @@ segments:
       - [0x6F280, .sdata, 34594]
       - [0x6F284, .sdata, 34690]
       - [0x6F320, sdata, 34690_80090020]
-      - [0x6F328, sdata, 38494]
+      - [0x6F328, .sdata, 38494]
       - [0x6F4E4, sdata, 3EA70]
       - [0x700F8, .sdata, 4C7E8]
       - [0x7027C, .sdata, 4E944]
-      - { type: sbss, vram: 0x80091174, name: 656C }
+      - { type: .sbss, vram: 0x80091174, name: 656C }
+      - { type: sbss, vram: 0x80091198, name: 656C_80091198 }
       - { type: sbss, vram: 0x8009119C, name: C7F0 }
       - { type: sbss, vram: 0x800911AC, name: 146A4 }
       - { type: sbss, vram: 0x800911B0, name: 1AE4C }
       - { type: sbss, vram: 0x800911CC, name: 2AE10 }
-      - { type: sbss, vram: 0x800911D4, name: 38494 }
+      - { type: .sbss, vram: 0x800911D4, name: 38494 }
       - { type: sbss, vram: 0x80091214, name: 3EA70 }
       - { type: .sbss, vram: 0x800913B4, name: 4C7E8 }
       - { type: .sbss, vram: 0x8009141C, name: 4E944 }
       - { type: sbss, vram: 0x80091448, name: libtap/tap }
-      - { type: bss, vram: 0x800914B8, name: 656C }
+      - { type: .bss, vram: 0x800914B8, name: 656C }
       - { type: bss, vram: 0x80091640, name: 146A4 }
       - { type: .bss, vram: 0x80091F60, name: 4E944 }
       - { type: bss, vram: 0x80092BC0, name: libc2/rand }

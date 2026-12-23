@@ -86,7 +86,7 @@ typedef struct GameState {
     u32 padsBefore;         /* 0x014: the last frame's */
     u8 sticks[2][4];        /* 0x018: by player: TapData's sticks [2], [3], [0], [1]: [0] across, which steers, and [1] down are the d-pad too; 0x7F: the middle (func_8002153C) */
     u8 hintShown[HINT_COUNT]; /* 0x020: 1 once the hint has been on the screen (func_8002CA04) */
-    s32 hint;               /* 0x04C: the hint to show: & 0xFF its text in D_8007EB68 (ELANG.TXT's 601 to 647, by the table at 0x8008D748), >> 9 frames to wait; 0 none, -1 hints are off, -2 */
+    s32 hint;               /* 0x04C: the hint to show: & 0xFF its text in D_8007EB6C, from 1 on (ELANG.TXT's 601 to 647, by the table at 0x8008D748), >> 9 frames to wait; 0 none, -1 hints are off, -2 */
     Object *hintObject;     /* 0x050: the object it is about */
     MATRIX unk54;           /* func_80021908, func_8002378C */
     s32 level;              /* 0x074 */
@@ -188,7 +188,7 @@ typedef struct GameState {
     s32 padStatus;          /* 0x2C8: 1, 2, 4 for pad 1, 8, 0x10, 0x20 for pad 2; 4 and 0x20: missing (func_8002153C, func_80021C9C) */
     u32 unk2CC;             /* two halves (func_80039BC0) */
     s32 unk2D0;
-    s32 unk2D4[2];          /* by player: the ship shown and the one chosen (func_8006D3BC) */
+    Tmd *unk2D4[2];         /* by player: the ship's models (func_8006D3BC), which func_8005AF88 draws */
     s32 unk2DC[2];
     s32 unk2E4;             /* Shared's unk380 (main), saved with the options */
     s32 unk2E8;
