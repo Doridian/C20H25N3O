@@ -24,7 +24,9 @@ C7F0      sbss     0x14                 0x80091198  0x80093028
 2AE10     data     0x238                0x8007F928  0x80081254
 2AE10     sdata    0x3E8                0x8008F6B0  0x80091298
 2AE10     sbss     0x8                  0x800911CC  0x8009305C
+2D274     data     0x3980               0x8007FB60  0x8008148C
 2D274     rdata    0x18                 0x8008C0A0  0x8008DAD0
+2D274     sdata    0x4E8                0x8008FA98  0x80091680
 34594     rdata    us=-,eu=0x14         -           0x8008DAE8
 34594     sdata    0x4                  0x8008FF80  0x80091B68
 34690     data     0x800                0x800834E0  0x80084E0C

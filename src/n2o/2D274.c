@@ -12,60 +12,188 @@
 extern u8 D_8008454C[2][14][32];  /* a font of 8x14 pixels a glyph: two rows of 32 */
 extern Object D_8007ED1C[4][16]; /* objects that follow a shot, 16 for each (146A4) */
 
+/* each character's glyph in D_8008454C, from 1; 0 has none */
+u8 D_8007FB60[256] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x1C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1C, 0x00, 0x00,
+    0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x19,
+    0x00, 0x00, 0x1E, 0x00, 0x00, 0x19, 0x00, 0x1B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x15, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x2C, 0x2D, 0x2E, 0x2F, 0x2B, 0x20, 0x1F, 0x1E, 0x31, 0x32, 0x33, 0x30, 0x35, 0x36, 0x37, 0x34,
+    0x04, 0x0E, 0x3D, 0x3E, 0x3F, 0x40, 0x3C, 0x00, 0x00, 0x39, 0x3A, 0x3B, 0x38, 0x19, 0x1D, 0x1B,
+    0x2C, 0x2D, 0x2E, 0x2F, 0x2B, 0x20, 0x1F, 0x1E, 0x31, 0x32, 0x33, 0x30, 0x35, 0x36, 0x37, 0x34,
+    0x04, 0x0E, 0x3D, 0x3E, 0x3F, 0x40, 0x3C, 0x00, 0x00, 0x39, 0x3A, 0x3B, 0x38, 0x19, 0x1D, 0x19,
+};
+
+/* the words shown, used in turn */
+BitmapText D_8007FC60[32] = { 0 };
+
 /* sixteen directions around the y axis, x and z of each, 0x1000 long
    (func_8004E1A0) */
-s16 D_8008FA98[16][2];
+s16 D_8008FA98[16][2] = {
+    { -1047, 3720 }, { 1013, 3366 }, { 2429, 2481 }, { 3701, 1886 },
+    { 3540, 502 }, { 3314, -1124 }, { 2526, -3039 }, { 2059, -3860 },
+    { 611, -3924 }, { -999, -3715 }, { -2930, -2926 }, { -3687, -2234 },
+    { -4041, -931 }, { -3751, 904 }, { -2930, 2095 }, { -2961, 3527 },
+};
 
 /* where the trails of func_8004EB48 start, for each ship: a count, then x, y
    and z of each */
-s32 *D_8008FB7C[5];
+s32 D_8008FAD8[7] = { 2, 35, -20, 140, -35, -20, 140 };
+s32 D_8008FAF4[10] = { 3, 58, -16, 133, -56, -16, 133, 0, -16, 133 };
+s32 D_8008FB1C[10] = { 3, 178, 46, 69, -178, 46, 69, 0, -11, 149 };
+s32 D_8008FB44[7] = { 2, 40, 22, 127, -40, 22, 127 };
+s32 D_8008FB60[7] = { 2, 85, 21, 136, -85, 21, 136 };
+s32 *D_8008FB7C[5] = { D_8008FAD8, D_8008FAF4, D_8008FB1C, D_8008FB44, D_8008FB60 };
 
-/* the points of func_80052DB4's cloud: x, y, z */
-s16 D_8008FE94[20 * 3];
+/* func_8004F5AC's rings: by the number of a ring's flames the angle between two
+   of them, and the rings of each of its own three kinds */
+u16 D_8008FB90[10] = { 0x1000, 0x1000, 0x800, 0x555, 0x400, 0x333, 0x2AA, 0x249, 0x200, 0x1C7 };
+s32 D_8008FBA4[5] = { 0x1000323, 0x33C022B, 0x5750272, 0x7BC00C0, 0x3FF0052 };
+s32 D_8008FBB8[4] = { 0x1000323, 0x320022B, 0x480014A, 0x4FF0052 };
+s32 D_8008FBC8[5] = { 0x70003FF, 0x54002C8, 0x46C016C, 0x3980250, 0x2C00020 };
 
 /* func_8004FD7C's rays: the angle of one end in the low byte, how far out it
    is, then the angle of the other end and how far out that is */
-u32 D_8008FBDC[7];
+u32 D_8008FBDC[7] = {
+    0x2B0C2403, 0x192A2323, 0x17441E3C, 0x14730C69,
+    0x24951687, 0x27C21DBB, 0x10E013D5,
+};
 
 /* the rays that func_800504CC shows, by time, and their sizes */
-s32 D_8008FBF8[8];
-u8 D_8008FC18[12];
+s32 D_8008FBF8[8] = { 0x7, 0x906, 0xD0A, 0x110E, 0x1512, 0x1816, 0x1A, 0x0 };
+u8 D_8008FC18[12] = { 0x2A, 0xFF, 0x4A, 0xD5, 0x60, 0x83, 0x76, 0x45, 0xA0, 0x39, 0xCD, 0x20 };
 
-/* func_8004F5AC's rings: by a ring's kind the angle between two of its
-   flames, and the rings of each of its own three kinds */
-u16 D_8008FB90[10];
-s32 D_8008FBA4[5];
-s32 D_8008FBB8[4];
-s32 D_8008FBC8[5];
+/* func_80051430's colours, by a clock: its lines', and from 8 on its squares' */
+u32 D_8008FC24[16] = {
+    0xFFFFFF, 0xC8FFFF, 0xB4E6E6, 0x80DADA, 0x64B4B4, 0x50A0B4, 0x3C96B4, 0x1E8CAA,
+    0xB4B400, 0xAAA000, 0xA08C00, 0x967800, 0x8C6400, 0x825000, 0x783C00, 0x6E2800,
+};
+
+/* func_80051D88's fire: how far each quad's inner corner is from the middle
+   (of 0x100), and what that starts from */
+u8 D_8008FC64[9] = { 0xFD, 0xD7, 0xB0, 0x97, 0x7D, 0x97, 0xB0, 0xD7, 0xFD };
+u8 D_8008FC70[9] = { 0x00, 0x26, 0x4C, 0x66, 0x80, 0x66, 0x4C, 0x26, 0x00 };
 
 /* which of its sparks func_80052434 draws, by time: bit 15 and 14 for the two
    ahead and behind, the low twelve for the ones around */
-u16 D_8008FC7C[8];
+u16 D_8008FC7C[8] = { 0x8340, 0x82A0, 0xC200, 0x4208, 0x4180, 0x4100, 0x8000, 0x0000 };
 
 /* the lens flares: for D_8008FF7C's 2, 1 and 0, each for a light of kind 0
    and one of another */
-Flare D_8008FC8C[14];
-Flare D_8008FCFC[11];
-Flare D_8008FD54[10];
-Flare D_8008FDA4[10];
-Flare D_8008FDF4[10];
-Flare D_8008FE44[10];
+Flare D_8008FC8C[14] = {
+    { 256, 144, 0x4808080 },
+    { -202, 16, 0x408038 },
+    { -225, 16, 0x103840 },
+    { 417, 16, 0x2303004 },
+    { 430, 16, 0x2303004 },
+    { 494, 32, 0x2202004 },
+    { 524, 32, 0x2202004 },
+    { 558, 32, 0x2202004 },
+    { 94, 32, 0x2480228 },
+    { 64, 74, 0x2480228 },
+    { -256, 150, 0x60C282C },
+    { -299, 24, 0x2001030 },
+    { 0, 0, 0x0 },
+    { 0, 0, 0x0 },
+};
+Flare D_8008FCFC[11] = {
+    { 256, 144, 0x4404040 },
+    { -202, 16, 0x408038 },
+    { -225, 16, 0x103840 },
+    { 417, 16, 0x2201804 },
+    { 430, 16, 0x2201804 },
+    { 494, 32, 0x2181004 },
+    { 524, 32, 0x2181004 },
+    { 64, 74, 0x2200210 },
+    { -256, 116, 0x20A2018 },
+    { -299, 24, 0x2000820 },
+    { 0, 0, 0x0 },
+};
+Flare D_8008FD54[10] = {
+    { 256, 144, 0x4808080 },
+    { 120, 32, 0x257474D },
+    { 71, 24, 0x233000F },
+    { 53, 40, 0x2202038 },
+    { -84, 50, 0x2302800 },
+    { -151, 40, 0x2291433 },
+    { -225, 96, 0x2400228 },
+    { -476, 24, 0x2001030 },
+    { -412, 150, 0x3061416 },
+    { 0, 0, 0x0 },
+};
+Flare D_8008FDA4[10] = {
+    { 256, 144, 0x4808080 },
+    { 120, 32, 0x257474D },
+    { 71, 24, 0x233000F },
+    { 38, 40, 0x2202038 },
+    { -84, 50, 0x2302800 },
+    { -151, 10, 0x2522866 },
+    { -225, 96, 0x2400228 },
+    { -476, 24, 0x2001030 },
+    { -412, 150, 0x3061416 },
+    { 0, 0, 0x0 },
+};
+Flare D_8008FDF4[10] = {
+    { 256, 144, 0x4808080 },
+    { 120, 32, 0x557474D },
+    { 71, 24, 0x533000F },
+    { 53, 40, 0x5202038 },
+    { -84, 50, 0x5302800 },
+    { -151, 40, 0x5291433 },
+    { -225, 96, 0x5400228 },
+    { -476, 24, 0x5001030 },
+    { -412, 150, 0x6061416 },
+    { 0, 0, 0x0 },
+};
+Flare D_8008FE44[10] = {
+    { 256, 144, 0x4808080 },
+    { 120, 32, 0x557474D },
+    { 71, 24, 0x533000F },
+    { 38, 40, 0x5202038 },
+    { -84, 50, 0x5302800 },
+    { -151, 40, 0x5291433 },
+    { -225, 96, 0x5400228 },
+    { -476, 24, 0x5001030 },
+    { -412, 150, 0x60C282C },
+    { 0, 0, 0x0 },
+};
+
+/* the points of func_80052DB4's cloud: x, y, z */
+s16 D_8008FE94[20 * 3] = {
+    -22, -74, 190, -25, -77, 66, -43, -57, 4, -82, -59, -18,
+    -63, -41, -41, -100, -7, -77, -43, -57, -94, -87, -39, -112,
+    -41, -57, -151, -22, -24, -159, 22, -74, 190, 25, -77, 66,
+    43, -57, 4, 82, -59, -18, 63, -41, -41, 100, -7, -77,
+    43, -57, -94, 87, -39, -112, 41, -57, -151, 22, -24, -159,
+};
 
 /* the picture of func_80052F38's square, by the object's kind (unk5): its clut
    and first corner */
-u32 D_8008FF0C[8];
+u32 D_8008FF0C[8] = {
+    0x7B24F030, 0x7AA4F050, 0x7BA4F010, 0x7B64F020,
+    0x7BE4F000, 0x7AE4F040, 0x7A64F060, 0x7A24F070,
+};
 
-/* func_80051430's colours, by a clock: its lines', and from 8 on its squares' */
-u32 D_8008FC24[16];
-
-/* func_80051D88's fire: how far each quad's inner corner is from the middle
-   (of 0x100), what that starts from, and how bright each quad is */
-u8 D_8008FC64[12];
-u8 D_8008FC70[12];
-u8 D_8008FF74[8];
+/* the last of D_8007FC60 that func_80051034 has used */
+s32 D_8008FF2C = 0;
+s32 D_8008FF30 = 0; /* unused */
 
 /* the outline that func_80051904 and func_80051D88 draw */
-RingPoint D_8008FF34[RING_POINTS];
+RingPoint D_8008FF34[RING_POINTS] = { 0 };
+
+/* how bright each quad of func_80051D88's fire is */
+u8 D_8008FF74[8] = { 0 };
+
+/* the kind of lens, from the options */
+s32 D_8008FF7C = 0;
 
 /* when func_80051D88's fire starts to fade, and when it is out */
 #if VERSION_EU
@@ -75,12 +203,6 @@ RingPoint D_8008FF34[RING_POINTS];
 #define FIRE_FADES 0x45
 #define FIRE_ENDS 0x64
 #endif
-
-/* the kind of lens, from the options */
-s32 D_8008FF7C;
-
-/* the last of D_8007FC60 that func_80051034 has used */
-s32 D_8008FF2C;
 
 /* up to four rings of nine sprites around the object, each nearer and
    smaller than the one before, that widen and fade with time */
@@ -2639,7 +2761,7 @@ found:
    between them.  nextPoints and points: the rings behind and ahead of the
    object, distance: where it is between them (of 0x200) */
 #ifdef NON_MATCHING
-/* 419 differing words (us 419, eu 419): registers and the frame */
+/* 421 differing words (us 421, eu 421): registers and the frame */
 u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s16 distance) {
     PrimFT4 *p = (PrimFT4 *) prim;
     s32 side;
