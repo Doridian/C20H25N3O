@@ -445,6 +445,18 @@ Found in this game's functions:
   other order becomes an `lh`.
 - **Which values share a variable** can be searched: the main checkout's
   `scratch/effects/web.py`.
+- **A search scores words, not meaning**: the permuter and searches that merge
+  variables have put a loop's counter where a value belongs. Unless it
+  matches, read a search's result against the asm before keeping it: a correct
+  near miss with more words is better than a wrong one with fewer, as the port
+  runs it.
+- **A table of texts used by constant index** is an extern array without a
+  size: its address stays in a register (eu's `func_80063E58`).
+- **A case whose body stands after the common part** is a `goto` to a label
+  in the other case.
+- **`a += k; vA = a; vB = vA + m;`** keeps two sums from becoming one.
+- **A primitive filled in a loop**: writing its words in order fixes which
+  address the pointer is kept at.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
