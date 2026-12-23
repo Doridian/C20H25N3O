@@ -301,11 +301,11 @@ static void apply(const struct change *c) {
     port_card_changed(slot);
 }
 
-void host_cards_frame(void) {
+void host_cards_frame(uint32_t frame) {
     int i, n = 0;
 
     for (i = 0; i < nchanges; i++) {
-        if (changes[i].frame == 0 || changes[i].frame <= port_vblanks + 1) {
+        if (changes[i].frame == 0 || changes[i].frame <= frame) {
             apply(&changes[i]);
             free(changes[i].spec);
         } else {

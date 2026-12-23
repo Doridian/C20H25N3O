@@ -135,7 +135,11 @@ void port_host_vblank(void) {
     host_interp_blank();
     /* (the pads after the wait: as late as can be) */
     host_video_events();
-    host_cards_frame();
+#ifdef PORT_TIMING
+    host_cards_frame(host_timing_frame());
+#else
+    host_cards_frame(port_vblanks + 1);
+#endif
     host_input_poll();
     if (host_quit_requested() || (max_frames > 0 && port_vblanks >= (uint32_t) max_frames)) {
         libgpu_port_log_close();

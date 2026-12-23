@@ -77,6 +77,7 @@ static s32 run(int which, s32 argc, char **argv) {
 #ifdef PORT_TIMING
     if (strcmp(prog->name, "n2o") == 0) {
         host_timing_start();
+        host_spulog_program();
         host_state_start();
     }
 #endif

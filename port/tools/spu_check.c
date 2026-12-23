@@ -1,7 +1,9 @@
 /* C20H25N3O: what the port feeds its SPU against what the original does
  * in an emulator, frame by frame.
  *
- *   spu_check [--frames A-B] [--list N] [--known FILE] EMU.spulog PORT.spulog
+ *   spu_check [--frames A-B] [--from A:B]
+ *             [--list N] [--known FILE]
+ *             EMU.spulog PORT.spulog
  *
  * Both are recordings in tools/src/psx_run.c's $PSX_RUN_SPULOG format (the
  * port's: --spulog, port/host/spulog.c): the register writes with their
@@ -15,6 +17,13 @@
  * PlayStation sends what follows it in memory; the port sends zeros.  So a
  * transfer whose last block differs only where the port's is zero is the
  * same.
+ *
+ * What follows a DMA may come later in the emulator by as long as that takes
+ * it (some 65536 halfwords a frame); the port's are done at once.
+ *
+ * --from A:B starts at the emulator's frame A and the port's B, --frames
+ * counting the emulator's; what the port did in B before the program
+ * started (its record 27) is the program before's.
  *
  * FILE has the writes whose values differ for a known reason: a line
  * FRAME REGISTER... each (port/ref/<script>.<version>.sound.txt); the write
@@ -49,6 +58,16 @@ static void die(const char *path, const char *what) {
     exit(2);
 }
 
+static void drop(Log *l, size_t n) {
+    size_t i;
+
+    for (i = 0; i < n; i++) {
+        free(l->ops[i].data);
+    }
+    memmove(l->ops, l->ops + n, (l->n - n) * sizeof(*l->ops));
+    l->n -= n;
+}
+
 /* a frame's operations added: 1, or 0 at the end */
 static int next_frame(Log *l) {
     uint32_t head;
@@ -64,6 +83,9 @@ static int next_frame(Log *l) {
             l->frame = w[0];
             free(w);
             return 1;
+        }
+        if (kind == 27) { /* a program starts */
+            drop(l, l->n);
         }
         if (kind >= 16 && kind <= 18) {
             Op *o;
@@ -193,16 +215,6 @@ static int same(const Op *e, const Op *p) {
     return 1;
 }
 
-static void drop(Log *l, size_t n) {
-    size_t i;
-
-    for (i = 0; i < n; i++) {
-        free(l->ops[i].data);
-    }
-    memmove(l->ops, l->ops + n, (l->n - n) * sizeof(*l->ops));
-    l->n -= n;
-}
-
 static void show(const char *who, const Log *l, size_t at) {
     size_t i;
 
@@ -222,12 +234,17 @@ int main(int argc, char **argv) {
     unsigned from = 0, to = ~0u, list = 1, frames = 0, bad = 0, first = 0, carries = 0, carried = 0;
     unsigned long ops = 0;
     int i, np = 0;
-    unsigned seen = 0;
+    unsigned seen = 0, from_emu = 0, from_port = 0, longest = 0;
+    uint32_t busy = 0; /* the frames the last transfer may take */
 
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             if (sscanf(argv[++i], "%u-%u", &from, &to) == 1) {
                 to = from;
+            }
+        } else if (strcmp(argv[i], "--from") == 0 && i + 1 < argc) {
+            if (sscanf(argv[++i], "%u:%u", &from_emu, &from_port) != 2) {
+                np = 3;
             }
         } else if (strcmp(argv[i], "--list") == 0 && i + 1 < argc) {
             list = (unsigned) atoi(argv[++i]);
@@ -240,7 +257,7 @@ int main(int argc, char **argv) {
         }
     }
     if (np != 2) {
-        fprintf(stderr, "usage: spu_check [--frames A-B] [--list N] [--known FILE] EMU.spulog PORT.spulog\n");
+        fprintf(stderr, "usage: spu_check [--frames A-B] [--from A:B] [--list N] [--known FILE] EMU.spulog PORT.spulog\n");
         return 2;
     }
     if (!(emu.f = fopen(emu.path, "rb"))) {
@@ -249,10 +266,16 @@ int main(int argc, char **argv) {
     if (!(port.f = fopen(port.path, "rb"))) {
         die(port.path, "can't open it");
     }
+    while (from_emu && emu.frame < from_emu - 1 && next_frame(&emu)) {
+        drop(&emu, emu.n);
+    }
+    while (from_emu && port.frame < from_port - 1 && next_frame(&port)) {
+        drop(&port, port.n);
+    }
     while (next_frame(&emu) && next_frame(&port)) {
         size_t n, k;
 
-        if (emu.frame != port.frame) {
+        if (emu.frame - from_emu != port.frame - from_port) {
             die(port.path, "the frames are out of step");
         }
         if (emu.frame > to) {
@@ -265,11 +288,16 @@ int main(int argc, char **argv) {
         }
         frames++;
         n = emu.n < port.n ? emu.n : port.n;
+        busy = carried ? busy : 0;
         for (k = 0; k < n && (same(&emu.ops[k], &port.ops[k]) || is_known(emu.frame, &emu.ops[k], &port.ops[k])); k++) {
+        }
+        for (size_t j = 0; j < k; j++) {
+            busy = emu.ops[j].kind == 17 ? emu.ops[j].a >> 16 : busy;
         }
         carried = k == n && emu.n != port.n ? carried + 1 : 0;
         carries += carried != 0;
-        if (k < n || carried > 2) {
+        longest = carried > longest ? carried : longest;
+        if (k < n || carried > 2 + busy) {
             bad++;
             if (!first) {
                 first = emu.frame;
@@ -292,8 +320,8 @@ int main(int argc, char **argv) {
         die(emu.path, "nothing to compare");
     }
     printf("sound: %u frames, %u with the same writes to the SPU (%lu writes and transfers; %u frames with some across "
-           "the blank after them); ",
-           frames, frames - bad, ops, carries);
+           "the blank after them, %u in a row at most); ",
+           frames, frames - bad, ops, carries, longest);
     for (i = 0; i < (int) nknown; i++) {
         seen += (unsigned) known[i].seen;
     }

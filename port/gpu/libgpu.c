@@ -156,7 +156,7 @@ void libgpu_port_send_direct(const void *prim) {
 static FILE *glog;
 static u32 *glog_gp0;      /* GP0 words not yet written: one record */
 static size_t glog_n, glog_cap;
-static u16 *glog_vram;     /* VRAM as the last VRAM record left it */
+static u16 *glog_vram;     /* VRAM as the last VRAM record left it; NULL: no such records ($PORT_GPULOG_VRAM=0) */
 
 static void glog_put(u32 kind, const u32 *w, size_t n) {
     u32 head = kind << 24 | (u32) n;
@@ -206,6 +206,8 @@ static void glog_vram_record(void) {
     static u32 out[N + N / 2 + 4] PORT_NOT_STATE;
     size_t n = 0, i = 0;
     PsxGpu *gp = g();
+    if (!glog_vram)
+        return;
     if (soft_attached)
         memcpy(cur, soft.vram, sizeof cur);
     else if (gp->r.vram_read)
@@ -238,9 +240,11 @@ int libgpu_port_log_open(const char *path) {
     glog = fopen(path, "wb");
     if (!glog)
         return 0;
-    glog_vram = calloc(PSXGPU_VRAM_W * PSXGPU_VRAM_H, sizeof *glog_vram);
-    if (!glog_vram)
-        abort();
+    if (!getenv("PORT_GPULOG_VRAM") || strcmp(getenv("PORT_GPULOG_VRAM"), "0") != 0) {
+        glog_vram = calloc(PSXGPU_VRAM_W * PSXGPU_VRAM_H, sizeof *glog_vram);
+        if (!glog_vram)
+            abort();
+    }
     /* a range from frame 1: the state as it is now */
     start[0] = 1;
     start[1] = gp->e1, start[2] = gp->e2, start[3] = gp->e3;

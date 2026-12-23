@@ -121,7 +121,7 @@ each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VER
 	move-check always \
 	shift-build shift-check \
 	progress nonmatching-check nonmatching-check-prog equiv structs \
-	port port-test port-record port-check web web-test
+	port port-test port-record port-check port-coverage pilot web web-test
 
 all: disc
 
@@ -450,19 +450,33 @@ port-record: disc $(PSX_RUN)
 # the emulator's MDEC.
 ifeq ($(PROG),n2o)
 # (n2o follows the emulator's timing, and its state is compared: PORT_CHECK_INPUTS
-# of tools/inputs/, for PORT_CHECK_FRAMES frames each)
-PORT_CHECK_INPUTS ?= attract oneplayer twoplayer menus gameover
-PORT_CHECK_FRAMES_us = attract=6000 oneplayer=4950 twoplayer=3800 menus=5000 gameover=6000
-PORT_CHECK_FRAMES_eu = attract=11100 oneplayer=3900 twoplayer=3300 menus=5000 gameover=6000
+# of tools/inputs/, PORT_CHECK_JOBS at a time; each script says how long it is)
+PORT_CHECK_INPUTS ?= $(sort $(patsubst $(TOOLS_DIR)/inputs/%.$(VERSION).txt,%,$(wildcard $(TOOLS_DIR)/inputs/*.$(VERSION).txt)))
+PORT_CHECK_JOBS ?= 4
 PORT_CHECK_BUILD = build/port-check-n2o-$(VERSION)
-port-check: disc $(PSX_RUN)
+PORT_CHECK_TOOLS = --version $(VERSION) --elf build/$(VERSION)/n2o/n2o.elf --exe build/$(VERSION)/n2o/N2O.EXE \
+	--runner build/equiv/psx_run --core $(PSX_CORE) --disc build/$(VERSION)/n2o.$(VERSION).cue
+port-check: disc build/equiv/psx_run
 	cmake -S port -B $(PORT_CHECK_BUILD) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_SDL=OFF
 	cmake --build $(PORT_CHECK_BUILD)
-	@set -e; for i in $(PORT_CHECK_INPUTS); do echo "$(VERSION) $$i:"; \
-		$(PYTHON) port/tools/state_check.py --version $(VERSION) --build $(PORT_CHECK_BUILD) \
-			--elf build/$(VERSION)/n2o/n2o.elf --exe build/$(VERSION)/n2o/N2O.EXE --runner $(PSX_RUN) --core $(PSX_CORE) \
-			--disc build/$(VERSION)/n2o.$(VERSION).cue --input $(TOOLS_DIR)/inputs/$$i.$(VERSION).txt --frames $(foreach f,$(PORT_CHECK_FRAMES_$(VERSION)),$$([ $$i = $(word 1,$(subst =, ,$(f))) ] && echo $(word 2,$(subst =, ,$(f))))) \
-			--work $(PORT_CHECK_BUILD)/runs/$$i $(PORT_CHECK_FLAGS); done
+	$(PYTHON) port/tools/state_check.py $(PORT_CHECK_TOOLS) --build $(PORT_CHECK_BUILD) --jobs $(PORT_CHECK_JOBS) \
+		$(foreach i,$(PORT_CHECK_INPUTS),$(TOOLS_DIR)/inputs/$(i).$(VERSION).txt) $(PORT_CHECK_FLAGS)
+
+# which of the game's lines the scripts run, in a build of its own that goes
+# through port-check's recordings again (port/tools/coverage.py)
+port-coverage: port-check
+	cmake -S port -B build/port-cov-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_SDL=OFF -DPORT_COVERAGE=ON
+	cmake --build build/port-cov-$(VERSION)
+	find build/port-cov-$(VERSION) -name '*.gcda' -delete
+	$(PYTHON) port/tools/state_check.py $(PORT_CHECK_TOOLS) --build build/port-cov-$(VERSION) --work $(PORT_CHECK_BUILD)/runs \
+		--keep --port-only --jobs $(PORT_CHECK_JOBS) $(foreach i,$(PORT_CHECK_INPUTS),$(TOOLS_DIR)/inputs/$(i).$(VERSION).txt)
+	$(PYTHON) port/tools/coverage.py --build build/port-cov-$(VERSION) $(COVERAGE_FLAGS)
+
+# an input script for it written by playing the original in the emulator:
+# PILOT_RUN, a run of port/tools/pilot_runs.py, to PILOT_OUT
+PILOT_OUT ?= $(TOOLS_DIR)/inputs/$(PILOT_RUN).$(VERSION).txt
+pilot: disc build/equiv/psx_run
+	$(PYTHON) port/tools/pilot.py $(PILOT_RUN) $(PORT_CHECK_TOOLS) --work build/pilot-$(VERSION)/$(PILOT_RUN) --out $(PILOT_OUT) $(PILOT_FLAGS)
 else
 port-check: disc $(PSX_RUN)
 	cmake -S port -B build/port-check-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) \

@@ -9,3 +9,4 @@
 #
 # frames: 500,1000,1600,2200,2900,3400,5000,7000,9000
 # programs: boot new n2o
+# check: frames=6000

@@ -196,13 +196,14 @@ extern int host_sound_buffer;     /* --sound-buffer: the device's, in samples */
 /* ---- the memory cards (cards.c) ---- */
 int host_cards_option(int argc, char **argv, int *i);
 void host_cards_init(void);
-void host_cards_frame(void);
+void host_cards_frame(uint32_t frame);
 /* at the next frame: slot 0 or 1's card out, in, none, blank or a file */
 void host_card_change(int slot, const char *spec);
 
 /* ---- what the SPU is fed (spulog.c, --spulog) ---- */
 void host_spulog_open(const char *path);
 void host_spulog_frame(void);
+void host_spulog_program(void);
 
 /* ---- the game's programs (programs.c) ---- */
 /* boot started: it returns only if the game does */
@@ -218,6 +219,8 @@ void host_timing_load(const char *path);  /* --timing: its trace, to follow */
 void host_timing_skip(const char *path);  /* --timing-skip: functions only the port has */
 void host_timing_start(void);             /* n2o starts, and has ended */
 void host_timing_end(void);
+uint32_t host_timing_frame(void);
+uint32_t host_timing_first_list(void);
 void host_state_check(const char *layout, const char *ram); /* --state-layout, --state-check */
 /* the game draws its list `list`, in the emulator's frame `frame` */
 void host_state_start(void);

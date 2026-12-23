@@ -39,6 +39,7 @@ typedef struct Var {
 static Var *vars;
 static int nvars;
 static FILE *ram;
+static long loaded = -1; /* the list whose record is in `theirs` */
 static uint32_t ranges[16][2], nranges, record;
 static unsigned char *theirs; /* a list's record: its frame, the ranges */
 static unsigned long compared, different, outside;
@@ -90,6 +91,17 @@ static void summary(void) {
     }
     fprintf(stderr, "state-check: %lu lists compared, %lu different; %lu addresses outside of the PlayStation's memory\n",
             compared, different, outside);
+}
+
+/* a list's record; they come one after the other, so that the log may be a pipe */
+static int read_list(uint32_t list) {
+    while (loaded < (long) list) {
+        if (fread(theirs, record, 1, ram) != 1) {
+            return 0;
+        }
+        loaded++;
+    }
+    return loaded == (long) list;
 }
 
 void host_state_check(const char *layout, const char *path) {
@@ -188,7 +200,7 @@ static uint32_t number(const unsigned char *p, uint32_t unit) {
 void host_state_start(void) {
     const unsigned char *shared;
 
-    if (!ram || fseeko(ram, 4 + 8 * (off_t) nranges, SEEK_SET) != 0 || fread(theirs, record, 1, ram) != 1) {
+    if (!ram || !read_list(host_timing_first_list())) {
         return;
     }
     shared = psx_bytes(0x80010000, sizeof(Shared));
@@ -200,10 +212,7 @@ void host_state_start(void) {
 void host_state_point(uint32_t list, uint32_t frame) {
     int i, k, bad = 0;
 
-    if (!ram) {
-        return;
-    }
-    if (fseeko(ram, 4 + 8 * (off_t) nranges + (off_t) list * record, SEEK_SET) != 0 || fread(theirs, record, 1, ram) != 1) {
+    if (!ram || !read_list(list)) {
         return;
     }
     if (number(theirs, 4) != frame) {

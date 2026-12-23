@@ -9,6 +9,7 @@
 #
 # frames: 1540,1740,1850,1950,2200,2700,3200,3700
 # programs: boot n2o
+# check: frames=3300
 300 - every 60 START
 740 -
 800 RIGHT

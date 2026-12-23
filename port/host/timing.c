@@ -89,6 +89,8 @@ typedef struct Event {
 
 static Event *ev;
 static size_t nev;
+static size_t runs[16], nruns, run; /* where each of n2o's runs starts in the trace */
+static size_t tr_end; /* and where this one's ends */
 static uint32_t *words;
 static int active;
 static uint32_t log_from = 1, log_to; /* $PORT_TIMING_LOG=A-B: each call in frames A-B */
@@ -109,7 +111,7 @@ static size_t idle_at; /* port_timing_idle(): where the last was */
 static unsigned idles;
 
 /* what happened, for the summary */
-static unsigned long matched, skipped, extra, late, delivered;
+static unsigned long matched, skipped, extra, late, delivered, unlike;
 static unsigned reports;
 
 static const char *hook_name(int hook) {
@@ -151,14 +153,15 @@ static void report(const char *fmt, ...) {
 static void summary(void) {
     fprintf(stderr,
             "timing: %lu calls and reads followed, %lu callbacks made; %lu of the emulator's calls passed over, "
-            "%lu made that it didn't, %lu late; trace at %zu of %zu\n",
-            matched, delivered, skipped, extra, late, line[0].next, nev);
+            "%lu made that it didn't, %lu late, %lu answers of the port's own unlike; trace at %zu of %zu\n",
+            matched, delivered, skipped, extra, late, unlike, line[0].next, nev);
 }
 
 void port_timing_same(const char *what, uint32_t ours, uint32_t theirs) {
-    (void) what;
-    (void) ours;
-    (void) theirs;
+    if (active && ours != theirs) {
+        unlike++;
+        report("%s: the port has %u, the emulator %u\n", what, ours, theirs);
+    }
 }
 
 static int gpu_call(int call, uint32_t *value) {
@@ -204,6 +207,15 @@ void host_timing_load(const char *path) {
         Event *e;
 
         if (sscanf(text, "%lu %c %63s %n", &frame, &kind, name, &used) < 3) {
+            continue;
+        }
+        if (kind == 'N') { /* n2o is there again */
+            while (depth > 0) {
+                ev[open[--depth]].end = (uint32_t) nev;
+            }
+            if (nruns < sizeof(runs) / sizeof(runs[0])) {
+                runs[nruns++] = nev;
+            }
             continue;
         }
         for (h = 0; h < NHOOKS && strcmp(hooks[h].psx, name) != 0; h++) {
@@ -266,23 +278,49 @@ void host_timing_load(const char *path) {
     }
 }
 
-/* n2o starts: the trace is its own */
+/* n2o starts: the trace has its runs one after the other */
 void host_timing_start(void) {
-    if (nev == 0) {
+    if (run >= nruns || runs[run] == nev) {
         return;
     }
+    tr_end = run + 1 < nruns ? runs[run + 1] : nev;
     active = 1;
-    port_bios_srand(0); /* (the seed that the emulator's own BIOS starts with) */
-    line[0].next = 0;
-    line[0].end = nev;
-    ahead = ev[0].frame - (port_vblanks + 1);
-    fprintf(stderr, "timing: the port's frame %u is the emulator's %u\n", port_vblanks + 1, ev[0].frame);
+    if (run == 0) { /* (the seed the emulator's has then; it goes on from there when n2o starts again) */
+        port_bios_srand(0);
+    }
+    line[0].next = runs[run];
+    line[0].end = tr_end;
+    level = 0;
+    steps = 0;
+    ahead = ev[runs[run]].frame - (port_vblanks + 1);
+    fprintf(stderr, "timing: the port's frame %u is the emulator's %u\n", port_vblanks + 1, ev[runs[run]].frame);
     libgpu_port_set_timing(gpu_call);
-    atexit(summary);
+    if (run++ == 0) {
+        atexit(summary);
+    }
 }
 
 void host_timing_end(void) {
+    if (active) {
+        fprintf(stderr, "timing: n2o ends in the port's frame %u, the emulator's %u\n", port_vblanks + 1,
+                port_vblanks + 1 + ahead);
+    }
     active = 0;
+}
+
+/* the frame that runs, by the emulator's count while it is followed */
+uint32_t host_timing_frame(void) {
+    return port_vblanks + 1 + (active ? ahead : 0);
+}
+
+/* the list that this run of n2o's draws first, by the emulator's count */
+uint32_t host_timing_first_list(void) {
+    size_t i = line[0].next;
+
+    while (i < tr_end && ev[i].hook != PORT_T_DRAWOTAG) {
+        i++;
+    }
+    return i < tr_end ? ev[i].n : 0;
 }
 
 static uint32_t frame_now(void) {
@@ -332,7 +370,7 @@ static void callback(size_t i) {
     /* (those that came during it, after its last call) */
     i = line[level].next;
     n = pass(e->end);
-    if (n && e->end < nev) { /* (else the trace ends in it) */
+    if (n && e->end < tr_end) { /* (else the trace ends in it) */
         skipped += n;
         report("%s: the emulator's went on to %s %c\n", hook_name(e->hook), hook_name(ev[i].hook), ev[i].kind);
     }
@@ -412,7 +450,7 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
     size_t i;
 
     (void) key;
-    if (!active || line[0].next >= nev) {
+    if (!active || line[0].next >= tr_end) {
         return 0;
     }
     i = find(hook, kind, hook >= PORT_T_SYNC_ONLY);
@@ -425,7 +463,7 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
     }
     if (i == line[level].end) {
         /* (in the trace's last frame it may be past its end) */
-        if (hook < PORT_T_SYNC_ONLY && (level || frame_now() < ev[nev - 1].frame)) {
+        if (hook < PORT_T_SYNC_ONLY && (level || frame_now() < ev[tr_end - 1].frame)) {
             extra++;
             report("the port's %s: the emulator made no such call here\n", hook_name(hook));
         }
@@ -483,7 +521,7 @@ void port_step(void) {
         return;
     }
     steps++;
-    while (line[0].next < nev && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
+    while (line[0].next < tr_end && ev[line[0].next].kind == 'I' && ev[line[0].next].n < steps) {
         pass(ev[line[0].next].end);
         steps = 1;
     }
@@ -518,7 +556,7 @@ void __cyg_profile_func_exit(void *fn, void *from) {
    wait without any of its own, whose condition isn't met, has ended by its
    timeout. */
 int port_timing_went_on(void) {
-    return active && level == 0 && line[0].next < nev && ev[line[0].next].kind != 'I';
+    return active && level == 0 && line[0].next < tr_end && ev[line[0].next].kind != 'I';
 }
 
 /* A busy wait's turn (port_idle()): the emulator's next callback; a call next instead is the
@@ -526,7 +564,7 @@ int port_timing_went_on(void) {
 int port_timing_idle(void) {
     size_t i;
 
-    if (!active || line[0].next >= nev) {
+    if (!active || line[0].next >= tr_end) {
         return 0;
     }
     if (level > 0) {
@@ -537,7 +575,7 @@ int port_timing_idle(void) {
     } else {
         idles = 0;
     }
-    for (i = line[0].next; i < nev && ev[i].kind != 'I'; i++) {
+    for (i = line[0].next; i < tr_end && ev[i].kind != 'I'; i++) {
         if (idles < 2) {
             idle_at = line[0].next;
             return 1;
@@ -545,14 +583,14 @@ int port_timing_idle(void) {
     }
     if (idles >= 2) {
         /* the port still waits where the emulator went on */
-        for (i = line[0].next; i < nev && ev[i].kind != 'I'; i++) {
+        for (i = line[0].next; i < tr_end && ev[i].kind != 'I'; i++) {
         }
         report("the port waits, the emulator went on to %s %c in frame %u\n", hook_name(ev[line[0].next].hook),
                ev[line[0].next].kind, ev[line[0].next].frame);
         late++;
     }
-    if (i >= nev) {
-        line[0].next = nev;
+    if (i >= tr_end) {
+        line[0].next = tr_end;
         return 1;
     }
     line[0].next = i;

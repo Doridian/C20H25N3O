@@ -5,6 +5,7 @@
      17  a DMA write: 0, halfwords, the data (padded to a word)
      18  a DMA read: 0, halfwords
      22  the end of a frame: its number, 0, 0
+     27  a program starts
    It holds the game's sounds: not for the repository. */
 #include <stdio.h>
 #include <string.h>
@@ -20,7 +21,9 @@ static void record(int kind, const uint32_t *head, uint32_t nhead, const uint16_
     uint16_t zero = 0;
 
     fwrite(&w, 4, 1, log_file);
-    fwrite(head, 4, nhead, log_file);
+    if (nhead) {
+        fwrite(head, 4, nhead, log_file);
+    }
     if (n) {
         fwrite(data, 2, n, log_file);
         fwrite(&zero, 2, n & 1, log_file);
@@ -55,6 +58,12 @@ void host_spulog_open(const char *path) {
         port_fatal("can't write %s\n", path);
     }
     libspu_port_set_trace(trace, NULL);
+}
+
+void host_spulog_program(void) {
+    if (log_file) {
+        record(27, NULL, 0, NULL, 0);
+    }
 }
 
 void host_spulog_frame(void) {

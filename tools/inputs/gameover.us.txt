@@ -3,6 +3,7 @@
 #
 # frames: 2600,3500,4500,5500
 # programs: boot n2o
+# check: frames=6000
 300 - every 60 START
 1000 -
 2210 CROSS

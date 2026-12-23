@@ -8,6 +8,7 @@
 #
 # frames: 2380,2500,2650,2900,3300,3700,4200
 # programs: boot n2o
+# check: frames=3800
 300 - every 60 START
 1000 -
 2150 - every 40 CROSS

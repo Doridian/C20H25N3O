@@ -1,12 +1,12 @@
 /* C20H25N3O: whether two recordings fed their GPUs the same commands (the
  * format of gpu_pictures.c), for port/tools/state_check.py.
  *
- *   gpu_stream LOG FRAME OTHER FRAME
+ *   gpu_stream LOG FIRST[-LAST] OTHER FIRST[-LAST]
  *
  * What is drawn and what is uploaded are two streams, as an interrupt draws
  * the loading screen between the uploads, and where depends on time.  OTHER
  * may have more, before (another program's last list, in the same frame) and
- * after.  Prints how much was compared, and where the first difference is; 1
+ * after.  Both are read side by side, so either may be a pipe.  Prints how much was compared, and where the first difference is; 1
  * for one.
  */
 #include <stdint.h>
@@ -29,6 +29,10 @@ typedef struct Log {
     uint32_t left;   /* of the packet's words, once its length is known */
     int polyline;    /* 1: up to its end mark */
     int to;
+    FILE *f;
+    uint32_t first, last, frame; /* those compared; the one read */
+    uint32_t *buf;
+    size_t cap;
 } Log;
 
 static void put(Stream *s, uint32_t w, uint32_t frame) {
@@ -94,70 +98,120 @@ static void word(Log *log, uint32_t w, uint32_t frame) {
     }
 }
 
-static void load(Log *log, const char *path, uint32_t first) {
-    FILE *f = fopen(path, "rb");
-    uint32_t head, frame = 0, *buf = NULL;
-    size_t cap = 0;
+/* the recording's next frame added to the streams; 0: there is none */
+static int next_frame(Log *log) {
+    uint32_t head;
 
-    if (!f) {
+    if (log->frame + 1 > log->last) {
+        return 0;
+    }
+    while (fread(&head, 4, 1, log->f) == 1) {
+        uint32_t kind = head >> 24, n = head & 0xFFFFFF, i;
+
+        if (n > log->cap) {
+            log->cap = n;
+            log->buf = realloc(log->buf, log->cap * 4);
+        }
+        if (n && (!log->buf || fread(log->buf, 4, n, log->f) != n)) {
+            fprintf(stderr, "gpu_stream: a recording ends in a record\n");
+            exit(2);
+        }
+        for (i = 0; kind == 0 && log->frame + 1 >= log->first && i < n; i++) {
+            word(log, log->buf[i], log->frame + 1);
+        }
+        if (kind == 3 && n) {
+            log->frame = log->buf[0];
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static Log *start(const char *path, const char *frames) {
+    Log *log = calloc(1, sizeof(*log));
+
+    if (!log || !(log->f = fopen(path, "rb"))) {
         perror(path);
         exit(2);
     }
-    while (fread(&head, 4, 1, f) == 1) {
-        uint32_t kind = head >> 24, n = head & 0xFFFFFF, i;
-
-        if (n > cap) {
-            cap = n;
-            buf = realloc(buf, cap * 4);
-        }
-        if (n && (!buf || fread(buf, 4, n, f) != n)) {
-            fprintf(stderr, "gpu_stream: %s ends in a record\n", path);
-            exit(2);
-        }
-        if (kind == 3 && n) {
-            frame = buf[0];
-        }
-        for (i = 0; kind == 0 && frame + 1 >= first && i < n; i++) {
-            word(log, buf[i], frame + 1);
-        }
+    log->last = ~0u;
+    if (sscanf(frames, "%u-%u", &log->first, &log->last) < 1) {
+        fprintf(stderr, "gpu_stream: %s: FRAME or FIRST-LAST\n", frames);
+        exit(2);
     }
-    free(buf);
-    fclose(f);
+    return log;
+}
+
+static void drop(Stream *s, size_t n) {
+    memmove(s->words, s->words + n, (s->n - n) * sizeof(*s->words));
+    memmove(s->frames, s->frames + n, (s->n - n) * sizeof(*s->frames));
+    s->n -= n;
 }
 
 int main(int argc, char **argv) {
     static const char *const NAMES[STREAMS] = { "drawn", "uploaded" };
-    static Log a, b;
-    int i, bad = 0;
+    size_t equal[STREAMS] = { 0, 0 };
+    int found[STREAMS] = { 0, 0 }, differs[STREAMS] = { 0, 0 };
+    Log *a, *b;
+    int i, more = 1, bad = 0;
 
     if (argc != 5) {
-        fprintf(stderr, "usage: gpu_stream LOG FRAME OTHER FRAME\n");
+        fprintf(stderr, "usage: gpu_stream LOG FIRST[-LAST] OTHER FIRST[-LAST]\n");
         return 2;
     }
-    load(&a, argv[1], (uint32_t) strtoul(argv[2], NULL, 10));
-    load(&b, argv[3], (uint32_t) strtoul(argv[4], NULL, 10));
-    for (i = 0; i < STREAMS; i++) {
-        Stream *s = &a.s[i], *t = &b.s[i];
-        size_t skip = 0, k = 0;
+    a = start(argv[1], argv[2]);
+    b = start(argv[3], argv[4]);
+    while (more) {
+        int ended;
 
-        if (s->n < SAME) {
-            printf("%s: %zu words only\n", NAMES[i], s->n);
-            bad = 1;
-            continue;
-        }
-        while (skip + SAME <= t->n && memcmp(s->words, t->words + skip, SAME * 4) != 0) {
-            skip++;
-        }
-        while (k < s->n && skip + k < t->n && s->words[k] == t->words[skip + k]) {
-            k++;
-        }
-        printf("%s: %zu words, %zu equal", NAMES[i], s->n, k);
-        if (k < s->n) {
-            bad = 1;
-            printf("; then 0x%x in frame %u", s->words[k], s->frames[k]);
-            if (skip + k < t->n) {
-                printf(", the other's 0x%x in frame %u", t->words[skip + k], t->frames[skip + k]);
+        ended = !next_frame(a);
+        ended += !next_frame(b);
+        more = ended < 2;
+        for (i = 0; i < STREAMS; i++) {
+            Stream *s = &a->s[i], *t = &b->s[i];
+            size_t k = 0;
+
+            if (differs[i]) {
+                continue;
             }
+            if (!found[i]) {
+                size_t skip = 0;
+
+                if (s->n < SAME) {
+                    continue;
+                }
+                while (skip + SAME <= t->n && memcmp(s->words, t->words + skip, SAME * 4) != 0) {
+                    skip++;
+                }
+                if (skip + SAME > t->n) {
+                    continue;
+                }
+                found[i] = 1;
+                drop(t, skip);
+            }
+            while (k < s->n && k < t->n && s->words[k] == t->words[k]) {
+                k++;
+            }
+            equal[i] += k;
+            drop(s, k);
+            drop(t, k);
+            differs[i] = s->n && t->n;
+        }
+    }
+    for (i = 0; i < STREAMS; i++) {
+        const Stream *s = &a->s[i], *t = &b->s[i];
+
+        printf("%s: %zu words equal", NAMES[i], equal[i]);
+        if (!found[i]) {
+            printf("; no start of %zu and %zu words found", s->n, t->n);
+            bad |= i == DRAWN || s->n || t->n;
+        } else if (differs[i]) {
+            bad = 1;
+            printf("; then 0x%x in frame %u, the other's 0x%x in frame %u", s->words[0], s->frames[0], t->words[0],
+                   t->frames[0]);
+        } else if (s->n) {
+            bad = 1;
+            printf("; then %zu that the other hasn't, from frame %u on", s->n, s->frames[0]);
         }
         printf("\n");
     }

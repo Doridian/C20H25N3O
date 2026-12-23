@@ -66,7 +66,10 @@ s32 TestEvent(s32 event) {
     uint32_t v;
 
     if (port_timing_call(PORT_T_TESTEVENT, 'R', -1, &v)) {
-        events[i].pending = 0;
+        if (v) { /* (the port's own came with the call: when, is the emulator's) */
+            port_timing_same("an event", events[i].pending ? events[i].desc : 0, events[i].desc);
+            events[i].pending = 0;
+        }
         return (s32) v;
     }
     if (!events[i].pending) {

@@ -45,6 +45,7 @@
  *      [skip, count, count halfwords (padded to a word)]...
  *   5  a range's start: its first frame, the last E1-E6 words and the last
  *      GP1(03)-(08) words (13 words); a VRAM record follows
+ * ($PSX_RUN_GPULOG_VRAM=0: without the VRAM records.)
  * With $PSX_RUN_TRACE set to a file and $PSX_RUN_HOOKS to a file of lines
  * ADDR NAME FLAGS (hex address of a function, its name, E and/or R), it
  * writes a line for each entry of each such function (E) and each return
@@ -70,7 +71,7 @@
  * since the last line of its own: where in its work the interrupt came.
  * Flag Q: no line of the main line's for the N above.
  * `when ADDR WORD`: only while RAM has the word there (a program of several
- * that load at one address).
+ * that load at one address); each time it has it again, FRAME N.
  * `callers LO HI` restricts E, R and M to the calls from [LO, HI).  With $PSX_RUN_RAM_LOG
  * set to a file, $PSX_RUN_RAM_LOG_AT to one of those functions' names (E) and
  * $PSX_RUN_RAM_LOG_RANGES to LO-HI[,LO-HI...], the file gets the ranges' number
@@ -131,12 +132,20 @@
  * out or put in (as a new one) before frame FRAME runs.
  * Needs tools/pcsx_card.patch.
  *
+ * With $PSX_RUN_PILOT set to OUT,IN:LO-HI[,LO-HI...], a program on the other
+ * end of two pipes (the file descriptors OUT and IN) has the pads instead of
+ * SCRIPT: before each frame it gets the ranges of main RAM, and answers with
+ * four bytes, the buttons held, controller 2's in the high half, as bits of
+ * libretro's (port/tools/pilot.py).  With $PSX_RUN_PILOT_PADS=2 the second
+ * controller is plugged in.  When it closes its end, the run stops.
+ *
  * With $PSX_RUN_POKE set to FRAME:ADDR=VALUE[,FRAME:ADDR=VALUE...], the
  * 32-bit word at main RAM's ADDR (0x80000000 + offset) is set to VALUE
  * before frame FRAME runs: a test's shortcut (a mission won, say).
  */
 #include <dlfcn.h>
 #include <errno.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -504,6 +513,9 @@ static void gpulog_record(int kind, const uint32_t *words, int n) {
 
 /* the core's VRAM, as changes from the last one written */
 static void gpulog_vram_record(const uint16_t *vram) {
+    const char *with = getenv("PSX_RUN_GPULOG_VRAM");
+    if (with && !strcmp(with, "0"))
+        return;
     uint32_t *out = malloc((VRAM_HALFWORDS + 2) * 4 * 2), n = 0;
     if (!out)
         die("out of memory");
@@ -803,11 +815,21 @@ static void ram_log_open(const char *path) {
 
 /* `when`: the hooks are of a program that isn't always there */
 static uint32_t when_addr, when_word;
+static int when_there;
 
 static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
     (void)cycle;
-    if (when_addr && memcmp(trace_ram + (when_addr & 0x1FFFFC), &when_word, 4))
+    if (when_addr && memcmp(trace_ram + (when_addr & 0x1FFFFC), &when_word, 4)) {
+        when_there = 0;
         return;
+    }
+    if (when_addr && !when_there) { /* (what it left open the last time never returns) */
+        when_there = 1;
+        npending = nsoftcalls = in_callback = 0;
+        fn_steps = 0;
+        poll_flush();
+        fprintf(trace, "%u N -\n", trace_frame);
+    }
     if (nbuffers)
         trace_buffers();
     if (nsoftcalls)
@@ -964,6 +986,49 @@ static void read_hooks(const char *path) {
     fclose(f);
 }
 
+/* $PSX_RUN_PILOT: the pipes and the ranges */
+static int pilot_out = -1, pilot_in = -1;
+static uint32_t pilot_ranges[16][2], pilot_n;
+
+static void pilot_open(const char *spec) {
+    int used;
+    if (sscanf(spec, "%d,%d:%n", &pilot_out, &pilot_in, &used) != 2)
+        die("bad $PSX_RUN_PILOT '%s' (OUT,IN:LO-HI,...)", spec);
+    for (const char *p = spec + used; *p && pilot_n < 16;) {
+        unsigned lo, hi;
+        if (sscanf(p, "%x-%x%n", &lo, &hi, &used) != 2 || (lo & 0x1FFFFF) >= (hi & 0x1FFFFF))
+            die("bad $PSX_RUN_PILOT '%s' (OUT,IN:LO-HI,...)", spec);
+        pilot_ranges[pilot_n][0] = lo, pilot_ranges[pilot_n++][1] = hi;
+        p += used;
+        p += *p == ',';
+    }
+    const char *pads = getenv("PSX_RUN_PILOT_PADS");
+    pad2_used = pads && !strcmp(pads, "2");
+}
+
+/* a frame's pads; 0: the pilot has left */
+static int pilot_ask(const uint8_t *ram) {
+    for (uint32_t i = 0; i < pilot_n; i++) {
+        const uint8_t *p = ram + (pilot_ranges[i][0] & 0x1FFFFF);
+        size_t left = pilot_ranges[i][1] - pilot_ranges[i][0];
+        while (left) {
+            ssize_t n = write(pilot_out, p, left);
+            if (n <= 0)
+                return 0;
+            p += n, left -= (size_t)n;
+        }
+    }
+    uint32_t b;
+    for (size_t got = 0; got < 4;) {
+        ssize_t n = read(pilot_in, (char *)&b + got, 4 - got);
+        if (n <= 0)
+            return 0;
+        got += (size_t)n;
+    }
+    buttons = b;
+    return 1;
+}
+
 static void spulog_words(int kind, const uint32_t *head, int nhead, const void *data, size_t nbytes) {
     size_t nw = (nbytes + 3) / 4;
     uint32_t h = (uint32_t)kind << 24 | (uint32_t)(nhead + nw);
@@ -1048,6 +1113,11 @@ int main(int argc, char **argv) {
     if (argc == 6 && argv[5][0])
         read_script(argv[5]);
 
+    const char *pilot = getenv("PSX_RUN_PILOT");
+    if (pilot && *pilot) {
+        signal(SIGPIPE, SIG_IGN);
+        pilot_open(pilot);
+    }
     if (mkdir(outdir, 0777) && errno != EEXIST)
         die("%s: %s", outdir, strerror(errno));
     /* the core's system directory (a BIOS, if any) and save directory: empty
@@ -1377,6 +1447,8 @@ int main(int argc, char **argv) {
             if (s->every && (frame - s->frame) % s->every >= s->every - TAP_FRAMES)
                 buttons |= s->tap;
         }
+        if (pilot_out >= 0 && !pilot_ask(p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM)))
+            break;
         if (gpulog && range < nranges && frame == ranges[range][0]) {
             uint32_t start[13];
             start[0] = frame;

@@ -6,9 +6,9 @@
    A channel is (port << 4) | card: 0x00 is slot 1, 0x10 slot 2 (a
    multitap's cards 1-3 are never there).  Each operation finishes within
    its call and delivers its event before it returns, as the PlayStation
-   delivers it once the card has answered: the software events (SwCARD,
-   _card_info and _card_load's) or the hardware ones (HwCARD, _card_read and
-   _card_write's), EvSpIOE when done, EvSpTIMOUT with no card, EvSpERROR for
+   delivers it once the card has answered: the hardware's (HwCARD), and for
+   _card_info and _card_load, which the "bu" device makes of it, the
+   software's (SwCARD) too, EvSpIOE when done, EvSpTIMOUT with no card, EvSpERROR for
    a frame past the card's end, EvSpNEW for a new card (below).  By
    default no time passes: the port's card is as fast as the host's file.
 
@@ -58,11 +58,18 @@ static int timed(void) {
     return port_card_timing && !port_timing_following();
 }
 
+static void deliver_both(u32 desc, u32 spec) {
+    DeliverEvent(desc, spec);
+    if (desc == SwCARD) {
+        DeliverEvent(HwCARD, spec);
+    }
+}
+
 /* an operation's event: now, or at the vertical blank after the card's
    last one */
 static void deliver(u32 desc, u32 spec) {
     if (!timed() || ndeferred == MAX_DEFERRED) {
-        DeliverEvent(desc, spec);
+        deliver_both(desc, spec);
         return;
     }
     if ((s32) (card_free - port_vblanks) < 0) {
@@ -86,7 +93,7 @@ void port_card_wait(void) {
     }
     for (i = 0; i < ndeferred; i++) {
         if ((s32) (port_vblanks - deferred[i].due) >= 0) {
-            DeliverEvent(deferred[i].desc, deferred[i].spec);
+            deliver_both(deferred[i].desc, deferred[i].spec);
         } else {
             deferred[n++] = deferred[i];
         }
@@ -164,7 +171,12 @@ s32 StopCARD(void) {
     return 1;
 }
 
+/* (the emulator's own BIOS says at once that it is done, with both events;
+   nothing says that a console's does) */
 void _bu_init(void) {
+    if (port_timing_following()) {
+        deliver_both(SwCARD, EvSpIOE);
+    }
 }
 
 /* whether a card is there (a read that stops after the card's ID) */
