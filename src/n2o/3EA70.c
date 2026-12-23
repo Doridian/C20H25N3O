@@ -1769,12 +1769,12 @@ s32 D_80091254;
 
 /* titles of the options, each with its choices, some in one array */
 extern char *D_80084210;
-extern char *D_80084214[3];
+extern char *D_80084214[];
 extern char *D_80084220;
-extern char *D_80084224[3];
-extern char *D_80084230[4];
-extern char *D_8008424C[3];
-extern char *D_80084258[3];
+extern char *D_80084224[];
+extern char *D_80084230[];
+extern char *D_8008424C[];
+extern char *D_80084258[];
 extern struct {
     s32 unk0;
     s32 unk4;
@@ -1797,7 +1797,7 @@ DEFINED_IN_ASM(D_80090B4C, 16)
 u32 D_80090B60;
 extern u8 D_80090B64[4]; /* by the sound's mode: which loudspeakers are on, a bit each */
 extern u16 D_80090B90[0x24]; /* by a face's kind: & 0x3F its bytes, >> 8 what func_8006CF4C changes in it */
-extern char *D_80090D98[12]; /* by track: who made it, and */
+extern char *D_80090D98[]; /* by track, 12: who made it, and */
 extern char *D_80090DC8[12]; /* what it is called */
 s32 D_80091238;
 s32 D_800913AC;
@@ -1905,23 +1905,25 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
             text = texts[choice];
             break;
         case 2:
+            last = 1;
             all = D_80084230;
             choice = state->cameraLocked;
-            last = 1;
-            goto together;
+            title = all[0];
+            text = all[choice + 1];
+            break;
         case 3:
+            last = 1;
             all = D_8008424C;
             choice = state->randomHatching;
-            last = 1;
-            goto together;
+            title = all[0];
+            text = all[choice + 1];
+            break;
         default:
+            last = 1;
             all = D_80084258;
             choice = state->weaponsSelectable;
-            last = 1;
-        together:
             title = all[0];
-            all += choice;
-            text = all[1];
+            text = all[choice + 1];
             break;
         }
         style.y = y;
@@ -1998,22 +2000,23 @@ done:
 u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade) {
     TextStyle style;
     CdlATV mix;
-    s32 y = 0x5A;
-    u32 tag = fade >> 3;
+    u32 tag;
     s32 skip = 2000;
+    s32 y = 0x5A;
     s32 step = 0;
     s32 repeat = 1;
     u32 pressed;
     s32 setting;
     s32 count;
     u32 entry;
+    u32 *ot;
     u32 row;
-    s32 value;
     char *text;
     u32 flags;
 
     D_800901EC = 0x20;
     pressed = state->pads & ~state->padsBefore;
+    tag = fade >> 3;
     switch (D_80090B60) {
     case 0:
         setting = SETTING_MODE;
@@ -2046,13 +2049,14 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         } else {
             D_80090B60 = 4;
         }
-        func_8004C4E0(0x2C);
+        goto moved;
     } else if (pressed & 0x40) {
         if (D_80090B60 != 4) {
             D_80090B60++;
         } else {
             D_80090B60 = 0;
         }
+    moved:
         func_8004C4E0(0x2C);
     } else {
         if (pressed & 0x80) {
@@ -2075,7 +2079,9 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         }
     }
     if (step != 0) {
+        s32 value;
         s32 before;
+        s32 sound;
 
         value = D_8008E884.values[setting];
         before = value;
@@ -2113,7 +2119,7 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                 /* fallthrough */
             case 3: {
                 u32 volume = D_8008E884.values[SETTING_MUSIC] * 0x83C / 0x100;
-                s32 mode;
+                s32 mode, was;
 
                 if (volume > 0xFF) {
                     volume = 0xFF;
@@ -2122,14 +2128,15 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                 mix.val1 = 0;
                 mix.val2 = volume;
                 mix.val3 = 0;
-                mode = D_8008E884.values[SETTING_MODE];
-                if (mode == 2) {
+                was = D_8008E884.values[SETTING_MODE];
+                if (was == 2) {
                     volume >>= 1;
                     mix.val0 = volume;
                     mix.val1 = volume;
                     mix.val2 = volume;
                     mix.val3 = volume;
                 }
+                mode = was;
                 if (mode == 3) {
                     mode = 0;
                 }
@@ -2141,19 +2148,28 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                 func_8004CEDC(D_8008E884.values[SETTING_TRACK], 0);
                 break;
             }
-            func_8004C4E0(count == 32 ? 0x2C : 0x1B);
+            sound = 0x2C;
+            if (count != 32) {
+                sound = 0x1B;
+            }
+            func_8004C4E0(sound);
         }
     }
     prim = func_80029694(prim, buffer, 0x7C - fade, 0x46, 0xC2);
-    entry = buffer->ot[3];
+    ot = &buffer->ot[3];
+    entry = *ot;
     for (row = 0;; row++) {
+        s32 value;
+
         if (row >= 5) {
             goto done;
         }
         switch (row) {
         case 0: {
-            u32 xy = ((y + 0x12) << 16) + (fade * 2 + 0x98);
+            u32 x = fade * 2 + 0x98;
+            u32 xy = ((y + 0x12) << 16) + x;
             u32 first = xy;
+            u32 lit = 0x26060FF, unlit = 0x2383838;
             u8 on;
             u32 i, j;
 
@@ -2171,17 +2187,22 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                         goto next;
                     }
                     if (on & 1) {
-                        color = 0x26060FF;
+                        color = lit;
                         page = 0x3B;
                     } else {
-                        color = 0x2383838;
+                        color = unlit;
                         page = 0x5B;
                         if (i == 0) {
                             page = 0x3B;
                         }
                     }
                     if (j != 2) {
-                        if (j != (j < 3 ? 1 : 3)) {
+                        u32 large = 1;  /* the second and the fourth are the front ones */
+
+                        if (j >= 3) {
+                            large = 3;
+                        }
+                        if (j != large) {
                             SPEAKER(20, 0x486D80D8, 30, 20);
                         } else {
                             SPEAKER(48, 0x47ED628C, 32, 48);
@@ -2214,9 +2235,12 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
             value = D_8008E884.values[SETTING_MUSIC];
             text = D_8007EA4C[7].u.text;
         bar: {
-            u32 xy = ((y + 2) << 16) + (fade * 2 + 0x98);
+            u32 line = y + 2;
+            u32 x = fade * 2 + 0x98;
+            u32 xy = (line << 16) + x;
             u32 at = xy;
             u32 i;
+            s32 wide, up, down;
 
             for (i = 0; i < 32; i++) {
                 SET_TAG(prim, entry, 4);
@@ -2229,26 +2253,29 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                 at += 6;
             }
             xy += 0x60002;
+            wide = value * 6;
             SET_TAG(prim, entry, 8);
             ((PrimG4 *) prim)->color0 = 0x3A404040;
             ((PrimG4 *) prim)->xy0 = xy;
             ((PrimG4 *) prim)->color1 = 0xFFFFFF;
-            ((PrimG4 *) prim)->xy1 = xy + value * 6;
+            ((PrimG4 *) prim)->xy1 = xy + wide;
+            up = -0x50000;
             ((PrimG4 *) prim)->color2 = 0;
-            ((PrimG4 *) prim)->xy2 = xy - 0x50000;
+            ((PrimG4 *) prim)->xy2 = xy + up;
             ((PrimG4 *) prim)->color3 = 0;
-            ((PrimG4 *) prim)->xy3 = xy + (value * 6 - 0x50000);
+            ((PrimG4 *) prim)->xy3 = xy + (wide + up);
             entry = PRIM_ADDR(prim);
             prim += 9;
             SET_TAG(prim, entry, 8);
             ((PrimG4 *) prim)->color0 = 0x3A404040;
             ((PrimG4 *) prim)->xy0 = xy;
             ((PrimG4 *) prim)->color1 = 0xFFFFFF;
-            ((PrimG4 *) prim)->xy1 = xy + value * 6;
+            ((PrimG4 *) prim)->xy1 = xy + wide;
             ((PrimG4 *) prim)->color2 = 0x890000;
-            ((PrimG4 *) prim)->xy2 = xy + 0x50000;
+            down = 0x50000;
+            ((PrimG4 *) prim)->xy2 = xy + down;
             ((PrimG4 *) prim)->color3 = 0;
-            ((PrimG4 *) prim)->xy3 = xy + (value * 6 + 0x50000);
+            ((PrimG4 *) prim)->xy3 = xy + (wide + down);
             entry = PRIM_ADDR(prim);
             prim += 9;
             SET_TAG(prim, entry, 1);
@@ -2258,14 +2285,15 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
             break;
         }
         case 4: {
+            char **titles = D_80090D98;
             char *name = NULL;
             u32 track;
 
             value = D_8008E884.values[SETTING_TRACK];
             track = D_8008FA7C - 2;
-            text = D_80090D98[0];
+            text = titles[0];
             if (D_800903BC == 1 && track < 12) {
-                text = D_80090D98[track];
+                text = titles[track];
                 name = D_80090DC8[track];
             }
             D_80090B3C.x = ((u32) func_800280A0(text) >> 1) - 0x1C;
@@ -2306,7 +2334,7 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         }
     }
 done:
-    buffer->ot[3] = entry;
+    *ot = entry;
     return prim;
 }
 
@@ -5562,10 +5590,11 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
     state->objects[1].position = segment;
     state->players[0].position = segment;
     state->players[1].position = segment;
-    speed = ~segment & (SEGMENT_LENGTH - 1);
+    speed = ~segment;
     segment /= SEGMENT_LENGTH;
     near = D_8008F608;
     far = D_8008F648;
+    speed &= SEGMENT_LENGTH - 1;
     count = 0;
     part = speed;
     gte_SetRotTransMatrix(&m);
@@ -5608,28 +5637,27 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
         words = prim;
         for (i = 0; i < RING_POINTS; i++) {
             u32 xy;
-u32 next;
-next = i + 1;
- do {
- if (next >= RING_POINTS) {
- next = 0;
- }
- } while (0);
-            words[1] = (before & 0xFFFFFF) | 0x5A000000;
+            u32 next = i;
+
+            next++;
+            if (next >= RING_POINTS) {
+                next = 0;
+            }
             if ((s32) state->faces[segment][i].color.word >= 0) {
+                words[1] = (before & 0xFFFFFF) | 0x5A000000;
                 words[3] = before;
                 xy = far[i];
                 words[10] = xy;
                 words[2] = xy;
-                words[5] = bright;
                 xy = far[next];
+                words[5] = bright;
                 words[11] = xy;
                 words[4] = xy;
                 xy = near[next];
+                words[7] = 0x55555555;
                 words[12] = near[i];
                 words[13] = xy;
                 words[6] = xy;
-                words[7] = 0x55555555;
                 words += 8;
                 SET_TAG(prim, entry, 7);
                 entry = PRIM_ADDR(prim);
@@ -5689,6 +5717,7 @@ Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
     object = state->models->objects;
     object += model;
     /* the faces lie in front of the next object's points */
+    from = (s32 *) object;
     size = (s32) object[0].primitives;
     what = (s32) object[1].vertices - size;
     size = what;
@@ -5699,7 +5728,6 @@ Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
     tmd->flags = 0;
     tmd->objectCount = 1;
     groups = object->primitiveCount;
-    from = (s32 *) object;
     face = (TmdFace *) &tmd->objects[0];
     to = (s32 *) face;
     i = sizeof(TmdObject) / 4;
@@ -5785,7 +5813,9 @@ nextKind: {
                         low = uv0 + low * 2;
                         add = column + pageBits;
                         low += add;
-                        uv1 = (uv1 & 0xFFFF) * 2 + add + rowBits;
+                        uv1 &= 0xFFFF;
+                        uv1 *= 2;
+                        uv1 = uv1 + add + rowBits;
                         face->words[1] = low;
                         face->words[2] = uv1;
                         for (i = 2; i < uvCount; i++) {
