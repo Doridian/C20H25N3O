@@ -28,6 +28,10 @@ void host_web_breathe(void);
 /* a memory card's file changed: to the browser's storage */
 void host_web_cards_written(void);
 
+/* 1 when the browser has let go of the mouse by itself (Escape, another
+   window) since the last call */
+int host_web_pointer_lost(void);
+
 /* the page's on-screen buttons held, pad 0's or 1's (the PlayStation's bits,
    active high), and whether they have plugged pad 2 in */
 uint16_t host_web_touch_buttons(int pad);

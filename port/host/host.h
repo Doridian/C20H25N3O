@@ -175,17 +175,23 @@ int host_pace_skip(void);
 extern int host_pace_stats;
 
 /* ---- the input (input.c) ---- */
-/* --input: a script, the pads' buttons by frame */
+/* --input: a script, what the players do by frame */
 void host_input_script(const char *path);
 /* --record-input: such a script written */
 void host_input_record(const char *path);
 void host_input_event(const void *sdl_event);
-/* --key BUTTON=KEY, --keyboard 1|2, --analog on|off */
+/* --key USE=KEY, --keyboard 1|2, --digital, --mouse-speed (percent),
+   --mouse-invert, --no-mouse */
 void host_input_key(const char *spec);
+extern int host_mouse_speed;
+extern int host_mouse_invert;
+extern int host_no_mouse;
+/* a program starts: it takes pads alone until it calls port_input_take() */
+void host_input_program(void);
 extern int host_input_keyboard;
 extern int host_input_digital;
 extern int host_no_rumble;        /* --no-rumble */
-/* the pads as the next frame's game code reads them */
+/* the players' input as the next frame's game code reads them */
 void host_input_poll(void);
 /* ---- the sound (audio.c) ---- */
 /* wav_path: --wav's file or NULL */
