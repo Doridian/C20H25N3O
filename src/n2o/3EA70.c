@@ -4717,8 +4717,6 @@ done:
     prim += 5;                                         \
     xy += (w) + 2;
 
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7): which of v0 and v1 three values are in */
 /* the sound's screen: its mode, three volumes, the track */
 u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade) {
     TextStyle style;
@@ -4901,15 +4899,15 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         }
         switch (row) {
         case 0: {
-            u32 xy = fade * 2 + 0x98;
-            u32 first;
+            u32 line = y + 0x12;
+            u32 x = fade * 2 + 0x98;
+            u32 xy = (line << 16) + x;
+            u32 first = xy;
             u32 lit = 0x26060FF, unlit = 0x2383838;
             u8 on;
             u32 i, j;
 
             value = D_8008E884.values[SETTING_MODE];
-            xy = ((y + 0x12) << 16) + xy;
-            first = xy;
             on = D_80090B64[value];
             for (i = 0;; i++) {
                 if (i >= 2) {
@@ -4932,19 +4930,17 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                             page = 0x3B;
                         }
                     }
-                    if (j != 2) {
-                        u32 large = 1;  /* the second and the fourth are the front ones */
-
-                        if (j >= 3) {
-                            large = 3;
-                        }
-                        if (j != large) {
-                            SPEAKER(20, 0x486D80D8, 30, 20);
-                        } else {
-                            SPEAKER(48, 0x47ED628C, 32, 48);
-                        }
-                    } else {
+                    switch (j) {
+                    default:
+                        SPEAKER(20, 0x486D80D8, 30, 20);
+                        break;
+                    case 1: /* the front ones */
+                    case 3:
+                        SPEAKER(48, 0x47ED628C, 32, 48);
+                        break;
+                    case 2:
                         SPEAKER(28, 0x482D70AC, 38, 28);
+                        break;
                     }
                     on >>= 1;
                     SET_TAG(prim, entry, 1);
@@ -5073,9 +5069,6 @@ done:
     *ot = entry;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
-#endif
 
 /* starts the menus over: the title's screen fades in */
 void func_800674CC(GameState *state) {
