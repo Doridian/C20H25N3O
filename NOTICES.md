@@ -10,5 +10,15 @@ the discs are the user's own, and Psy-Q's library signatures are fetched by
 | Component | Where it is | Terms |
 | --- | --- | --- |
 | FutureTankSR (a decompilation and port of Steel Reign) and MechaJudgeLA (Future Cop: L.A.P.D.): the disc, split, link and library tools, the picture, sound and movie codecs (`images.py`, `vag.py`, `movie.py`) | adapted in `tools/`, `Makefile` | AGPL-3.0, same author |
+| The siblings' ports, FutureTankSR's and MechaJudgeLA's (which is after FutureTankSR's): the CMake build, the GTE, the GPU's two renderers, the SPU, the MDEC, XA, the Psy-Q libraries over them, the host, their tests, and `program_vars.py` (after `game_vars.py`) | adapted in `port/` to N2O's libraries, disc and three programs | AGPL-3.0, same author |
+| FutureTankSR's page: the browser's side of the host, the page and its script, their build and test, `no_js_check.py`, `package.json` | adapted in `port/web/`, `port/host/web*`, `audio_lib.ts`, `host_lib.d.ts`, `port/tools/` | AGPL-3.0, same author |
+| Fuse64 and DozerEncore, through FutureTankSR: the window, screenshots, keys and frame hash; the OpenGL context and picture; the page's storage and its sound worklet; the online session and transport | `port/host/`, `port/web/`, `port/net/`, `port/tools/signal_server.py` | AGPL-3.0, same author |
+| libdatachannel (optional: the online transport, natively), with libjuice or libnice, usrsctp and plog | linked from the system, or fetched by CMake (`PORT_NETPLAY=FETCH`); its C header's declarations in `port/net/web/rtc/rtc.h`, else not in the repository | MPL-2.0; MPL-2.0 or LGPL-2.1/MPL-1.1; BSD-3-Clause; MIT |
+| OpenSSL 3 (libdatachannel's) | linked from the system, not in the repository | Apache-2.0 |
+| matchbox (its signaling protocol) | spoken by `port/net/rtc.c` and `signal_server.py`; no code of it here | MIT or Apache-2.0 |
+| SDL2 (optional: the window, sound and input) | linked from the system, or Emscripten's port of it in the page; not in the repository | zlib |
+| libepoxy (optional: the OpenGL renderer) | linked from the system, not in the repository | MIT |
+| Emscripten (the page's build; its runtime is in the page's module) | installed by the builder, not in the repository | MIT / NCSA |
+| TypeScript, Playwright, @types/node (the page's compiler and test) | installed by `npm ci` into `node_modules/`, not in the repository | Apache-2.0, Apache-2.0, MIT |
 | PCSX-ReARMed: `tools/pcsx_*.patch` change its source, which `tools/get_psx_core.sh` fetches and builds into `build/tools/` for the shift check | the patches in `tools/`; the core isn't in the repository | GPL-2.0 or later |
 | asm-differ, m2c, decomp-permuter, maspsx | submodules in `tools/` | their own licences |

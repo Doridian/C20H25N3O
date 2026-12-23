@@ -1,0 +1,56 @@
+378 frames
+frame 10 561507ed
+frame 20 f6e2946d
+frame 30 9987dbed
+frame 40 9359e066
+frame 50 fab1dee1
+frame 60 988da776
+frame 70 12c0d4a2
+frame 80 bf221e6b
+frame 90 4c4b065a
+frame 100 d88e1d69
+frame 110 62ed2100
+frame 120 3cfa4f0b
+frame 130 bafb9112
+frame 140 fdc0115b
+frame 150 93f1635e
+frame 160 fa81569b
+frame 170 fa759626
+frame 180 b600647c
+frame 190 da028263
+frame 200 89581fed
+frame 210 f5c1992d
+frame 220 28218e7d
+frame 230 620c6680
+frame 240 12d4f8ea
+frame 250 114b57f1
+frame 260 ee1f032f
+frame 270 1750312e
+frame 280 f98f603d
+frame 290 cd5004b7
+frame 300 3fecee1d
+frame 310 e9860bcf
+frame 320 5e75cd58
+frame 330 d7c2724d
+frame 340 f8cacde3
+frame 350 feb5f0ab
+frame 360 53056569
+frame 370 99525ce2
+frame 0: boot starts
+boot: next
+frame 0: new starts
+new: drawing
+frame 30: new ends (1)
+frame 30: n2o starts
+n2o: a new file
+frame 189: n2o ends (2)
+boot: next
+frame 189: new starts
+new: drawing
+frame 219: new ends (1)
+frame 219: n2o starts
+frame 378: n2o ends (2)
+frame 378: boot ends (0)
+all the pictures 6ac1dcd13695ad040a7bb893ead5f908e2b8d328
+the sound f1c6fc2974ad275106e85319b68c5703a7fc3b27
+the memory card 46a09682e2364fda761943b6a9a60804f06a4dd3

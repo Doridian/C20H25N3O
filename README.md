@@ -8,7 +8,7 @@ of the game's code or data is in this repository.
 Both releases' discs rebuild byte for byte: the data track from its files,
 and the game's three programs from C and disassembled code in which every
 address is symbolic. Psy-Q's libraries (4.1) are identified and named. The
-two small programs, `boot` and (for us) `new`, are C; the game itself,
+two small programs, `boot` and `new`, are C; the game itself,
 `n2o`, has only its first functions. docs/ROADMAP.md has the plan.
 
 ## Discs
@@ -58,7 +58,8 @@ is `build/<v>/n2o.<v>.cue`, with its tracks next to it.
 | `tools/libmatch.py`, `tools/gen_symbols.py` | the libraries matched; their names and objects written |
 | `tools/assets.py`, `levels.py`, `models.py`, `tims.py`, `text.py`, `vag.py`, `pack.py`, `movie.py`, `views.py` | the disc's files in readable forms and back (docs/ASSETS.md) |
 | `tools/checksum.py`, `tools/move_check.py`, `tools/shift_check.py` | CHECKSUM.BIN; the moved disc and the shifted build played in an emulator |
-| `docs/` | ROADMAP, LAYOUT (the discs, the programs), LIBRARIES, ASSETS |
+| `docs/` | ROADMAP, LAYOUT (the discs, the programs), LIBRARIES, ASSETS, DECOMPILING, STATE, PORT |
+| `port/` | the PC and web port's platform layer (docs/PORT.md) |
 
 ## Credits
 

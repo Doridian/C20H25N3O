@@ -20,6 +20,10 @@ the label, so those would never move.  This:
   `.rdata`'s strings) as `.word <nearest label below> + off`;
 - the same for the word that says where the program's free memory starts
   (n2o's D_8008E5AC: the bss's end + 4, FREE_START), as `main_BSS_END + 4`;
+- the same for the code's size, which follows the entry point in the table
+  before boot's crt0 data (NOHEAP.OBJ), as `main_CODE_SIZE`, for the linker
+  to work out: us's disc has a boot with more code (docs/LAYOUT.md, "us's
+  leftover `SLES_008.09`");
 - replaces a label spimdisasm made only because the code addresses a
   table from below its start (ALIASES: `-tbl[a - 0x800]` is a load from
   tbl - 0x1000) by that expression, and drops the label from the data, so
@@ -133,6 +137,22 @@ def fix_words(lo, hi, packed):
             with open(p, "w") as f:
                 f.write("\n".join(lines))
     return n
+
+
+def fix_code_size():
+    """Name the code's size, in the word after the entry point's in crt0's
+    table, and return the linker's definition of it."""
+    n = 0
+    for p in asm_files():
+        if not p.endswith("/data/noheap/noheap.data.s"):
+            continue
+        with open(p) as f:
+            s = f.read()
+        s, k = re.subn(r"(\.word __SN_ENTRY_POINT\n.*\.word )0x([0-9A-F]{8})\b", r"\1main_CODE_SIZE", s)
+        n += k
+        with open(p, "w") as f:
+            f.write(s)
+    return ["main_CODE_SIZE = main_TEXT_END - __SN_ENTRY_POINT;\n"] if n else []
 
 
 # label -> (the label it is relative to, offset): see the docstring
@@ -409,6 +429,8 @@ def main():
                 with open(p, "w") as f:
                     f.write(t)
     words = fix_words(lo, hi, packed)
+    with open(os.path.join(ROOT, "build", v, layout.PROG, "undefined_syms_auto.txt"), "a") as f:
+        f.writelines(fix_code_size())
     in_c = sum(1 for line in keep if (m := sym_re.match(line))
                and any(b <= int(m.group(2), 16) < e for b, e in c_data))
     print(f"postsplit {v}: {len(keep) - in_c} absolute symbols left (the kernel's), "
