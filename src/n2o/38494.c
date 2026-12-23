@@ -1797,6 +1797,7 @@ placed:
                         s32 length;
 
                         p = EFFECT(func_8004F960, object);
+                        /* fake: the model's number in `length`, for the register of both */
                         length = 0x4A;
                         if (time > 90) {
                             length = 0x61;

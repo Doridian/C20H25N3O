@@ -198,6 +198,8 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                                 goto nextA;
                             p->g3.color1 = b;
                             gte_stsxy3_at(p, 8, 16, 24);
+                            /* fake: read but never stored, so the third corner keeps what the
+                               buffer had; the read is needed for the registers */
                             a = WORD(face->ng3.color[2]);
                         } else {
                             gte_nclip();
@@ -208,6 +210,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                             p->g3.color1 = b;
                             gte_stsxy3_at(p, 8, 16, 24);
                             gte_avsz3();
+                            /* fake: as above */
                             a = WORD(face->ng3.color[2]);
                             gte_stotz(&otz);
                         }
