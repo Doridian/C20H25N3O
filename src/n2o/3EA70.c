@@ -2563,8 +2563,6 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063A00_eu);
 #endif
 #endif
 
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7): the text and prim one register further */
 /* "Paused" or what else stands at the picture's foot, coming in and going out
    5 lines a frame. */
 u32 *func_80062D48(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 blink) {
@@ -2608,11 +2606,9 @@ u32 *func_80062D48(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 blink
     D_80091214 += step;
     D_80090868.y = D_80091214;
     D_80090868.x = (u32) (state->screenWidth - 0x170) >> 1;
-    return func_80062A28(text, prim, &buffer->ot[2], 0x8000, &D_80090868);
+    prim = func_80062A28(text, prim, &buffer->ot[2], 0x8000, &D_80090868);
+    return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062D48);
-#endif
 
 #if VERSION_EU
 /* A line of text at a height of its own. */
