@@ -1,5 +1,6 @@
 #include "common.h"
 #include "game/display.h"
+#include "game/model_draw.h"
 #include "game/object.h"
 #include "game/timing.h"
 #include "game/tunnel.h"
@@ -18,6 +19,10 @@ s32 *D_8008FB7C[5];
 /* the points of func_80052DB4's cloud: x, y, z */
 s16 D_8008FE94[20 * 3];
 
+/* func_8004FD7C's rays: the angle of one end in the low byte, how far out it
+   is, then the angle of the other end and how far out that is */
+u32 D_8008FBDC[7];
+
 /* the rays that func_800504CC shows, by time, and their sizes */
 s32 D_8008FBF8[8];
 u8 D_8008FC18[12];
@@ -29,6 +34,10 @@ s32 D_8008FBA4[5];
 s32 D_8008FBB8[4];
 s32 D_8008FBC8[5];
 
+/* which of its sparks func_80052434 draws, by time: bit 15 and 14 for the two
+   ahead and behind, the low twelve for the ones around */
+u16 D_8008FC7C[8];
+
 /* the lens flares: for D_8008FF7C's 2, 1 and 0, each for a light of kind 0
    and one of another */
 Flare D_8008FC8C[14];
@@ -38,13 +47,133 @@ Flare D_8008FDA4[10];
 Flare D_8008FDF4[10];
 Flare D_8008FE44[10];
 
+/* the picture of func_80052F38's square, by the object's kind (unk5): its clut
+   and first corner */
+u32 D_8008FF0C[8];
+
 /* the kind of lens, from the options */
 s32 D_8008FF7C;
 
 /* the last of D_8007FC60 that func_80051034 has used */
 s32 D_8008FF2C;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004DF74);
+/* up to four rings of nine sprites around the object, each nearer and
+   smaller than the one before, that widen and fade with time */
+u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
+    SVECTOR v;
+    PrimSprite *p = (PrimSprite *) prim;
+    s32 angle;
+    s32 color;
+    s32 gray;
+    s32 i;
+    s32 y;
+    s32 radius;
+    s32 step;
+    u32 *entry;
+    u32 *place;
+    u32 mask;
+    u32 tag;
+    u32 page;
+    u32 size;
+    u32 clut;
+    s32 *table;
+    u16 time;
+
+    page = D_8008F6AC;
+    time = object->unk8;
+    radius = time << 2;
+    if (depth > 0x80) {
+        if (depth < 0x3700) {
+            step = radius >> 3;
+            depth >>= 5;
+            if (step > 0x80) {
+                step = 0x80;
+            }
+            gray = 0xFF - ((s16) time >> 1);
+            if (gray > 0) {
+                i = 0;
+                table = D_80085D9C;
+                size = 0xF000F;
+                clut = 0x78B100C0;
+                place = (u32 *) (depth * 4 + (u32) ot); /* fake: &ot[depth], the sum the other way round */
+                while (1) {
+                    if (i >= 4) {
+                        break;
+                    }
+                    entry = place;
+                    tag = *place;
+                    color = gray;
+                    gray &= 0xFE;
+                    {
+                        u32 t = color | 0x66000000;
+                        color = t | ((gray << 7) | (gray << 15));
+                    }
+                    angle = 0x620;
+                    depth = 0;
+                    while (1) {
+                        s32 r;
+                        s32 x;
+                        if (depth >= 9) {
+                            break;
+                        }
+                        r = radius;
+                        if (depth & 1) {
+                            r = (radius * 3) >> 2;
+                        }
+                        x = ((DVECTOR *) table)[angle & 0xFFF].vx * r;
+                        y = ((DVECTOR *) table)[angle & 0xFFF].vy * r;
+                        angle += 0x78;
+                        v.vz = 0;
+                        x >>= 12;
+                        v.vx = x;
+                        v.vy = (y >> 12) + 80;
+                        gte_ldv0(&v);
+                        gte_rtps();
+                        p->color = color;
+                        switch (i) {
+                        case 0:
+                            p->clut = 0x793100D0;
+                            p->size = size;
+                            break;
+                        case 1:
+                            p->clut = 0x78F110C0;
+                            p->size = size;
+                            break;
+                        case 2:
+                            p->clut = clut;
+                            p->size = size;
+                            break;
+                        default:
+                            p->clut = clut;
+                            p->size = size;
+                            break;
+                        }
+                        gte_stsxy(&v);
+                        p->xy0 = WORD(v.vx) + 0xFFF7FFF8;
+                        mask = 0xFFFFFF;
+                        SET_TAG(p, tag, 4);
+                        mask = (u32) p & mask;
+                        tag = mask;
+                        depth++;
+                        p++;
+                    }
+                    SET_TAG(p, tag, 1);
+                    ((PrimPage *) p)->page = page | 0x3C;
+                    *entry = PRIM_ADDR(p);
+                    gray -= 50;
+                    p = (PrimSprite *) ((PrimPage *) p + 1);
+                    if (gray <= 0) {
+                        break;
+                    }
+                    place--;
+                    radius -= step;
+                    i++;
+                }
+            }
+        }
+    }
+    return (u32 *) p;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004E1A0);
 
@@ -948,7 +1077,172 @@ u32 *func_8004FB68(u32 *ot, u32 *prim, Object *object, s32 depth) {
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004FD7C);
+/* seven rays from the object's place on the screen and a square on it, that
+   grow, stay and fade with time; longer for unk5's 0 */
+u32 *func_8004FD7C(u32 *ot, u32 *prim, Object *object, s32 depth, s32 cameraAngle) {
+    Prim *p = (Prim *) prim;
+    s32 time;
+    s32 near;
+    s32 kind;
+    s32 frame;
+    s32 bright;
+    s32 size;
+    s32 ray;
+    s32 bit;
+    s32 length;
+    s32 length2;
+    s32 x;
+    s32 y;
+    s32 color;
+    s32 center;
+    s32 i;
+    s32 w;
+    s32 dx;
+    s32 half;
+    u32 tag, code;
+    u32 *entry;
+    s32 *table;
+    u32 *list;
+    s32 dist;
+
+    dist = depth;
+    time = object->unkA;
+    kind = object->unk5;
+    near = dist >> 2;
+    if (near > 0) {
+        if (near > 0x40) {
+            near -= 0x40;
+        }
+        if (near < 0xDC0) {
+            frame = time;
+            if (frame < 0x20) {
+                bright = (frame + 2) << 2;
+                size = (frame + 1) << 12;
+                ray = (frame + 1) << 13;
+            } else if (frame < 0x50) {
+                bright = 0x80;
+                ray = 0x42000;
+                size = 0x21000;
+            } else {
+                bright = (0x14F - frame) >> 1;
+                size = (0x159 - frame) << 9;
+                ray = (0xD4 - frame) << 11;
+                if (ray < 0) {
+                    ray = 0;
+                }
+            }
+            near >>= 3;
+            entry = &ot[near];
+            if (kind != 0) {
+                dist <<= 1;
+            }
+            half = time;
+            time <<= 2;
+            ray = (u32) (ray << 2) / (u32) dist;
+            x = object->screenX;
+            y = object->screenY;
+            tag = *entry;
+            time += object->angle - (cameraAngle << 1);
+            if (half & 0x20) {
+                time += 0x800;
+            }
+            color = 0x88FF88;
+            if (kind != 0) {
+                color = 0x8888FF;
+            }
+            i = 0;
+            table = D_80085D9C;
+            center = (y << 16) | (x & 0xFFFF);
+            list = D_8008FBDC;
+            do {
+                s32 turn;
+                w = *list;
+                SET_TAG(p, tag, 6);
+                length = ((u32) w >> 8) & 0xFF;
+                length *= ray;
+                turn = w & 0xFF;
+                length2 = (u32) w >> 24;
+                turn <<= 4;
+                bit = (u32) w >> 16;
+                turn += time;
+                length = (u32) length >> 8;
+                w = table[turn & 0xFFF];
+                p->g3.color2 = color;
+                p->g3.xy2 = center;
+                dx = (s16) w;
+                dx *= length;
+                w >>= 16;
+                w *= length;
+                bit &= 0xFF;
+                bit <<= 4;
+                bit += time;
+                bit &= 0xFFF;
+                p->g3.color0 = 0x32000000;
+                length2 *= ray;
+                dx >>= 12;
+                w >>= 12;
+                p->g3.xy0 = ((y + w) << 16) | ((x + dx) & 0xFFFF);
+                w = table[bit];
+                p->g3.color1 = 0;
+                dx = (s16) w;
+                length2 = (u32) length2 >> 8;
+                dx *= length2;
+                w >>= 16;
+                w *= length2;
+                list++;
+                tag = PRIM_ADDR(p);
+                dx >>= 12;
+                w >>= 12;
+                p->g3.xy1 = ((y + w) << 16) | ((x + dx) & 0xFFFF);
+                i++;
+                p = (Prim *) (&p->g3 + 1);
+            } while (i < 7U);
+            if (kind == 0) {
+                bright = bright | (bright << 8) | (bright << 16);
+            }
+            size = (u32) size / (u32) dist;
+            switch ((frame >> 1) & 3) {
+            case 0:
+                p->ft4.clut = 0x6B337BE0;
+                p->ft4.page = 0x3C7BFF;
+                p->ft4.uv2 = 0x9AE0;
+                p->ft4.uv3 = 0x9AFF;
+                break;
+            case 1:
+                p->ft4.clut = 0x6B337BFF;
+                p->ft4.page = 0x3C9AFF;
+                p->ft4.uv2 = 0x7BE0;
+                p->ft4.uv3 = 0x9AE0;
+                break;
+            case 2:
+                p->ft4.clut = 0x6B339AFF;
+                p->ft4.page = 0x3C9AE0;
+                p->ft4.uv2 = 0x7BFF;
+                p->ft4.uv3 = 0x7BE0;
+                break;
+            default:
+                p->ft4.clut = 0x6B339AE0;
+                p->ft4.page = 0x3C7BE0;
+                p->ft4.uv2 = 0x9AFF;
+                p->ft4.uv3 = 0x7BFF;
+                break;
+            }
+            x -= size >> 1;
+            y -= size >> 1;
+            code = tag | 0x9000000;
+            tag = PRIM_ADDR(p);
+            p->ft4.color = bright | 0x2E000000;
+            p->ft4.xy0 = (y << 16) | (x & 0xFFFF);
+            p->ft4.xy1 = (y << 16) | ((x + size) & 0xFFFF);
+            p->ft4.xy2 = ((y + size) << 16) | (x & 0xFFFF);
+            p->ft4.xy3 = ((y + size) << 16) | ((x + size) & 0xFFFF);
+            *(OTTag *) p = code;
+            p = (Prim *) (&p->ft4 + 1);
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80050180);
 
@@ -1146,7 +1440,120 @@ u32 *func_80050AA8(u32 *ot, u32 *prim, Object *object, s32 depth) {
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80050CB8);
+/* a ring of eight quads that leans outwards, wider with time while it fades */
+u32 *func_80050CB8(u32 *ot, u32 *prim, Object *object, s32 depth) {
+    SVECTOR v;
+    s32 xy[2];
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s32 size;
+    s32 gray;
+    s32 c;
+    s32 ax;
+    s32 ay;
+    s32 bx;
+    s32 by;
+    s32 cx;
+    s32 cy;
+    s32 dx;
+    s32 dy;
+    s32 height;
+    s32 i;
+    s32 old0;
+    s32 old1;
+    u32 *entry;
+    u32 tag;
+
+    size = object->unk8;
+    depth = (depth >> 2) - 1;
+    if ((u32) depth < 0xDB8) {
+        gray = size;
+        if (gray > 0xF0) {
+            gray = 0xF;
+        } else {
+            gray = 0xFF - gray;
+        }
+        if ((u32) size > 0x80) {
+            size = 0x80;
+        }
+        c = gray * 192 / 256;
+        c -= (u32) size >> 1;
+        if (c < 0) {
+            c = 0;
+        }
+        gray = gray | (c << 8) | (c << 16);
+        size = (size + 0x80) << 1;
+        c = size;
+        gray |= 0x2E000000;
+        depth >>= 3;
+        ot += depth;
+        entry = ot + 1;
+        if (object->unk5 != 0) {
+            c = (u32) size >> 1;
+        }
+        tag = *entry;
+        ax = c;
+        ay = 0;
+        by = (u32) (ax * 178) >> 8;
+        bx = by;
+        cx = ax * 3 / 8;
+        cy = 0;
+        dy = by * 3 / 8;
+        dx = dy;
+        i = 0;
+        height = (u32) -size >> 2;
+        while (1) {
+            if (i >= 9) {
+                break;
+            }
+            v.vy = height;
+            v.vx = ax;
+            v.vz = ay;
+            gte_ldv0(&v);
+            gte_rtps();
+            old0 = xy[0];
+            gte_stsxy(&xy[0]);
+            v.vy = 0;
+            v.vx = cx;
+            v.vz = cy;
+            gte_ldv0(&v);
+            gte_rtps();
+            old1 = xy[1];
+            gte_stsxy(&xy[1]);
+            if (i != 0) {
+                SET_TAG(p, tag, 9);
+                p->color = gray;
+                p->xy0 = xy[0];
+                p->clut = 0x79B1EC1B;
+                p->xy1 = xy[1];
+                p->page = 0x38FF1B;
+                p->uv2 = 0xEC08;
+                p->xy2 = old0;
+                p->xy3 = old1;
+                p->uv3 = 0xFF08;
+                tag = PRIM_ADDR(p++);
+            }
+            {
+                s32 t, u;
+                t = ax;
+                u = ay;
+                ax = bx;
+                ay = by;
+                bx = -u;
+                by = t;
+                t = cx;
+                u = cy;
+                cx = dx;
+                cy = dy;
+                u = -u;
+                dx = u;
+                dy = t;
+            }
+            i++;
+        }
+        *entry = tag;
+    }
+    return (u32 *) p;
+}
 
 /* a square that gets smaller and darker, at the object's place on the screen */
 u32 *func_80050F18(u32 *ot, u32 *prim, Object *object, s32 depth) {
@@ -1382,7 +1789,148 @@ found:
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051D88);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80052434);
+/* the sparks of a shot: two ahead and behind, and up to twelve around it, as
+   the bits of D_8008FC7C say */
+u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
+    SVECTOR v;
+    s32 z;
+    PrimFT4 *p = (PrimFT4 *) prim;
+    u16 bits;
+    s32 i;
+    s32 depth;
+    s32 gray;
+    s32 size;
+    s32 xy;
+    s32 w;
+    u32 *entry;
+
+    i = 0;
+    bits = D_8008FC7C[object->unk8];
+    do {
+        if (bits & 0x8000) {
+            v.vx = 0;
+            v.vy = 80;
+            v.vz = i == 0 ? 500 : -500;
+            gte_ldv0(&v);
+            gte_rtps();
+            gte_stsz(&z);
+            if ((u32) z < 0x3700) {
+                depth = z;
+                gray = 32000 - depth;
+                gray >>= 8;
+                p->uv3 = 0x3060;
+                p->uv2 = 0x4F60;
+                p->clut = 0x56F33060;
+                if (gray >= 0xFF) {
+                    gray = 0xFE;
+                } else {
+                    gray &= 0xFE;
+                }
+                size = 0xC000 / (u32) depth;
+                {
+                    s32 t;
+                    t = gray << 7;
+                    t = t | 0x2E000000;
+                    p->color = gray | t | (gray << 15);
+                }
+                if (size > 32) {
+                    size = 32;
+                }
+                {
+                    s32 half;
+                    s16 x;
+                    depth = (u32) depth >> 5;
+                    half = size >> 1;
+                    gte_stsxy(&z);
+                    w = 0x38307F;
+                    entry = &ot[depth];
+                    depth = z;
+                    xy = depth;
+                    depth >>= 16;
+                    depth -= size >> 2;
+                    x = xy - half;
+                    p->xy0 = (depth << 16) | (x & 0xFFFF);
+                    p->xy1 = (depth << 16) | ((x + size) & 0xFFFF);
+                    p->xy2 = ((depth + half) << 16) | (x & 0xFFFF);
+                    p->xy3 = ((depth + half) << 16) | ((x + size) & 0xFFFF);
+                    p->page = w;
+                    depth = *entry;
+                    *entry = PRIM_ADDR(p);
+                    SET_TAG(p, depth, 9);
+                    p++;
+                }
+            }
+        }
+        i++;
+        bits <<= 1;
+    } while (i < 2);
+    i = 0;
+    while (1) {
+        if (i >= 12) {
+            break;
+        }
+        w = bits & 0xFFF;
+        bits = w;
+        if (w & 0x800) {
+            depth = D_80085D9C[w];
+            v.vx = 0;
+            xy = (u32) ((depth >> 16) * 125) >> 10;
+            v.vy = (((s16) depth * 125) >> 10) + 80;
+            v.vz = xy;
+            gte_ldv0(&v);
+            gte_rtps();
+            gte_stsz(&z);
+            if ((u32) z < 0x3700) {
+                depth = z;
+                p->uv2 = 0x4F60;
+                p->clut = 0x56F33060;
+                gray = 32000 - depth;
+                gray >>= 8;
+                p->page = 0x38307F;
+                if (gray >= 0xFF) {
+                    gray = 0xFE;
+                } else {
+                    gray &= 0xFE;
+                }
+                size = 0x18000 / (u32) depth;
+                {
+                    s32 t;
+                    t = gray << 7;
+                    t = t | 0x2E000000;
+                    p->color = gray | t | (gray << 15);
+                }
+                if (size > 32) {
+                    size = 32;
+                }
+                {
+                    s16 x;
+                    depth = (u32) depth >> 5;
+                    gte_stsxy(&z);
+                    entry = &ot[depth];
+                    depth = z;
+                    xy = depth;
+                    depth >>= 16;
+                    depth -= size >> 1;
+                    x = xy - (size >> 1);
+                    p->xy0 = (depth << 16) | (x & 0xFFFF);
+                    p->xy1 = (depth << 16) | ((x + size) & 0xFFFF);
+                    p->xy2 = ((depth + size) << 16) | (x & 0xFFFF);
+                    p->xy3 = ((depth + size) << 16) | ((x + size) & 0xFFFF);
+                    p->uv3 = 0x4F7F;
+                    depth = *entry;
+                    *entry = PRIM_ADDR(p);
+                    SET_TAG(p, depth, 9);
+                    p++;
+                }
+            }
+        }
+        do {
+            bits += 0xA9;
+        } while (0); /* fake: the loop only gives bits its register */
+        i++;
+    }
+    return (u32 *) p;
+}
 
 /* the lens flare of a light at x, y on the screen: squares along the line
    through the screen's middle, by the lens and the light's kind.  how: the
@@ -1746,7 +2294,211 @@ u32 *func_80052DB4(u32 *ot, u32 *prim, Object *object) {
     return (u32 *) p;
 }
 
+/* a square at the object's place, and around it three groups of four and
+   four of five smaller ones that turn, each group dimmer and smaller than
+   the one before */
+#ifdef NON_MATCHING
+/* 28 differing words (us 28, eu 28): registers of x, y and half where the squares are drawn */
+u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
+    SVECTOR v[3];
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s32 color;
+    s32 w;
+    s32 size;
+    s32 half;
+    s32 dist;
+    s32 angle;
+    u32 i;
+    u32 j;
+    s16 z;
+    u32 *entry;
+    u32 tag;
+
+    color = 0x2E808080;
+    turn <<= 3;
+    v[0].vy = -0x80;
+    v[0].vx = 0x80;
+    v[0].vz = 0;
+    v[1].vx = v[1].vy = -0x80;
+    v[1].vz = 0;
+    v[2].vx = v[2].vy = 0x80;
+    v[2].vz = 0;
+    gte_ldv3c(v);
+    gte_rtpt();
+    w = object->unk5;
+    if (w >= 8) {
+        w = 0;
+    }
+    w = D_8008FF0C[w];
+    p->clut = w;
+    w &= 0xFFFF;
+    w |= 0x390000;
+    p->page = w + 0xF;
+    w += 0xF00;
+    p->uv2 = w;
+    p->uv3 = w + 0xF;
+    gte_stsz(&v[0].vz);
+    z = v[0].vz;
+    if (z > 0) {
+        if (z < 0x3700) {
+            gte_stsxy0(&p->xy0);
+            v[0].vy = 0x80;
+            v[0].vx = -0x80;
+            v[0].vz = 0;
+            gte_ldv0(v);
+            gte_rtps();
+            size = 80000U / z;
+            entry = &ot[z >> 5];
+            p->color = color;
+            tag = *entry;
+            gte_stsxy3_at(p, 16, 24, 32);
+            half = size >> 1;
+            SET_TAG(p, tag, 9);
+            tag = PRIM_ADDR(p);
+            p++;
+            i = 0;
+            do {
+                switch (i) {
+                case 0:
+                    color = 0x2E707070;
+                    size = half;
+                    angle = turn;
+                    break;
+                case 1:
+                    color = 0x2E505050;
+                    size = (u32) (half * 2) / 3;
+                    angle = turn - 100;
+                    break;
+                default:
+                    color = 0x2E303030;
+                    size = (u32) half >> 1;
+                    angle = turn - 166;
+                    break;
+                }
+                j = 0;
+                do {
+                    s32 x, y;
+                    x = D_80085D9C[angle & 0xFFF];
+                    v[0].vz = 0;
+                    y = x >> 16;
+                    x <<= 16;
+                    x >>= 16;
+                    x = x * 200 >> 12;
+                    if (y > 0) {
+                        y = -y;
+                    }
+                    y = y * 25 >> 8;
+                    v[0].vx = x;
+                    v[0].vy = y + 0x80;
+                    gte_ldv0(v);
+                    gte_rtps();
+                    p->clut = 0x5F6310D0;
+                    p->uv3 = 0x5F6310D0;
+                    SET_TAG(p, tag, 9);
+                    gte_stsxy(v);
+                    p->page = 0x3C10DF;
+                    p->uv2 = 0x5F631FD0;
+                    tag = PRIM_ADDR(p);
+                    {
+                        s32 xy;
+                        x = v[0].vx;
+                        y = v[0].vy;
+                        p->color = color;
+                        x -= (size >> 1);
+                        x &= 0xFFFF;
+                        y -= (size >> 1);
+                        y <<= 16;
+                        xy = x | y;
+                        SET_SQUARE(p, xy, size);
+                    }
+                    p++;
+                    angle += 0x400;
+                    j++;
+                } while (j < 4);
+                i++;
+            } while (i < 3);
+            *entry = tag;
+        }
+    }
+    i = 0;
+    do {
+        switch (i) {
+        case 0:
+            color = 0x2E707070;
+            dist = 40000;
+            angle = turn;
+            break;
+        case 1:
+            color = 0x2E505050;
+            dist = 30000;
+            angle = turn - 240;
+            break;
+        case 2:
+            color = 0x2E303030;
+            dist = 20000;
+            angle = turn - 350;
+            break;
+        default:
+            color = 0x2E202020;
+            dist = 20000;
+            angle = turn - 450;
+            break;
+        }
+        j = 0;
+        do {
+            s32 x, y;
+            x = D_80085D9C[angle & 0xFFF];
+            v[0].vy = 150;
+            y = x >> 16;
+            x <<= 16;
+            x >>= 16;
+            x = (u32) (x * 5) >> 7;
+            y = y * 5 >> 7;
+            v[0].vx = x;
+            v[0].vz = y;
+            gte_ldv0(v);
+            gte_rtps();
+            p->page = 0x3C10DF;
+            p->uv2 = 0x5F631FD0;
+            gte_stsz(&v[0].vz);
+            z = v[0].vz;
+            if (z > 0) {
+                if (z < 0x3700) {
+                    gte_stsxy(v);
+                    size = (u32) dist / z;
+                    {
+                        s32 half, x, y;
+                        half = z >> 5;
+                        entry = &ot[half];
+                        p->clut = 0x5F6310D0;
+                        p->uv3 = 0x5F6310D0;
+                        x = v[0].vx;
+                        y = v[0].vy;
+                        p->color = color;
+                        half = size >> 1;
+                        x -= half;
+                        x &= 0xFFFF;
+                        y -= half;
+                        y <<= 16;
+                        x |= y;
+                        SET_SQUARE(p, x, size);
+                        tag = *entry;
+                        SET_TAG(p, tag, 9);
+                        *entry = PRIM_ADDR(p);
+                    }
+                    p++;
+                }
+            }
+            j++;
+            angle += 0x333;
+        } while (j < 5);
+        i++;
+    } while (i < 4);
+    return (u32 *) p;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80052F38);
+#endif
 
 /* three lines from the object's place on the screen to where it is going:
    ahead, and to both sides */
@@ -1911,7 +2663,119 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053538);
 #endif
 
+/* rings of eight quads along the object's x, 100 apart, that widen with time
+   and fade at the end */
+#ifdef NON_MATCHING
+/* 62 differing words (us 62, eu 62): the original has j + 1 in a register of its own before j, one word more, and its two constants earlier */
+u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
+    s32 ring[8];
+    SVECTOR v;
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s32 x;
+    s32 y;
+    s32 sx;
+    s32 sy;
+    s32 bright;
+    s32 count;
+    s32 scale;
+    s32 height;
+    s32 time;
+    s32 next;
+    u32 i;
+    u32 j;
+    u32 tag;
+
+    if ((u32) depth <= 0x3700) {
+        time = object->unkA;
+        count = object->unk8;
+        bright = 0x80;
+        if ((u32) time > 0xAC) {
+            bright = 300 - time;
+            if (bright < 0) {
+                return (u32 *) p;
+            }
+            if ((u32) bright > 0x80) {
+                bright = 0x80;
+            }
+        }
+        bright = bright | (((u32) bright >> 1) << 8) | (((u32) bright >> 1) << 16) | 0x2E000000;
+        sy = 0;
+        scale = depth << 4;
+        sx = time;
+        for (i = 0; i < 8; i++) {
+            y = D_80085D9C[sy & 0xFFF];
+            x = y << 16;
+            x >>= 16;
+            y >>= 16;
+            x = x * sx / scale;
+            y = y * sx / scale;
+            sy += 0x200;
+            ring[i] = (x & 0xFFFF) | (y << 16);
+        }
+        ot += depth >> 5;
+        tag = *ot;
+        height = -200;
+        if (count == 1) {
+            height = 0;
+        }
+        i = 0;
+        while (1) {
+            if (i >= (u32) count) {
+                break;
+            }
+            v.vx = height;
+            v.vy = 0;
+            v.vz = 0;
+            gte_ldv0(&v);
+            gte_rtps();
+            height += 100;
+            gte_stsxy(&v);
+            sx = (u16) v.vx;
+            sy = (u16) v.vy;
+            j = 0;
+            while (1) {
+                if (j >= 8) {
+                    break;
+                }
+                next = j + 1;
+                y = ring[j];
+                j = next;
+                x = y << 16;
+                x >>= 16;
+                y >>= 16;
+                SET_TAG(p, tag, 9);
+                p->color = bright;
+                p->clut = 0x79F196C0;
+                p->page = 0x3C96D3;
+                HALF(p->xy0)->vx = sx + x;
+                HALF(p->xy0)->vy = sy + y;
+                x >>= 1;
+                y >>= 1;
+                HALF(p->xy2)->vx = sx + x;
+                HALF(p->xy2)->vy = sy + y;
+                y = ring[j & 7];
+                x = y << 16;
+                x >>= 16;
+                y >>= 16;
+                HALF(p->xy1)->vx = sx + x;
+                HALF(p->xy1)->vy = sy + y;
+                x >>= 1;
+                y >>= 1;
+                HALF(p->xy3)->vx = sx + x;
+                HALF(p->xy3)->vy = sy + y;
+                p->uv2 = 0xA9C6;
+                p->uv3 = 0xA9CD;
+                tag = PRIM_ADDR(p++);
+            }
+            i++;
+        }
+        *ot = tag;
+    }
+    return (u32 *) p;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053748);
+#endif
 
 /* a spiral of up to 8 squares, each further along it than the one before */
 u32 *func_800539A8(u32 *ot, u32 *prim, Object *object, s32 depth) {
@@ -2055,7 +2919,131 @@ u32 *func_80053B70(u32 *ot, u32 *prim, Object *object, s32 depth) {
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053D38);
+/* four sides of a pyramid under the object that grow for 200 frames and
+   shrink again, and a square on the ground that fades */
+u32 *func_80053D38(u32 *ot, u32 *prim, Object *object) {
+    SVECTOR v;
+    u32 xy[4];
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s32 time;
+    s32 depth;
+    s32 height;
+    s32 x;
+    s32 z;
+    s32 i;
+    s16 y;
+    u32 tag;
+
+    time = object->unk8;
+    v.vx = 0;
+    v.vy = 80;
+    v.vz = 0;
+    gte_ldv0(&v);
+    gte_rtps();
+    gte_stsz(&v);
+    depth = v.vx;
+    if (depth != 0 && (u32) depth < 0x3700) {
+        height = time + 10;
+        ot += (u32) depth >> 5;
+        tag = *ot;
+        if ((u32) height < 200) {
+            height = 200 - height;
+            if ((u32) height > 160) {
+                height = 200 - height;
+                height <<= 2;
+            }
+            if (height != 0) {
+                gte_stsxy(&xy[0]);
+                depth = 80;
+                depth -= height;
+                v.vx = 0;
+                v.vy = depth;
+                v.vz = 0;
+                gte_ldv0(&v);
+                gte_rtps();
+                gte_stsxy(&xy[1]);
+                x = height;
+                z = 0;
+                i = 0;
+                while (1) {
+                    if (i >= 4) {
+                        break;
+                    }
+                    v.vx = x;
+                    v.vy = 80;
+                    y = depth;
+                    v.vz = z;
+                    gte_ldv0(&v);
+                    gte_rtps();
+                    v.vx = x;
+                    v.vy = y;
+                    v.vz = z;
+                    gte_stsxy(&xy[2]);
+                    gte_ldv0(&v);
+                    gte_rtps();
+                    *(OTTag *) p = 0x9000000;
+                    *(OTTag *) p |= tag;
+                    p->color = 0x2E808080;
+                    p->xy1 = xy[1];
+                    p->xy2 = xy[2];
+                    gte_stsxy(&xy[3]);
+                    p->xy3 = xy[0];
+                    p->xy0 = xy[3];
+                    p->clut = 0x57255030;
+                    p->uv2 = 0x5F30;
+                    p->page = 0x39503F;
+                    p->uv3 = 0x5F3F;
+                    tag = PRIM_ADDR(p);
+                    p++;
+                    {
+                        s32 t = x;
+                        x = -z;
+                        z = t;
+                    }
+                    i++;
+                }
+            }
+            depth = 0xFF - time;
+            height = time << 2;
+            if (depth > 0) {
+                depth = depth | (depth << 8) | (depth << 16);
+                x = height;
+                z = 0;
+                i = 0;
+                while (1) {
+                    if (i >= 4) {
+                        break;
+                    }
+                    v.vx = x;
+                    v.vy = 80;
+                    v.vz = z;
+                    gte_ldv0(&v);
+                    gte_rtps();
+                    {
+                        s32 t = x;
+                        x = -z;
+                        z = t;
+                    }
+                    gte_stsxy(&xy[i]);
+                    i++;
+                }
+                SET_TAG(p, tag, 9);
+                p->color = depth | 0x2E000000;
+                p->xy0 = xy[0];
+                p->xy1 = xy[1];
+                p->xy2 = xy[3];
+                p->xy3 = xy[2];
+                p->clut = 0x56E55020;
+                p->uv2 = 0x5F20;
+                p->page = 0x39502F;
+                p->uv3 = 0x5020;
+                tag = PRIM_ADDR(p++);
+            }
+        }
+        *ot = tag;
+    }
+    return (u32 *) p;
+}
 
 /* three squares side by side, each at its own height of a wave */
 u32 *func_80053FF8(u32 *ot, u32 *prim, Object *object) {
