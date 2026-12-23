@@ -172,7 +172,7 @@ What an online mode needs from this:
 
 | address | what |
 | --- | --- |
-| `80010000`-`8001042F` | `SharedMemory` (`shared.h`), through `D_8008FF80` (eu `80091B68`): what `boot`, `new` and `n2o` hand each other |
+| `80010000`-`8001042F` | `Shared` (`shared.h`), through `D_8008FF80` (eu `80091B68`): what `boot`, `new` and `n2o` hand each other |
 | `800969E0`-`80111193` (eu from `80098980`) | PSXMAP.TRM, from the first load to the end of the program (`D_8008E880`). CHECKSUM.BIN is read there before it and copied to `D_8007E94C` |
 | `80111194` | `D_8008E5AC` after main's start (eu `80110994`): the file that starts the next program is loaded there at the end |
 | below `80200000` | the stack, with the state in it |

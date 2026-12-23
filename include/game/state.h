@@ -180,7 +180,7 @@ typedef struct GameState {
     s32 unk2D0;
     s32 unk2D4[2];          /* by player: the ship shown and the one chosen (func_8006D3BC) */
     s32 unk2DC[2];
-    s32 unk2E4;             /* SharedMemory's unk380 (main), saved with the options */
+    s32 unk2E4;             /* Shared's unk380 (main), saved with the options */
     s32 unk2E8;
     s32 levelBonus[2];      /* 0x2EC: by player: text 144, "Level bonus %d" (func_80063218) */
     s32 difficulty;         /* 0x2F4: & 3 */

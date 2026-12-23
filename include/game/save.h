@@ -33,7 +33,7 @@ typedef struct SavedGame {
 SIZE_CHECK(SavedGame, 0x80);
 
 /* The options and high scores: func_8006E0F0 fills it, func_8006DE24 takes
-   it back.  The programs pass it on in SharedMemory too. */
+   it back.  The programs pass it on in Shared too. */
 typedef struct SavedOptions {
     u8 magic;           /* 5 */
     u8 unk1;

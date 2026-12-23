@@ -1,0 +1,7 @@
+# Where each C object's data goes, and its size (docs/DECOMPILING.md, "Data").
+# object  section  size                 us          eu
+AEC       rdata    0x9C                 0x80071E34  -
+AEC       data     0x2FAF8              0x8002F07C  -
+1420      rdata    0x37                 0x80071ED0  -
+1420      data     0x2C                 0x8005EB74  -
+1E54      data     0x104                0x8005EBA0  -

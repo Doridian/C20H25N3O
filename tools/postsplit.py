@@ -30,6 +30,9 @@ the label, so those would never move.  This:
   r,hi; lui t,lo; srl t,t,16; add r,r,t`) with %hi and %lo;
 - keeps the packed pictures the unpacker is given (found by its calls, up
   to their end marks) as bytes: a word of theirs may look like an address;
+- writes the pieces of data the C takes in as they are (INCLUDE_BIN in
+  include/common.h; config/<prog>/bins.txt has their names and sizes) to
+  assets/exe/<prog>/<name>.bin;
 - leaves what is fixed by the hardware: the kernel's RAM below the
   executable (0x80000000-0x8000FFFF).
 
@@ -283,6 +286,26 @@ def fix_packed(ranges):
     return set(dropped)
 
 
+def write_bins(v, a):
+    """config/<prog>/bins.txt's pieces of the image, for INCLUDE_BIN"""
+    path = layout.cfg("bins.txt")
+    if not os.path.exists(path):
+        return
+    image = layout.exe_bytes(v)
+    names = fdiff.name_addresses(v)
+    out = os.path.join(ROOT, "assets", "exe", layout.PROG)
+    os.makedirs(out, exist_ok=True)
+    with open(path) as f:
+        rows = [line.split() for line in f if line.strip() and not line.startswith("#")]
+    for name, *sizes in rows:
+        size = sizes[layout.VERSIONS.index(v)]
+        if size == "-":
+            continue
+        start = fdiff.original_address(v, name, names) - a["t_addr"] + 0x800
+        with open(os.path.join(out, name + ".bin"), "wb") as f:
+            f.write(image[start:start + int(size, 16)])
+
+
 def asm_files():
     for d, _, fs in os.walk(os.path.join(ROOT, "asm", layout.PROG)):
         for f in fs:
@@ -294,6 +317,7 @@ def main():
     v = sys.argv[1]
     a = layout.analyse(v)
     lo, hi = a["t_addr"], a["bss_end"]
+    write_bins(v, a)
     fix_aliases()
     fix_unpacker(v)
     packed = packed_ranges(v)
