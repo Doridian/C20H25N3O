@@ -2588,7 +2588,6 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     s32 step;
     u16 *angle;
     s32 now;
-    s32 mode;
     s32 i;
 
     ring = 1;
@@ -3367,6 +3366,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         s32 button;
         u32 word;
         u8 *digit;
+        u32 n;
         char *out;
 
         count = D_80091268 == 0;
@@ -3442,13 +3442,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             D_800913A0[D_8009139C] = button - 1;
             D_8009139C++;
             if (D_8009139C == 8) {
-                u32 n;
                 u32 level;
                 s32 seed;
 
                 digit = D_800913A0;
                 for (n = 0; n < 8; n++) {
-                    word = (word << 2) | (*digit++ & 3);
+                    word <<= 2;
+                    word |= *digit++ & 3;
                 }
                 /* the code of the level: the random numbers' step so often */
                 seed = 0x2710;
@@ -3528,7 +3528,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         digit = D_800913A0;
         out = code;
-        for (word = 0; word < D_8009139C; word++) {
+        for (n = 0; n < D_8009139C; n++) {
             *out++ = D_800901E4[*digit++ & 3];
         }
         *out = 0;
@@ -4240,8 +4240,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     case 0x16: { /* a bonus stage begins */
         s32 player;
         s32 distance;
-        s32 speed;
-        u32 dim;
+        u32 speed;      /* a shade first */
         u32 level;
         char *text;
         TextStyle *style;
@@ -4256,12 +4255,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         SetGeomOffset(0xB8, 0x78);
         distance = state->unk2FC;
-        dim = fade;
+        speed = fade;
         if (distance != 0) {
-            dim += (u32) (0x1000 - distance) >> 3;
+            speed += (u32) (0x1000 - distance) >> 3;
         }
-        if (dim >= 0x100) {
-            if ((s32) (0x100 - dim) < 0) {
+        if (speed >= 0x100) {
+            if ((s32) (0x100 - speed) < 0) {
                 s32 moved = state->unk2F8 - 0x100;
 
                 if (moved < 0) {
@@ -4316,7 +4315,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             distance = (fade << 6) + 0x1000;
         } else {
             speed = state->unk300;
-            if ((u32) speed >= 0x47) {
+            if (speed >= 0x47) {
                 u32 less = (u32) (speed - 0x46) >> 3;
 
                 if (less == 0) {
@@ -4397,9 +4396,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         s32 moved;
         s32 of;
         u32 turning;
-        u32 dim, dim2;
+        u32 dim2;
         s32 distance;
-        s32 speed;
+        u32 speed;      /* a shade first */
         s32 beside;
         char *title;
 
@@ -4557,26 +4556,26 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         dim2 = (turning & 0xFF) >> 1;
         SetGeomOffset(0xB8, 0x78);
         distance = state->unk2FC;
-        dim = fade;
+        speed = fade;
         if (distance != 0) {
-            dim += (u32) (0x1000 - distance) >> 3;
+            speed += (u32) (0x1000 - distance) >> 3;
         }
         title = D_80090D08[0];
         if (count == 7) {
             title = D_80090D08[4];
         }
         beside = 0;
-        if (dim >= 0x100) {
+        if (speed >= 0x100) {
             title = D_80090D08[3];
-            dim = 0x100 - dim;
-            if ((s32) dim < 0) {
-                beside = state->unk2F8 - 0x100;
-                if (beside < 0) {
-                    beside = 0;
+            speed = 0x100 - speed;
+            if ((s32) speed < 0) {
+                speed = state->unk2F8 - 0x100;
+                if ((s32) speed < 0) {
+                    speed = 0;
                 }
-                beside *= 4;
+                beside = speed * 4;
                 D_80090BD8 = beside;
-                dim = 0;
+                speed = 0;
             }
         }
         if (dim2 < fade) {
@@ -4610,7 +4609,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             D_80090BD8 = (u32) (0x1000 - state->unk2FC) >> 3;
         }
         if (title != NULL && state->unk2F8 == 0) {
-            prim = func_80062A28(title, prim, &buffer->ot[2], dim >> 3, &D_80090738);
+            prim = func_80062A28(title, prim, &buffer->ot[2], speed >> 3, &D_80090738);
         }
         if (count != 7) {
             s32 bonus;
@@ -4625,20 +4624,20 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 prim = func_80062A28((char *) state->text, prim, &buffer->ot[2], dim2 >> 3, &D_80090748);
             }
         } else {
-            u32 word = D_80091254;
             u32 n;
 
-            if (word < 2 || state->unk34C != 0) {
+            speed = D_80091254;
+            if (speed < 2 || state->unk34C != 0) {
                 goto noCode;
             }
-            word++;
-            if (word >= 31) {
-                word = 30;
+            speed++;
+            if (speed >= 31) {
+                speed = 30;
             }
-            word = LevelCode(word);
+            speed = LevelCode(speed);
             for (n = 0; n < 8; n++) {
-                state->text2[n] = D_800901E4[(word >> 14) & 3];
-                word <<= 2;
+                state->text2[n] = D_800901E4[(speed >> 14) & 3];
+                speed <<= 2;
             }
             state->text2[8] = 0;
             func_800567AC((char *) state->text, D_800840B4, state->text2);
@@ -4650,7 +4649,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             distance = (fade << 6) + 0x1000;
         } else {
             speed = state->unk300;
-            if ((u32) speed >= 0x47) {
+            if (speed >= 0x47) {
                 u32 less = (u32) (speed - 0x46) >> 3;
 
                 if (less == 0) {
@@ -4677,8 +4676,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         if (state->unk2F8 == 0) {
             prim = func_8006CAB0(state, buffer, prim, distance, level, speed << shift);
         } else {
-            s32 grey = 0x80 - state->unk2F8 * 4;
+            s32 grey = state->unk2F8 * 4;
 
+            grey = 0x80 - grey;
             if (grey < 0x10) {
                 grey = 0x10;
             }
@@ -4965,7 +4965,8 @@ shownNames:
             by = step;
         }
         if (by == 0) {
-            now += D_800912FC;
+            by = D_800912FC;
+            now += by;
         } else {
             if (by != D_800912FC && count != 0) {
                 func_8004C4E0(0x2C);
@@ -4992,7 +4993,7 @@ shownNames:
         line[0].kind = 1;
         line[1].kind = 0;
         for (n = 0;; n++) {
-            u32 way;
+            s32 way;    /* and then the place across */
             u32 bright; /* and then the colour */
             s32 front;
             u32 at2;
@@ -5008,7 +5009,7 @@ shownNames:
             bright = way + 0x400;
             way -= 0x400;
             way &= 0xFFF;
-            front = way + 0x45 < 0x8B;
+            front = (u32) way + 0x45 < 0x8B;
             way += 0x400;
             if (bright & 0x800) {
                 bright = ~bright;
@@ -5026,7 +5027,9 @@ shownNames:
             } else {
                 bright >>= 1;
             }
-            bright = ((bright & 0xFEFEFEFE) >> 1) + 8;
+            bright &= 0xFEFEFEFE;
+            bright >>= 1;
+            bright += 8;
             if (bright != 0) {
                 bright = (bright << 8) | (bright << 16) | (bright * 2);
                 if ((at2 & 0x4000) || ((at2 & 0x8000) && (state->padStatus & 8))) {
@@ -5043,16 +5046,18 @@ shownNames:
                     found = 1;
                 }
                 if (bright != 0) {
-                    s32 x = D_80085D9C[way & 0xFFF];
-                    s32 y = x >> 22;
+                    s32 y;
 
-                    x = (x << 16) >> 22;
-                    x += 0xB8;
+                    way = D_80085D9C[way & 0xFFF];
+                    y = way >> 22;
+                    way <<= 16;
+                    way >>= 22;
+                    way += 0xB8;
                     y += 0x70;
-                    prim = func_800282E8(line, y, bright, prim, entry, 0x02000000, x * 2);
+                    prim = func_800282E8(line, y, bright, prim, entry, 0x02000000, way * 2);
                     entry = D_8008EB68;
                     PAGE_PRIM(prim, entry, page | 0x3C);
-                    prim = func_800282E8(line, y + 2, bright, prim, entry, 0x02000000, (x + 2) * 2);
+                    prim = func_800282E8(line, y + 2, bright, prim, entry, 0x02000000, (way + 2) * 2);
                     entry = D_8008EB68;
                     PAGE_PRIM(prim, entry, page | 0x5C);
                     names->width = line[0].width;
@@ -5077,19 +5082,19 @@ shownNames:
                         band[1].color3 = 0x606060;
                         band[0].color1 = 0;
                         band[1].color1 = 0;
-                        x -= (u32) width >> 1;
-                        x &= 0xFFFF;
-                        x += y;
-                        band[0].xy0 = x;
-                        band[0].xy1 = x + width;
-                        x += 9 << 16;
-                        band[0].xy2 = x;
-                        band[1].xy2 = x;
-                        band[0].xy3 = x + width;
-                        band[1].xy3 = x + width;
-                        x += 9 << 16;
-                        band[1].xy0 = x;
-                        band[1].xy1 = x + width;
+                        way -= (u32) width >> 1;
+                        way &= 0xFFFF;
+                        way += y;
+                        band[0].xy0 = way;
+                        band[0].xy1 = way + width;
+                        way += 9 << 16;
+                        band[0].xy2 = way;
+                        band[1].xy2 = way;
+                        band[0].xy3 = way + width;
+                        band[1].xy3 = way + width;
+                        way += 9 << 16;
+                        band[1].xy0 = way;
+                        band[1].xy1 = way + width;
                         prim += 9;
                         SET_TAG(prim, entry, 8);
                         entry = PRIM_ADDR(prim);
@@ -5118,7 +5123,8 @@ shownNames:
         }
         SET_TAG(prim, entry, 1);
         ((PrimPage *) prim)->page = page | 0x3C;
-        *top = PRIM_ADDR(prim);
+        entry = PRIM_ADDR(prim);
+        *top = entry;
         prim += 2;
         if (ring) {
             SET_TAG(prim, buffer->ot[0x1B8], 4);
@@ -5261,12 +5267,8 @@ shownNames:
         func_8006665C(state);
         break;
     case 2:
-        mode = 1;
-        goto twoPlayers;
-    case 3:
-        mode = 2;
+        state->gameMode = MODE_ONE_PLAYER + 1;
     twoPlayers:
-        state->gameMode = mode;
         D_80090624.shown = 0x1D;
         D_80090624.next = 5;
         D_80090624.last = 0;
@@ -5278,6 +5280,9 @@ shownNames:
         D_800903C4 = 1;
         func_8006665C(state);
         break;
+    case 3:
+        state->gameMode = MODE_ONE_PLAYER + 2;
+        goto twoPlayers;
     case 0x15:
         D_80090624.last = 1;
         D_80090624.shown = 0x1D;
