@@ -45,6 +45,7 @@ make VERSION=us assets         # the disc's files to read and change, built into
 make VERSION=us views          # models as .obj, pictures and levels as .png
 make assets-check movies-check # every file there and back; every stream decodes
 make VERSION=us move-check     # a disc with moved and grown files, played
+make VERSION=us equiv          # near misses run against the original's code (docs/DECOMPILING.md)
 make layout-check              # the generated configs are what the tools write (both versions)
 make symbols                   # the libraries' names and objects regenerated (then extract again)
 make selftest                  # the disc-free checks CI runs
