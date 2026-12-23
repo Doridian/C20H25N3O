@@ -217,7 +217,7 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 radius;
     s32 step;
     u32 *entry;
-    u32 *place;
+    s32 slot;
     u32 mask;
     u32 tag;
     u32 page;
@@ -242,13 +242,13 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
                 table = D_80085D9C;
                 size = 0xF000F;
                 clut = 0x78B100C0;
-                place = (u32 *) (depth * 4 + (u32) ot); /* fake: &ot[depth], the sum the other way round */
+                slot = depth;
                 while (1) {
                     if (i >= 4) {
                         break;
                     }
-                    entry = place;
-                    tag = *place;
+                    entry = &ot[slot];
+                    tag = *entry;
                     color = gray;
                     gray &= 0xFE;
                     {
@@ -312,7 +312,7 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
                     if (gray <= 0) {
                         break;
                     }
-                    place--;
+                    slot--;
                     radius -= step;
                     i++;
                 }
@@ -2000,13 +2000,11 @@ u32 *func_800508B8(u32 *ot, u32 *prim, Object *object, s32 depth) {
             x = object->screenX;
             y = object->screenY;
             p->clut = 0x7A31E000;
+            depth >>= 3;
             p->page = 0x3CE01F;
             p->uv2 = 0xFF00;
             p->uv3 = 0xE000;
-            depth >>= 3;
             kind = object->unk5;
-            do {
-            } while (0); /* fake: keeps the page's two halves apart */
             switch (kind) {
             default:
                 w = (u32) ((0x154 - time) << 8) / (u32) w;
