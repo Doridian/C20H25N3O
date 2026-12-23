@@ -405,86 +405,67 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
     SetColorMatrix(color);
 }
 
-#ifdef NON_MATCHING
-/* 40 differing words (us 40, eu 40): registers, here extended once more and size once less */
-
 /* where an object stands at an angle: vy the wall's distance from the ring's
    middle, vx the angle there and vz the wall's, rounded near a corner */
-static inline s32 corner(u16 here, u16 next, s16 over, s16 half) {
-    here <<= 4;
-    next <<= 4;
-    over -= half;
-    return (((s16) (next - here) * (s16) over / (s16) (half * 2) + here) >> 4) & 0xFFF;
-}
-void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
-    u16 *side = ring->unkC0;
+void func_8005A090(s32 angle, SVECTOR *out, Ring *ring) {
+    u16 *place = ring->unkC0;
     s32 i;
-    u16 here, next;
-    u16 size;
-    s32 rest;
-    s32 turn;
-    s16 over;
-    s16 half;
+    u32 x;
+    u16 here;
+    u16 next;
+    u32 width;
+    s32 half;
+    s16 turn;
+    s16 twice, part;
 
     angle &= 0xFFF;
     i = 0;
-    for (;;) {
+    while (1) {
         if (i >= RING_POINTS + 1) {
             return;
         }
         i++;
-        rest = *side++;
-        if ((u32) rest >= (u32) angle) {
+        x = *place++;
+        if (x >= (u32) angle) {
             break;
         }
     }
     i--;
     i &= 0xF;
-    side = &ring->radius[i];
-    here = OF_SIDE(side, radius);
+    place = &ring->radius[i]; /* the other arrays follow, RING_POINTS each */
+    here = place[0];
     if (i == 0) {
-        next = OF_SIDE(side + 15, radius);
+        next = place[RING_POINTS - 1];
     } else {
-        next = OF_SIDE(side - 1, radius);
+        next = place[-1];
     }
-    rest -= angle;
-    size = OF_SIDE(side, unkA0);
-    next = (next - here) * rest / size;
-    turn = (s16) OF_SIDE(side, unk80) * (s16) rest / size;
-    size >>= 1;
-    rest = (rest - size) * 2;
-    over = rest;
-    turn = -(OF_SIDE(side, normal) + turn);
+    x -= angle;
+    width = place[5 * RING_POINTS];
+    next = (next - here) * (s32) x / (s32) width;
+    turn = (s16) place[4 * RING_POINTS] * (s16) x / (s32) width;
+    width >>= 1;
+    half = width;
+    x = (x - (s16) half) * 2;
     next = here + next;
-    place->vy = next;
-    place->vx = turn;
-    half = size;
-    if (size < (s16) over) {
-        here = OF_SIDE(side, angle);
-        if (i == 0) {
-            next = OF_SIDE(side + 15, angle);
-        } else {
-            next = OF_SIDE(side - 1, angle);
-        }
-        place->vz = corner(here, next, over, half);
+    out->vx = -(place[2 * RING_POINTS] + turn);
+    twice = x;
+    part = half;
+    out->vy = next;
+    if (part < twice) {
+        here = place[RING_POINTS];
+        TURN_CORNER(0, 2 * RING_POINTS - 1, RING_POINTS - 1);
+        out->vz = (((s16) next * (s16) twice / (s16) part + here) >> 4) & 0xFFF;
     } else {
-        over = -rest;
-        if (size < (s16) over) {
-            here = OF_SIDE(side, angle);
-            if (i == 15) {
-                next = OF_SIDE(side - 15, angle);
-            } else {
-                next = OF_SIDE(side + 1, angle);
-            }
-            place->vz = corner(here, next, over, half);
+        twice = -x;
+        if (half < twice) {
+            here = place[RING_POINTS];
+            TURN_CORNER(RING_POINTS - 1, 1, RING_POINTS + 1);
+            out->vz = (((s16) next * (s16) twice / (s16) part + here) >> 4) & 0xFFF;
         } else {
-            place->vz = OF_SIDE(side, angle);
+            out->vz = place[RING_POINTS];
         }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A090);
-#endif
 
 /* the same between two rings, `distance` from the second, of 0x200 */
 void func_8005A274(s32 angle, SVECTOR *place, Ring *ring, Ring *next, u16 distance) {

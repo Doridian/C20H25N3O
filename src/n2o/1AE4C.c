@@ -2015,25 +2015,23 @@ void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
     s32 i;
     u32 x;
     u16 here;
-    s16 next;
+    u16 next;
     u32 width;
     s32 half;
     s16 turn;
     s16 twice, part;
 
     angle &= 0xFFF;
-    do { /* fake: more weight for i */
-        i = 0;
-    } while (0);
-loop:
-    if (i >= RING_POINTS + 1) {
-        return;
-    }
-    x = *place;
-    i++;
-    place++;
-    if (x < (u32) angle) {
-        goto loop;
+    i = 0;
+    while (1) {
+        if (i >= RING_POINTS + 1) {
+            return;
+        }
+        i++;
+        x = *place++;
+        if (x >= (u32) angle) {
+            break;
+        }
     }
     i--;
     i &= 0xF;
@@ -2046,7 +2044,7 @@ loop:
     }
     x -= angle;
     width = place[5 * RING_POINTS];
-    next = ((u16) next - (u16) here) * (s32) x / (s32) width;
+    next = (next - here) * (s32) x / (s32) width;
     turn = (s16) place[4 * RING_POINTS] * (s16) x / (s32) width;
     width >>= 1;
     half = width;
@@ -2058,32 +2056,14 @@ loop:
     out->vy = next;
     if (part < twice) {
         here = place[RING_POINTS];
-        if (i == 0) {
-            next = place[2 * RING_POINTS - 1];
-        } else {
-            next = place[RING_POINTS - 1];
-        }
-        here <<= 4;
-        next <<= 4;
-        twice -= part;
-        next -= here;
-        part *= 2;
-        out->vz = (((s16) next * (s16) twice / (s16) part + (u16) here) >> 4) & 0xFFF;
+        TURN_CORNER(0, 2 * RING_POINTS - 1, RING_POINTS - 1);
+        out->vz = (((s16) next * (s16) twice / (s16) part + here) >> 4) & 0xFFF;
     } else {
         twice = -x;
         if (half < twice) {
             here = place[RING_POINTS];
-            if (i == RING_POINTS - 1) {
-                next = place[1];
-            } else {
-                next = place[RING_POINTS + 1];
-            }
-            here <<= 4;
-            next <<= 4;
-            twice = (s16) twice - (s16) part;
-            next -= here;
-            part *= 2;
-            out->vz = (((s16) next * (s16) twice / (s16) part + (u16) here) >> 4) & 0xFFF;
+            TURN_CORNER(RING_POINTS - 1, 1, RING_POINTS + 1);
+            out->vz = (((s16) next * (s16) twice / (s16) part + here) >> 4) & 0xFFF;
         } else {
             out->vz = place[RING_POINTS];
         }

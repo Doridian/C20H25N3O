@@ -111,10 +111,20 @@ static u32 D_80091190;
 static u16 D_80091194[2];
 static HintText D_800914B8;    /* the hint shown */
 
+/* A sector's bit in `mask`, and the bits of the two on either side.  A macro
+   in the original as well: the constant that is shifted gets its register only
+   with the weight of its do { } while (0). */
+#define MARK_WIDE(mask, sector) \
+    do { \
+        (mask) |= 1 << (sector); \
+        (mask) |= 1 << (((sector) + 1) & 0x1F); \
+        (mask) |= 1 << (((sector) - 1) & 0x1F); \
+        (mask) |= 1 << (((sector) + 2) & 0x1F); \
+        (mask) |= 1 << (((sector) - 2) & 0x1F); \
+    } while (0)
+
 /* the demo's steering: which way to go round and whether to fire, from what
    is in front.  The ring is 32 sectors, a bit each. */
-#ifdef NON_MATCHING
-/* 40 differing words (us 40, eu 40): registers only */
 s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 angle, s32 pads) {
     u16 turn = 0;
     u16 why = 0;
@@ -253,12 +263,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                         for (j = 0; j < 8; j++) {
                             if (!(gaps & 1)) {
                                 good &= ~(1 << to);
-                                bad |= 1 << to;
-                                bad |= 1 << ((to + 1) & 0x1F);
-                                bad |= 1 << ((to - 1) & 0x1F);
-
-                                bad |= 1 << ((to + 2) & 0x1F);
-                                bad |= 1 << ((to - 2) & 0x1F);
+                                MARK_WIDE(bad, to);
                             }
                             gaps >>= 1;
                             to += 4;
@@ -268,12 +273,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                         to = sector & 0xFFF;
                         to >>= 7;
                         good &= ~(1 << to);
-                        bad |= 1 << to;
-                        bad |= 1 << ((to + 1) & 0x1F);
-                        bad |= 1 << ((to - 1) & 0x1F);
-
-                        bad |= 1 << ((to + 2) & 0x1F);
-                        bad |= 1 << ((to - 2) & 0x1F);
+                        MARK_WIDE(bad, to);
                     }
                 }
                 if (kind == KIND_COCOON) {
@@ -301,12 +301,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                     good |= 1 << ((sector - 1) & 0x1F);
                 }
                 if (near[count].distance < 0x1000) {
-                    bad |= 1 << sector;
-                    bad |= 1 << ((sector + 1) & 0x1F);
-                    bad |= 1 << ((sector - 1) & 0x1F);
-
-                    bad |= 1 << ((sector + 2) & 0x1F);
-                    bad |= 1 << ((sector - 2) & 0x1F);
+                    MARK_WIDE(bad, sector);
                 }
             }
             if ((good & 0x80000003) != 0x80000003) {
@@ -371,9 +366,6 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
     }
     return pads;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_8002726C);
-#endif
 
 /* the demo's steering: the objects in front of the ship, nearest first, and
    the buttons to press for them */
