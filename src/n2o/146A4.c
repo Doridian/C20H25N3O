@@ -37,7 +37,7 @@ extern u16 D_8007F9B6; /* in the sounds' table */
 
 /* Which of the first ring's sides an angle is on: `unkC0` says where on the
    circumference each starts. */
-static inline u8 findSide(GameState *state, u32 angle) {
+static inline u16 findSide(GameState *state, u32 angle) {
     u16 *starts = state->rings[0].unkC0;
     s32 i;
 
@@ -190,8 +190,8 @@ void func_800354F8(GameState *state, Object *object, s32 player) {
     func_8004C3DC(0x37);
 }
 
-void func_800355AC(GameState *state, Object *object, s32 player) {
-    Object *hit = &state->objects[(u16) player + 148];
+void func_800355AC(GameState *state, Object *object, u16 player) {
+    Object *hit = &state->objects[player + 148];
     u16 angle;
 
     hit->position = object->position;
@@ -610,7 +610,7 @@ void func_80035C00(GameState *state, Object *object, s32 row, s32 side) {
         } else if ((u32) position >= (u32) length) {
             position -= length;
         }
-        at = &state->objectsAt[behind + 1];
+        at = &state->objectsAt[behind];
         new->next = *at;
         *at = new;
         new->position = position;
@@ -749,8 +749,8 @@ void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
     }
     distance += 0x200;
     distance >>= 9;
-    new->next = state->objectsAt[distance + 1];
-    state->objectsAt[distance + 1] = new;
+    new->next = state->objectsAt[distance];
+    state->objectsAt[distance] = new;
     new->position = at;
     new->flags = OBJECT_USED;
     new->model = 0;
@@ -783,8 +783,8 @@ void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
         if (position < 0) {
             position += state->tunnelLength;
         }
-        new->next = state->objectsAt[row + 1];
-        state->objectsAt[row + 1] = new;
+        new->next = state->objectsAt[row];
+        state->objectsAt[row] = new;
         new->position = position;
         amount -= 0x15;
         new->flags = OBJECT_USED;
@@ -1076,7 +1076,7 @@ void func_80036584(GameState *state, Object *object, s32 row, s32 side) {
             n += state->tunnelLength;
         }
         if ((u32) n < 0x3000) {
-            Object **at = &state->objectsAt[(n >> 9) + 1];
+            Object **at = &state->objectsAt[n >> 9];
             Object *next = *at;
 
             *at = part;
@@ -3126,12 +3126,680 @@ void func_80039D94(Object *object, Player *player) {
     func_8004C3DC(0x1B);
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039E50);
+void func_80039E50(GameState *state) {
+    s32 still = (u8) state->flags & 0xDB;
+    s32 camera = state->cameraNextRing;
+    u16 segment = state->cameraSegment;
+    u16 toRing = state->cameraToRing;
+    s32 width, length;
+    Object *object;
+    s32 distance;
+    u32 kind;
+    u16 flags;
+    s32 seed;
+    u32 hint;
+    s32 hit;
+    u16 *timer;
+    u8 i;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003A528);
+    D_800911AC = D_80091640;
+    func_8003996C(segment, toRing, state);
+    if (!still) {
+        func_8003573C(state);
+        timer = &state->unk404[0];
+        if (*timer != 0) {
+            func_800355F0(state, timer);
+        }
+    }
+    func_80035978(state, still);
+    width = state->unk1AC * 2;
+    length = state->tunnelLength;
+    for (object = state->objects, i = 0;; object++) {
+        if (i >= OBJECT_COUNT) {
+            return;
+        }
+        i++;
+        flags = object->flags;
+        if (!(flags & OBJECT_USED)) {
+            continue;
+        }
+        distance = object->position - camera;
+        distance += SEGMENT_LENGTH;
+        if (distance < 0) {
+            distance += length;
+            if (distance < 0) {
+                distance = 0;
+            }
+        }
+        if (distance < SHOWN_SEGMENTS * SEGMENT_LENGTH) {
+            if (flags & 0x6000) {
+                continue;
+            }
+            distance >>= 9;
+            kind = object->kind;
+            if (distance != 0) {
+                object->next = state->objectsAt[distance - 1];
+                state->objectsAt[distance - 1] = object;
+            }
+            distance++;
+            if ((flags & 0x800) && !still) {
+                hit = func_80039BC0(state, object, width);
+                if (hit != 0) {
+                    hit--;
+                    if (hit & 8) {
+                        hit &= 1;
+                        switch (kind) {
+                        case KIND_COIN:
+                            object->flags = 0;
+                            func_8003BA04(state, object, hit);
+                            break;
+                        default:
+                            func_800397EC(state, object, hit);
+                            if (object->unkE != 0) {
+                                func_8003C8B8(state, hit, kind);
+                            }
+                            break;
+                        case KIND_WEAPON:
+                            object->flags = 0;
+                            func_8003B784(state, object, hit);
+                            break;
+                        case KIND(0x66):
+                            func_80039D94(object, &state->players[hit]);
+                            break;
+                        }
+                    } else {
+                        switch (kind) {
+                        case 5:
+                        case 6:
+                        case 7:
+                            object->flags = 0;
+                            break;
+                        case KIND(0x27):
+                            object->flags = 0;
+                            break;
+                        case KIND(0x33): {
+                            Object *new = findFree(&state->objects[22], 0x72);
 
-#ifdef NON_MATCHING
-/* 54 differing words (us 54, eu 54): registers */
+                            if (new != NULL) {
+                                new->position = object->position;
+                                new->angle = object->angle;
+                                new->flags = OBJECT_USED;
+                                new->model = 0;
+                                new->kind = KIND(0x64);
+                                new->unk8 = 0;
+                            }
+                            func_800354F8(state, object, hit);
+                            hit = 2;
+                            break;
+                        }
+                        case KIND(0x66):
+                            func_80039D94(object, &state->players[hit]);
+                            hit = 2;
+                            break;
+                        case KIND_WEAPON:
+                            object->flags = 0;
+                            func_8003B784(state, object, hit);
+                            hit = 2;
+                            break;
+                        case KIND_COIN:
+                            object->flags = 0;
+                            func_8003BA04(state, object, hit);
+                            hit = 2;
+                            break;
+                        default:
+                            if (object->unkE == 0) {
+                                func_8003CF7C(state, object, hit);
+                            }
+                            break;
+                        case KIND_MUSHROOM:
+                            func_8003B8BC(state, object, hit);
+                            hit = 2;
+                            break;
+                        case KIND_TERMITE:
+                            break;
+                        }
+                        if (hit != 2) {
+                            func_800355AC(state, object, hit);
+                            func_8003C8B8(state, hit, kind);
+                        }
+                    }
+                }
+            }
+            if (state->hint == 0) {
+                if (distance < 0x14) {
+                    if (distance >= 6) {
+                        hint = D_8007F83C[kind];
+                        if (hint != 0 && !state->hintShown[hint & 0x1FF]) {
+#if VERSION_EU
+                            state->unk350 = 0;
+#endif
+                            state->hint = hint;
+                            state->hintObject = object;
+                        }
+                    }
+                }
+            }
+            if (D_8007F664[kind] != NULL) {
+                D_8007F664[kind](state, object, distance, (s16) findSide(state, object->angle));
+            }
+        } else {
+            distance -= state->tunnelLength;
+            distance += 0x800;
+            if ((u32) distance < 0x400) {
+                switch (object->kind) {
+                case 0x21:
+                case KIND_COIN:
+                case KIND(0x28):
+                case KIND(0x29):
+                case KIND_BONUS_EGG:
+                case KIND_DRILL:
+                case KIND(0x32):
+                case KIND(0x33):
+                case KIND(0x34):
+                case KIND(0x38):
+                case KIND(0x41):
+                case KIND_SHOT_0:
+                case KIND_SHOT_2:
+                case KIND_FIREWALL:
+                case KIND(0x49):
+                case KIND_SHOT_1:
+                case KIND(0x4C):
+                case KIND(0x4D):
+                case KIND(0x4E):
+                case KIND(0x4F):
+                case KIND_SHOT_3:
+                case KIND(0x52):
+                case KIND(0x53):
+                case KIND(0x54):
+                case KIND(0x55):
+                case KIND(0x58):
+                case KIND(0x59):
+                case KIND_SHOT_4:
+                case KIND(0x5C):
+                case KIND_SHOT_5:
+                case KIND(0x5F):
+                case KIND(0x61):
+                case KIND(0x63):
+                case KIND(0x64):
+                case KIND(0x65):
+                case KIND(0x66):
+                case KIND_SHOT_6:
+                case KIND(0x6C):
+                case KIND(0x6E):
+                case KIND(0x72):
+                case KIND(0x75):
+                    object->unkE = 0;
+                    object->flags = 0;
+                    break;
+                case 0x5:
+                case 0x6:
+                case 0x7:
+                case KIND(0x27):
+                    func_8004D2EC(object);
+                    object->flags = 0;
+                    break;
+                case KIND_YELLOW_BEETLE:
+                    object->unk5 = 0;
+                    object->model = 8;
+                    func_80038EF8(object, state);
+                    object->kind = 0xA;
+                    break;
+                case 0xA:
+                    func_80038EF8(object, state);
+                    object->kind = 0xB;
+                    object->model = 9;
+                    break;
+                case KIND_WOOD_LOUSE:
+                case 0x1C:
+                    state->seed = seed = state->seed * 1509 + 41;
+                    seed &= 0xFFFF;
+                    object->unk8 = seed;
+                    seed &= 0xF;
+                    seed += 7;
+                    object->kind = KIND_WOOD_LOUSE;
+                    object->unkA = seed;
+                    object->model = 0x69;
+                    goto turn;
+                case KIND(0x26):
+                    func_80038EF8(object, state);
+                    object->kind = KIND_MOSQUITO;
+                    object->model = 0x49;
+                    state->unk1A0++;
+                    state->unk1A8++;
+                    break;
+                case KIND_FIREFLY:
+                    object->unk5 = 0;
+                    goto turn;
+                case KIND(0x2D):
+                    object->unk8 = 0;
+                case 0xB:
+                case KIND_SCORPION:
+                case KIND_COCOON:
+                case 0xE:
+                case KIND_BUTTERFLY:
+                case KIND_WASP:
+                case KIND_MOSQUITO:
+                case KIND_COLORADO_BEETLE:
+                case KIND_BLACK_WIDOW:
+                case 0x14:
+                case KIND_TARANTULA:
+                case KIND_ANT:
+                case KIND_TERMITE:
+                case KIND_FLY:
+                case KIND(0x22):
+#if VERSION_EU
+                case 0x22:
+#endif
+                turn:
+                    func_80038EF8(object, state);
+                    break;
+                case 0x20:
+                    object->unk10 &= 0xFF3F;
+                    object->unk12 = 0x17;
+                    goto turn;
+                case KIND_CATERPILLAR:
+                    func_80039408(object, state, 1);
+                    break;
+                case KIND(0x2C):
+                    func_80039408(object, state, 0);
+                    break;
+                }
+            } else if ((u32) distance > 0x3C00) {
+                switch (object->kind) {
+                case KIND(0x30):
+                case KIND(0x41):
+                case KIND_SHOT_0:
+                case KIND_SHOT_2:
+                case KIND_FIREWALL:
+                case KIND_SHOT_1:
+                case KIND(0x4C):
+                case KIND_SHOT_3:
+                case KIND(0x52):
+                case KIND(0x53):
+                case KIND(0x54):
+                case KIND_SHOT_5:
+                case KIND(0x61):
+                case KIND(0x66):
+                case KIND(0x6C):
+                case KIND(0x6D):
+#if VERSION_EU
+                case KIND_SHOT_6:
+#endif
+                    object->flags = 0;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+void func_8003A528(GameState *state, s32 view) {
+    u8 still = state->flags & 0xDB;
+    s32 camera;
+    s32 width, length;
+    s32 segment;
+    u16 toRing;
+    s32 passed;
+    u16 *timer;
+    Object *object;
+    s32 distance;
+    u32 kind;
+    u16 flags;
+    s32 seed;
+    u32 hint;
+    s32 hit;
+    u8 i;
+    u8 seen;
+
+    if (view == 2) {
+        camera = state->cameraNextRing2;
+        segment = state->cameraSegment2;
+        toRing = state->cameraToRing2;
+    } else {
+        camera = state->cameraNextRing;
+        segment = state->cameraSegment;
+        toRing = state->cameraToRing;
+    }
+    D_800911AC = D_80091640;
+    func_8003996C(segment, toRing, state);
+    if (!still) {
+        func_8003573C(state);
+        timer = &state->unk404[view - 1];
+        if (*timer != 0) {
+            func_800355F0(state, timer);
+        }
+    }
+    func_80035978(state, still | (view << 4));
+    width = state->unk1AC * 2;
+    length = state->tunnelLength;
+    for (object = state->objects, i = 0, passed = view << 2;; object++) {
+        if (i >= OBJECT_COUNT) {
+            return;
+        }
+        i++;
+        flags = object->flags;
+        if (!(flags & OBJECT_USED)) {
+            continue;
+        }
+        if (view == 1) {
+            object->unk13 = 0;
+        }
+        distance = object->position - camera;
+        distance += SEGMENT_LENGTH;
+        if (distance < 0) {
+            distance += length;
+            if (distance < 0) {
+                distance = 0;
+            }
+        }
+        if (distance < SHOWN_SEGMENTS * SEGMENT_LENGTH) {
+            if (flags & 0x6000) {
+                goto seen;
+            }
+            distance >>= 9;
+            kind = object->kind;
+            if (distance != 0) {
+                object->next = state->objectsAt[distance - 1];
+                state->objectsAt[distance - 1] = object;
+            }
+            distance++;
+            if ((flags & 0x800) && !still) {
+                hit = func_80039BC0(state, object, width);
+                if (hit != 0) {
+                    hit--;
+                    if (hit & 8) {
+                        hit &= 1;
+                        switch (kind) {
+                        case KIND_COIN:
+                            object->flags = 0;
+                            func_8003BA04(state, object, hit);
+                            break;
+                        default:
+                            func_800397EC(state, object, hit);
+                            if (object->unkE != 0) {
+                                func_8003C8B8(state, hit, kind);
+                            }
+                            break;
+                        case KIND_WEAPON:
+                            object->flags = 0;
+                            func_8003B784(state, object, hit);
+                            break;
+                        case KIND(0x66):
+                            func_80039D94(object, &state->players[hit]);
+                            break;
+                        }
+                    } else {
+                        switch (kind) {
+                        case 5:
+                        case 6:
+                        case 7:
+                            object->flags = 0;
+                            break;
+                        case KIND(0x27):
+                            object->flags = 0;
+                            break;
+                        case KIND(0x33): {
+                            Object *new = findFree(&state->objects[22], 0x72);
+
+                            if (new != NULL) {
+                                new->unk13 = 3;
+                                new->position = object->position;
+                                new->angle = object->angle;
+                                new->flags = OBJECT_USED;
+                                new->model = 0;
+                                new->kind = KIND(0x64);
+                                new->unk8 = 0;
+                            }
+                            func_800354F8(state, object, hit);
+                            hit = 2;
+                            break;
+                        }
+                        case KIND(0x66):
+                            func_80039D94(object, &state->players[hit]);
+                            hit = 2;
+                            break;
+                        case KIND_WEAPON:
+                            object->flags = 0;
+                            func_8003B784(state, object, hit);
+                            hit = 2;
+                            break;
+                        case KIND_COIN:
+                            object->flags = 0;
+                            func_8003BA04(state, object, hit);
+                            hit = 2;
+                            break;
+                        default:
+                            if (object->unkE == 0) {
+                                func_8003CF7C(state, object, hit);
+                            }
+                            break;
+                        case KIND_MUSHROOM:
+                            func_8003B8BC(state, object, hit);
+                            hit = 2;
+                            break;
+                        case KIND_TERMITE:
+                            break;
+                        }
+                        if (hit != 2) {
+                            func_800355AC(state, object, hit);
+                            func_8003C8B8(state, hit, kind);
+                        }
+                    }
+                }
+            }
+            if (state->hint == 0) {
+                if (distance < 0x14) {
+                    if (distance >= 6) {
+                        hint = D_8007F83C[kind];
+                        if (hint != 0 && !state->hintShown[hint & 0x1FF]) {
+                            state->hint = hint;
+                            state->hintObject = object;
+                        }
+                    }
+                }
+            }
+            if (D_8007F664[kind] != NULL) {
+                D_8007F664[kind](state, object, distance, (s16) findSide(state, object->angle));
+            }
+            object->unk13 |= view;
+        } else {
+            distance -= state->tunnelLength;
+            distance += 0x800;
+            if ((u32) distance < 0x400) {
+                switch (object->kind) {
+                case KIND(0x49):
+                    if (object->unk5 != 0 && object->unk5 != state->view) {
+                        break;
+                    }
+                case 0x21:
+                case KIND_COIN:
+                case KIND(0x28):
+                case KIND(0x29):
+                case KIND_BONUS_EGG:
+                case KIND_DRILL:
+                case KIND(0x32):
+                case KIND(0x33):
+                case KIND(0x34):
+                case KIND(0x38):
+                case KIND(0x41):
+                case KIND_SHOT_0:
+                case KIND_SHOT_2:
+                case KIND_FIREWALL:
+                case KIND_SHOT_1:
+                case KIND(0x4C):
+                case KIND(0x4D):
+                case KIND(0x4E):
+                case KIND(0x4F):
+                case KIND_SHOT_3:
+                case KIND(0x52):
+                case KIND(0x53):
+                case KIND(0x54):
+                case KIND(0x55):
+                case KIND(0x58):
+                case KIND(0x59):
+                case KIND_SHOT_4:
+                case KIND(0x5C):
+                case KIND_SHOT_5:
+                case KIND(0x5F):
+                case KIND(0x61):
+                case KIND(0x63):
+                case KIND(0x64):
+                case KIND(0x65):
+                case KIND(0x66):
+                case KIND_SHOT_6:
+                case KIND(0x6C):
+                case KIND(0x6E):
+                case KIND(0x72):
+                case KIND(0x75):
+                    object->unk13 |= passed;
+                    break;
+                case 0x5:
+                case 0x6:
+                case 0x7:
+                case KIND(0x27):
+                    object->unk13 = object->unk13 | 0x80 | passed;
+                    break;
+                case KIND_YELLOW_BEETLE:
+                case 0xA:
+                case 0xB:
+                case KIND_SCORPION:
+                case KIND_COCOON:
+                case 0xE:
+                case KIND_BUTTERFLY:
+                case KIND_WASP:
+                case KIND_MOSQUITO:
+                case KIND_COLORADO_BEETLE:
+                case KIND_BLACK_WIDOW:
+                case 0x14:
+                case KIND_TARANTULA:
+                case KIND_ANT:
+                case KIND_TERMITE:
+                case KIND_FLY:
+                case KIND_WOOD_LOUSE:
+                case 0x1C:
+                case 0x20:
+                case KIND(0x22):
+                case KIND(0x26):
+                case KIND_CATERPILLAR:
+                case KIND(0x2C):
+                case KIND(0x2D):
+                case KIND_FIREFLY:
+                    object->unk13 = object->unk13 | 0x10 | passed;
+                    break;
+                }
+            } else if ((u32) distance > 0x3C00) {
+                switch (object->kind) {
+                case KIND(0x30):
+                case KIND(0x41):
+                case KIND_SHOT_0:
+                case KIND_SHOT_2:
+                case KIND_FIREWALL:
+                case KIND_SHOT_1:
+                case KIND(0x4C):
+                case KIND_SHOT_3:
+                case KIND(0x52):
+                case KIND(0x53):
+                case KIND(0x54):
+                case KIND_SHOT_5:
+                case KIND(0x61):
+                case KIND(0x66):
+                case KIND(0x6C):
+                case KIND(0x6D):
+#if VERSION_EU
+                case KIND_SHOT_6:
+#endif
+                    object->unk13 |= passed;
+                    break;
+                }
+            }
+        }
+    seen:
+        if (view == 2) {
+            seen = object->unk13;
+            if (seen & 0xC) {
+                if ((seen & 1) && state->scores[0].lives == 0) {
+                    seen -= 1;
+                }
+                if ((seen & 2) && state->scores[1].lives == 0) {
+                    seen -= 2;
+                }
+                if (seen & 0x10) {
+                    if (!(seen & 3)) {
+                        switch (object->kind) {
+                case KIND_YELLOW_BEETLE:
+                    object->unk5 = 0;
+                    object->model = 8;
+                    func_80039258(object, state);
+                    object->kind = 0xA;
+                    break;
+                case 0xA:
+                    func_80039258(object, state);
+                    object->kind = 0xB;
+                    object->model = 9;
+                    break;
+                case KIND_WOOD_LOUSE:
+                case 0x1C:
+                    seed = state->seed * 1509 + 41;
+                    state->seed = seed;
+                    seed &= 0xFFFF;
+                    object->unk8 = seed;
+                    seed &= 0xF;
+                    seed += 7;
+                    object->kind = KIND_WOOD_LOUSE;
+                    object->unkA = seed;
+                    object->model = 0x69;
+                    goto turn;
+                case KIND(0x26):
+                    func_80039258(object, state);
+                    object->kind = KIND_MOSQUITO;
+                    object->model = 0x49;
+                    state->unk1A0++;
+                    state->unk1A8++;
+                    break;
+                case KIND_FIREFLY:
+                    object->unk5 = 0;
+                    goto turn;
+                case KIND(0x2D):
+                    object->unk8 = 0;
+                case 0xB:
+                case KIND_SCORPION:
+                case KIND_COCOON:
+                case 0xE:
+                case KIND_BUTTERFLY:
+                case KIND_WASP:
+                case KIND_MOSQUITO:
+                case KIND_COLORADO_BEETLE:
+                case KIND_BLACK_WIDOW:
+                case 0x14:
+                case KIND_TARANTULA:
+                case KIND_ANT:
+                case KIND_TERMITE:
+                case KIND_FLY:
+                case KIND(0x22):
+                turn:
+                    func_80039258(object, state);
+                    break;
+                case 0x20:
+                    object->unk10 &= 0xFF3F;
+                    object->unk12 = 0x17;
+                    goto turn;
+                case KIND_CATERPILLAR:
+                    func_800395A8(object, state, 1);
+                    break;
+                        }
+                    }
+                } else if (!(seen & 3)) {
+                    if (seen & 0x80) {
+                        func_8004D2EC(object);
+                    }
+                    object->flags = 0;
+                    object->unkE = 0;
+                }
+            }
+        }
+    }
+}
+
 void func_8003AD58(GameState *state, Object *object, s32 row, s32 side) {
     s32 still;
     s16 step;
@@ -3148,8 +3816,7 @@ void func_8003AD58(GameState *state, Object *object, s32 row, s32 side) {
     n = object->unk8;
     b = object->angle;
     if (n & 0x80) {
-        b--;
-        b -= n & 0x3F;
+        b -= (n & 0x3F) + 1;
         step = -1;
     } else {
         b++;
@@ -3223,9 +3890,6 @@ void func_8003AD58(GameState *state, Object *object, s32 row, s32 side) {
     }
     face5->color.c.r = n;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003AD58);
-#endif
 
 void func_8003AEE8(GameState *state, Object *object, s32 row, s32 side) {
     Face *faces;

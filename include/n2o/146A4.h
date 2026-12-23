@@ -13,7 +13,7 @@ typedef void KindLight(GameState *state, Object *object, s32 row, s32 side);
 
 void func_800353A4(Object *object, GameState *state, s32 a2);
 void func_800354F8(GameState *state, Object *object, s32 player);
-void func_800355AC(GameState *state, Object *object, s32 player);
+void func_800355AC(GameState *state, Object *object, u16 player);
 void func_800355F0(GameState *state, u16 *timer);
 void func_8003573C(GameState *state);
 void func_800357E4(GameState *state, s32 side, s32 kind);
