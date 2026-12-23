@@ -63,7 +63,12 @@ s32 CloseEvent(s32 event) {
 /* (--card-timing: the card's events come as the game polls for them) */
 s32 TestEvent(s32 event) {
     s32 i = event & (MAX_EVENTS - 1);
+    uint32_t v;
 
+    if (port_timing_call(PORT_T_TESTEVENT, 'R', -1, &v)) {
+        events[i].pending = 0;
+        return (s32) v;
+    }
     if (!events[i].pending) {
         port_card_wait();
     }

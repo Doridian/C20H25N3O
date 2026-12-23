@@ -811,7 +811,13 @@ static int test_event(void) { /* TestEvent on the transfer's event */
 }
 
 int32_t SpuIsTransferCompleted(int32_t flag) {
+    uint32_t v;
     int r;
+    if (port_timing_call(PORT_T_SPUTRANSFER, 'R', -1, &v)) {
+        if (v == 1 && trans_mode != 1)
+            in_transfer = 1, dma_event = 0;
+        return (int32_t)v;
+    }
     if (trans_mode == 1 || in_transfer == 1)
         return 1;
     r = test_event();

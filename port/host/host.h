@@ -211,4 +211,14 @@ extern int host_standins;         /* --standins: the tests' three programs, not 
 /* the programs' data that is no C (program_data.c), from the disc */
 void host_program_data_load(void);
 
+/* ---- the port checked against an emulator (timing.c, state_check.c; PORT_TIMING) ---- */
+void host_timing_list(void);              /* --timing-hooks: what psx_run is to trace */
+void host_timing_load(const char *path);  /* --timing: its trace, to follow */
+void host_timing_skip(const char *path);  /* --timing-skip: functions only the port has */
+void host_timing_start(void);             /* n2o starts, and has ended */
+void host_timing_end(void);
+void host_state_check(const char *layout, const char *ram); /* --state-layout, --state-check */
+/* the game draws its list `list`, in the emulator's frame `frame` */
+void host_state_point(uint32_t list, uint32_t frame);
+
 #endif /* HOST_H */

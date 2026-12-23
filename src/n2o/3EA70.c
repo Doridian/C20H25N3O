@@ -9257,8 +9257,7 @@ Score D_80092A58_eu = { 0 };
 #endif
 char *D_80090BDC[15] = { 0 };
 s32 D_80090C18 = 0; /* unused */
-UnkStruct_80090C1C D_80090C1C[2] = { 0 };
-s32 D_80090C3C[4] = { 0 }; /* unused */
+UnkStruct_80090C1C D_80090C1C[3] = { 0 }; /* each player's; the demo's, never set */
 char *D_80090C4C[21] = { 0 }; /* texts that nothing here reads */
 s32 D_80090CA0[11] = { 0 };   /* unused */
 char *D_80090CCC[8] = { 0 };

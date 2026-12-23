@@ -141,13 +141,14 @@ extern int port_card_timing;
    keeps only the streams' pace (movies, XA, CD audio) */
 extern int port_drive_timing;
 
-/* ---- an emulator's timing followed (port/psyq/timing.c: none is, so far) ----
+/* ---- an emulator's timing followed (port/host/timing.c with
+   PORT_TIMING, else port/psyq/timing.c: none) ----
    For the game's C checked against an emulator's run, the libraries take a call's answer, and
    when a callback comes, from an emulator's run in place of the port's own. */
 enum {
     PORT_T_VSYNC, PORT_T_DRAWSYNC, PORT_T_CDSYNC, PORT_T_CDREADY, PORT_T_CDCONTROL, PORT_T_CDCONTROLF,
     PORT_T_CDCONTROLB, PORT_T_CDGETSECTOR, PORT_T_CDSEARCHFILE, PORT_T_CDINIT, PORT_T_DECDCTINSYNC,
-    PORT_T_DECDCTOUTSYNC, PORT_T_CLOCK, PORT_T_GAME_CLOCK,
+    PORT_T_DECDCTOUTSYNC, PORT_T_CDDISKREADY, PORT_T_CDREADSYNC, PORT_T_CDREAD, PORT_T_SPUTRANSFER, PORT_T_TESTEVENT,
     /* callbacks, which the emulator's interrupts made */
     PORT_T_VSYNC_CB, PORT_T_CDSYNC_CB, PORT_T_CDREADY_CB, PORT_T_DECDCTOUT_CB, PORT_T_SPU_TRANSFER_CB,
     PORT_T_SPU_IRQ_CB, PORT_T_CARD_EVENT, PORT_T_CARD_EVENT_LAST = PORT_T_CARD_EVENT + 7,

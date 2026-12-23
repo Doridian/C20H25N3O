@@ -33,6 +33,9 @@ static long max_frames;         /* --frames */
 static int hash_frames;         /* --hash: each frame's picture hash on stdout */
 static const char *shot_dir;    /* --shots */
 long host_shot_every = 60;      /* --shot-every: --shots' and --gl-shots' */
+#ifdef PORT_TIMING
+static const char *state_layout; /* --state-layout: tools/state_layout.py's */
+#endif
 static const char *gpulog_path; /* --gpulog: what the GPU is fed */
 static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
@@ -328,6 +331,16 @@ static void options(int argc, char **argv, const char *from) {
             gpulog_path = v;
         } else if (strcmp(a, "--spulog") == 0 && !from) {
             host_spulog_open(v);
+#ifdef PORT_TIMING
+        } else if (strcmp(a, "--timing") == 0) {
+            host_timing_load(v);
+        } else if (strcmp(a, "--timing-skip") == 0) {
+            host_timing_skip(v);
+        } else if (strcmp(a, "--state-layout") == 0) {
+            state_layout = v;
+        } else if (strcmp(a, "--state-check") == 0) {
+            host_state_check(state_layout, v);
+#endif
         } else {
             k = 0;
         }
@@ -359,6 +372,12 @@ int main(int argc, char **argv) {
         if (strcmp(argv[i], "--help") == 0) {
             usage(0);
         }
+#ifdef PORT_TIMING
+        if (strcmp(argv[i], "--timing-hooks") == 0) {
+            host_timing_list();
+            return 0;
+        }
+#endif
         if (strcmp(argv[i], "--headless") == 0) {
             host_headless = host_no_pace = 1;
         } else if (strcmp(argv[i], "--no-settings") == 0) {

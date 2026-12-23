@@ -721,7 +721,12 @@ s32 CdSetDebug(s32 level) {
 }
 
 s32 CdDiskReady(s32 mode) {
+    uint32_t v;
+
     (void) mode;
+    if (port_timing_call(PORT_T_CDDISKREADY, 'R', -1, &v)) {
+        return (s32) v;
+    }
     return CdlComplete;
 }
 
@@ -1201,6 +1206,11 @@ CdlFILE *CdSearchFile(CdlFILE *fp, char *name) {
    sync and header), read at once; the drive is paused after them, as
    libcd leaves it */
 s32 CdRead(s32 sectors, u32 *buf, s32 mode) {
+    uint32_t v;
+
+    if (port_timing_call(PORT_T_CDREAD, 'R', -1, &v) && v == 0) {
+        return 0;
+    }
     halt();
     cd_mode = (u8) mode;
     set_speed((cd_mode & CdlModeSpeed) != 0);
@@ -1242,6 +1252,9 @@ s32 CdReadSync(s32 mode, u8 *result) {
 
     if (result != NULL) {
         result[0] = status();
+    }
+    if (port_timing_call(PORT_T_CDREADSYNC, 'R', -1, &v)) {
+        return (s32) v;
     }
     /* the sectors still to come; a poll that finds some runs the next
        vertical blank (the time the game's busy poll spans on the

@@ -72,7 +72,15 @@ static s32 run(int which, s32 argc, char **argv) {
     /* (LIBETC is linked into each program: a new one's has no callbacks) */
     StopCallback();
     port_log("frame %u: %s starts\n", port_vblanks, prog->name);
+#ifdef PORT_TIMING
+    if (strcmp(prog->name, "n2o") == 0) {
+        host_timing_start();
+    }
+#endif
     r = prog->start(argc, argv);
+#ifdef PORT_TIMING
+    host_timing_end();
+#endif
     port_log("frame %u: %s ends (%d)\n", port_vblanks, prog->name, r);
     StopCallback();
     return r;

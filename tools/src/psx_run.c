@@ -69,7 +69,13 @@
  * callback's N is how many of them the main line entered or left (`jr $ra`)
  * since the last line of its own: where in its work the interrupt came.
  * Flag Q: no line of the main line's for the N above.
- * `callers LO HI` restricts E, R and M to the calls from [LO, HI).  With $PSX_RUN_RAM_AT set to
+ * `when ADDR WORD`: only while RAM has the word there (a program of several
+ * that load at one address).
+ * `callers LO HI` restricts E, R and M to the calls from [LO, HI).  With $PSX_RUN_RAM_LOG
+ * set to a file, $PSX_RUN_RAM_LOG_AT to one of those functions' names (E) and
+ * $PSX_RUN_RAM_LOG_RANGES to LO-HI[,LO-HI...], the file gets the ranges' number
+ * and their LO and HI, and at each entry of the function (from the callers'
+ * range) the frame and the ranges' bytes.  With $PSX_RUN_RAM_AT set to
  * one of those functions' names (E), each FRAME's <frame>.ram is instead
  * main RAM at the first entry of that function (from the callers' range)
  * after the frame's end (in a later frame), the run going on past the
@@ -678,8 +684,41 @@ static void trace_buffers(void) {
     }
 }
 
+/* $PSX_RUN_RAM_LOG: some of RAM at each entry of a hook */
+static FILE *ram_log;
+static int ram_log_hook = -1;
+static uint32_t ram_log_ranges[16][2], ram_log_n;
+
+static void ram_log_open(const char *path) {
+    const char *at = getenv("PSX_RUN_RAM_LOG_AT"), *p = getenv("PSX_RUN_RAM_LOG_RANGES");
+    for (int h = 0; at && h < nhooks; h++)
+        if (!strcmp(hooks[h].name, at) && hooks[h].entry)
+            ram_log_hook = h;
+    if (ram_log_hook < 0)
+        die("$PSX_RUN_RAM_LOG_AT: no such hook with E in $PSX_RUN_HOOKS");
+    while (p && *p && ram_log_n < 16) {
+        unsigned lo, hi;
+        int used;
+        if (sscanf(p, "%x-%x%n", &lo, &hi, &used) != 2 || (lo & 0x1FFFFF) >= (hi & 0x1FFFFF) || ((lo | hi) & 3))
+            die("bad $PSX_RUN_RAM_LOG_RANGES");
+        ram_log_ranges[ram_log_n][0] = lo, ram_log_ranges[ram_log_n++][1] = hi;
+        p += used;
+        p += *p == ',';
+    }
+    ram_log = fopen(path, "wb");
+    if (!ram_log)
+        die("%s: %s", path, strerror(errno));
+    fwrite(&ram_log_n, 4, 1, ram_log);
+    fwrite(ram_log_ranges, 8, ram_log_n, ram_log);
+}
+
+/* `when`: the hooks are of a program that isn't always there */
+static uint32_t when_addr, when_word;
+
 static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
     (void)cycle;
+    if (when_addr && memcmp(trace_ram + (when_addr & 0x1FFFFC), &when_word, 4))
+        return;
     if (nbuffers)
         trace_buffers();
     if (nsoftcalls)
@@ -743,6 +782,12 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
             poll_flush();
         if (hooks[h].entry)
             fprintf(trace, "%u E %s %u %u\n", trace_frame, hooks[h].name, gpr[4], gpr[5]), hooks[h].quiet ? (void)0 : traced();
+        if (h == ram_log_hook) {
+            fwrite(&trace_frame, 4, 1, ram_log);
+            for (uint32_t i = 0; i < ram_log_n; i++)
+                fwrite(trace_ram + (ram_log_ranges[i][0] & 0x1FFFFF), 1, ram_log_ranges[i][1] - ram_log_ranges[i][0],
+                       ram_log);
+        }
         if (h == ram_at_hook)
             while (ram_at_next < ram_at_n && ram_at_frames[ram_at_next] < trace_frame)
                 write_file(ram_at_dir, ram_at_frames[ram_at_next++], "ram", trace_ram, 0x200000, NULL);
@@ -776,6 +821,10 @@ static void read_hooks(const char *path) {
         unsigned lo, hi;
         if (sscanf(line, "callers %x %x", &lo, &hi) == 2) {
             callers_lo = lo, callers_hi = hi;
+            continue;
+        }
+        if (sscanf(line, "when %x %x", &lo, &hi) == 2) {
+            when_addr = lo, when_word = hi;
             continue;
         }
         if (sscanf(line, "regs %x %x", &lo, &hi) == 2) {
@@ -1052,6 +1101,9 @@ int main(int argc, char **argv) {
             die("%s: %s", trace_path, strerror(errno));
         trace_ram = p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
         p_set_pc_hook(trace_hook, 0x80000000u, 0x200000u);
+        const char *rl = getenv("PSX_RUN_RAM_LOG");
+        if (rl && *rl)
+            ram_log_open(rl);
         const char *at = getenv("PSX_RUN_RAM_AT");
         if (at && *at) {
             for (int h = 0; h < nhooks; h++)

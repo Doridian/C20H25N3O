@@ -73,7 +73,11 @@ extern MATRIX D_8008E780;
 
 /* A Ring is a row of lists, a u16 for each side: from a side's entry in the
    first one, its entry in another. */
+#ifdef TARGET_PC
+#define OF_SIDE(side, list) ((side)[(offsetof(Ring, list) - offsetof(Ring, radius)) / sizeof(u16)])
+#else
 #define OF_SIDE(side, list) ((side)[(u16 *) ((Ring *) 0)->list - ((Ring *) 0)->radius])
+#endif
 
 static inline void copyWords(void *to, void *from, s32 count) {
     u32 *target = to;
