@@ -22,8 +22,8 @@ the label, so those would never move.  This:
   table from below its start (ALIASES: `-tbl[a - 0x800]` is a load from
   tbl - 0x1000) by that expression, and drops the label from the data, so
   the object it fell inside is one piece again;
-- writes the unpacker's jump table at the start of boot's and new's .text
-  (layout.TEXT_DATA), which splat disassembles as code, as `.word
+- writes the unpacker's jump table (at the start of boot's and new's .text,
+  where splat disassembles it as code, and in n2o's .rdata) as `.word
   <label>`, and the unpacker's own way of loading an address (`lui
   r,hi; lui t,lo; srl t,t,16; add r,r,t`) with %hi and %lo;
 - leaves what is fixed by the hardware: the kernel's RAM below the
@@ -150,11 +150,8 @@ def fix_aliases():
 INSN = re.compile(r"^(\s*)/\* ([0-9A-F]+) ([0-9A-F]{8}) ([0-9A-F]{8}) \*/")
 
 
-def fix_unpacker():
-    tables = [(s, e) for s, e, kind in layout.TEXT_DATA if kind == "table"]
-    if not tables:
-        return 0
-    (s, e), = tables
+def fix_unpacker(v):
+    s, e = layout.unpacker(v)
     local = lambda a: f".Lunpack_{a:08X}"  # noqa: E731
     word = lambda m: int.from_bytes(bytes.fromhex(m.group(4)), "little")  # noqa: E731
     n = 0
@@ -177,10 +174,12 @@ def fix_unpacker():
             if [x >> 26 for x in w] != [0x0F, 0x0F, 0, 0] or w[2] & 0x7FF != 0x402 or w[3] & 0x7FF != 0x20:
                 continue
             to = (w[0] & 0xFFFF) << 16 | w[1] & 0xFFFF
-            assert w[1] & 0x8000 == 0, "%hi would carry"
             want.add(to)
+            # the low half is added unsigned, where %lo's is signed: %hi
+            # carries for one of 0x8000 or more, so it is taken 0x10000 lower
+            expr = local(to) + (" - 0x10000" if w[1] & 0x8000 else "")
             for m, x, op, i in ((ms[0], w[0], "hi", 0), (ms[1], w[1], "lo", 1)):
-                lines[at[a + 4 * i]] = f"{m.group(0)} lui ${x >> 16 & 31}, %{op}({local(to)})"
+                lines[at[a + 4 * i]] = f"{m.group(0)} lui ${x >> 16 & 31}, %{op}({expr})"
             n += 2
         for a in sorted(want, key=lambda a: -at[a]):
             lines.insert(at[a], f"{local(a)}:")
@@ -201,7 +200,7 @@ def main():
     a = layout.analyse(v)
     lo, hi = a["t_addr"], a["bss_end"]
     fix_aliases()
-    fix_unpacker()
+    fix_unpacker(v)
     defined = set()
     for p in asm_files():
         with open(p) as f:
