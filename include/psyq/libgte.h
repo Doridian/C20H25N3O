@@ -51,16 +51,14 @@ void SetFarColor(s32 rfc, s32 gfc, s32 bfc);
 MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m);
 
 /* rsin()'s and rcos()'s table (MSC01.OBJ's data), a word for each of the
-   4096 angles: the sine in its low half, the cosine in its high */
+   4096 angles, which the game reads itself: the sine in its low half, the
+   cosine in its high (4096 = 1.0) */
 typedef struct RSinCos {
     s16 sin;
     s16 cos;
 } RSinCos;
 extern s32 D_80085D9C[4096];
 
-/* The library's table of sines and cosines (4096 = 1.0) of the 4096 angles,
-   which the game reads itself: a word each, the sine in the low half and the
-   cosine in the high one. */
-extern s32 D_80085D9C[4096];
+MATRIX *RotMatrixZYX_gte(SVECTOR *r, MATRIX *m);
 
 #endif /* PSYQ_LIBGTE_H */

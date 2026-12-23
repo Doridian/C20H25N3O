@@ -433,6 +433,18 @@ Found in this game's functions:
   (`view & 1`, not `frame & 1`, in `func_800440DC`): that was an error in the
   logic, not in the registers.
 - **The permuter without `--stack-diffs`** can report 0 for another frame.
+- **Constants loaded before `SET_TAG`**: a macro that copies its arguments into
+  locals of a block first (`PUT_SQUARE`, 2D274.c). An inline function reads
+  the corner again each time.
+- **A constant that isn't moved out of its loop** is in a variable that is set
+  more than once (`func_800527B4` uses `x` and `fade` again). Each constant
+  that is moved out leaves less room for the next.
+- **The tag stored last**: `code = tag | 0x9000000; tag = PRIM_ADDR(p); ...;
+  *(OTTag *) p = code;`.
+- **A word of the sine table**: `y = w >> 16; x = (s16) w;` keeps the `lw`, the
+  other order becomes an `lh`.
+- **Which values share a variable** can be searched: the main checkout's
+  `scratch/effects/web.py`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

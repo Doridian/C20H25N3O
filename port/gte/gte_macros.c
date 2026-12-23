@@ -400,6 +400,17 @@ void port_gte_stsz12(void *r0, void *r1) {
     sw(r1, 0, (s32) psx_gte_read_data(&gte, 18));
 }
 
+void port_gte_stsxy01(void *r0, void *r1) {
+    sxy(r0, 0, 12);
+    sxy(r1, 0, 13);
+}
+
+void port_gte_stsz3c(void *r0) {
+    sw(r0, 0, (s32) psx_gte_read_data(&gte, 17));
+    sw(r0, 4, (s32) psx_gte_read_data(&gte, 18));
+    sw(r0, 8, (s32) psx_gte_read_data(&gte, 19));
+}
+
 static void sxy3(void *p, size_t a, size_t b, size_t c) {
     sxy(p, a, 12);
     sxy(p, b, 13);
