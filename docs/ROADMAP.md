@@ -1,0 +1,98 @@
+# Roadmap
+
+The end state is the one FutureTankSR (Steel Reign, `../FutureTankSR`) and
+MechaJudgeLA (Future Cop: L.A.P.D., `../MechaJudgeLA`) aim at:
+
+- **both discs** (us, eu) rebuild byte for byte from one source tree, the
+  releases' differences as `#if`s in the same C;
+- all of the game's code, in its three programs, is C with no `INCLUDE_ASM`
+  left (but what was handwritten); Psy-Q's libraries stay asm and are
+  replaced in the port;
+- **every object has its real type, every field a field**: no byte offsets,
+  no `p + 0x40` casts, no `u8 *`/`void *` standing in for an object, each
+  struct defined once;
+- the disc's assets are editable files that rebuild to the same bytes;
+- the same C builds **C20H25N3O**, a PC port: native (Linux, Windows, macOS)
+  and in the browser (WebAssembly), playing the whole game from the player's
+  own disc, with enhancements: higher frame rates, widescreen, higher
+  resolution, and the PlayStation's limits and rendering artefacts optional;
+- **online two-player games without split screen**: each player on their own
+  machine, with their own full-screen view.
+
+A matching decompilation is the route there, not the goal: the sha1 checks
+are what tell us each C function is right.
+
+## Phase 0: scaffolding
+
+- [x] Repo, submodules, `make setup`, the rules (CLAUDE.md), a disc-free CI
+      job.
+- [x] Every track of both discs sha1-checked (`make check`).
+
+## Phase 1: the disc as named pieces, matching
+
+- [x] Every file, and the sectors that are no file's, cut out and put
+      together again; sectors reframed (docs/LAYOUT.md, "The disc").
+- [x] `build/<v>/n2o.<v>.cue`: a playable image.
+
+## Phase 2: the programs split and reassembled
+
+- [x] `config/<prog>/<v>.yaml` generated, for `boot`, `new` and `n2o`.
+- [x] Everything symbolic: `make find-abs` reports 0 for all six.
+- [x] All six rebuilt from asm, sha1-checked.
+- [ ] **The shift check**: the original and the shifted build played headless
+      in PCSX-ReARMed (FutureTankSR's `tools/shift_check.py`), through all
+      three programs, picture, sound and RAM compared.
+- [ ] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`), eu's
+      mapped from us's.
+- [ ] us's leftover `SLES_008.09`: built from `boot`'s source too, once that
+      is C.
+
+## Phase 3: the compiler and the libraries
+
+- [x] The libraries: Psy-Q 4.1, matched and named (docs/LIBRARIES.md).
+- [ ] The compiler: which GCC, flags and ASPSX. Known so far: the game's code
+      loads small constants with `ori`, so an ASPSX older than 2.56; the three
+      programs needn't have the same settings.
+- [ ] `vermap.eu.txt`: us's names at eu's addresses.
+
+## Phase 4: decompilation
+
+- [ ] The C pipeline: `INCLUDE_ASM`, `make progress`, m2c, `tools/fdiff.py`,
+      the permuter, near misses checked (`make nonmatching-check`).
+- [ ] `boot` and `new`: 2 KB and 8 KB of game code, a good first test.
+- [ ] `n2o`: 499 functions, 331 KB. Five functions are 13 to 21 KB each. A
+      good part is GTE code (over 2,500 `lwc2`/`swc2`), some of it perhaps
+      handwritten.
+- [ ] The game's state (`main`'s frame) as one typed structure, shared by
+      every object: it comes first, and grows with each.
+- [ ] The data as C.
+
+## Phase 5: assets
+
+- [ ] The directories generated, so files can grow and move.
+- [ ] `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`/`.TIM`, the texts, the streams,
+      `CHECKSUM.BIN`: readable forms with a byte-exact rebuild.
+
+## Phase 6: the PC port, C20H25N3O
+
+`port/`, a second build over the same `src/` with `TARGET_PC`. The
+architecture is the siblings' (their docs/PORT.md), and what of their
+`port/` is game-agnostic is copied, with attribution in NOTICES.md.
+
+- [ ] One CMake build, 64-bit, under ASan and UBSan; the three programs in
+      one executable.
+- [ ] Psy-Q's libraries replaced: GPU (software reference, OpenGL/WebGL 2),
+      GTE bit-exact, SPU, MDEC, CD from the player's disc image, pads and the
+      multitap, memory cards.
+- [ ] Frame for frame the emulator's (`make port-check`), deterministic.
+- [ ] Loads as fast as possible; only gameplay speed is timed as on the
+      console, and no lag frames.
+- [ ] Enhancements, each optional: widescreen, resolution, interpolated
+      frame rates, artefacts off, the memory limits lifted.
+
+## Phase 7: WebAssembly, packages, online
+
+- [ ] The port in the browser, the player's disc kept in its storage.
+- [ ] Packages built by CI (AppImage, Windows, macOS, the page).
+- [ ] Online two-player games, as in the siblings' docs/NETPLAY.md: lockstep
+      with rollback over WebRTC, each player with a full screen.

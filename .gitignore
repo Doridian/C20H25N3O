@@ -1,0 +1,33 @@
+# the discs (bring your own) and build output
+*.zip
+*.bin
+*.cue
+*.ok
+/disc/
+
+# directories
+__pycache__/
+/asm/
+/assets/
+/build/
+/expected/
+/permuter/
+/nonmatchings/
+.env
+.version
+tools/gcc/
+tools/psyq_sigs/
+.vscode/
+.claude/worktrees/
+
+# what splat generates
+include/macro.inc
+include/labels.inc
+include/gte_macros.inc
+include/include_asm.h
+
+# drafts and working files kept across sessions (not tmpfs)
+/scratch/
+
+# the TypeScript compiler and the tools' types (npm ci)
+/node_modules/
