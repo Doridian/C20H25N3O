@@ -3569,25 +3569,33 @@ void func_8006487C(GameState *state) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 300 differing words (us 300, eu 300): registers, and constants moved out of the letters' loop */
 /* Entering the name of a new high score with a table of letters, 7 in each of 4 rows, and the cursor on one. */
 u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) {
     UnkStruct_8009137C *score;
+    UnkStruct_80090624 *menu;
     u32 *chosen;
-    u32 player;
-    u32 cursor;
+    u32 *glyph;
+    char *text;
+    u32 cursor; /* the letter chosen, then where the letters are */
+    u32 color;
+    u32 column;
+    u32 dim;
+    u32 h;
+    s32 still;
     u32 last;
-    s32 at;
+    u32 letter;
+    u32 lit;
+    u32 mode;
+    u32 player; /* then the pass: the letters, what lies behind them */
+    u32 tag;
+    u32 row;
     u32 selected;
     s32 size;
-    u32 row;
-    u32 column;
-    u32 letter;
-    u32 *glyph;
-    u32 color;
+    u32 down;
+    u32 u;
+    u32 v;
+    u32 w;
     s32 xy;
-    char *text;
 
     D_800901EC = 0x60;
     state->letterboxTo = 0;
@@ -3637,11 +3645,17 @@ u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) 
             cursor -= 8;
         }
     }
-    chosen = &D_8009138C[player];
+    {
+        u32 *q = D_8009138C;
+        chosen = q + player;
+    }
     *chosen = cursor;
     if (pads & 0xF0) {
         func_8004C504(0x2C);
-    } else if ((pads & 0x1000) || ((pads & 0x4000) && cursor == 0x1E)) {
+        goto pressed;
+    }
+    menu = &D_80090624;
+    if ((pads & 0x1000) || ((pads & 0x4000) && cursor == 0x1E)) {
         u32 place = (u16) score->place - 1;
 
         NAME_WORD(D_80090528[place].name) = NAME_WORD(score->name);
@@ -3652,8 +3666,8 @@ u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) 
             D_80090624.next = 0x17;
             state->unk394 = 2;
         } else {
+            menu->next = 0x18;
             func_800618BC(state);
-            D_80090624.next = 0x18;
         }
     } else if (pads & 0x4000) {
         if (cursor == 0x1D) {
@@ -3676,27 +3690,33 @@ u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) 
             }
         }
     }
+pressed:
     column = cursor & 7;
     row = cursor >> 3;
     selected = cursor;
-    at = column * 40 + row * 0x1C0000 + 0x3D003D;
-    size = (u32) state->unk2C0 >> 2;
+    cursor = BY_VERSION(0x3D003D, 0x45003D);
+    cursor += column * 40;
+    cursor += row * 0x1C0000;
+    size = state->unk2C0;
+    size = (u32) size >> 2;
     if (size & 0x10) {
         size = ~size;
     }
     size &= 0xF;
-    size += 0x14;
-    size += fade;
-    PUT_SPRITE(prim, last, 0x64808080, at - (size << 16), 0x5765BA80, 0xE000E);
-    PUT_SPRITE(prim, last, 0x64808080, at + (size << 16), 0x5765BA8E, 0xE000E);
-    PUT_SPRITE(prim, last, 0x64808080, at - size, 0x5765BA64, 0xE000E);
-    PUT_SPRITE(prim, last, 0x64808080, at + size, 0x5765BA72, 0xE000E);
+    still = size + 0x14;
+    size = still + fade;
+    PUT_SPRITE(prim, last, 0x64808080, cursor - (size << 16), 0x5765BA80, 0xE000E);
+    PUT_SPRITE(prim, last, 0x64808080, cursor + (size << 16), 0x5765BA8E, 0xE000E);
+    PUT_SPRITE(prim, last, 0x64808080, cursor - size, 0x5765BA64, 0xE000E);
+    PUT_SPRITE(prim, last, 0x64808080, cursor + size, 0x5765BA72, 0xE000E);
     prim[0] = last | 0x01000000;
     last = PRIM_ADDR(prim);
     prim[1] = D_8008F6AC | 0x19;
     prim += 2;
-    at = 0x320042;
+    cursor = BY_VERSION(0x320042, 0x3A0042);
     color = 0x02404040;
+    dim = 0x02404040;
+    lit = 0x02606090;
     player = 0;
     while (1) {
         if (player >= 2) {
@@ -3709,51 +3729,55 @@ u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) 
             if (row >= 4) {
                 break;
             }
-            xy = at;
+            xy = cursor;
             for (column = 0; column < 7; column++) {
                 u32 c = *glyph++;
-                u32 v = (c >> 17) & 0x7F;
-                u32 h = c & 0x3F;
-                u32 w = (c >> 7) & 0x3F;
-                u32 top = (c >> 13) & 0xF;
-                u32 u = c >> 24;
+                u32 uv;
+
+                v = (c >> 17) & 0x7F;
+                h = c & 0x3F;
+                w = (c >> 7) & 0x3F;
+                down = (c >> 13) & 0xF;
+                u = c >> 24;
 
                 v += 0x20;
                 if (player == 0) {
-                    color = 0x02404040;
+                    color = dim;
                     if (letter == selected) {
-                        color = 0x02606090;
+                        color = lit;
                     }
                 }
-                PUT_SPRITE(prim, last, color | 0x64000000, xy + (top << 16) - (w >> 1), u | (v << 8) | 0x5FF70000, (h << 16) | w);
+                tag = last | 0x04000000;
+                last = PRIM_ADDR(prim);
+                prim[0] = tag;
+                prim[1] = color | 0x64000000;
+                prim[2] = xy + (down << 16) - (w >> 1);
+                uv = (v << 8) | 0x5FF70000;
+                prim[3] = u | uv;
+                prim[4] = (h << 16) | w;
+                prim += 5;
                 xy += 40;
                 letter++;
             }
             letter++;
-            at += 0x1C0000;
+            cursor += 0x1C0000;
             row++;
         }
         color = 0x02404040;
-        {
-            u32 mode = 0x3E;
-
-            at = 0x350045;
-            if (player != 0) {
-                mode = 0x5E;
-            }
-            prim[0] = last | 0x01000000;
-            last = PRIM_ADDR(prim);
-            prim[1] = D_8008F6AC | mode;
-            prim += 2;
-            player++;
+        mode = 0x3E;
+        cursor = BY_VERSION(0x350045, 0x3D0045);
+        if (player != 0) {
+            mode = 0x5E;
         }
+        prim[0] = last | 0x01000000;
+        last = PRIM_ADDR(prim);
+        prim[1] = D_8008F6AC | mode;
+        prim += 2;
+        player++;
     }
     *entry = last;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064A50);
-#endif
 
 void func_80065090(GameState *state, s32 a1) {
     UnkStruct_80090624 *menu;
