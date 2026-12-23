@@ -190,6 +190,7 @@ static void usage(int code) {
           "  --wav FILE           the sound to a .wav\n"
           "  --gpulog FILE        what the GPU is fed (tools/src/psx_run.c's format)\n"
           "  --spulog FILE        what the SPU is fed (host/spulog.c)\n"
+          "  --standins           three small programs in the places of the game's\n"
           "  --test-stall MS      the program held up at random, up to so long\n"
           "  --test-hz N          the display taken to be one of N Hz\n"
           "  --check-disc         the disc's sha1 checked, headless too\n"
@@ -228,6 +229,7 @@ static const struct {
     { "--gl-hash", &gl_hash, 1, 1 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--drive-timing", &port_drive_timing, 1, 0 }, { "--card-timing", &port_card_timing, 1, 0 },
+    { "--standins", &host_standins, 1, 0 },
     { "-q", &host_quiet, 1, 0 },
 };
 

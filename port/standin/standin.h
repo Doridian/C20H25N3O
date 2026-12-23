@@ -1,7 +1,7 @@
-/* C20H25N3O: in place of the game's three programs until their C is linked:
-   three small ones of the port's own, written as the game's are, which call
-   what the game calls (the test `programs`; docs/PORT.md, "The three
-   programs").  Each has a main(), a printf() and a `runs` of its own, whose
+/* C20H25N3O: --standins, for the tests that have no disc of the game's: in
+   place of the three programs, three small ones of the port's own, written as
+   the game's are, which call what the game calls (the test `programs`;
+   docs/PORT.md, "The three programs").  Each has a main(), a printf() and a `runs` of its own, whose
    names are the same in all three. */
 #ifndef STANDIN_H
 #define STANDIN_H

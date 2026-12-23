@@ -115,8 +115,8 @@ void port_gte_strgb3c(void *r0);
 void port_gte_strgb3_g3(void *r0);      /* a POLY_G3's colours */
 void port_gte_strgb3_gt3(void *r0);     /* a POLY_GT3's */
 /* SXY0-SXY2, RGB0-RGB2 at a primitive's byte offsets on the PlayStation: r0
-   is the primitive's start, whose tag is wider here (OTTag), so what comes
-   after it is that much further on.  Not for anything but a primitive */
+   is the primitive's start (from its tag, OTTag, on).  Not for anything but
+   a primitive */
 void port_gte_stsxy0_at(void *r0, int a);
 void port_gte_stsxy1_at(void *r0, int a);
 void port_gte_stsxy01_at(void *r0, int a, int b);
