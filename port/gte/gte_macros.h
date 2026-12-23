@@ -56,6 +56,8 @@ void port_gte_ldvxy2(const void *r0);
 void port_gte_ldvz0(int32_t r0);        /* a value */
 void port_gte_ldvz1(int32_t r0);
 void port_gte_ldvz2(int32_t r0);
+void port_gte_ldvxy3c(const void *r0);  /* the x and y of three in a row */
+void port_gte_ldvxy3cz(const void *r0, int32_t r1); /* and one z for them */
 void port_gte_ldlv0(const void *r0);    /* a VECTOR: its words' low halves */
 void port_gte_ldclmv(const void *r0);   /* a MATRIX's column: halfwords 0, 3, 6 */
 void port_gte_ldsv_s(const void *r0);   /* IR1-IR3 from three halfwords */

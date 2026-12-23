@@ -1848,6 +1848,8 @@ void func_800666C8(GameState *state) {
     func_8006D4B0(state);
 }
 
+#ifdef NON_MATCHING
+/* 7 differing words (us 7, eu 0): the choices' texts in v1 and not t0 */
 /* the options' second screen: five settings, up and down choose one, left and
    right change it */
 u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, u32 pressed) {
@@ -1984,6 +1986,9 @@ done:
     prim = func_800527B4(&buffer->ot[2], prim, 0xD1, 0x5F - fade * 2, 0x80);
     return func_80029694(prim, buffer, 0x7C - fade, 0x4F, 0xC2);
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
+#endif
 
 /* a loudspeaker of the sound's mode */
 #define SPEAKER(up, uv, w, h)                          \
@@ -1996,6 +2001,8 @@ done:
     prim += 5;                                         \
     xy += (w) + 2;
 
+#ifdef NON_MATCHING
+/* 8 differing words (us 8, eu 0): which of v0 and v1 three values are in */
 /* the sound's screen: its mode, three volumes, the track */
 u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade) {
     TextStyle style;
@@ -2337,6 +2344,9 @@ done:
     *ot = entry;
     return prim;
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
+#endif
 
 /* starts the menus over: the title's screen fades in */
 void func_800674CC(GameState *state) {
@@ -2594,6 +2604,7 @@ static inline u32 LevelCode(u32 level) {
     prim += 4;
 
 #ifdef NON_MATCHING
+/* 123 differing words (us 123, eu 0): the order of some loads and stores, and a few registers */
 /* The menus, a screen each (D_80090624), and what the ring of names under
    most of them does: draws the screen, reads the pads and goes on to the
    next one.  `shift` is 1 when the game runs at half its speed. */
@@ -5541,6 +5552,8 @@ void func_8006C8FC(s16 turnZ, s16 turnY, s16 turnX, MATRIX *m) {
 #define LINE(p) ((PrimLineG3 *) (p))
 #define FACE(p) ((PrimF4 *) (p))
 
+#ifdef NON_MATCHING
+/* 92 differing words (us 92, eu 0): the order of the first face's words */
 /* The tunnel behind the menus, as lines over see-through faces: from
    `distance` on, `speed` further along than in the last frame. */
 u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 distance, u32 a4, s32 speed) {
@@ -5692,7 +5705,12 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
     gte_stsxy(&D_800913AC);
     return prim;
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CAB0);
+#endif
 
+#ifdef NON_MATCHING
+/* 191 differing words (us 191, eu 0): the masks loaded in the loop, one move */
 /* A copy of a ship's model in front of `end`, in the colours chosen: look[0]
    to [2] the colours, [3] which of the pictures on it. */
 Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
@@ -5877,6 +5895,9 @@ nextKind: {
     }
     return (Tmd *) end;
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CF4C);
+#endif
 
 /* the players' ships in their colours, if they aren't there already: player
    2's at the end of loadBuffer, player 1's in front of it */

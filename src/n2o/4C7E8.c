@@ -717,18 +717,20 @@ s32 D_80090F78 = 0;
 /* a slot's line in the menu; its length */
 s32 func_8006E898(char *text, s32 slot) {
     SavedSlot *saved = &D_80090F38[slot & 7];
+    s32 length;
 
     if (saved->used == 0) {
         D_80090F78 = 0;
-        return func_800567AC(text, D_800840D0, slot + 1);
+        length = func_800567AC(text, D_800840D0, slot + 1);
     } else {
         D_80090F78 = 1;
         if (saved->mode != 3) {
-            return func_800567AC(text, D_800840D4, slot + 1, saved->mode, saved->level + 1, saved->score);
+            length = func_800567AC(text, D_800840D4, slot + 1, saved->mode, saved->level + 1, saved->score);
         } else {
-            return func_800567AC(text, D_8008414C, slot + 1, saved->level + 1, saved->score);
+            length = func_800567AC(text, D_8008414C, slot + 1, saved->level + 1, saved->score);
         }
     }
+    return length;
 }
 
 s32 func_8006E950(void) {
