@@ -1050,20 +1050,18 @@ u32 *func_8004F220(u32 *ot, u32 *prim, Object *object, s32 depth) {
                 time >>= 1;
                 for (i = 0; i < 2; i++) {
                     for (j = 0; j < 2; j++) {
-                        do { /* fake: the uses in it count double, which gives z's copy its register */
-                            v.vx = x;
-                            v.vy = time;
-                            v.vz = z << 1;
-                            gte_ldv0(&v);
-                            gte_rtps();
-                            v.vx = x >> 1;
-                            v.vy = time >> 1;
-                            v.vz = z;
-                            SET_TAG(p, tag, 4);
-                            gte_stsxy(&p->xy0);
-                        } while (0);
+                        v.vx = x;
+                        v.vy = time;
+                        v.vz = z << 1;
                         gte_ldv0(&v);
-                        gte_rtps();
+                        gte_rtps_1();
+                        v.vx = x >> 1;
+                        v.vy = time >> 1;
+                        v.vz = z;
+                        SET_TAG(p, tag, 4);
+                        gte_stsxy(&p->xy0);
+                        gte_ldv0(&v);
+                        gte_rtps_1();
                         p->color0 = color | 0x52000000;
                         p->color1 = dark;
                         x = -x;
