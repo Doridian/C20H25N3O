@@ -34,7 +34,7 @@ char *strcat(char *dst, char *src);
 s32 strcmp(char *a, char *b);
 s32 strncmp(char *a, char *b, s32 n);
 /* ANSI's prototype: GCC then knows it as its built-in, and copies a
-   literal (the game's "bu00:", 3370 and 4B16C) with loads and stores */
+   literal with loads and stores */
 char *strcpy(char *dst, const char *src);
 s32 strlen(char *s);
 char *strchr(char *s, s32 c);
@@ -46,7 +46,7 @@ s32 puts(char *s);
 s32 setjmp(s32 *env);
 s32 sprintf(char *buf, char *fmt, ...);
 void exit(s32 status);
-/* (a char, as in ctype.h: func_8001DC48) */
+/* (a char, as in ctype.h) */
 char toupper(char c);
 s32 abs(s32 x); /* (GCC's built-in: no call) */
 

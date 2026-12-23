@@ -15,7 +15,7 @@ typedef struct RECT {
 /* An ordering table's entry, and every primitive's first word: the next
    primitive's address and the primitive's length in words.
 
-   TARGET_PC (the port, port/gpu/README.md): a host pointer can't fit 24
+   TARGET_PC (the port): a host pointer can't fit 24
    bits, so the tag is two host words, the next primitive's address (NULL
    ends a list, where the PlayStation has 0xFFFFFF) and the length; the
    primitive's GPU words follow the tag as they do on the PlayStation, so
@@ -359,9 +359,7 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg);
 /* The documented primitive macros.  addPrim links p in at the head of the
    ordering table entry ot (the library's AddPrim() as a macro). */
 #ifdef TARGET_PC
-/* through OTTag: an ordering table's entries are no more than that.  The
-   game also keeps a primitive's depth there until it sorts it (A874's
-   func_8001B4A8): a number, not a pointer */
+/* through OTTag: an ordering table's entries are no more than that. */
 #define setaddr(p, _addr) (((OTTag *) (p))->addr = (void *) (uintptr_t) (_addr))
 #define getaddr(p) (((OTTag *) (p))->addr)
 #define nextPrim(p) (((OTTag *) (p))->addr)

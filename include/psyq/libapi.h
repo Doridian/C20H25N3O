@@ -38,6 +38,24 @@
 void EnterCriticalSection(void);
 void ExitCriticalSection(void);
 
+/* a program to run, as a PS-X EXE's header has it (at 0x10 of XF_HDR) */
+struct EXEC {
+    u32 pc0, gp0;
+    u32 t_addr, t_size;
+    u32 d_addr, d_size;
+    u32 b_addr, b_size;
+    u32 s_addr, s_size;
+    u32 sp, fp, gp, ret, base; /* the caller's registers, Exec()'s to keep */
+};
+/* a PS-X EXE's header (a sector of the file; the rest of it is zeros) */
+struct XF_HDR {
+    char key[8]; /* "PS-X EXE" */
+    u32 text, data;
+    struct EXEC exec;
+    char title[60];
+};
+s32 Exec(struct EXEC *exec, s32 argc, char **argv);
+
 s32 SetRCnt(u32 spec, u16 target, s32 mode);
 s32 GetRCnt(u32 spec);
 s32 StartRCnt(u32 spec);

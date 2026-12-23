@@ -11,7 +11,7 @@
 data_split.txt says where each C object's `.rodata`, `.data`, `.sdata`,
 `.sbss` and `.bss` go and how big they are; tools/layout.py cuts them out of
 the asm (objects.<v>.txt's pieces).  The sizes are the compiler's: this
-reads them from build/<v>/<prog>/src/<object>.c.o.  A C object may have data only
+reads them from build/<v>/<prog>/src/<prog>/<object>.c.o.  A C object may have data only
 in the sections placed for it: anything else would land wherever splat's
 linker script puts the object's leftovers (or nowhere), so the check fails
 on it, with the size to add.  Commons (`int x;`, --use-comm-section) are
@@ -39,7 +39,7 @@ ADDR_NAME = re.compile(r"^(?:D|jtbl|func)_(?:new_|boot_)?([0-9A-F]{8})$")
 
 
 def obj_path(v, obj):
-    return os.path.join(ROOT, "build", v, layout.PROG, "src", obj + ".c.o")
+    return os.path.join(ROOT, "build", v, layout.PROG, "src", layout.PROG, obj + ".c.o")
 
 
 def sections(path):
@@ -106,7 +106,7 @@ def check(v, objs=None):
 
 
 def prelink(v, out, paths):
-    objs = [os.path.relpath(p, os.path.join(ROOT, "build", v, layout.PROG, "src"))[:-4] for p in paths]
+    objs = [os.path.relpath(p, os.path.join(ROOT, "build", v, layout.PROG, "src", layout.PROG))[:-4] for p in paths]
     bad = check(v, objs)
     if bad:
         sys.exit("data_split.txt:\n  " + "\n  ".join(bad))

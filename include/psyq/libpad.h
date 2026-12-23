@@ -15,8 +15,6 @@
 #define PadStateStable 6
 
 /* PADENTRY.OBJ +0x20 and +0x40: not matched to a name (symbol_addrs). */
-void func_80089E00(void);
-void func_80089E20(void);
 
 s32 PadGetState(s32 port);
 s32 PadInfoMode(s32 port, s32 term, s32 offs);
