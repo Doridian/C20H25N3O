@@ -24,8 +24,9 @@ from pathlib import Path
 
 ORDER = ['boot starts', 'new starts', 'new ends (0)', 'n2o starts', 'n2o ends (0)', 'new starts', 'new ends (0)',
          'n2o starts']
-# START in n2o's placeholder; the frames to run
-WHOLE = {'us': (2600, 6500), 'eu': (7000, 11000)}
+# START in n2o's placeholder (in eu's language menu before, it would take one);
+# the frames to run
+WHOLE = {'us': (2600, 6500), 'eu': (8300, 12300)}
 SKIPS = 4000
 
 
@@ -46,6 +47,9 @@ def run(program, disc, work, script, frames):
     (work / 'log.txt').write_text(p.stderr)
     if p.returncode != 0:
         sys.exit('%s: exit code %d\n%s' % (work.name, p.returncode, p.stderr[-3000:]))
+    report = re.search(r'^.*(?:runtime error|Sanitizer:).*$', p.stderr, re.M)
+    if report:  # (a sanitizer's build goes on after some)
+        sys.exit('%s: %s\n(%s)' % (work.name, report.group(0), work / 'log.txt'))
     with wave.open(str(work / 'sound.wav')) as w:
         data = w.readframes(w.getnframes())
     (work / 'sound.wav').unlink()

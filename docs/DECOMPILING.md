@@ -250,8 +250,8 @@ Read the sequence off the asm and look for it in the header; splat's
   nccs and ncct are one. After a change to one, build everything.
 - `include/game/model_draw.h` has the steps that the drawing functions share,
   `include/game/display.h` the primitives' structs.
-- The `_at` macros add the port's wider tag: for primitives only. A plain
-  array takes the `c` forms. A new one goes in three lists: the asm, the
+- The `_at` macros are for primitives; a plain array takes the `c` forms. A
+  new one goes in three lists: the asm, the
   port's, and the empty ones for m2c.
 
 m2c's draft has an `M2C_ERROR(/* unknown instruction: rtps */)` for each such

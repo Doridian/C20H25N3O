@@ -34,10 +34,11 @@ from array import array
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-# the emulator's frames to run: boot's screen, the introduction, the ending
+# the emulator's frames to run: boot's screen, the introduction (eu's with its
+# language menu, till it takes English by itself), the ending
 FRAMES = {
     'us': {'boot': 400, 'intro': 2900, 'ending': 4500},
-    'eu': {'boot': 400, 'intro': 7000, 'ending': 4500},
+    'eu': {'boot': 400, 'intro': 8300, 'ending': 4500},
 }
 # frames before which new has not read the number of the run yet
 POKED = range(20, 200, 2)
@@ -266,18 +267,18 @@ def main():
 
     n = frames['boot' if args.prog == 'boot' else 'intro']
     emu_dir, emu = run_emulator(args, args.prog, n, False)
-    port_dir, starts, ends = run_port(args, args.prog, n + 200, '')
+    port_dir, starts, ends = run_port(args, args.prog, n + 400, '')
     again = None
     if args.prog == 'new':
         again = run_emulator(args, 'ending', frames['ending'], True)
     if emu.wait():
         fail('the emulator\'s run failed: %s' % (emu_dir / 'log.txt'))
     if args.prog == 'boot':
-        check.compare('boot', emu_dir, port_dir, 0, starts['new'][0], n + 200)
+        check.compare('boot', emu_dir, port_dir, 0, starts['new'][0], n + 400)
     else:
         if 'new' not in ends:
-            fail('new has not ended in the port\'s %d frames' % (n + 200))
-        check.compare('the introduction', emu_dir, port_dir, starts['new'][0], ends['new'][0], n + 200)
+            fail('new has not ended in the port\'s %d frames' % (n + 400))
+        check.compare('the introduction', emu_dir, port_dir, starts['new'][0], ends['new'][0], n + 400)
         at = starts['n2o'][0] + 30
         total = at + frames['ending']
         port_dir2, starts, ends = run_port(args, 'ending', total, '%d START\n%d\n' % (at, at + 10))
