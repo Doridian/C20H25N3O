@@ -7,6 +7,11 @@
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
 
+/* The Makefile builds this object a second time for us's disc, with LEFTOVER:
+   the SLES_008.09 there, an NTSC build with the picture that opens as in eu, but
+   where us has it (docs/LAYOUT.md, "us's leftover SLES_008.09"). */
+#define PICTURE_OPENS (VERSION_EU || LEFTOVER)
+
 /* frames until func_boot_800136AC restarts the console */
 #define WATCHDOG_FRAMES 500
 
@@ -139,7 +144,7 @@ void func_boot_8001322C(DRAWENV *draw, DISPENV *disp, s32 w, s32 h, s32 y, s32 s
     draw->tpage = 0;
 }
 
-/* Unpacks a picture and shows it, at line y in eu: there it opens from its
+/* Unpacks a picture and shows it, at line y with PICTURE_OPENS: then it opens from its
    middle.  The packets are written as the GPU's words: a texture page and a
    sprite for each half, then a black rectangle, the only one us draws. */
 void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s32 page8) {
@@ -155,7 +160,7 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s3
     u32 prims[16];
     u32 color, base, next;
     s32 pageLeft = 0x8A, pageRight = 0x8C;
-#if VERSION_EU
+#if PICTURE_OPENS
     s32 pictureY;
     u32 i, top;
 #endif
@@ -170,8 +175,10 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s3
     area.y = 256;
     area.w = w;
     area.h = h;
-#if VERSION_EU
+#if PICTURE_OPENS
     pictureY = y;
+#endif
+#if VERSION_EU
     ClearImage(&D_boot_8001B300_eu, 0, 0, 0);
     DrawSync(0);
     ClearImage(&D_boot_8001B308_eu, 0, 0, 0);
@@ -196,7 +203,7 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s3
     prims[10] = color | 0x64000000;
     SetDispMask(0);
     PutDrawEnv(&draw);
-#if VERSION_EU
+#if PICTURE_OPENS
     for (i = 0; i < 240; i += 4) {
         if (i == 0) {
             prims[11] = 0x03000000;
