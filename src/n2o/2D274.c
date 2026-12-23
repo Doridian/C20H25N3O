@@ -1535,7 +1535,102 @@ u32 *func_800546D0(u32 *ot, u32 *prim, Object *object, u32 depth, GameState *sta
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80054B70);
+/* a textured square of size with its corner at xy, linked in before tag.  A
+   macro in the original: each corner works xy out again */
+#define PUT_SQUARE(p, tag, rgb, palette, texture, corner2, corner3, xy, size)       \
+    {                                                                               \
+        u32 color_ = rgb;                                                           \
+        u32 clut_ = palette;                                                        \
+        u32 page_ = texture;                                                        \
+                                                                                    \
+        SET_TAG(p, tag, 9);                                                         \
+        tag = PRIM_ADDR(p);                                                         \
+        (p)->color = color_;                                                        \
+        (p)->xy0 = xy;                                                              \
+        (p)->clut = clut_;                                                          \
+        (p)->xy1 = xy + size;                                                       \
+        (p)->page = page_;                                                          \
+        (p)->xy2 = xy + (size << 16);                                               \
+        (p)->uv2 = corner2;                                                         \
+        (p)->xy3 = xy + size + (size << 16);                                        \
+        (p)->uv3 = corner3;                                                         \
+        p++;                                                                        \
+    }
+
+/* a shot that bursts: a glow on the screen, that after a time becomes a beam
+   between two glows, wider and wider */
+u32 *func_80054B70(u32 *ot, u32 *prim, Object *object, u32 depth) {
+    SVECTOR v[3];
+    u32 xy[6];
+    PrimFT4 *p = (PrimFT4 *) prim;
+    u32 *entry;
+    u32 tag;
+    s32 time;
+    s32 size;
+    s32 width;
+    s32 kind;
+    u32 half;
+
+    time = object->unkA;
+    if (depth != 0) {
+        if (depth < 0x3700) {
+            entry = &ot[depth >> 5];
+            tag = *entry;
+            size = 40000 / depth;
+            if ((u32) time < 0xB4) {
+                s32 x = object->screenX;
+                s32 y = object->screenY;
+
+                x -= (u32) size >> 1;
+                y -= (u32) size >> 1;
+                y <<= 16;
+                x |= y;
+                PUT_SQUARE(p, tag, 0x2EFF8080, 0x503640C0, 0x3D40DF, 0x5FC0, 0x5FDF, x, size);
+            } else {
+                kind = (u16) object->unk8 & 0xE0;
+                width = 0xF0;
+                if ((u32) time < 0xF0) {
+                    width = (time - 0xB4) << 2;
+                }
+                v[0].vx = width;
+                v[0].vy = 0;
+                v[0].vz = 0;
+                v[1].vx = width;
+                v[1].vy = -0x40;
+                v[1].vz = 0;
+                v[2].vx = width;
+                v[2].vy = 0x40;
+                v[2].vz = 0;
+                gte_ldv3c(v);
+                gte_rtpt();
+                v[0].vx = -width;
+                v[1].vx = -width;
+                v[2].vx = -width;
+                gte_stsxy3c(&xy[0]);
+                gte_ldv3c(v);
+                gte_rtpt();
+                gte_stsxy3c(&xy[3]);
+                half = ((u32) size >> 1) + (((u32) size >> 1) << 16);
+                PUT_SQUARE(p, tag, 0x2EFF8080, 0x503640C0, 0x3D40DF, 0x5FC0, 0x5FDF, xy[0] - half, size);
+                PUT_SQUARE(p, tag, 0x2EFF8080, 0x503640C0, 0x3D40DF, 0x5FC0, 0x5FDF, xy[3] - half, size);
+                SET_TAG(p, tag, 9);
+                tag = PRIM_ADDR(p);
+                p->color = 0x2E808080;
+                p->xy0 = xy[1];
+                p->clut = kind + 0x43AA0000;
+                p->xy1 = xy[2];
+                p->page = kind + 0x3D001F;
+                p->xy2 = xy[4];
+                p->uv2 = kind + 0x3F00;
+                p->xy3 = xy[5];
+                p->uv3 = kind + 0x3F1F;
+                p++;
+            }
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
 
 /* three pairs of flares that turn around the object's place in the world and
    grow with its time, each after the one before: a quad and a line along it */

@@ -36,6 +36,7 @@ u32 *func_80053414(u32 *ot, u32 *prim, Object *object, s32 length, u32 depth);
 u32 *func_800539A8(u32 *ot, u32 *prim, Object *object);
 u32 *func_80053B70(u32 *ot, u32 *prim, Object *object);
 u32 *func_80053FF8(u32 *ot, u32 *prim, Object *object);
+u32 *func_80054B70(u32 *ot, u32 *prim, Object *object, u32 depth);
 u32 *func_80054E80(u32 *ot, u32 *prim, Object *object, u32 depth, s32 turn);
 u32 *func_80055190(u32 *ot, u32 *prim, Object *object, s32 depth);
 
