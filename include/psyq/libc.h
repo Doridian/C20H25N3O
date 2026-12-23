@@ -42,7 +42,7 @@ s32 tolower(s32 c);
 s32 rand(void);
 void srand(u32 seed);
 s32 printf(char *fmt, ...);
-s32 puts(char *s);
+void puts(char *s);
 s32 setjmp(s32 *env);
 s32 sprintf(char *buf, char *fmt, ...);
 void exit(s32 status);

@@ -50,7 +50,7 @@ segments:
       - [0x800, asm, 800]
       - [0xAEC, textbin, 800_80010B6C]  # data, not code
       - [0x2DA4, asm, noheap/noheap]
-      - [0x2F1C, asm, 2F1C]
+      - [0x2F1C, c, 2F1C]
       - [0x3914, asm, libcd/event]
       - [0x3A14, asm, libcd/sys]
       - [0x41A4, asm, libcd/bios]

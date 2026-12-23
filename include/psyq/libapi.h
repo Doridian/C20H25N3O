@@ -55,6 +55,7 @@ struct XF_HDR {
     char title[60];
 };
 s32 Exec(struct EXEC *exec, s32 argc, char **argv);
+void _boot(void); /* the console starts again */
 
 s32 SetRCnt(u32 spec, u16 target, s32 mode);
 s32 GetRCnt(u32 spec);

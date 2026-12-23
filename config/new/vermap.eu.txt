@@ -10,7 +10,6 @@ func_new_80021A6C = 0x80021A6C; // us 0x80021A6C identical
 func_new_80021A8C = 0x80021A8C; // us 0x80021A8C identical
 func_new_80021B8C = 0x80021B8C; // us 0x80021B8C changed
 func_new_80021C78 = 0x80021C74; // us 0x80021C78 identical
-func_new_80021F7C = 0x80021F78; // us 0x80021F7C changed
 func_new_80022120 = 0x80022124; // us 0x80022120 changed
 func_new_8002218C = 0x800221A0; // us 0x8002218C identical
 func_new_800221AC = 0x800221C0; // us 0x800221AC changed

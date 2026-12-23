@@ -2,7 +2,6 @@
 // us's names for eu's addresses (docs/LAYOUT.md, "Versions"): splat reads this
 // after symbol_addrs, so the C's us names mean the same things here.
 // name = eu address; // us address, and how it was found
-func_80021534 = 0x80021534; // us 0x80021534 identical
 func_8002153C = 0x8002153C; // us 0x8002153C identical
 func_8002176C = 0x8002176C; // us 0x8002176C identical
 func_800217AC = 0x800217AC; // us 0x800217AC identical
@@ -12,7 +11,6 @@ func_80021950 = 0x80021950; // us 0x80021950 identical
 func_80021980 = 0x80021980; // us 0x80021980 changed
 func_80021BF0 = 0x80021C08; // us 0x80021BF0 identical
 func_80021C9C = 0x80021CB4; // us 0x80021C9C changed
-func_800223B0 = 0x800223E4; // us 0x800223B0 changed
 func_80022E68 = 0x80022EB8; // us 0x80022E68 identical
 func_800234E8 = 0x80023538; // us 0x800234E8 identical
 func_80023678 = 0x800236C8; // us 0x80023678 identical
