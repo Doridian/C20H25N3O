@@ -1826,12 +1826,19 @@ void func_800666C8(GameState *state) {
            the players in the state */
         player++;
         state->unk238[i].word = (state->unk234[i] << 8) | 1;
+#if !VERSION_EU
         player->unk6E = 0;
+#endif
         player->unk7E = 0;
         player->unk74 = 0;
         player->unk6D = 0;
         player->unk6F = 0;
+#if VERSION_EU
+        state->unk258[i].unk1 = 0;
+        state->unk258[i].unk0 = 0;
+#else
         state->scores[i].unk16 = 0;
+#endif
         state->scores[i].credits = 0;
         func_80027C84(state, (u8) i, 0);
         func_80027DF4(state, (u8) i, 0);
@@ -1855,7 +1862,7 @@ void func_800666C8(GameState *state) {
 u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, u32 pressed) {
     u32 row = D_80090B5C;
     u32 keys = pressed;
-    s32 y = 0x5F;
+    s32 y = BY_VERSION(0x5F, 0x67);
     u32 last = 0; /* of a setting's choices; before: not 0 when the row has changed */
     u32 tag = fade >> 3;
     u32 i;
@@ -1983,8 +1990,8 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &style);
     }
 done:
-    prim = func_800527B4(&buffer->ot[2], prim, 0xD1, 0x5F - fade * 2, 0x80);
-    return func_80029694(prim, buffer, 0x7C - fade, 0x4F, 0xC2);
+    prim = func_800527B4(&buffer->ot[2], prim, 0xD1, BY_VERSION(0x5F, 0x67) - fade * 2, 0x80);
+    return func_80029694(prim, buffer, 0x7C - fade, BY_VERSION(0x4F, 0x57), BY_VERSION(0xC2, 0xCA));
 }
 #else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
@@ -2006,10 +2013,12 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
 /* the sound's screen: its mode, three volumes, the track */
 u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade) {
     TextStyle style;
+#if !VERSION_EU
     CdlATV mix;
+#endif
     u32 tag;
     s32 skip = 2000;
-    s32 y = 0x5A;
+    s32 y = BY_VERSION(0x5A, 0x62);
     s32 step = 0;
     s32 repeat = 1;
     u32 pressed;
@@ -2125,9 +2134,12 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                 D_8007EA4C[9].width = 0;
                 /* fallthrough */
             case 3: {
+#if !VERSION_EU
                 u32 volume = D_8008E884.values[SETTING_MUSIC] * 0x83C / 0x100;
+#endif
                 s32 mode, was;
 
+#if !VERSION_EU
                 if (volume > 0xFF) {
                     volume = 0xFF;
                 }
@@ -2135,7 +2147,9 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                 mix.val1 = 0;
                 mix.val2 = volume;
                 mix.val3 = 0;
+#endif
                 was = D_8008E884.values[SETTING_MODE];
+#if !VERSION_EU
                 if (was == 2) {
                     volume >>= 1;
                     mix.val0 = volume;
@@ -2143,12 +2157,17 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
                     mix.val2 = volume;
                     mix.val3 = volume;
                 }
+#endif
                 mode = was;
                 if (mode == 3) {
                     mode = 0;
                 }
                 D_8008F6B0 = mode;
+#if VERSION_EU
+                func_8004D12C(); /* the volumes, from the settings */
+#else
                 func_8004C9A0(&mix);
+#endif
                 break;
             }
             case 4:
@@ -2162,7 +2181,7 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
             func_8004C4E0(sound);
         }
     }
-    prim = func_80029694(prim, buffer, 0x7C - fade, 0x46, 0xC2);
+    prim = func_80029694(prim, buffer, 0x7C - fade, BY_VERSION(0x46, 0x4E), BY_VERSION(0xC2, 0xCA));
     ot = &buffer->ot[3];
     entry = *ot;
     for (row = 0;; row++) {
@@ -2352,6 +2371,10 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
 void func_800674CC(GameState *state) {
     s32 level;
 
+#if VERSION_EU
+    state->unk430 = 0;
+    state->unk2B4 = 0;
+#endif
     func_80060484(state);
     func_80060208(state);
     state->splitScreen = 0;
@@ -2387,7 +2410,7 @@ void func_80067574(GameState *state, s32 shift) {
                 u32 next = time + 1;
 
                 time = next + shift;
-                if (time > 0x64) {
+                if (time > BY_VERSION(0x64, 0x78)) {
                     func_8006C30C(state);
                     func_8004C4E0(0x29);
                 }
@@ -5379,6 +5402,14 @@ void func_8006C30C(GameState *state) {
     s32 i;
     s32 angle;
 
+#if VERSION_EU
+    state->unk2B6 = 0;
+    if (state->unk430) {
+        state->unk2B4 = 0;
+        state->unk430 = 0;
+        func_80021980(state, 0);
+    }
+#endif
     state->demo = 0;
     state->scores[2].score = D_80090528[0].score;
     func_80027C84(state, 2, 0);
@@ -5408,8 +5439,8 @@ void func_8006C30C(GameState *state) {
     D_80090624.shown = 0;
     state->gameMode = 0;
     D_80090624.unkC = 0;
-    state->objects[0].screenY = 0xB4;
-    state->screenOffsetY = 0x82;
+    state->objects[0].screenY = BY_VERSION(0xB4, 0xBC);
+    state->screenOffsetY = BY_VERSION(0x82, 0x8A);
     state->cameraDistanceTo[0] = 0x500;
     state->cameraDistanceTo[1] = 0x500;
     state->gameState = STATE_PAUSED;
@@ -5435,7 +5466,7 @@ void func_8006C30C(GameState *state) {
     for (i = 0; i < 4; i++) {
         D_800912BC[i].unk4 = angle;
         D_800912BC[i].unk0 = 0;
-        angle += 0x186;
+        angle += BY_VERSION(0x186, 0x196);
     }
     state->demo = 1;
     func_8004D1C0(1);
