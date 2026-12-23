@@ -262,8 +262,8 @@ console.
 
 All of it is equal: every list's state, every word drawn and every upload.
 The pictures aren't compared, as the emulator's GPU isn't exact. No script
-saves or loads a game, finishes a level or enters a name, so those aren't
-covered.
+saves or loads a game, opens the options or the high scores, finishes a level
+or enters a name, so those aren't covered.
 
 ### boot and new
 

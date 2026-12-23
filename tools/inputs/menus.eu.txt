@@ -1,4 +1,5 @@
-# The menus: load saved game, the high scores, the options, the credits.
+# The menus: a saved game looked for on an empty card, the credits begun, the
+# tutorial.
 #
 # frames: 2300,2600,3300,3800,4400
 # programs: boot n2o
