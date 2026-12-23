@@ -1603,7 +1603,7 @@ placed:
                         p = EFFECT(func_80050538, object);
                         break;
                     case KIND(0x4C):
-                        p = EFFECT(func_80051430, object, v.vx, state->unk254);
+                        p = EFFECT_FT4(func_80051430, object, v.vx, state->unk254);
                         break;
                     case KIND_SHOT_1:
                         p = EFFECT(func_80052434, object);
