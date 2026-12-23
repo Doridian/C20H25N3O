@@ -12,10 +12,10 @@
 #include "game/tunnel.h"
 
 extern s32 D_8008F6AC; /* the texture page to go back to */
+extern s32 D_8008FF7C;
 
 extern u8 D_8007FB60[256];        /* each character's glyph in D_8008454C, from 1; 0 has none */
 extern BitmapText D_8007FC60[32]; /* the words shown, used in turn */
-extern u8 D_8008454C[2][14][32];  /* a font of 8x14 pixels a glyph: two rows of 32 */
 
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind);
 u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player);

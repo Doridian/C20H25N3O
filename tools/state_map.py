@@ -39,7 +39,7 @@ import n2oflow as flow  # noqa: E402
 import layout  # noqa: E402  (after n2oflow: PROG is n2o)
 
 ROOT = flow.ROOT
-HEADERS = ["display", "model", "object", "player", "save", "tunnel", "shared", "state", "sound", "bitmap_text"]
+HEADERS = ["display", "model", "object", "player", "save", "tunnel", "shared", "state", "sound", "bitmap_text", "files"]
 
 
 # ---- the program, followed once ----
@@ -97,7 +97,7 @@ def psyq_types():
     return out
 
 
-SCALARS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "*": 4}
+SCALARS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "OTTag": 4, "*": 4}
 
 
 def measure(types, t):

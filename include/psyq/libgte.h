@@ -45,6 +45,17 @@ s32 ratan2(s32 y, s32 x);
 s32 Lzc(s32 data);
 void SetColorMatrix(MATRIX *m);
 s32 SquareRoot12(s32 a);
+void SetFarColor(s32 rfc, s32 gfc, s32 bfc);
+
+MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m);
+
+/* rsin()'s and rcos()'s table (MSC01.OBJ's data), a word for each of the
+   4096 angles: the sine in its low half, the cosine in its high */
+typedef struct RSinCos {
+    s16 sin;
+    s16 cos;
+} RSinCos;
+extern s32 D_80085D9C[4096];
 
 MATRIX *RotMatrixZYX_gte(SVECTOR *r, MATRIX *m);
 

@@ -369,6 +369,13 @@ void port_gte_ldrgb3c(const void *r0) {
     psx_gte_write_data(&gte, 22, (u32) lw(r0, 8));
 }
 
+void port_gte_ldrgb3c_2(const void *r0) {
+    psx_gte_write_data(&gte, 20, (u32) lw(r0, 0));
+    psx_gte_write_data(&gte, 21, (u32) lw(r0, 4));
+    psx_gte_write_data(&gte, 22, (u32) lw(r0, 8));
+    psx_gte_write_data(&gte, 6, (u32) lw(r0, 8));
+}
+
 void port_gte_ldrgb3(const void *r0, const void *r1, const void *r2) {
     psx_gte_write_data(&gte, 20, (u32) lw(r0, 0));
     psx_gte_write_data(&gte, 21, (u32) lw(r1, 0));
@@ -416,6 +423,10 @@ static void rgb3(void *p, size_t a, size_t b, size_t c) {
     sw(p, c, (s32) psx_gte_read_data(&gte, 22));
 }
 
+void port_gte_stsxy01c(void *r0) {
+    sxy(r0, 0, 12);
+    sxy(r0, 4, 13);
+}
 void port_gte_stsxy3c(void *r0) { sxy3(r0, 0, 4, 8); }
 void port_gte_strgb3c(void *r0) { rgb3(r0, 0, 4, 8); }
 void port_gte_strgb3_g3(void *r0) { rgb3(r0, offsetof(POLY_G3, r0), offsetof(POLY_G3, r1), offsetof(POLY_G3, r2)); }
@@ -426,5 +437,15 @@ static size_t here(int off) {
     return (size_t) off - 4 + offsetof(POLY_G3, r0);
 }
 
+void port_gte_stsxy0_at(void *r0, int a) {
+    sxy(r0, here(a), 12);
+}
+void port_gte_stsxy1_at(void *r0, int a) {
+    sxy(r0, here(a), 13);
+}
+void port_gte_stsxy01_at(void *r0, int a, int b) {
+    sxy(r0, here(a), 12);
+    sxy(r0, here(b), 13);
+}
 void port_gte_stsxy3_at(void *r0, int a, int b, int c) { sxy3(r0, here(a), here(b), here(c)); }
 void port_gte_strgb3_at(void *r0, int a, int b, int c) { rgb3(r0, here(a), here(b), here(c)); }

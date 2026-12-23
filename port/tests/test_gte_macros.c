@@ -39,6 +39,8 @@ static Macro macros[] = {
     M(strgb3c, "p", 0), M(stopz, "p", 0), M(stotz, "p", 0), M(stsxy3_g4, "p", 1), M(stsxy3_gt4, "p", 1),
     M(stsxy3_gt3, "p", 1), M(stsxy3_ft3, "p", 1), M(stsxy3_ft4, "p", 1), M(stsxy3_f4, "p", 1), M(strgb3_g3, "p", 1),
     M(strgb3_gt3, "p", 1), M(stsxy3_at, "paaa", 1), M(strgb3_at, "paaa", 1),
+    M(ldrgb3c_2, "p", 0), M(stsxy0_at, "pa", 1), M(stsxy1_at, "pa", 1), M(stsxy01_at, "paa", 1),
+    M(stsxy01c, "p", 0),
 };
 #define COUNT (sizeof(macros) / sizeof(macros[0]))
 #define SIZE 128                           /* an address's memory */
@@ -191,6 +193,8 @@ typedef void (*F2)(void *, void *);
 typedef void (*F3)(void *, void *, void *);
 typedef void (*Fi)(int32_t);
 typedef void (*Fii)(int32_t, int32_t);
+typedef void (*Fat1)(void *, int);
+typedef void (*Fat2)(void *, int, int);
 typedef void (*Fat)(void *, int, int, int);
 
 static void bad(const char *name, const char *what) {
@@ -212,9 +216,9 @@ static void one(char *text, Macro *m) {
     if (sscanf(body, " gte_%63[a-z0-9_](r0)", other) == 1 && strstr(other, "_at") == NULL) {
         body = body_of(text, other); /* (the same as another) */
     }
-    cmd = strstr(body, "GTE_COMMAND(");
+    cmd = strstr(body, "GTE_COMMAND"); /* (or GTE_COMMAND_3: the same word) */
     if (cmd) {
-        command = (unsigned) strtoul(cmd + 12, NULL, 0);
+        command = (unsigned) strtoul(strchr(cmd, '(') + 1, NULL, 0);
     }
     if (numbers(body, at)) {
         body = body_of(text, strncmp(m->name, "strgb", 5) == 0 ? "strgb3_at" : "stsxy3_at");
@@ -262,6 +266,10 @@ static void one(char *text, Macro *m) {
             ((Fi) m->fn)((int32_t) ops[0]);
         } else if (strcmp(m->args, "ii") == 0) {
             ((Fii) m->fn)((int32_t) ops[0], (int32_t) ops[1]);
+        } else if (strcmp(m->args, "pa") == 0) {
+            ((Fat1) m->fn)(ours[0], at[0]);
+        } else if (strcmp(m->args, "paa") == 0) {
+            ((Fat2) m->fn)(ours[0], at[0], at[1]);
         } else {
             ((Fat) m->fn)(ours[0], at[0], at[1], at[2]);
         }
