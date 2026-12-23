@@ -46,7 +46,7 @@ void func_8006E0F0(u8 *block);
 void func_8006E35C(GameState *state, u8 *block);
 void func_8006E500(GameState *state, SavedGame *saved);
 s32 func_8006E680(GameState *state);
-void func_8006E898(char *text, s32 slot);
+s32 func_8006E898(char *text, s32 slot);
 s32 func_8006E950(void);
 s32 func_8006E95C(GameState *state);
 s32 func_8006EB58(GameState *state);
@@ -63,5 +63,7 @@ s32 func_8006F43C(void);
 s32 func_8006F4FC(void);
 void func_8006F508(GameState *state, s32 operation);
 void func_8006F5B4(GameState *state);
+
+extern s32 D_80090F78; /* not 0: func_8006E898's slot is used */
 
 #endif /* N2O_4C7E8_H */

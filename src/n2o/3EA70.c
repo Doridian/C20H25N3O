@@ -61,85 +61,57 @@
         p += 10;                                                      \
     }
 
-/* A struct or array of this file's while its storage is in asm still: maspsx
-   reaches a field of one through $gp only when the file defines it, and not
-   when it is a common.  Tells it so; nothing of this is assembled. */
-#if !defined(M2CTX) && !defined(TARGET_PC)
-#define DEFINED_IN_ASM(NAME, SIZE)                        \
-    void __maspsx_include_asm_hack_defined_##NAME(void) { \
-        __asm__(".sdata\n" #NAME ":\n\t.space " #SIZE "\n\t.text"); \
-    }
-#else
-#define DEFINED_IN_ASM(NAME, SIZE)
-#endif
-
-extern u32 D_80083CE0[0x30];
+extern u32 D_80083CE0[BY_VERSION(48, 53)];
 extern UnkStruct_80061C50 D_80083DA0[0x20];
 extern u32 D_80083F20[0x40]; /* the colours of func_80065394 */
 extern MATRIX D_8008E7A0;
 extern MATRIX D_8008E7C0;
 extern MATRIX D_8008E7E0;
-s32 D_800901EC;
-s32 D_800901F0;
+extern s32 D_800901EC;
+extern s32 D_800901F0;
 extern u8 D_800901F4[8]; /* by ship: what goes with its model */
 extern char *D_8009027C[15]; /* the levels' numbers in D_80083CE0's glyphs, from 0x30 on: the end */
 extern u32 D_800902B8[27]; /* the big letters: x, y, width, height, how far down and
    how far from the next one */
 extern u32 D_80090324[10]; /* the digits for the big letters, the same way */
-s32 D_800903C0;
-s32 D_800903C4;
-extern u8 D_800903C8[7][12]; /* the control layouts: & 0xF: what each of D_80090428's buttons does, 1 to 11 in Player's order */
+extern s32 D_800903C0;
+extern s32 D_800903C4;
+extern u8 D_800903C8[8][12]; /* the control layouts: & 0xF: what each of D_80090428's buttons does, 1 to 11 in Player's order */
 extern u32 D_8009034C[28]; /* the letters of func_80064A50's table: how high, how wide, how far down, v and u */
-extern u16 D_80090428[12];
+extern u16 D_80090428[16];
 extern s32 D_80090448[5]; /* by ship */
 extern UnkStruct_8009045C D_8009045C;
-DEFINED_IN_ASM(D_8009045C, 36)
 extern RECT D_80090484[2]; /* the window of func_80060930, by which half of the memory is drawn to */
-DEFINED_IN_ASM(D_80090484, 16)
 extern RECT D_80090494[2]; /* and the whole picture */
-s32 D_800904A4;
-HighScore D_80090528[8];
+extern s32 D_800904A4;
+extern HighScore D_80090528[8];
 extern UnkStruct_80090568 D_80090568[14];
 extern char D_800905D8[]; /* "%d:%s;%s" */
 extern UnkStruct_80090624 D_80090624;
-DEFINED_IN_ASM(D_80090624, 20)
 extern TextStyle D_800906A8[2];
 extern TextStyle D_800906C8[2];
 extern TextStyle D_800906E8[4];
 extern TextItem D_800907F8[2];
-DEFINED_IN_ASM(D_800907F8, 16)
 extern TextStyle D_80090808;
-DEFINED_IN_ASM(D_80090808, 16)
 extern TextStyle D_80090828;
 extern TextStyle D_80090868;
-DEFINED_IN_ASM(D_80090868, 16)
 #if VERSION_EU
-extern TextStyle D_800931CC_eu; /* the style of a text in two lines' first or second */
-DEFINED_IN_ASM(D_800931CC_eu, 16)
-extern char *D_80085B2C_eu;   /* a text of func_8005FA04, before D_80085AA4_eu */
 extern char D_800921E8_eu[];
-extern char *D_80085B1C_eu[]; /* func_80063E58's texts: the heads of its columns, the total */
-extern char *D_80085B00_eu[]; /* the texts of func_80063A00_eu */
 extern TextStyle D_80092638_eu[2];
 extern TextStyle D_80092658_eu[2];
 extern TextStyle D_80092678_eu[2];
 extern TextStyle D_80092708_eu;
-DEFINED_IN_ASM(D_80092708_eu, 16)
-extern char D_800931DC_eu[0x80]; /* a text in two lines: the first */
-extern char D_8009325C_eu[];     /* and the second */
 #endif
 extern TextStyle D_80090878;
-DEFINED_IN_ASM(D_80090878, 16)
 extern TextStyle D_80090888;
-DEFINED_IN_ASM(D_80090888, 16)
 extern TextStyle D_80090898;
 extern TextStyle D_80090900;
 extern TextStyle D_80090910;
 extern TextStyle D_80090920[4];
 extern TextStyle D_80090960[4];
 extern TextStyle D_800909A0[4];
-extern s32 D_800909F4[31]; /* the levels' bonus */
-s32 D_80090BD8;
+extern s32 D_800909F4[30]; /* the levels' bonus */
+extern s32 D_80090BD8;
 extern u8 D_80090A6C[0x18]; /* the models of what is shot, by kind; 0: none */
 extern char D_80090A84[];
 extern char D_80090A8C[];
@@ -151,53 +123,84 @@ extern char D_80090AC4[];
 extern TextStyle D_80090AC8[2];
 extern TextStyle D_80090AE8;
 extern TextStyle D_80090AF8;
-extern u8 D_80090B08[32]; /* the letters of func_80064A50's table */
+extern u8 D_80090B08[33]; /* the letters of func_80064A50's table */
 extern u8 D_80090B2C[8]; /* the ships' two bars */
 extern u8 D_80090B34[8];
 extern char *D_80090CCC[8];
-s32 D_80090CEC;
-s32 D_80090CF0;
-extern char *D_80090CF4[8]; /* the ships' names */
-s32 D_80090D80;
+extern s32 D_80090CEC;
+extern s32 D_80090CF0;
+extern char *D_80090CF4[5]; /* the ships' names */
+extern s32 D_80090D80;
 extern s32 D_80090D84[2]; /* the colour chosen, by player */
 extern u8 D_80090D8C[2][3]; /* how far the parts at the sides are out of the picture, by player */
-s32 D_80090D94;
-s32 D_80091214;
-extern s32 D_80091218[2]; /* func_80063218: the text about what is bought, sliding to the next */
-s32 D_80091220; /* the models' turn */
-s32 D_80091224;
-s32 D_80091228;
-s32 D_8009122C;
-s32 D_80091230;
-extern u8 D_80091234[2][2]; /* the bars as they are shown */
-extern s32 D_80091248[2];
-s32 D_80091250;
-s32 D_8009126C; /* where func_8005FA04's text is, and its number: they glide to the middle */
-s32 D_80091270;
-s32 D_80091274[2];
-extern MATRIX D_8009127C;
-DEFINED_IN_ASM(D_8009127C, 32)
-extern SVECTOR D_8009129C;
-DEFINED_IN_ASM(D_8009129C, 8)
+extern s32 D_80090D94;
 #if VERSION_EU
 extern Score D_80092A58_eu; /* player 1's, kept while the demo runs */
-s32 D_80093134_eu; /* the hint, while the demo runs */
 #endif
-s32 D_800912FC;
-s32 D_8009133C;
-extern s32 D_80091340[2];
-DEFINED_IN_ASM(D_80091340, 8)
-extern s32 D_80091348[2]; /* frames until the next of func_80063218's is counted */
-DEFINED_IN_ASM(D_80091348, 8)
-extern s16 D_80091350[2][8];
-extern s32 D_80091370[2];
-DEFINED_IN_ASM(D_80091370, 8)
-extern u32 D_8009138C[2];
-extern u32 D_80091394[2]; /* func_80065394's page, by player */
-DEFINED_IN_ASM(D_8009138C, 8)
-s32 D_80091378;
-extern UnkStruct_8009137C D_8009137C[2];
-DEFINED_IN_ASM(D_8009137C, 16)
+
+/* A row of D_800903C8, copied whole. */
+typedef struct ControlLayout {
+    u8 buttons[12];
+} ControlLayout;
+SIZE_CHECK(ControlLayout, 12);
+
+/* what only this file uses, zero at the start */
+static s32 D_80091214;
+static s32 D_80091218[2]; /* func_80063218: the text about what is bought, sliding to the next */
+static s32 D_80091220; /* the models' turn */
+static s32 D_80091224;
+static s32 D_80091228;
+static s32 D_8009122C;
+static s32 D_80091230;
+static u8 D_80091234[2][2]; /* the bars as they are shown */
+static s32 D_80091238;
+static s32 D_8009123C;
+static s32 D_80091240;
+static s32 D_80091244;
+static s32 D_80091248[2];
+static s32 D_80091250;
+static s32 D_80091254;
+static u32 D_80091258;
+static s32 D_8009125C;
+static s32 D_80091260;
+static s32 D_80091264;
+static s32 D_80091268;
+static s32 D_8009126C; /* where func_8005FA04's text is, and its number: they glide to the middle */
+static s32 D_80091270;
+static s32 D_80091274[2];
+static MATRIX D_8009127C;
+static SVECTOR D_8009129C;
+#if VERSION_EU
+static s32 D_80093134_eu; /* the hint, while the demo runs */
+#endif
+static ControlLayout D_800912A4[2];
+static struct {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8[2];
+} D_800912BC[4];
+static s32 D_800912FC;
+static u16 D_80091300[0x1C]; /* by screen: how far its ring is turned */
+#if VERSION_EU
+static TextStyle D_800931CC_eu; /* the style of a text in two lines' first or second */
+static char D_800931DC_eu[0x80]; /* a text in two lines: the first */
+static char D_8009325C_eu[0x80]; /* and the second */
+#endif
+static s32 D_80091338;
+static s32 D_8009133C;
+static s32 D_80091340[2];
+static s32 D_80091348[2]; /* frames until the next of func_80063218's is counted */
+static s16 D_80091350[2][8];
+static s32 D_80091370[2];
+static s32 D_80091378;
+static UnkStruct_8009137C D_8009137C[2];
+static u32 D_8009138C[2];
+static u32 D_80091394[2]; /* func_80065394's page, by player */
+static s32 D_8009139C;
+static u8 D_800913A0[8];
+static u32 D_800913A8;
+static s32 D_800913AC;
+static s32 D_800913B0;
 
 /* One of the menus' names in big letters, drawn twice: the second time, 4 dots to the right and 3 down, is what lies
  * behind the first. The text slides to the middle. */
@@ -2760,7 +2763,7 @@ s32 func_800631C4(u32 button, u32 pads, u32 padsBefore) {
 #ifdef NON_MATCHING
 /* 531 differing words (us 531, eu 531): registers and stack slots */
 /* The shop between levels: a player's credits buy firewalls, 30 each, and what is left counts as points. */
-u32 *func_80063218(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s32 which) {
+u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, s32 which) {
     s16 to[8];
     s32 diff;
     u32 screen;
@@ -2820,7 +2823,7 @@ u32 *func_80063218(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s3
             style = &D_80090910;
             text = D_800841C0;
         }
-        prim = func_80062A28(text, prim, ot + 0x1E, fade >> 3, style);
+        prim = func_80062A28(text, prim, &buffer->ot[2], fade >> 3, style);
     }
     if (count >= (bought & 0x1FF)) {
         count = bought;
@@ -2884,13 +2887,13 @@ u32 *func_80063218(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s3
     D_80091218[which & 1] = slide;
     if (bonus != 0) {
         func_800567AC(text, D_80084194, bonus);
-        prim = func_80062A28(text, prim, ot + 0x1D, fade, style);
+        prim = func_80062A28(text, prim, &buffer->ot[1], fade, style);
         style = &D_800909A0[which];
     }
     bonus = state->killBonus[which & 1];
     if (bonus != 0) {
         func_800567AC(text, D_800841EC, bonus);
-        prim = func_80062A28(text, prim, ot + 0x1D, fade, style);
+        prim = func_80062A28(text, prim, &buffer->ot[1], fade, style);
     }
     if (credits != 0) {
         s32 points = (credits - count * 30) * 800;
@@ -2917,7 +2920,7 @@ u32 *func_80063218(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s3
         }
     }
     if (text != NULL) {
-        prim = func_80062A28(text, prim, ot + 0x1D, (fade + slideNow) >> 3, &D_80090920[which]);
+        prim = func_80062A28(text, prim, &buffer->ot[1], (fade + slideNow) >> 3, &D_80090920[which]);
     }
     at = D_80091350[which & 1];
     if (count >= 8) {
@@ -2979,12 +2982,12 @@ u32 *func_80063218(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s3
             RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
             func_80059DBC(&D_8009127C, &D_8008E7A0);
             gte_SetRotTransMatrix(&D_8009127C);
-            prim = (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x65);
+            prim = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) prim, 0x65);
             D_8009129C.vy = 0;
             gte_ldv0(&D_8009129C);
             gte_rtps();
             gte_stsxy(&screen);
-            prim = func_800527B4(ot + 0x1E, prim, screen & 0xFFFF, screen >> 16, 0x80);
+            prim = func_800527B4(&buffer->ot[2], prim, screen & 0xFFFF, screen >> 16, 0x80);
         }
         turn += 0x14D;
         at++;
@@ -3165,7 +3168,7 @@ void func_80063DF8(GameState *state) {
 
 /* The list of what a player has shot in a level, kind by kind with its model, how many and the most in a row; the
  * buttons scroll it.  The rows in a row together are the kill bonus, 500 each. */
-u32 *func_80063E58(GameState *state, u32 *ot, u32 *prim, u32 fade, u32 which) {
+u32 *func_80063E58(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 fade, u32 which) {
     TextStyle style;
     s16 columns[3];
     KillCount *count;
@@ -3173,7 +3176,7 @@ u32 *func_80063E58(GameState *state, u32 *ot, u32 *prim, u32 fade, u32 which) {
     char *text;
     s32 turn;
     u32 shift = fade >> 16;
-    u32 *entry = ot + 0x21;
+    u32 *entry = &buffer->ot[5];
     s32 last;
     s32 y;
     u32 pads;
@@ -3861,10 +3864,10 @@ void func_80065090(GameState *state, s32 a1) {
 }
 
 #ifdef NON_MATCHING
-/* 819 differing words (us 819, eu 819): registers and how many constants are kept on the stack */
+/* 943 differing words (us 943, eu 943), half of them only moved by one nop: registers and how many constants are kept on the stack */
 /* A player's choice of the ship and its three colours: the ship turns between the two sides' bars, the buttons go to
  * the next ship (row 0), change a colour (rows 1 to 3) or turn the ship (row 4); & 0x8000 is the next page. */
-u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, u32 which) {
+u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, u32 which) {
     u8 levels[2];
     s32 y;
     s32 slide;
@@ -4131,7 +4134,7 @@ u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, u3
     if ((u32) turn < fade) {
         turn = fade;
     }
-    entry = ot + 0x1E;
+    entry = &buffer->ot[2];
     prim = func_8005F770(D_80090CF4[shown], prim, entry, (u32) turn >> 2, &D_800906E8[which].y, which & 1);
     if (which < 2) {
         prim = func_80062A28(D_80084170[which], prim, entry, fade >> 3, &D_800906A8[which]);
@@ -4223,7 +4226,7 @@ u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, u3
     if (far != 0x7F) {
         u32 value;
 
-        entry = ot + 0x1E;
+        entry = &buffer->ot[2];
         far = 0x7F - fade - far;
         at = 0x6E0000;
         switch (which) {
@@ -4270,7 +4273,7 @@ u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, u3
     if (side) {
         at = ~at;
     }
-    entry = ot + 0x1D;
+    entry = &buffer->ot[1];
     prim = func_8006F8D0((OTTag *) entry, state->models, prim, D_800901F4[shown], at);
     prim = (u32 *) func_80045214(entry, state->unk2D4[side], (Prim *) prim, 0);
     old = player->ship;
@@ -4327,9 +4330,9 @@ u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, u3
         u32 uv;
         s32 top;
 
-        prim = func_80027EE0(D_80084184, prim, ot + 0x1E, 0x1C - far, 0x101038, y * 2);
-        prim = func_80027EE0(D_80084188, prim, ot + 0x1E, far + 0x154, 0x101038, y * 2);
-        entry = ot + 0x1D3;
+        prim = func_80027EE0(D_80084184, prim, &buffer->ot[2], 0x1C - far, 0x101038, y * 2);
+        prim = func_80027EE0(D_80084188, prim, &buffer->ot[2], far + 0x154, 0x101038, y * 2);
+        entry = &buffer->ot[0x1B7];
         uv = 0x7967B4D4;
         top = (y - 0x30) << 16;
         edge = far - 0x20;
@@ -4441,7 +4444,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80065394);
 #endif
 
 /* A text with the model of something turning above it. */
-u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text) {
+u32 *func_80066520(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 fade, char *text) {
     SetGeomOffset(0xB8, SCREEN_HEIGHT / 2);
     D_8009127C.t[0] = 0;
     D_8009127C.t[1] = -0x190 - fade * 4;
@@ -4452,7 +4455,7 @@ u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text) {
     RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
     func_80059DBC(&D_8009127C, &D_8008E7A0);
     gte_SetRotTransMatrix(&D_8009127C);
-    return func_80062A28(text, (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x31), ot + 0x1E,
+    return func_80062A28(text, (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) prim, 0x31), &buffer->ot[2],
         (fade >> 3) | 0x8000, &D_80090828);
 }
 
@@ -4466,32 +4469,4792 @@ void func_8006665C(GameState *state) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800666C8);
+/* ---- from here on: the menus' state machine and what it uses ---- */
 
+extern s32 D_80090480;
+extern u32 D_80090B5C;
+
+/* titles of the options, each with its choices, some in one array */
+extern TextItem D_8007EA4C[14]; /* the pause menu's texts */
+extern char *D_8008EBC4[4];     /* the sound's modes */
+extern char *D_8008EC18;        /* "Track %d" */
+extern char *D_8008EC1C;        /* "Play random" */
+extern char *D_8008EC20;        /* "Play in order" */
+extern s32 D_8008FA7C;          /* the CD's track */
+extern s32 D_8008F608[RING_POINTS]; /* two rings' points on the screen */
+extern s32 D_8008F648[RING_POINTS];
+extern TextStyle D_80090B3C;
+extern TextStyle D_80090B4C;
+extern u32 D_80090B60;
+extern u8 D_80090B64[4]; /* by the sound's mode: which loudspeakers are on, a bit each */
+extern u16 D_80090B90[0x24]; /* by a face's kind: & 0x3F its bytes, >> 8 what func_8006CF4C changes in it */
+extern char *D_80090D98[]; /* by track, 12: who made it, and */
+extern char *D_80090DC8[12]; /* what it is called */
+
+/* a part of the texture page, of any size (0x64) */
+typedef struct PrimSpriteSized {
+    OTTag tag;
+    u32 color;
+    u32 xy0;
+    u32 clut;
+    u32 size; /* the height in the upper half */
+} PrimSpriteSized;
+SIZE_CHECK(PrimSpriteSized, 0x14);
+
+/* the menus set `gameState` with the three bytes behind it, as a word */
+#define GAME_STATE(state) (*(s32 *) &(state)->gameState)
+
+/* both players' ships are there again */
+void func_800666C8(GameState *state) {
+    u32 i;
+    Player *player = &state->players[0];
+
+    state->demo = 0;
+    for (i = 0; i < 2; i++) {
+        /* sic: twice an element, so this clears player 2 and what lies behind
+           the players in the state */
+        player++;
+        state->unk238[i].word = (state->unk234[i] << 8) | 1;
+#if !VERSION_EU
+        player->unk6E = 0;
+#endif
+        player->unk7E = 0;
+        player->unk74 = 0;
+        player->unk6D = 0;
+        player->unk6F = 0;
+#if VERSION_EU
+        state->unk258[i].unk1 = 0;
+        state->unk258[i].unk0 = 0;
+#else
+        state->scores[i].unk16 = 0;
+#endif
+        state->scores[i].credits = 0;
+        func_80027C84(state, (u8) i, 0);
+        func_80027DF4(state, (u8) i, 0);
+        player++;
+    }
+    if (state->gameMode != MODE_ONE_PLAYER && state->scores[1].lives != 0) {
+        state->objects[1].flags = OBJECT_USED;
+    }
+    if (state->scores[0].lives != 0) {
+        state->objects[0].flags = OBJECT_USED;
+    }
+    func_8006665C(state);
+    state->unk1C4 = 0;
+    func_8006D4B0(state);
+}
+
+#ifdef NON_MATCHING
+/* 7 differing words (us 7, eu 7): the choices' texts in v1 and not t0 */
+/* the options' second screen: five settings, up and down choose one, left and
+   right change it */
+u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, u32 pressed) {
+    u32 row = D_80090B5C;
+    u32 keys = pressed;
+    s32 y = BY_VERSION(0x5F, 0x67);
+    u32 last = 0; /* of a setting's choices; before: not 0 when the row has changed */
+    u32 tag = fade >> 3;
+    u32 i;
+    u32 choice;
+    char **texts;
+    char **all;
+    char *title;
+    char *text;
+    TextStyle style;
+    u32 flags;
+
+    if (keys & 0x40) {
+        last = 1;
+        if (row == 4) {
+            row = 0;
+        } else {
+            row++;
+        }
+    }
+    if (keys & 0x10) {
+        last = 1;
+        if (row == 0) {
+            row = 4;
+        } else {
+            row--;
+        }
+    }
+    if (last) {
+        func_8004C4E0(0x2C);
+        D_80090B5C = row;
+    }
+    for (i = 0;; i++) {
+        if (i >= 5) {
+            goto done;
+        }
+        switch (i) {
+        case 0:
+            texts = D_80084214;
+            choice = D_8008FF7C;
+            title = D_80084210;
+            last = 2;
+            goto apart;
+        case 1:
+            texts = D_80084224;
+            choice = state->lens;
+            title = D_80084220;
+            last = 2;
+        apart:
+            text = texts[choice];
+            break;
+        case 2:
+            last = 1;
+            all = D_80084230;
+            choice = state->cameraLocked;
+            title = all[0];
+            text = all[choice + 1];
+            break;
+        case 3:
+            last = 1;
+            all = D_8008424C;
+            choice = state->randomHatching;
+            title = all[0];
+            text = all[choice + 1];
+            break;
+        default:
+            last = 1;
+            all = D_80084258;
+            choice = state->weaponsSelectable;
+            title = all[0];
+            text = all[choice + 1];
+            break;
+        }
+        style.y = y;
+        style.x = -0x28 - ((u32) func_800280A0(title) >> 1);
+        flags = 0;
+        if (i == D_80090B5C) {
+            if (keys & 0x80) {
+                if (choice == 0) {
+                    choice = last;
+                } else {
+                    choice--;
+                }
+                last = 0;
+            }
+            if (keys & 0x20) {
+                if (choice == last) {
+                    choice = 0;
+                } else {
+                    choice++;
+                }
+                last = 0;
+            }
+            if (last == 0) {
+                switch (i) {
+                case 0:
+                    D_8008FF7C = choice;
+                    break;
+                case 1:
+                    state->lens = choice;
+                    break;
+                case 2:
+                    state->cameraLocked = choice;
+                    break;
+                case 3:
+                    state->randomHatching = choice;
+                    break;
+                case 4:
+                    state->weaponsSelectable = choice;
+                    break;
+                }
+                func_8004C4E0(0x1B);
+            }
+            flags = 0x8000;
+            style.shadow = 0x202030;
+            style.color = 0xE0E0FF;
+        } else {
+            style.shadow = 0x101010;
+            style.color = 0x606060;
+        }
+        prim = func_80062A28(title, prim, &buffer->ot[2], tag | flags, &style);
+        y += 0x14;
+        style.shadow = 0x101030;
+        style.color = 0x4040FF;
+        style.x = ((u32) func_800280A0(text) >> 1) + 0x28;
+        prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &style);
+    }
+done:
+    prim = func_800527B4(&buffer->ot[2], prim, 0xD1, BY_VERSION(0x5F, 0x67) - fade * 2, 0x80);
+    return func_80029694(prim, buffer, 0x7C - fade, BY_VERSION(0x4F, 0x57), BY_VERSION(0xC2, 0xCA));
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
+#endif
 
+/* a loudspeaker of the sound's mode */
+#define SPEAKER(up, uv, w, h)                          \
+    SET_TAG(prim, entry, 4);                           \
+    ((PrimSpriteSized *) prim)->color = color | 0x64000000;   \
+    ((PrimSpriteSized *) prim)->xy0 = xy - ((up) << 16);    \
+    ((PrimSpriteSized *) prim)->clut = (uv);                \
+    ((PrimSpriteSized *) prim)->size = ((h) << 16) | (w);   \
+    entry = PRIM_ADDR(prim);                           \
+    prim += 5;                                         \
+    xy += (w) + 2;
+
+#ifdef NON_MATCHING
+/* 7 differing words (us 7, eu 7): which of v0 and v1 three values are in */
+/* the sound's screen: its mode, three volumes, the track */
+u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade) {
+    TextStyle style;
+#if !VERSION_EU
+    CdlATV mix;
+#endif
+    u32 tag;
+    s32 skip = 2000;
+    s32 y = BY_VERSION(0x5A, 0x62);
+    s32 step = 0;
+    s32 repeat = 1;
+    u32 pressed;
+    s32 setting;
+    s32 count;
+    u32 entry;
+    u32 *ot;
+    u32 row;
+    char *text;
+    u32 flags;
+
+    D_800901EC = 0x20;
+    pressed = state->pads & ~state->padsBefore;
+    tag = fade >> 3;
+    switch (D_80090B60) {
+    case 0:
+        setting = SETTING_MODE;
+        repeat = 0;
+        count = 3;
+        break;
+    case 1:
+        setting = SETTING_SFX;
+        count = 32;
+        break;
+    case 2:
+        setting = SETTING_AMBIENT;
+        count = 32;
+        break;
+    case 3:
+        setting = SETTING_MUSIC;
+        count = 32;
+        break;
+    default:
+        setting = SETTING_TRACK;
+        count = D_8008FF80->tracks.disc.count + 2;
+        if (D_800903BC) {
+            skip = 2;
+        }
+        break;
+    }
+    if (pressed & 0x10) {
+        if (D_80090B60 != 0) {
+            D_80090B60--;
+        } else {
+            D_80090B60 = 4;
+        }
+        goto moved;
+    } else if (pressed & 0x40) {
+        if (D_80090B60 != 4) {
+            D_80090B60++;
+        } else {
+            D_80090B60 = 0;
+        }
+    moved:
+        func_8004C4E0(0x2C);
+    } else {
+        if (pressed & 0x80) {
+            step--;
+            D_80091238 = 15;
+        } else if (repeat && (state->pads & 0x80)) {
+            if (--D_80091238 == 0) {
+                step--;
+                D_80091238 = 2;
+            }
+        }
+        if (pressed & 0x20) {
+            step++;
+            D_80091238 = 15;
+        } else if (repeat && (state->pads & 0x20)) {
+            if (--D_80091238 == 0) {
+                step++;
+                D_80091238 = 2;
+            }
+        }
+    }
+    if (step != 0) {
+        s32 value;
+        s32 before;
+        s32 sound;
+
+        value = D_8008E884.values[setting];
+        before = value;
+        if (step < 0) {
+            if (value == 0) {
+                if (count != 32) {
+                    value = count - 1;
+                }
+            } else {
+                value--;
+                if (value == skip) {
+                    value--;
+                }
+            }
+        } else {
+            if ((u32) value >= (u32) (count - 1)) {
+                if (count != 32) {
+                    value = 0;
+                }
+            } else {
+                value++;
+                if (value == skip) {
+                    value++;
+                }
+            }
+        }
+        if (before != value) {
+            D_8008E884.values[setting] = value;
+            switch (D_80090B60) {
+            case 1:
+                func_8004C914();
+                break;
+            case 0:
+                D_8007EA4C[9].width = 0;
+                /* fallthrough */
+            case 3: {
+#if !VERSION_EU
+                u32 volume = D_8008E884.values[SETTING_MUSIC] * 0x83C / 0x100;
+#endif
+                s32 mode, was;
+
+#if !VERSION_EU
+                if (volume > 0xFF) {
+                    volume = 0xFF;
+                }
+                mix.val0 = volume;
+                mix.val1 = 0;
+                mix.val2 = volume;
+                mix.val3 = 0;
+#endif
+                was = D_8008E884.values[SETTING_MODE];
+#if !VERSION_EU
+                if (was == 2) {
+                    volume >>= 1;
+                    mix.val0 = volume;
+                    mix.val1 = volume;
+                    mix.val2 = volume;
+                    mix.val3 = volume;
+                }
+#endif
+                mode = was;
+                if (mode == 3) {
+                    mode = 0;
+                }
+                D_8008F6B0 = mode;
+#if VERSION_EU
+                func_8004D12C(); /* the volumes, from the settings */
+#else
+                func_8004C9A0(&mix);
+#endif
+                break;
+            }
+            case 4:
+                func_8004CEDC(D_8008E884.values[SETTING_TRACK], 0);
+                break;
+            }
+            sound = 0x2C;
+            if (count != 32) {
+                sound = 0x1B;
+            }
+            func_8004C4E0(sound);
+        }
+    }
+    prim = func_80029694(prim, buffer, 0x7C - fade, BY_VERSION(0x46, 0x4E), BY_VERSION(0xC2, 0xCA));
+    ot = &buffer->ot[3];
+    entry = *ot;
+    for (row = 0;; row++) {
+        s32 value;
+
+        if (row >= 5) {
+            goto done;
+        }
+        switch (row) {
+        case 0: {
+            u32 xy = fade * 2 + 0x98;
+            u32 first;
+            u32 lit = 0x26060FF, unlit = 0x2383838;
+            u8 on;
+            u32 i, j;
+
+            value = D_8008E884.values[SETTING_MODE];
+            xy = ((y + 0x12) << 16) + xy;
+            first = xy;
+            on = D_80090B64[value];
+            for (i = 0;; i++) {
+                if (i >= 2) {
+                    goto drawn;
+                }
+                for (j = 0;; j++) {
+                    u32 color;
+                    s32 page;
+
+                    if (j >= 5) {
+                        goto next;
+                    }
+                    if (on & 1) {
+                        color = lit;
+                        page = 0x3B;
+                    } else {
+                        color = unlit;
+                        page = 0x5B;
+                        if (i == 0) {
+                            page = 0x3B;
+                        }
+                    }
+                    if (j != 2) {
+                        u32 large = 1;  /* the second and the fourth are the front ones */
+
+                        if (j >= 3) {
+                            large = 3;
+                        }
+                        if (j != large) {
+                            SPEAKER(20, 0x486D80D8, 30, 20);
+                        } else {
+                            SPEAKER(48, 0x47ED628C, 32, 48);
+                        }
+                    } else {
+                        SPEAKER(28, 0x482D70AC, 38, 28);
+                    }
+                    on >>= 1;
+                    SET_TAG(prim, entry, 1);
+                    ((PrimPage *) prim)->page = D_8008F6AC | page;
+                    entry = PRIM_ADDR(prim);
+                    prim += 2;
+                }
+            next:
+                xy = first + 0x20002;
+            }
+        drawn:
+            text = D_8008EBC4[value];
+            break;
+        }
+        case 1:
+            value = D_8008E884.values[SETTING_SFX];
+            text = D_8007EA4C[3].u.text;
+            goto bar;
+        case 2:
+            value = D_8008E884.values[SETTING_AMBIENT];
+            text = D_8007EA4C[5].u.text;
+            goto bar;
+        case 3:
+            value = D_8008E884.values[SETTING_MUSIC];
+            text = D_8007EA4C[7].u.text;
+        bar: {
+            u32 line = y + 2;
+            u32 x = fade * 2 + 0x98;
+            u32 xy = (line << 16) + x;
+            u32 at = xy;
+            u32 i;
+            s32 wide, up, down;
+
+            for (i = 0; i < 32; i++) {
+                SET_TAG(prim, entry, 4);
+                ((PrimSpriteSized *) prim)->color = 0x66805C44;
+                ((PrimSpriteSized *) prim)->xy0 = at;
+                ((PrimSpriteSized *) prim)->clut = 0x47ADF0F8;
+                ((PrimSpriteSized *) prim)->size = (12 << 16) | 5;
+                entry = PRIM_ADDR(prim);
+                prim += 5;
+                at += 6;
+            }
+            xy += 0x60002;
+            wide = value * 6;
+            SET_TAG(prim, entry, 8);
+            ((PrimG4 *) prim)->color0 = 0x3A404040;
+            ((PrimG4 *) prim)->xy0 = xy;
+            ((PrimG4 *) prim)->color1 = 0xFFFFFF;
+            ((PrimG4 *) prim)->xy1 = xy + wide;
+            up = -0x50000;
+            ((PrimG4 *) prim)->color2 = 0;
+            ((PrimG4 *) prim)->xy2 = xy + up;
+            ((PrimG4 *) prim)->color3 = 0;
+            ((PrimG4 *) prim)->xy3 = xy + (wide + up);
+            entry = PRIM_ADDR(prim);
+            prim += 9;
+            SET_TAG(prim, entry, 8);
+            ((PrimG4 *) prim)->color0 = 0x3A404040;
+            ((PrimG4 *) prim)->xy0 = xy;
+            ((PrimG4 *) prim)->color1 = 0xFFFFFF;
+            ((PrimG4 *) prim)->xy1 = xy + wide;
+            ((PrimG4 *) prim)->color2 = 0x890000;
+            down = 0x50000;
+            ((PrimG4 *) prim)->xy2 = xy + down;
+            ((PrimG4 *) prim)->color3 = 0;
+            ((PrimG4 *) prim)->xy3 = xy + (wide + down);
+            entry = PRIM_ADDR(prim);
+            prim += 9;
+            SET_TAG(prim, entry, 1);
+            ((PrimPage *) prim)->page = D_8008F6AC | 0x3B;
+            entry = PRIM_ADDR(prim);
+            prim += 2;
+            break;
+        }
+        case 4: {
+            char **titles = D_80090D98;
+            char *name = NULL;
+            u32 track;
+
+            value = D_8008E884.values[SETTING_TRACK];
+            track = D_8008FA7C - 2;
+            text = titles[0];
+            if (D_800903BC == 1 && track < 12) {
+                text = titles[track];
+                name = D_80090DC8[track];
+            }
+            D_80090B3C.x = ((u32) func_800280A0(text) >> 1) - 0x1C;
+            prim = func_80062A28(text, prim, &buffer->ot[2], tag, &D_80090B3C);
+            if (name != NULL) {
+                D_80090B4C.x = ((u32) func_800280A0(name) >> 1) - 0x1C;
+                prim = func_80062A28(name, prim, &buffer->ot[2], tag, &D_80090B4C);
+            }
+            if (value == 0) {
+                text = D_8008EC20;
+            } else if (value == 1) {
+                text = D_8008EC1C;
+            } else {
+                text = (char *) state->text;
+                func_800567AC(text, D_8008EC18, value - 1);
+            }
+            break;
+        }
+        }
+        style.y = y;
+        style.x = -0x28 - ((u32) func_800280A0(text) >> 1);
+        flags = 0;
+        if (row == D_80090B60) {
+            flags = 0x8000;
+            style.shadow = 0x202030;
+            style.color = 0xE0E0FF;
+        } else {
+            style.shadow = 0x101010;
+            style.color = 0x606060;
+        }
+        prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &style);
+        y += 0x14;
+        if (fade != 0) {
+            fade -= 0x10;
+            if ((s32) fade < 0) {
+                fade = 0;
+            }
+        }
+    }
+done:
+    *ot = entry;
+    return prim;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800674CC);
+/* starts the menus over: the title's screen fades in */
+void func_800674CC(GameState *state) {
+    s32 level;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80067574);
+#if VERSION_EU
+    state->unk430 = 0;
+    state->unk2B4 = 0;
+#endif
+    func_80060484(state);
+    func_80060208(state);
+    state->splitScreen = 0;
+    state->screenWidth = 0x170;
+    func_800603B8(state, 0);
+    level = state->level;
+    GAME_STATE(state) = STATE_MENU;
+    state->objects[0].flags = 0;
+    state->objects[1].flags = 0;
+    state->unk2FC = 0;
+    D_80090624.last = 0x11;
+    D_80090624.shown = 0x1D;
+    D_80090624.next = 7;
+    D_8008EC88 <<= 1;
+    D_80091254 = level;
+    func_800608F4(state, state->level);
+    state->hud[0].hidden = 0x3A;
+    state->hud[1].hidden = 0x3A;
+}
 
+/* both buttons (1 and 8) held for 0x64 frames: back to the title */
+void func_80067574(GameState *state, s32 shift) {
+    u32 pads = state->pads;
+    u32 time;
+
+    if (pads & 1) {
+        time = state->unk420;
+        if (!(state->padsBefore & 1) && !(pads & 8)) {
+            time = 1;
+        }
+        if (time != 0) {
+            if (pads & 8) {
+                u32 next = time + 1;
+
+                time = next + shift;
+                if (time > BY_VERSION(0x64, 0x78)) {
+                    func_8006C30C(state);
+                    func_8004C4E0(0x29);
+                }
+            } else {
+                time = 1;
+            }
+        }
+        state->unk420 = time;
+    } else {
+        state->unk420 = 0;
+    }
+}
+
+/* the texts func_8006761C shows (ELANG.TXT's) */
+#if VERSION_EU
+#endif
+
+/* and where */
+extern TextStyle D_80090638;
+extern TextStyle D_80090678;
+extern TextStyle D_80090688;
+extern TextStyle D_80090728;
+extern TextStyle D_80090738;
+extern TextStyle D_80090748;
+extern TextStyle D_80090758;
+extern TextStyle D_80090768;
+extern TextStyle D_80090778;
+extern TextStyle D_80090788;
+extern TextStyle D_80090798;
+extern TextStyle D_800907A8;
+extern TextStyle D_800907B8;
+extern TextStyle D_800907C8;
+extern TextStyle D_800907D8;
+extern TextStyle D_800907E8;
+extern TextStyle D_80090818;
+extern TextStyle D_80090838;
+extern TextStyle D_80090848;
+extern TextStyle D_80090858;
+extern TextStyle D_80090648[3];
+extern TextStyle D_80090698;
+extern TextStyle D_800908E0[2];
+
+/* a point on the screen, its halves unsigned (func_8006761C loads them so) */
+typedef struct UnsignedPoint {
+    u16 x;
+    u16 y;
+} UnsignedPoint;
+
+/* A name in the ring of names. */
+typedef struct MenuName {
+    u16 angle;  /* & 0xFFF where in the ring; 0x4000: not to be chosen, 0x8000: not without a second pad */
+    u16 width;  /* TextItem's */
+    char *text;
+} MenuName;
+SIZE_CHECK(MenuName, 8);
+
+extern s32 D_800903BC;
+extern s32 D_800908D8;
+extern s32 D_800908DC;
+extern char D_800901E4[5];      /* the codes' four signs */
+extern MenuName D_800904A8[8];  /* the memory card's slots */
+extern MenuName D_800904E8[8];  /* the main menu */
+extern MenuName D_800905E4[8];  /* the options */
+extern u8 D_800908A8[16];       /* by a pad's bit: the layout's button, from 1 */
+extern u8 D_800908B8[16];       /* what the buttons are given, in turn */
+extern s32 D_800908C8;
+extern u32 D_800908CC[3];
+extern char D_800909E0[];
+extern s32 D_80090B68;
+extern char D_80090B6C[];
+extern char D_80090B84[];
+extern char D_80090B88[];
+extern char *D_80090BDC[15];    /* the levels' names */
+extern char *D_80090D08[5];
+extern SVECTOR D_80090D20[12];  /* the buttons of the pad's model */
+
+/* the code that leads to a level: that many steps of the random numbers */
+static inline u32 LevelCode(u32 level) {
+    u32 code = 10000;
+    u32 i;
+
+    for (i = 0; i < level; i++) {
+        code = (code * 0x5E5 + 0x29) & 0xFFFF;
+    }
+    if (!(code & 0xC000)) {
+        code += 0x8000;
+    }
+    return code;
+}
+
+/* draws with another texture page (0xE1) */
+#define PAGE_PRIM(prim, entry, value)        \
+    SET_TAG(prim, entry, 1);                 \
+    ((PrimPage *) prim)->page = (value);     \
+    entry = PRIM_ADDR(prim);                 \
+    prim += 2;
+
+#define LINE_PRIM(prim, entry, rgb, from, to) \
+    SET_TAG(prim, entry, 3);                  \
+    ((PrimTile *) prim)->color = (rgb);       \
+    ((PrimTile *) prim)->xy0 = (from);        \
+    ((PrimTile *) prim)->size = (to);         \
+    entry = PRIM_ADDR(prim);                  \
+    prim += 4;
+
+/* With a pad of kind 2 us keeps the layout from being changed for a while; eu
+   doesn't have that. */
+#if VERSION_EU
+#define CONTROL_UNSET(control) 0
+#else
+#define CONTROL_UNSET(control) ((control)->unkE != 0)
+#endif
+
+/* eu has texts of their own for what func_8006F4FC() gives as 4. */
+#if VERSION_EU
+#define CARD_RESULT(result, number) \
+    if ((result) == 4) {            \
+        (result) = (number);        \
+    }
+#else
+#define CARD_RESULT(result, number)
+#endif
+
+/* In eu the third difficulty has only the first 15 levels. */
+#define HALF_THE_LEVELS(state) (((state)->difficulty & 3) == 2)
+#define HALF_LEVEL(level)      \
+    if ((u32) (level) >= 15) { \
+        (level) -= 15;         \
+    }
+
+#ifdef NON_MATCHING
+/* 97 differing words (us 97, eu 109): the order of some loads and stores, a few registers, and D_80084058, whose address
+   the original keeps apart from D_80084020's */
+/* The menus, a screen each (D_80090624), and what the ring of names under
+   most of them does: draws the screen, reads the pads and goes on to the
+   next one.  `shift` is 1 when the game runs at half its speed. */
+u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift) {
+    UnsignedPoint at;
+    char code[16];
+    TextItem line[2];
+    s32 ring;       /* the pictures behind the ring of names are drawn */
+    u32 screen;
+    u32 pads;
+    u32 before;
+    u32 pressed;
+    u32 picked;     /* & 0xFF the name chosen, from 1; 0x400: by player 2, 0x800: by player 1 */
+    u32 fade;       /* 0 when the screen stands, to 0xFF */
+    u32 count;      /* the names in the ring; also a value for a moment */
+    u32 shown;
+    s32 turn;       /* 1, 2: the ring turns by itself */
+    s32 hint;
+    MenuName *names;
+    s32 step;
+    u16 *angle;
+    s32 now;
+    s32 i;
+
+    ring = 1;
+    if (state->letterbox != state->letterboxTo) {
+        s32 height;
+
+        if (state->letterboxTo != 0) {
+            height = state->letterbox + (2 << shift);
+            if (state->letterboxTo < height) {
+                height = state->letterboxTo;
+            }
+        } else {
+            height = state->letterbox - (2 << shift);
+            if (height < 0) {
+                height = 0;
+            }
+        }
+        state->letterbox = height;
+    }
+    if (state->flags & 1) {
+        func_8004DE38(state);
+    }
+    pads = state->pads;
+    before = state->padsBefore;
+    screen = D_80090624.shown;
+    if (state->hint > 0) {
+        pads = 0;
+    }
+    fade = 0;
+    pressed = pads & ~before;
+    picked = screen << 4;
+    count = screen;
+    if (screen == 0x1D) {
+        fade = D_80090624.unkC;
+        count = D_80090624.last;
+        fade += BY_VERSION(10, 12) << shift;
+        D_80090624.unkC = fade;
+        if (fade >= 0x100) {
+            fade = 0xFF;
+            D_80090624.unkC = 0xFF;
+            D_80090624.shown = 0x1E;
+            D_800901EC = 0x80;
+            count = D_80090624.next;
+            if (D_80090624.next == 0xB) {
+                D_80090624.players = D_80090624.unk12;
+            }
+            D_800912FC = 0;
+        }
+    } else if (screen == 0x1E) {
+        fade = D_80090624.unkC;
+        count = D_80090624.next;
+        fade -= BY_VERSION(10, 12) << shift;
+        D_80090624.unkC = fade;
+        if ((s32) fade <= 0) {
+            fade = 1;
+            D_80090624.unkC = 0;
+            D_80090624.shown = count;
+        }
+    }
+    shown = count;
+    if (count == 0x10 || count == 7) {
+        if (!(D_80090624.unk12 & 1)) {
+            pads |= pads >> 16;
+            before |= before >> 16;
+            pressed |= pressed >> 16;
+        }
+    }
+    if (fade != 0) {
+        u32 grey = fade;
+        u32 entry;
+
+        if (grey >= 0x100) {
+            grey = 0xFF;
+        }
+        grey |= (grey << 8) | (grey << 16);
+        entry = buffer->ot[2];
+        SET_TAG(prim, entry, 3);
+        ((PrimTile *) prim)->color = grey | 0x62000000;
+        ((PrimTile *) prim)->xy0 = 0;
+        ((PrimTile *) prim)->size = (BY_VERSION(240, 256) << 16) | 368;
+        entry = PRIM_ADDR(prim);
+        prim += 4;
+        PAGE_PRIM(prim, entry, D_8008F6AC | 0x20);
+        buffer->ot[2] = entry;
+    }
+    turn = 0;
+    hint = 0;
+    names = D_800904E8;
+    state->unk3C2 = count;
+    switch (count) {
+    case 0x13:
+        hint = 0x1C;
+        prim = func_80029744(prim, state, buffer, (fade << 16) | 1, 8);
+        prim = func_80066B58(state, prim, buffer, fade);
+        count = 0;
+        break;
+    case 0x14:
+        hint = 0x1D;
+        prim = func_80029744(prim, state, buffer, (fade << 16) | 1, 9);
+        prim = func_800667E0(state, prim, buffer, fade, pressed);
+        count = 0;
+        break;
+    case 9: { /* where the picture is on the television */
+        u32 held;
+        s32 moved;
+        u32 heldBefore;
+        s32 x, y;
+        s32 by;
+        char *text;
+        u32 color;
+        u32 entry;
+        s32 dark;
+        s32 n;
+        u32 *ot;
+        u32 *p;
+
+        hint = 0xB;
+        p = func_80029744(prim, state, buffer, (fade << 16) | 0x103, 3);
+        held = state->pads;
+        heldBefore = state->padsBefore;
+        if (state->hint > 0) {
+            held = 0;
+        }
+        moved = 0;
+        x = D_800908D8;
+        y = D_800908DC;
+        by = 1 << shift;
+        if (func_800631C4(0x80, held, heldBefore)) {
+            if (x >= -10) {
+                moved = 1;
+                x -= by;
+            }
+        }
+        if (func_800631C4(0x20, held, heldBefore)) {
+            if (x < 64) {
+                moved = 1;
+                x += by;
+            }
+        }
+        if (func_800631C4(0x10, held, heldBefore)) {
+            if (y > 0) {
+                moved = 1;
+                y -= by;
+            }
+        }
+        if (func_800631C4(0x40, held, heldBefore)) {
+            if (y < 64) {
+                moved = 1;
+                y += by;
+            }
+        }
+        if (moved) {
+            D_800908D8 = x;
+            D_800908DC = y;
+            state->buffers[0].disp.screen.x = x;
+            state->buffers[0].disp.screen.y = y;
+            state->buffers[1].disp.screen.x = x;
+            state->buffers[1].disp.screen.y = y;
+            func_8004C4E0(0x2C);
+        }
+        text = (char *) state->text;
+        func_800567AC(text, D_800909E0, x, y);
+        ot = &buffer->ot[2];
+        p = func_80062A28(text, p, ot, (fade >> 3) | 0x8000, &D_80090728);
+        entry = *ot;
+        color = 0x4CFFFFFF;
+        SET_TAG(p, entry, 6);
+        ((PrimLineF4 *) p)->color = color;
+        ((PrimLineF4 *) p)->xy0 = BY_VERSION(239, 255) << 16;
+        ((PrimLineF4 *) p)->xy1 = 367;
+        ((PrimLineF4 *) p)->xy2 = 0;
+        ((PrimLineF4 *) p)->xy3 = (BY_VERSION(239, 255) << 16) | 367;
+        ((PrimLineF4 *) p)->end = 0x55555555;
+        entry = PRIM_ADDR(p);
+        p += 7;
+        SET_TAG(p, entry, 6);
+        ((PrimLineF4 *) p)->color = color;
+        color = 0x40FFFFFF;
+        ((PrimLineF4 *) p)->xy0 = 0;
+        ((PrimLineF4 *) p)->xy1 = BY_VERSION(239, 255) << 16;
+        ((PrimLineF4 *) p)->xy2 = (BY_VERSION(239, 255) << 16) | 367;
+        ((PrimLineF4 *) p)->xy3 = 367;
+        ((PrimLineF4 *) p)->end = 0x55555555;
+        entry = PRIM_ADDR(p);
+        p += 7;
+        dark = 0x78 - (fade >> 1);
+        if (dark < 0) {
+            dark = 0;
+        }
+        dark += (dark & 0xFE) << 7;
+        for (n = 1; n < 5; n++) {
+            s32 right = 368 - n * 46;
+            s32 left = n * 46;
+            s32 top = n * BY_VERSION(15, 16);
+            s32 bottom = BY_VERSION(240 - n * 30, 256 - n * 32);
+            s32 y = top * 2;
+
+            bottom <<= 16;
+            y <<= 16;
+            LINE_PRIM(p, entry, color, y, y | 367);
+            LINE_PRIM(p, entry, color, bottom, bottom | 367);
+            LINE_PRIM(p, entry, color, left, left | (BY_VERSION(239, 255) << 16));
+            LINE_PRIM(p, entry, color, right, right | (BY_VERSION(239, 255) << 16));
+            color -= dark;
+        }
+        *ot = entry;
+        prim = p;
+        if (pressed & 0x4000) {
+            D_80090624.shown = 0x1D;
+            D_80090624.next = 1;
+            D_80090624.last = count;
+        }
+        count = 0;
+        break;
+    }
+    case 0x15: { /* the high scores' names being entered */
+        s32 player;
+        s32 both;
+        s32 flags;
+
+        func_80067574(state, shift);
+        hint = 0x22;
+        D_80090BD8 = 0;
+        D_800901EC = 0x30;
+        player = 0;
+        both = 0;
+        if (state->gameMode != MODE_ONE_PLAYER) {
+            if (!(D_80090624.players & 1)) {
+                player = 1;
+                if (!(D_80090624.players & 2)) {
+                    goto entered;
+                }
+            } else if (D_80090624.players & 2) {
+                both = 1;
+            }
+            if ((D_80090624.unk12 & 3) == 3) {
+                player |= 2;
+            }
+        }
+        prim = func_80063E58(state, buffer, prim, fade | (shift << 16), player);
+        if (both) {
+            prim = func_80063E58(state, buffer, prim, fade | (shift << 16), player + 1);
+        }
+        flags = (state->hud[1].hidden != 0) * 2;
+        if ((u32) D_80090D94 >= 2) {
+            flags |= 8;
+        }
+        if (flags != 0) {
+            prim = func_80029744(prim, state, buffer, (fade << 16) | flags, 0);
+        }
+    entered:
+        count = D_80090624.players;
+        if (fade == 0) {
+            if (pressed & 0x4000) {
+                count &= ~1;
+                func_8004C4E0(0x29);
+            } else if (pressed & 0x1000) {
+                func_8004C4E0(0x3C);
+                count |= 1;
+            }
+            if (D_80090624.unk12 & 2) {
+                if (pressed & 0x40000000) {
+                    count &= ~2;
+                    func_8004C4E0(0x29);
+                } else if (pressed & 0x10000000) {
+                    count |= 2;
+                    func_8004C4E0(0x3C);
+                }
+            }
+        }
+        if (count == 0) {
+            D_80090624.shown = 0x1D;
+            D_80090624.last = screen;
+            D_80090624.next = 0xB;
+        } else {
+            D_80090624.players = count;
+        }
+        count = 0;
+        break;
+    }
+    case 0xB:
+    case 0xC: { /* the level's bonus */
+        u32 which;
+        s32 done;
+
+        func_80067574(state, shift);
+        hint = 0x11;
+#if !VERSION_EU
+        ring = 0;
+#endif
+        state->moved[0] = 0;
+        state->moved[1] = 0;
+        D_800901EC = 0x40;
+        which = 0;
+        if (!(D_80090624.players & 1)) {
+            which = 1;
+        } else if (D_80090624.players & 2) {
+            which = 2;
+        }
+        prim = func_80062A28(D_80084198, prim, &buffer->ot[2], fade >> 3, &D_800908E0[which >> 1]);
+        prim = func_80063218(state, prim, buffer, fade, shift, which);
+        if (which & 2) {
+            prim = func_80063218(state, prim, buffer, fade, shift, which + 1);
+        } else if (state->gameMode == MODE_ONE_PLAYER && !(D_80091340[0] & 0x400)) {
+            prim = func_80029744(prim, state, buffer, (fade << 16) | 0x102, 0);
+        }
+        done = 1;
+        if (D_80090624.players & 1) {
+            if (!(D_80091340[0] & 0x800)) {
+                done = 0;
+            }
+        }
+        if (D_80090624.players & 2) {
+            if (!(D_80091340[1] & 0x800)) {
+                done = 0;
+            }
+        }
+        if (done && D_80090624.shown != 0x1D) {
+#if VERSION_EU
+            if (!state->unk430) {
+                state->level++;
+            } else {
+                state->unk430 = 0;
+                state->unk2B4 = 0;
+            }
+#else
+            state->level++;
+#endif
+            if (state->level > D_800903C0) {
+                D_800903C0 = state->level;
+            }
+            GAME_STATE(state) = STATE_MENU;
+            D_80091254 = state->level;
+            state->unk2FC = 0;
+#if VERSION_EU
+            state->unk430 = 0;
+#endif
+            D_80090624.next = 7;
+            D_80090624.shown = 0x1D;
+            D_80090624.last = screen;
+            func_800608F4(state, state->level);
+        }
+        count = 0;
+        break;
+    }
+    case 8: { /* the controls */
+        u32 players;
+        u32 view;       /* & 1 the player, & 2: half the picture each */
+        u32 player;
+#if VERSION_EU
+        u32 was;
+#endif
+
+#if !VERSION_EU
+        ring = 0;
+#endif
+        players = 1;
+        view = 0;
+        switch (D_80090624.players) {
+        case 2:
+            view = 1;
+            break;
+        case 3:
+            view = 2;
+            players = 2;
+            break;
+        }
+        if (players != 2 && D_80090C1C[0].unkC == 0) {
+            prim = func_80029744(prim, state, buffer, (fade << 16) | 0x103, 0);
+        }
+        count = D_80090624.players;
+#if VERSION_EU
+        was = count;
+#endif
+        if (D_80090C1C[0].unkC == 0) {
+            hint = 0xA;
+            if (pressed & 0x4000) {
+                count ^= 1;
+            }
+        }
+        if (D_80090C1C[1].unkC == 0) {
+            if (pressed & 0x40000000) {
+                count ^= 2;
+            }
+            if (pressed & 0x10000000) {
+                count &= ~2;
+            }
+        }
+#if VERSION_EU
+        if (count != was) {
+            D_80090624.players = count;
+            func_8004C4E0(0x1B);
+        }
+        D_800908C8 += 6;
+#else
+        D_800908C8 += 5;
+        D_80090624.players = count;
+#endif
+        for (player = 0;; player++) {
+            u32 side;
+            s32 pad; /* 1 analog, 2 the one of kind 2 */
+            u32 held;
+            u32 heldBefore;
+            UnkStruct_80090C1C *control;
+            ControlLayout *own;
+            u32 layout;
+            u32 dim;
+            char *text, *text2;
+            u32 *p;
+
+            if (player >= players) {
+                goto controls;
+            }
+            p = prim;
+            side = view & 1;
+            pad = (state->padType[side] == 2) * 2;
+            if (state->padType[side] == 7) {
+                pad = 1;
+            }
+            held = state->pads;
+            heldBefore = state->padsBefore;
+            if (state->hint > 0) {
+                held = 0;
+            }
+            control = &D_80090C1C[0];
+            if (side) {
+                held >>= 16;
+                heldBefore >>= 16;
+                SetColorMatrix(&D_8008E7E0);
+                control = &D_80090C1C[1];
+            }
+            heldBefore = held & ~heldBefore;
+#if !VERSION_EU
+            if (pad != 2) {
+                control->unkE = 0;
+            }
+#endif
+            if (view & 2) {
+                if (side == 0) {
+                    SetGeomOffset(0xD0, BY_VERSION(0x45, 0x4D));
+                } else {
+                    SetGeomOffset(0xA0, BY_VERSION(0xC2, 0xCA));
+                }
+                D_8009127C.t[2] = 0x6A4;
+            } else {
+                SetGeomOffset(0xB8, BY_VERSION(0x78, 0x80));
+                D_8009127C.t[2] = 0x578;
+            }
+            own = (ControlLayout *) D_80090404;
+            layout = control->layout;
+            if (view & 1) {
+                own = &((ControlLayout *) D_80090404)[1];
+            }
+            if (control->unkC == 0) {
+                if (layout >= 5 && (heldBefore & 8)) {
+                    s32 i;
+
+                    D_800912A4[view & 1] = *own;
+                    control->unkC = 1;
+                    for (i = 0; i < 12; i++) {
+                        own->buttons[i] &= 0xF0;
+                    }
+                    func_8004C4E0(0x29);
+                }
+                if (!CONTROL_UNSET(control)) {
+                    if (heldBefore & 0x80) {
+                        s32 turning = control->unk8;
+
+                        control->unk4 = control->layout;
+                        if (control->layout != 0) {
+                            control->layout--;
+                        } else {
+                            control->layout = 5;
+                        }
+                        if (turning == 0) {
+                            turning = 1;
+                        }
+                        turning |= 0x400;
+                        control->unk8 = turning;
+                        func_8004C4E0(0x2C);
+                    }
+                    if (heldBefore & 0x20) {
+                        s32 turning = control->unk8;
+
+                        control->unk4 = control->layout;
+                        control->layout++;
+                        if (control->layout >= 6) {
+                            control->layout = 0;
+                        }
+                        if (turning == 0) {
+                            turning = 0x1FF;
+                        }
+                        turning &= 0x3FF;
+                        control->unk8 = turning;
+                        func_8004C4E0(0x2C);
+                    }
+                }
+            } else if (!CONTROL_UNSET(control)) {
+                if (heldBefore & 1) {
+                    *own = D_800912A4[view & 1];
+                    control->unkC = 0;
+                    func_8004C4E0(0x1B);
+                } else if (heldBefore & 8) {
+                    if (control->unkC == 10) {
+                        control->unkC = 0;
+                        func_8004C4E0(0x3C);
+                    }
+                } else {
+                    s32 bit = 1;
+                    s32 down = 0;
+                    s32 last = -1;
+                    s32 i;
+
+                    state->padsBefore = state->pads;
+                    for (i = 0; i < 16; i++) {
+                        if (bit & held) {
+                            last = i;
+                            down++;
+                        }
+                        bit *= 2;
+                    }
+                    if (down == 1 && last != -1) {
+                        u32 button = D_800908A8[last];
+
+                        if (button != 0) {
+                            u8 *to = &own->buttons[button - 1];
+
+                            if (!(*to & 0xF)) {
+                                u32 all;
+
+                                func_8004C4E0(0x3C);
+                                *to |= D_800908B8[control->unkC];
+                                control->unkC++;
+                                all = 12;
+#if !VERSION_EU
+                                if (pad == 2) {
+                                    all = 10;
+                                }
+#endif
+                                if (control->unkC >= all) {
+                                    control->unkC = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+#if !VERSION_EU
+            if (control->unkE != 0) {
+                control->unkE = 0;
+            }
+#endif
+            dim = control->unk8;
+            if (dim != 0) {
+                s32 next;
+
+                if (!(dim & 0x400)) {
+                    dim -= BY_VERSION(5, 6) << shift;
+                    next = dim;
+                    if ((s32) dim > 0x100) {
+                        layout = control->unk4;
+                    }
+                    if ((s32) dim <= 0) {
+                        next = 0;
+                    }
+                } else {
+                    dim += BY_VERSION(5, 6) << shift;
+                    next = dim;
+                    dim &= 0x3FF;
+                    if (dim < 0x100) {
+                        layout = control->unk4;
+                    }
+                    if (dim >= 0x1FF) {
+                        next = 0;
+                    }
+                }
+                control->unk8 = next;
+                dim = next & 0x1FF;
+            }
+            do { /* fake: the block ends GCC's sharing of the addresses */
+                D_8009129C.vy = dim * 8 + 0x800;
+            } while (0);
+            D_8009127C.t[0] = 0;
+            D_8009127C.t[1] = fade * 4;
+            if (dim & 0x100) {
+                dim = ~dim;
+            }
+            dim &= 0xFF;
+            D_8009129C.vz = fade + 0x50;
+            D_8009129C.vx = fade * 4 + 0xFA74 + dim * 2;
+            do { /* fake: as above */
+            } while (0);
+            RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
+            dim >>= 1;
+            func_80059DBC(&D_8009127C, &D_8008E7A0);
+            gte_SetRotTransMatrix(&D_8009127C);
+            {
+            SVECTOR *spot = D_80090D20;
+            s32 space;
+            u8 *action;
+            u32 *ot;
+
+            p = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) p, D_800908CC[pad]);
+            if (dim < fade) {
+                dim = fade;
+            }
+            if (layout == 5 && (view & 1)) {
+                layout = 6;
+            }
+            space = dim * 2;
+            action = D_800903C8[layout];
+            ot = &buffer->ot[2];
+            {
+            s32 i;
+
+            for (i = 0;; i++) {
+                s32 what;
+                s32 leftwards;
+                s32 width;
+                s32 x, y;
+                u32 xy;
+                u32 entry;
+
+                if (i >= 12) {
+                    goto spots;
+                }
+                what = *action;
+                if (what & 0xF) {
+                    gte_ldv0(spot);
+                    gte_rtps();
+                    what--;
+                    leftwards = 0;
+                    if (what & 0x10) {
+                        what &= 0xF;
+                        leftwards = 1;
+                    }
+                    width = func_8002888C(D_80084020[what]);
+                    gte_stsxy(&at);
+                    y = at.y;
+                    x = at.x;
+                    y -= 3;
+                    if (leftwards) {
+                        x -= space;
+                        x -= width;
+                        x -= 7;
+                    } else {
+                        x += space;
+                        x += 9;
+                    }
+                    xy = *ot;
+                    p = func_800288E4(D_80084020[what], y, 0x808080, p, xy, x);
+                    width += 2;
+                    xy = ((y - 2) << 16) | ((x - 2) & 0xFFFF);
+                    entry = D_8008EB68;
+                    ((PrimLineF4 *) p)->color = 0x4CFF4040;
+                    SET_TAG(p, entry, 6);
+                    if (!leftwards) {
+                        ((PrimLineF4 *) p)->xy0 = xy;
+                        ((PrimSpriteSized *) (p + 7))->xy0 = xy - 6;
+                        ((PrimLineF4 *) p)->xy1 = xy + width;
+                        xy += 10 << 16;
+                        ((PrimLineF4 *) p)->xy2 = xy + width;
+                        ((PrimLineF4 *) p)->xy3 = xy;
+                        ((PrimSpriteSized *) (p + 7))->color = 0x64808080;
+                        ((PrimSpriteSized *) (p + 7))->clut = 0x5FE396DA;
+                        ((PrimSpriteSized *) (p + 7))->size = (11 << 16) | 6;
+                        entry = PRIM_ADDR(p);
+                        SET_TAG(p + 7, entry, 4);
+                    } else {
+                        ((PrimSpriteSized *) (p + 7))->xy0 = xy + width;
+                        ((PrimLineF4 *) p)->xy0 = xy + width;
+                        ((PrimLineF4 *) p)->xy1 = xy;
+                        xy += 10 << 16;
+                        ((PrimLineF4 *) p)->xy2 = xy;
+                        ((PrimLineF4 *) p)->xy3 = xy + width;
+                        ((PrimSpriteSized *) (p + 7))->color = 0x64808080;
+                        ((PrimSpriteSized *) (p + 7))->clut = 0x5FE396D4;
+                        ((PrimSpriteSized *) (p + 7))->size = (11 << 16) | 6;
+                        entry = PRIM_ADDR(p);
+                        SET_TAG(p + 7, entry, 4);
+                    }
+                    ((PrimLineF4 *) p)->end = 0x55555555;
+                    p += 7;
+                    entry = PRIM_ADDR(p);
+                    p += 5;
+                    xy -= 9 << 16;
+                    LINE_PRIM(p, entry, 0x62808080, xy, width | (9 << 16));
+                    PAGE_PRIM(p, entry, D_8008F6AC | 0x5C);
+                    *ot = entry;
+                }
+                action++;
+                spot++;
+            }
+            }
+            }
+        spots:
+            if (layout == 6) {
+                layout = 5;
+            }
+            if (control->unkC != 0) {
+                TextStyle *first, *second;
+
+                func_800567AC((char *) state->text, D_80084058, D_80084020[D_800908B8[control->unkC] - 1]);
+                switch (view) {
+                case 0:
+                    first = &D_80090798;
+                    second = &D_800907A8;
+                    break;
+                case 1:
+                    first = &D_80090788;
+                    second = &D_80090778;
+                    break;
+                case 2:
+                    first = &D_800907D8;
+                    second = NULL;
+                    break;
+                default:
+                    first = &D_800907E8;
+                    second = NULL;
+                    break;
+                }
+                text = (char *) state->text;
+                text2 = D_80084054;
+                if (control->unkC != 10) {
+                    text2 = D_80084118;
+#if !VERSION_EU
+                    if (pad == 2) {
+                        text2 = D_80084164;
+                    }
+#endif
+                }
+#if !VERSION_EU
+                if (pad == 2 && control->unkE != 0) {
+                    if (second != NULL) {
+                        func_800567AC(text, D_8008404C, layout + 1);
+                        text2 = D_8008416C;
+                    } else {
+                        text = D_8008416C;
+                    }
+                }
+#endif
+                if (text != NULL) {
+                    p = func_80062A28(text, p, &buffer->ot[2], dim >> 3, first);
+                }
+                if (second != NULL) {
+                    p = func_80062A28(text2, p, &buffer->ot[2], dim >> 3, second);
+                }
+            } else {
+                TextStyle *first, *second;
+
+                func_800567AC((char *) state->text, D_8008404C, layout + 1);
+                switch (view) {
+                case 2:
+                    first = &D_800907D8;
+                    second = NULL;
+                    break;
+                case 3:
+                    first = &D_800907E8;
+                    second = NULL;
+                    break;
+                case 1:
+                    first = &D_80090788;
+                    second = &D_80090778;
+                    break;
+                default:
+                    first = &D_80090798;
+                    second = &D_800907A8;
+                    break;
+                }
+                text = (char *) state->text;
+#if VERSION_EU
+                text2 = NULL;
+                if (layout == 5) {
+                    text2 = D_80084168;
+                }
+#else
+                if (layout == 5) {
+                    text2 = D_80084050;
+                } else {
+                    text2 = NULL;
+                    if (pad == 2) {
+                        text2 = D_80084168;
+                    }
+                }
+#endif
+                if (text2 != NULL && second == NULL && (D_800908C8 & 0x200)) {
+                    text = text2;
+                    text2 = NULL;
+                }
+#if !VERSION_EU
+                if (pad == 2 && control->unkE != 0) {
+                    if (second != NULL) {
+                        text2 = D_8008416C;
+                    } else {
+                        text = D_8008416C;
+                    }
+                }
+#endif
+                if (second == NULL) {
+                    p = func_80062A28(text, p, &buffer->ot[2], dim >> 3, first);
+                } else {
+                    p = func_80062A28(text, p, &buffer->ot[2], dim >> 3, first);
+                    if (text2 != NULL) {
+                        p = func_80062A28(text2, p, &buffer->ot[2], dim >> 3, second);
+                    }
+                }
+            }
+            if (!(view & 2)) {
+                if (view & 1) {
+                    if (!(state->padStatus & 1)) {
+                        p = func_80062A28(D_80084138, p, &buffer->ot[2], fade >> 3, &D_800907C8);
+                    }
+                } else if (!(state->padStatus & 8)) {
+                    p = func_80062A28(D_8008413C, p, &buffer->ot[2], fade >> 3, &D_800907B8);
+                }
+            }
+            prim = p;
+            if (view & 1) {
+                SetColorMatrix(&D_8008E7C0);
+            }
+            view |= 1;
+        }
+    controls:
+        if (!(count & 3) && D_80090624.last != 8) {
+            D_80090624.shown = 0x1D;
+            D_80090624.last = 8;
+            D_80090624.next = 1;
+        }
+        count = 0;
+        break;
+    }
+    case 0xF: { /* the codes */
+        char *text = NULL;
+        char *name;
+        s32 button;
+        u32 word;
+        u8 *digit;
+        u32 n;
+        char *out;
+
+        count = D_80091268 == 0;
+        prim = func_80029744(prim, state, buffer, count | (fade << 16), 6);
+        D_800901EC = 0x40;
+        name = NULL;
+        if (D_800913A8 != 0) {
+        name = D_80084098;
+        switch (D_800913A8) {
+        case 31:
+            name = D_8008409C;
+            break;
+        case 32:
+            name = D_800840A0;
+            break;
+        case 36:
+            name = D_8008411C;
+            break;
+        case 37:
+            name = D_80084120;
+            break;
+        case 38:
+            name = D_80090B6C;
+            break;
+        case 33:
+            name = D_800840A4;
+            break;
+        case 34:
+            name = D_800840B0;
+            break;
+        case 35:
+            name = D_80084110;
+            break;
+        case 39:
+            name = D_800840A8;
+            break;
+        default:
+            if (D_800913A8 >= BY_VERSION(2, 6)) {
+                if (D_800913A8 < 31) {
+                    name = (char *) state->text;
+                    func_800567AC(name, D_800840AC, D_800913A8);
+                }
+            }
+            break;
+        }
+        }
+        prim = func_80062A28(name, prim, &buffer->ot[2], fade >> 3, &D_80090858);
+        prim = func_80062A28(D_80084090, prim, &buffer->ot[2], fade >> 3, &D_80090838);
+        button = 0;
+        if (pressed & 0x1000) {
+            button = D_80091268 != 0;
+        }
+        if (pressed & 0x8000) {
+            button = 2;
+        }
+        if (pressed & 0x2000) {
+            button = 3;
+        }
+        if (pressed & 0x4000) {
+            button = 4;
+        }
+        word = 0;
+        if (button != 0) {
+            func_8004C4E0(0x2C);
+            if (D_8009139C >= 8) {
+                D_8009139C = 0;
+                D_800913A8 = 0;
+                D_80091268 = 0;
+            }
+            if (D_8009139C == 0) {
+                D_80091268 = 1;
+            }
+            D_800913A0[D_8009139C] = button - 1;
+            D_8009139C++;
+            if (D_8009139C == 8) {
+                u32 level;
+                s32 seed;
+
+                digit = D_800913A0;
+                for (n = 0; n < 8; n++) {
+                    word <<= 2;
+                    word |= *digit++ & 3;
+                }
+                /* the code of the level: the random numbers' step so often */
+                seed = 0x2710;
+                for (level = 0;;) {
+                    s32 value;
+
+                    seed = seed * 0x5E5 + 0x29;
+                    seed &= 0xFFFF;
+                    value = seed;
+                    if (!(value & 0xC000)) {
+                        value += 0x8000;
+                    }
+                    if (word == value) {
+                        break;
+                    }
+                    level++;
+                    if (level >= 40) {
+                        level = -1;
+                        break;
+                    }
+                }
+                D_800913A8 = level;
+                D_80091268 = 0;
+                pressed = 0;
+                state->padsBefore = state->pads;
+                if (!state->cheatsDisabled) {
+                    switch (level) {
+                    case 31:
+                        state->infiniteFirewalls ^= 1;
+                        break;
+                    case 32:
+                        state->infiniteWeapons ^= 1;
+                        break;
+                    case 37:
+                        state->unk3C4 = 0xFFFFFF;
+                        state->waterEffect ^= 1;
+                        break;
+                    case 38:
+                        state->keepBonus ^= 1;
+                        break;
+                    case 36:
+                        state->bonusLevelAccess ^= 1;
+                        break;
+                    case 33:
+                        state->infiniteLives ^= 1;
+                        break;
+                    case 34:
+                        state->fullLevelAccess ^= 1;
+                        break;
+                    case 35:
+                        state->unk37C = 5;
+                        state->players[0].ship = 4;
+                        func_8006665C(state);
+                        break;
+                    case 39:
+                        state->cheatsDisabled = 1;
+                        state->waterEffect = 0;
+                        state->infiniteFirewalls = 0;
+                        state->infiniteWeapons = 0;
+                        state->infiniteLives = 0;
+                        state->fullLevelAccess = 0;
+                        state->bonusLevelAccess = 0;
+                        state->keepBonus = 0;
+                        break;
+                    default:
+                        if (level >= BY_VERSION(2, 6)) {
+                            if (level < 31 && (u32) D_800903C0 < level) {
+                                D_800903C0 = level;
+                                D_80091250 = level - 1;
+                            }
+                        }
+                        break;
+                    }
+                } else {
+                    D_800913A8 = -1;
+                }
+            }
+        }
+        digit = D_800913A0;
+        out = code;
+        for (n = 0; n < D_8009139C; n++) {
+            *out++ = D_800901E4[*digit++ & 3];
+        }
+        *out = 0;
+        text = (char *) state->text;
+        func_800567AC(text, D_80084094, code);
+        count = 0;
+        prim = func_80062A28(text, prim, &buffer->ot[2], fade >> 3, &D_80090848);
+        break;
+    }
+    case 0x10:
+        state->unk2F8 = 0;
+        state->unk2FC = 0;
+        /* fallthrough */
+    case 0xA:
+    case 0x11:
+    case 0x12:
+    case 0x1B: { /* the memory card: D_80091338 is how far it is */
+        char *text = NULL;
+        char *second = NULL; /* the other answer */
+        s32 next = 0;        /* D_80091338 after that one */
+        s32 result;
+        char *name;
+
+        count = fade;
+        switch (D_80091338) {
+        case 38:
+            D_80091268 = 1;
+            if (fade == 0) {
+                text = D_8008410C;
+                func_8006EE4C(state);
+                D_80091338 = 39;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 39:
+            text = D_8008410C;
+            result = func_8006F4FC();
+            if (result != 8) {
+                D_80091268 = 0;
+                D_80091258 = result;
+                switch (result) {
+                case 10:
+                    D_80091338 = 40;
+                    break;
+                case 1:
+                    D_80091258 = 9;
+                    /* fallthrough */
+                default:
+                    D_80091338 = 41;
+                    break;
+                }
+            }
+            break;
+        case 40:
+            hint = 0x1A;
+            if (fade == 0) {
+                text = D_80084128;
+                second = D_8008412C;
+                next = 42;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 41:
+            hint = 0x1A;
+            switch (D_80091258) {
+            case 5:
+                text = D_80084064;
+                second = D_80084068;
+                next = 44;
+                break;
+            case 9:
+                text = BY_VERSION(D_80084130, D_80085A70_eu);
+                second = BY_VERSION(D_80084134, D_80085A74_eu);
+                next = 42;
+                break;
+            case 7:
+                text = D_80084070;
+                break;
+            case 1:
+                text = D_80084140;
+                break;
+            default:
+                text = D_80084060;
+                break;
+            case 6:
+                text = D_8008406C;
+                break;
+#if VERSION_EU
+            case 13:
+                text = D_80085B38_eu;
+                break;
+            case 12:
+                text = D_80085B34_eu;
+                break;
+#endif
+            }
+            break;
+        case 42:
+            text = D_800840C8;
+            func_8006EE94();
+            D_80091268 = 1;
+            D_80091338 = 43;
+            break;
+        case 43:
+            text = D_800840C8;
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            if (result != 8) {
+                CARD_RESULT(result, 12);
+                D_80091338 = 41;
+                D_80091258 = result;
+                D_80091268 = 0;
+            }
+            break;
+        case 44:
+            func_8006EE70();
+            text = D_80084080;
+            D_80091338 = 45;
+            D_80091268 = 1;
+            break;
+        case 45:
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            text = D_80084080;
+            if (result != 8) {
+                CARD_RESULT(result, 13);
+                D_80091268 = 0;
+                if (result == 1) {
+                    D_80091338 = 42;
+                } else {
+                    D_80091258 = result;
+                    D_80091338 = 41;
+                }
+            }
+            break;
+        case 13:
+            D_80091268 = 1;
+            if (fade == 0) {
+                text = D_8008410C;
+                func_8006EE4C(state);
+                D_80091338 = 21;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 21:
+            text = D_8008410C;
+            result = func_8006F4FC();
+            if (result != 8) {
+                D_80091268 = 0;
+                D_80091258 = result;
+                switch (result) {
+                case 10:
+                    D_80091338 = 20;
+                    break;
+                case 1:
+                    D_80091258 = 9;
+                    /* fallthrough */
+                default:
+                    D_80091338 = 14;
+                    break;
+                }
+            }
+            break;
+        case 20:
+            hint = 0x1A;
+            if (fade == 0) {
+                text = D_80084078;
+                second = D_8008407C;
+                next = 15;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 14:
+            hint = 0x1A;
+            switch (D_80091258) {
+            case 5:
+                text = D_80084064;
+                second = D_80084068;
+                next = 18;
+                break;
+            case 9:
+                text = D_80084088;
+                second = BY_VERSION(D_8008408C, D_80084134);
+                next = 17;
+                break;
+            case 7:
+                text = D_80084070;
+                break;
+            case 1:
+                text = D_80084140;
+                break;
+            default:
+                text = D_80084060;
+                break;
+            case 6:
+                text = D_8008406C;
+                break;
+#if VERSION_EU
+            case 13:
+                text = D_80085B38_eu;
+                break;
+            case 12:
+                text = D_80085B34_eu;
+                break;
+#endif
+            }
+            break;
+        case 15:
+            text = D_80084084;
+            func_8006ED60(state, 0);
+            D_80091268 = 1;
+            D_80091338 = 16;
+            break;
+        case 17:
+            text = D_80084084;
+            func_8006ED60(state, 1);
+            D_80091268 = 1;
+            D_80091338 = 16;
+            break;
+        case 16:
+            text = D_80084084;
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            if (result != 8) {
+                CARD_RESULT(result, 12);
+                D_80091338 = 14;
+                D_80091258 = result;
+                D_80091268 = 0;
+            }
+            break;
+        case 18:
+            func_8006EE70();
+            text = D_80084080;
+            D_80091338 = 19;
+            D_80091268 = 1;
+            break;
+        case 19:
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            text = D_80084080;
+            if (result != 8) {
+                CARD_RESULT(result, 13);
+                D_80091268 = 0;
+                if (result == 1) {
+                    D_80091338 = 15;
+                } else {
+                    D_80091258 = result;
+                    D_80091338 = 14;
+                }
+            }
+            break;
+        case 22:
+            D_800913B0 = 0;
+            D_80091268 = 1;
+            if (fade == 0) {
+                func_8006ED80(state);
+                text = D_80084104;
+                D_80091338 = 23;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 23:
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            text = D_80084104;
+            if (result != 8) {
+                D_80091268 = 0;
+                if (result == 1) {
+                    D_80091338 = 25;
+                    D_80091258 = 200;
+                } else {
+                    D_80091258 = result;
+                    D_80091338 = 24;
+                }
+            }
+            break;
+        case 24:
+            hint = 0x18;
+            /* fallthrough */
+        case 37:
+            if (D_800913B0 != 0) {
+                pressed = 0;
+            }
+            switch (D_80091258) {
+            case 10:
+                text = D_800840DC;
+                break;
+            case 1:
+                text = D_8008405C;
+                break;
+            case 5:
+                text = D_80084100;
+                break;
+            default:
+                text = D_80084060;
+                break;
+            case 6:
+                text = D_8008406C;
+                break;
+#if VERSION_EU
+            case 11:
+                text = D_80085B30_eu;
+                break;
+#endif
+            }
+            break;
+        case 25:
+            if (!func_8006E950()) {
+                D_80091258 = 10;
+                D_80091338 = 24;
+            }
+            D_80091338 = 26;
+            goto list;
+        case 26:
+            D_80091258 = 200;
+            text = D_80084104;
+            count = D_80091264 + (BY_VERSION(10, 12) << shift);
+            D_80091264 = count;
+            if (count < 0xFF) {
+                break;
+            }
+            D_80091338 = 27;
+            D_80091264 = 0;
+            D_80091268 = 0;
+            /* fallthrough */
+        case 27:
+            hint = 0x19;
+            count = D_800912FC;
+            if (count != 0) {
+                count = 3;
+            } else {
+                count = 7;
+            }
+            prim = func_80029744(prim, state, buffer, (fade << 16) | count | 0x100, 4);
+            names = D_800904A8;
+            count = 8;
+#if VERSION_EU
+            if (func_8006EE78_eu()) {
+                D_80091258 = 6;
+                D_80091338 = 24;
+                break;
+            }
+#endif
+            goto shownNames;
+        case 28:
+            hint = 0x18;
+            name = (char *) state->text;
+            second = name + func_8006E898(name, D_8009125C) + 1;
+            next = 29;
+            text = second + func_800567AC(second, D_800840E4, name) + 1;
+            func_800567AC(text, D_800840E0, name);
+            break;
+        case 29:
+            func_8006EEC0(state, D_8009125C);
+            second = (char *) state->text;
+            D_80091338 = 30;
+            text = second + func_8006E898(second, D_8009125C) + 1;
+            func_800567AC(text, D_800840E8, second);
+            second = NULL;
+            D_80091268 = 1;
+            break;
+        case 30:
+            result = func_8006F4FC();
+            D_80091264 = 0;
+            if (result == 1) {
+                pressed = 0;
+                D_80091268 = 0;
+                D_800913B0 = result;
+            }
+            second = (char *) state->text;
+            text = second + func_8006E898(second, D_8009125C) + 1;
+            func_800567AC(text, D_800840E8, second);
+            second = NULL;
+            if (result != 8) {
+                CARD_RESULT(result, 11);
+                D_80091268 = 0;
+                D_80091258 = result;
+                D_80091338 = 24;
+            }
+            break;
+        case 31:
+            D_80091268 = 1;
+            if (fade == 0) {
+                text = D_8008410C;
+                func_8006EE4C(state);
+                D_80091338 = 36;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 36:
+            text = D_8008410C;
+            result = func_8006F4FC();
+            if (result != 8) {
+                D_80091268 = 0;
+                D_80091338 = result == 1 ? 35 : 32;
+                D_80091258 = result;
+            }
+            break;
+        case 35:
+            hint = 0x1B;
+            if (fade == 0) {
+                text = D_800840F4;
+                second = D_800840F8;
+                next = 33;
+            } else {
+                text = D_80090B84;
+            }
+            break;
+        case 32:
+            hint = 0x1B;
+            switch (D_80091258) {
+            case 1:
+                text = D_8008405C;
+                break;
+            default:
+                text = D_800840FC;
+                break;
+#if VERSION_EU
+            case 11:
+                text = D_80085B30_eu;
+                break;
+#endif
+            case 5:
+                text = D_80084100;
+                break;
+            case 6:
+                text = D_8008406C;
+                break;
+            }
+            break;
+        case 33:
+            text = D_800840F0;
+            D_80091268 = 1;
+            func_8006EE28(state);
+            D_80091338 = 34;
+            break;
+        case 34:
+            text = D_800840F0;
+            result = func_8006F4FC();
+            if (result != 8) {
+                CARD_RESULT(result, 11);
+#if VERSION_EU
+                if (result == 1) { /* the settings are loaded */
+                    s32 mode = D_8008E884.values[SETTING_MODE];
+
+                    if (mode == 3) {
+                        mode = 0;
+                    }
+                    D_8008F6B0 = mode;
+                    func_8004C914();
+                    func_8004D12C();
+                }
+#endif
+                D_80091268 = 0;
+                D_80091338 = 32;
+                D_80091258 = result;
+            }
+            break;
+        case 0:
+            D_80091268 = 1;
+            if (fade != 0) {
+                text = D_80090B84;
+            } else {
+                func_8006ED80(state);
+                text = D_80084104;
+                D_80091338 = 1;
+            }
+            break;
+        case 1:
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            text = D_80084104;
+            if (result != 8) {
+                D_80091268 = 0;
+                if (result == 1) {
+                    D_80091338 = 3;
+                    D_80091258 = 200;
+                } else {
+                    D_80091258 = result;
+                    D_80091338 = 2;
+                }
+            }
+            break;
+        case 2:
+            hint = 0x20;
+            switch (D_80091258) {
+            case 10:
+                text = D_800840BC;
+                second = D_800840C0;
+                next = 6;
+                break;
+            case 5:
+                text = D_80084064;
+                second = D_80084068;
+                next = 4;
+                break;
+            case 7:
+                text = D_80084070;
+                break;
+            case 1:
+                text = D_80084140;
+                break;
+            default:
+                text = D_80084060;
+                break;
+            case 6:
+                text = D_8008406C;
+                break;
+#if VERSION_EU
+            case 13:
+                text = D_80085B38_eu;
+                break;
+            case 12:
+                text = D_80085B34_eu;
+                break;
+#endif
+            }
+            break;
+        case 3:
+            D_80091338 = 8;
+        list: {
+            s32 full = 0;
+            s32 loading;
+
+            text = (char *) state->text;
+            loading = D_80091338 - 8;
+            for (i = 0; i < 8; i++) {
+                D_800904A8[i].text = text;
+                D_800904A8[i].width = 0;
+                D_800904A8[i].angle &= 0xFFF;
+                text += func_8006E898(text, i) + 1;
+                if (loading && !D_80090F78) {
+                    full++;
+                    D_800904A8[i].angle |= 0x4000;
+                }
+            }
+            D_80091264 = 0;
+            if (loading && full == 8) {
+                D_80091258 = 10;
+                D_80091338 = 37;
+            } else {
+                D_80091268 = 1;
+            }
+            break;
+        }
+        case 8:
+            text = D_80084104;
+            count = D_80091264 + (BY_VERSION(10, 12) << shift);
+            D_80091264 = count;
+            if (count < 0xFF) {
+                break;
+            }
+            D_80091338 = 9;
+            D_80091268 = 0;
+            /* fallthrough */
+        case 9:
+            hint = 0x21;
+            count = D_800912FC;
+            if (count != 0) {
+                count = 3;
+            } else {
+                count = 7;
+            }
+            prim = func_80029744(prim, state, buffer, (fade << 16) | count | 0x100, 5);
+            names = D_800904A8;
+            count = 8;
+#if VERSION_EU
+            if (func_8006EE78_eu()) {
+                D_80091258 = 6;
+                D_80091338 = 2;
+                break;
+            }
+#endif
+            goto shownNames;
+        case 10:
+            name = (char *) state->text;
+            second = name + func_8006E898(name, D_8009125C) + 1;
+            text = second + func_800567AC(second, D_800840B8, name) + 1;
+            func_800567AC(text, D_80084108, name);
+            if (D_80090F78) {
+                next = 11;
+                break;
+            }
+            /* fallthrough */
+        case 11:
+            hint = 0x20;
+            func_8006EDA0(state, D_8009125C);
+            second = (char *) state->text;
+            text = second + func_8006E898(second, D_8009125C) + 1;
+            func_800567AC(text, D_800840CC, second);
+            second = NULL;
+            D_80091338 = 12;
+            D_80091268 = 1;
+            break;
+        case 12:
+            second = (char *) state->text;
+            result = func_8006F4FC();
+            text = second + func_8006E898(second, D_8009125C) + 1;
+            func_800567AC(text, D_800840CC, second);
+            second = NULL;
+            if (result != 8) {
+                CARD_RESULT(result, 12);
+                D_80091258 = result;
+                D_80091338 = 2;
+                D_80091268 = 0;
+            }
+            break;
+        case 4:
+            func_8006EE70();
+            text = D_80084080;
+            D_80091338 = 5;
+            D_80091268 = 1;
+            break;
+        case 5:
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            text = D_80084080;
+            if (result != 8) {
+                CARD_RESULT(result, 13);
+                D_80091268 = 0;
+                if (result == 1) {
+                    D_80091338 = BY_VERSION(0, 6);
+                } else {
+                    D_80091258 = result;
+                    D_80091338 = 2;
+                }
+            }
+            break;
+        case 6:
+            func_8006ED60(state, 2);
+            text = D_800840C8;
+            D_80091338 = 7;
+            D_80091268 = 1;
+            break;
+        case 7:
+            D_80091264 = 0;
+            result = func_8006F4FC();
+            text = D_800840C8;
+            if (result != 8) {
+                CARD_RESULT(result, 12);
+                D_80091268 = 0;
+                if (result == 1) {
+                    D_80091338 = 0;
+                } else {
+                    D_80091258 = result;
+                    D_80091338 = 2;
+                }
+            }
+            break;
+        }
+        if (!D_80091268) {
+            s32 flags = 0x503;
+
+            if (second == NULL) {
+                if (D_80091258 == 1) {
+                    flags = 3;
+                } else {
+                    flags = D_80091258 != 200 ? 0x403 : 0;
+                }
+            }
+            prim = func_80029744(prim, state, buffer, flags | (fade << 16), 0);
+        }
+        if (text != NULL) {
+            u32 dim = count;
+
+            if (second != NULL) {
+                u32 answer = D_80091264;
+
+                dim = D_80091260;
+                if (pressed & 0x80) {
+                    if (answer & 1) {
+                        func_8004C4E0(0x1B);
+                        D_80091260 = 1;
+                        D_80091264 = 0;
+                        answer = 0;
+                    }
+                } else if (pressed & 0x20) {
+                    if (!(answer & 1)) {
+                        func_8004C4E0(0x1B);
+                        answer = 1;
+                        D_80091260 = 1;
+                        D_80091264 = 1;
+                    }
+                }
+                if (dim != 0) {
+                    dim += BY_VERSION(20, 24) << shift;
+                    if (dim >= 0x200) {
+                        dim = 0;
+                    }
+                    D_80091260 = dim;
+                    if (dim != 0) {
+                        if (dim < 0x100) {
+                            answer++;
+                        } else {
+                            dim = ~dim & 0xFF;
+                        }
+                    }
+                    dim >>= 1;
+                }
+                if (!(answer & 1)) {
+                    text = second;
+                }
+                if (dim < fade) {
+                    dim = fade;
+                }
+            }
+            prim = func_80062A28(text, prim, &buffer->ot[2], (dim >> 3) | 0x8000, &D_80090818);
+            text = D_80084074;
+            if (shown == 0x10) {
+                text = D_800840C4;
+            }
+            if (shown == 0x11) {
+                text = D_800840D8;
+            }
+            if (shown == 0x12) {
+                text = D_800840EC;
+            }
+            if (shown == 0x1B) {
+                text = D_80084124;
+            }
+            prim = func_80066520(state, buffer, prim, count, text);
+            if ((pressed & 0x4000) && !D_80091268) {
+                if (second != NULL) {
+                    if (D_80091264 & 1) {
+                        func_8004C4E0(0x29);
+                        D_80091338 = next;
+                        count = 0;
+                        break;
+                    }
+                    D_80091258 = 1;
+                }
+                if (D_80091258 != 1) {
+                    func_8004C4E0(0x1B);
+                    switch (shown) {
+                    case 0x1B:
+                        D_80091338 = 38;
+                        break;
+                    case 0x10:
+                        D_80091338 = 0;
+                        break;
+                    case 0xA:
+                        D_80091338 = 13;
+                        break;
+                    case 0x11:
+                        D_80091338 = 22;
+                        break;
+                    default:
+                        D_80091338 = 31;
+                        break;
+                    }
+                    D_80091264 = 0;
+                    D_80091258 = 0;
+                } else {
+                    D_80090624.shown = 0x1D;
+                    D_80090624.last = shown;
+                    func_8004C4E0(0x3C);
+                    if (shown == 0x10) {
+                        D_80090624.next = 7;
+                    } else if (shown == 0x11) {
+                        D_80090624.next = 0;
+                    } else if (shown == 0x1B) {
+                        D_80090624.next = 0x18;
+                    } else {
+                        D_80090624.next = 1;
+                    }
+                }
+            }
+        }
+        count = 0;
+        break;
+    }
+    case 0x16: { /* a bonus stage begins */
+        s32 player;
+        s32 distance;
+        u32 speed;      /* a shade first */
+        u32 level;
+        char *text;
+        TextStyle *style;
+        s32 x;
+
+        func_80067574(state, shift);
+        ring = 0;
+        player = state->bonusPlayer - 1;
+        if (!(state->unk380 & 0x8000)) {
+            func_800608F4(state, state->unk380);
+            state->unk380 |= 0x8000;
+        }
+        SetGeomOffset(0xB8, BY_VERSION(0x78, 0x80));
+        distance = state->unk2FC;
+        speed = fade;
+        if (distance != 0) {
+            speed += (u32) (0x1000 - distance) >> 3;
+        }
+        if (speed >= 0x100) {
+            if ((s32) (0x100 - speed) < 0) {
+                s32 moved = state->unk2F8 - 0x100;
+
+                if (moved < 0) {
+                    moved = 0;
+                }
+                D_80090BD8 = moved * 4;
+            }
+        }
+        if (fade == 0) {
+            state->gameState = STATE_BETWEEN;
+            if (state->unk2FC == 0) {
+                D_80091378 += 1 + shift;
+                if ((u32) D_80091378 >= BY_VERSION(31, 26)) {
+                    state->scores[player].unk16--;
+                    func_8004C504(0x1C);
+                    if (state->scores[player].unk16 == 0) {
+                        state->unk2FC = 0x1000;
+                        count = (u32) (state->angleMin + state->angleMax) >> 1;
+                        state->objects[0].angle = count;
+                        state->players[0].angle = count;
+                        state->objects[1].angle = count;
+                        state->players[1].angle = count;
+                    } else {
+                        D_80091378 = 0;
+                    }
+                }
+            }
+        }
+        if (player != 0) {
+            text = D_800841F0[1];
+            style = &D_80090688;
+        } else {
+            text = D_800841F0[0];
+            style = &D_80090678;
+        }
+        x = state->unk2FC;
+        if (x != 0) {
+            x = 0x200 - ((u32) x >> 3);
+        }
+        style->x = x;
+        D_80090698.x = x;
+        prim = func_80062A28(text, prim, &buffer->ot[2], fade >> 3, style);
+        prim = func_80062A28(D_800841F8, prim, &buffer->ot[2], fade >> 3, &D_80090698);
+        level = state->level;
+        while (level >= 15) {
+            level -= 15;
+        }
+        prim = func_8005FA04(D_80084264, prim, &buffer->ot[2], NULL, level, fade >> 2, -0x28, state);
+        D_80090BD8 = 0;
+        if (distance == 0) {
+            speed = BY_VERSION(0xC3, 0xEA);
+            distance = (fade << 6) + 0x1000;
+        } else {
+            speed = state->unk300;
+            if (speed >= BY_VERSION(0x47, 0x56)) {
+                u32 less = (u32) (speed - BY_VERSION(0x46, 0x55)) >> 3;
+
+                if (less == 0) {
+                    less = 1;
+                }
+                speed -= less;
+                state->unk300 = speed;
+            }
+            if ((u32) distance >= 0x501) {
+                s32 less = (u32) (distance - 0x384) >> 4;
+
+                if (less < 11) {
+                    less = 10;
+                }
+                distance -= less;
+                if ((u32) distance < 0x501) {
+                    distance = 0x500;
+                    state->unk2F8 = 1;
+                    func_80060484(state);
+                }
+                state->unk2FC = distance;
+            }
+        }
+        if (state->unk2F8 == 0) {
+            prim = func_8006CAB0(state, buffer, prim, distance, state->level, speed << shift);
+        }
+        count = 0;
+        break;
+    }
+    case 0x1A: { /* all levels played */
+        char *text = NULL;
+
+        func_80067574(state, shift);
+        count = state->unk2C0;
+        if (count & 0x80) {
+            count = ~count;
+        }
+        D_800901EC = count & 0x7F;
+        count = state->unk39A;
+        if (D_800903BC == 1) {
+            if (count != 0) {
+                text = D_800841D0;
+                state->unk39A = count + 1;
+                if (count >= 4) {
+                    state->quit = 1;
+                }
+            } else {
+                prim = func_80029744(prim, state, buffer, (fade << 16) | 2, 0);
+                if (fade == 0) {
+                    if (pressed & 0x4000) {
+                        state->unk39A = 1;
+                    }
+                }
+            }
+        } else {
+            text = D_8008420C;
+        }
+        if (text != NULL) {
+            prim = func_80062A28(text, prim, &buffer->ot[2], fade >> 3, &D_80090648[2]);
+        }
+        count = 0;
+        prim = func_80062A28(D_80084208, prim, &buffer->ot[2], fade >> 3, &D_80090648[1]);
+        prim = func_80062A28(D_80084204, prim, &buffer->ot[2], fade >> 3, &D_80090648[0]);
+        break;
+    }
+    case 7:
+        D_800913B0 = 0;
+        func_80067574(state, shift);
+#if VERSION_EU
+        {
+            s32 over = state->level >= 30;
+
+            if (HALF_THE_LEVELS(state) && state->level >= 15) {
+                over = 1;
+            }
+            if (over) {
+#else
+        {
+            if (state->level >= 30) {
+#endif
+                D_80090624.shown = 0x1D;
+                D_80090624.next = 0x1A;
+                state->unk39A = 0;
+            }
+        }
+        /* fallthrough */
+    case 4:
+    case 6: { /* the level: the next one, or the one to begin with */
+        s32 level = 1;
+        s32 moved;
+        s32 of;
+        u32 turning;
+        u32 dim2;
+        s32 distance;
+        u32 speed;      /* a shade first */
+        s32 beside;
+        char *title;
+
+#if VERSION_EU
+        state->unk432 = 0;
+#endif
+        D_800901EC = 0x60;
+#if !VERSION_EU
+        ring = 0;
+#endif
+        state->hud[0].hidden = 0x3A;
+        state->hud[1].hidden = 0x3A;
+        if (count == 7) {
+            level = 0;
+            if (state->unk2FC == 0) {
+                if (state->unk34C == 0) {
+                    hint = 0x1E;
+                    if (state->level >= BY_VERSION(2, 6)) {
+                        hint = 0x1F;
+                    }
+                }
+            }
+        } else if (state->unk2FC == 0) {
+            hint = 9;
+        }
+        if (state->unk34C == 0) {
+            if (state->unk2F8 == 0 || !state->splitScreen) {
+                prim = func_80029744(prim, state, buffer, ((fade + state->unk2F8) << 16) | (level | 2) | 0x200, 0);
+            }
+        } else if (state->unk34C == 1) {
+            s32 difficulty = state->difficulty;
+
+            state->unk364 = state->unk34C;
+            state->unk34C = 2;
+            state->unk2FC = 0x1000;
+            state->unk300 = BY_VERSION(0xC3, 0xEA);
+            state->gameState = STATE_BETWEEN;
+            state->flags = 0;
+            state->demo = 0;
+            state->unk1A6 = 0;
+            state->level = 4;
+            state->difficulty = 0;
+#if VERSION_EU
+            D_80092A58_eu = state->scores[0];
+#endif
+            func_800608F4(state, 4);
+            func_8003BD24(state, 1);
+            func_800607C4(state, 0x80);
+            state->gameMode = MODE_ONE_PLAYER;
+            func_80060484(state);
+            state->unk408 = 0;
+            func_800600E4(state);
+            state->difficulty = difficulty;
+        }
+        if (count == 7) {
+            level = state->level;
+        } else {
+            level = D_80091250;
+        }
+        moved = 0;
+        if (state->unk2FC == 0) {
+            if (count != 7) {
+#if VERSION_EU
+                s32 by = 1;
+
+#endif
+#if VERSION_EU
+                if (pressed & 0x80) {
+                    s32 sound;
+
+                    if (HALF_THE_LEVELS(state)) {
+                        HALF_LEVEL(level);
+                    }
+                    if (level != 0) {
+                        level -= by;
+                        if (level < 0) {
+                            level = 0;
+                        }
+                    back:
+                        moved = 1;
+                        D_80091240 = 0x401;
+                        sound = 0x1B;
+                    } else {
+                        sound = 0x2C;
+                        if (count == 4 && !state->unk431) {
+                            state->unk431 = 1;
+                            state->unk2B4 = 1;
+                            goto back;
+                        }
+                    }
+                    func_8004C4E0(sound);
+                    D_800901F0 = 2;
+                }
+#else
+                if (pressed & 0x80) {
+                    s32 sound = 0x2C;
+
+                    if (level != 0) {
+                        level--;
+                        moved = 1;
+                        if (level < 0) {
+                            level = 0;
+                        }
+                        D_80091240 = 0x401;
+                        sound = 0x1B;
+                    }
+                    func_8004C4E0(sound);
+                    D_800901F0 = 2;
+                }
+#endif
+                if (pressed & 0x20) {
+                    u32 last = D_800903C0 - 1;
+#if VERSION_EU
+                    s32 sound;
+#endif
+
+                    if (state->fullLevelAccess) {
+                        last = 29;
+                    }
+#if VERSION_EU
+                    if (HALF_THE_LEVELS(state)) {
+                        if (last >= 15) {
+                            last = 14;
+                        }
+                        HALF_LEVEL(level);
+                    }
+                    if (level == 0 && count == 4 && state->unk431) {
+                        state->unk431 = 0;
+                        state->unk2B4 = 0;
+                        goto on;
+                    } else if ((u32) level < last) {
+                        level += by;
+                    on:
+                        moved = 1;
+                        D_80091240 = 1;
+                        sound = 0x1B;
+                    } else {
+                        sound = 0x2C;
+                    }
+                    func_8004C4E0(sound);
+#else
+                    if ((u32) level < last) {
+                        level++;
+                        moved = 1;
+                        D_80091240 = 1;
+                        func_8004C4E0(0x1B);
+                    } else {
+                        func_8004C4E0(0x2C);
+                    }
+#endif
+                    D_800901F0 = 1;
+                }
+                if (moved) {
+                    D_80091250 = level;
+                }
+                if (pressed & 0x8000) {
+                    u32 difficulty;
+
+                    state->unk3C4 = 0xFFFFFF;
+                    difficulty = state->difficulty + 1;
+                    if (difficulty >= 3) {
+                        difficulty = 0;
+                    }
+#if VERSION_EU
+                    {
+                        s32 shownNow = D_80091254;
+
+                        state->difficulty = difficulty;
+                        D_80091244 = 0x401;
+                        if (difficulty == 2) {
+                            HALF_LEVEL(shownNow);
+                        }
+                        func_80023678(state, shownNow);
+                        func_8004C4E0(0x2C);
+                    }
+#else
+                    state->difficulty = difficulty;
+                    D_80091244 = 0x401;
+                    func_8004C4E0(0x2C);
+                    func_80023678(state, D_80091254);
+#endif
+                }
+                if (D_80091240 == 0) {
+                    if (pressed & 0x4000) {
+                        state->unk2FC = 0x1000;
+                        state->unk300 = BY_VERSION(0xC3, 0xEA);
+#if VERSION_EU
+                        if (HALF_THE_LEVELS(state)) {
+                            HALF_LEVEL(D_80091250);
+                        }
+#endif
+                        func_80063C14(state, D_80091250);
+                        func_8004C4E0(0x29);
+                    }
+                }
+            } else {
+                if (pressed & 0x8000) {
+                    D_80090624.next = 0x10;
+                    D_80090624.shown = 0x1D;
+                    D_80090624.last = count;
+                    func_8004C4E0(0x29);
+                    D_80091338 = 0;
+                }
+                if (pressed & 0x4000) {
+                    state->unk2FC = 0x1000;
+                    state->unk300 = BY_VERSION(0xC3, 0xEA);
+                    state->unk364 = 0;
+                    state->flags = 0;
+                    state->demo = 0;
+                    state->unk1A6 = 0;
+                    state->gameState = STATE_BETWEEN;
+                    func_8004C4E0(0x29);
+                    func_800608D4(state);
+                }
+            }
+        }
+        turning = D_80091240;
+        of = D_80091254;
+        if (turning != 0) {
+            u32 kept;
+
+            turning += BY_VERSION(15, 18) << shift;
+            kept = turning;
+            turning &= 0x3FF;
+            if (turning > 0x100) {
+                if (!(kept & 0x800)) {
+                    D_80091254 = level;
+                    of = level;
+#if VERSION_EU
+                    if (count == 4) {
+                        state->unk430 = state->unk431;
+                    }
+#endif
+                    func_800608F4(state, level);
+                    kept |= 0x800;
+                }
+            }
+            if (turning >= 0x200) {
+                kept = 0;
+            }
+            D_80091240 = kept;
+        }
+        if (turning & 0x100) {
+            turning = ~turning;
+        }
+        dim2 = (turning & 0xFF) >> 1;
+        SetGeomOffset(0xB8, BY_VERSION(0x78, 0x80));
+        distance = state->unk2FC;
+        speed = fade;
+        if (distance != 0) {
+            speed += (u32) (0x1000 - distance) >> 3;
+        }
+        title = D_80090D08[0];
+        if (count == 7) {
+            title = D_80090D08[4];
+        }
+        beside = 0;
+        if (speed >= 0x100) {
+            title = D_80090D08[3];
+            speed = 0x100 - speed;
+            if ((s32) speed < 0) {
+                speed = state->unk2F8;
+                speed -= 0x100;
+                if ((s32) speed < 0) {
+                    speed = 0;
+                }
+                beside = speed * 4;
+                D_80090BD8 = beside;
+                speed = 0;
+            }
+        }
+        if (dim2 < fade) {
+            dim2 = fade;
+        }
+        if (state->unk34C == 0) {
+            u32 place;
+            char *name;
+            s32 shownLevel;
+
+            D_80090BD8 = beside;
+            place = of;
+            while (place >= 15) {
+                place -= 15;
+            }
+            name = D_80090BDC[place];
+            shownLevel = D_80091250;
+#if VERSION_EU
+            if (HALF_THE_LEVELS(state)) {
+                HALF_LEVEL(shownLevel);
+                HALF_LEVEL(of);
+            }
+#endif
+            if (count == 7) {
+                shownLevel = of;
+            }
+            func_800567AC((char *) state->text, D_80090AB4, shownLevel + 1);
+            if ((u32) of >= 15) {
+                func_800567AC((char *) &state->text[0x10], D_80090B88, name);
+                name = (char *) &state->text[0x10];
+            }
+            prim = func_8005FA04(name, prim, &buffer->ot[2], (char *) state->text, place, dim2 >> 2, 0, state);
+        }
+        if (state->unk2FC != 0) {
+            D_80090BD8 = (u32) (0x1000 - state->unk2FC) >> 3;
+        }
+        if (title != NULL && state->unk2F8 == 0) {
+            prim = func_80062A28(title, prim, &buffer->ot[2], speed >> 3, &D_80090738);
+        }
+        if (count != 7) {
+            s32 bonus;
+
+            if ((u32) of >= 30) {
+                bonus = D_800909F4[29];
+            } else {
+                bonus = D_800909F4[of];
+            }
+            if (bonus != 0) {
+                func_800567AC((char *) state->text, D_80090D08[2], bonus);
+                prim = func_80062A28((char *) state->text, prim, &buffer->ot[2], dim2 >> 3, &D_80090748);
+            }
+        } else {
+            u32 n;
+
+            speed = D_80091254;
+            if (speed < BY_VERSION(2, 6) || state->unk34C != 0) {
+                goto noCode;
+            }
+            speed++;
+            if (speed >= 31) {
+                speed = 30;
+            }
+            speed = LevelCode(speed);
+            for (n = 0; n < 8; n++) {
+                state->text2[n] = D_800901E4[(speed >> 14) & 3];
+                speed <<= 2;
+            }
+            state->text2[8] = 0;
+            func_800567AC((char *) state->text, D_800840B4, state->text2);
+            prim = func_80062A28((char *) state->text, prim, &buffer->ot[2], dim2 >> 3, &D_80090768);
+        noCode:;
+        }
+        if (distance == 0) {
+            speed = BY_VERSION(0xC3, 0xEA);
+            distance = (fade << 6) + 0x1000;
+        } else {
+            speed = state->unk300;
+            if (speed >= BY_VERSION(0x47, 0x56)) {
+                u32 less = (u32) (speed - BY_VERSION(0x46, 0x55)) >> 3;
+
+                if (less == 0) {
+                    less = 1;
+                }
+                speed -= less;
+                state->unk300 = speed;
+            }
+            if ((u32) distance >= 0x501) {
+                s32 less = (u32) (distance - 0x384) >> 4;
+
+                if (less < 11) {
+                    less = 10;
+                }
+                distance -= less;
+                if ((u32) distance < 0x501) {
+                    distance = 0x500;
+                    state->unk2F8 = 1;
+                    func_80060484(state);
+                }
+                state->unk2FC = distance;
+            }
+        }
+        if (state->unk2F8 == 0) {
+#if VERSION_EU
+            if (HALF_THE_LEVELS(state)) {
+                HALF_LEVEL(level);
+            }
+#endif
+            prim = func_8006CAB0(state, buffer, prim, distance, level, speed << shift);
+        } else {
+            s32 grey = state->unk2F8 * 4;
+
+            grey = 0x80 - grey;
+            if (grey < 0x10) {
+                grey = 0x10;
+            }
+            D_800901EC = grey;
+        }
+        {
+            u32 changing = D_80091244;
+            s32 which = state->difficulty;
+
+            if (changing != 0) {
+                u32 kept;
+
+                changing += BY_VERSION(15, 18) << shift;
+                kept = changing;
+                changing &= 0x3FF;
+                if (changing < 0x100) {
+                    which++;
+                }
+                if (changing >= 0x200) {
+                    kept = 0;
+                }
+                D_80091244 = kept;
+            }
+            if (changing & 0x100) {
+                changing = ~changing;
+            }
+            changing &= 0xFF;
+            changing >>= 1;
+            if (changing < fade) {
+                changing = fade;
+            }
+            if ((u32) which >= 3) {
+                which = 0;
+            }
+            if (count == 7 || state->unk2FC != 0) {
+                which |= 4;
+            }
+            if (state->unk2F8 == 0) {
+                prim = func_80062A28(D_800841C4[which], prim, &buffer->ot[2], changing >> 3, &D_80090758);
+            }
+        }
+        D_80090BD8 = 0;
+        count = 0;
+        break;
+    }
+    case 5:
+    case 0xD:
+        if (pads & 0x40000000) {
+            if (!(before & 0x40000000)) {
+                picked |= 0x400;
+            }
+        }
+        /* fallthrough */
+    case 3: { /* the ships */
+        u32 which;
+
+        hint = 8;
+#if !VERSION_EU
+        ring = 0;
+#endif
+        D_800901EC = 0x40;
+        prim = func_80029744(prim, state, buffer, (fade << 16) | 0x103, 0);
+        which = 0;
+        turn = D_800901F0;
+        if (count != 3) {
+            if (pressed & 0x10000000) {
+                D_80090624.players |= 2;
+            }
+            if (!(D_80090624.players & 1)) {
+                which = 1;
+            } else if (D_80090624.players & 2) {
+                which = 2;
+            }
+        }
+        prim = func_80065394(state, prim, buffer, fade, shift, which);
+        if (which & 2) {
+            prim = func_80065394(state, prim, buffer, fade, shift, which + 1);
+        }
+        count = 0;
+        break;
+    }
+    case 1: /* the options */
+        hint = 7;
+        count = D_800912FC;
+        if (count != 0) {
+            count = 3;
+        } else {
+            count = 7;
+        }
+        prim = func_80029744(prim, state, buffer, (fade << 16) | count, 2);
+        count = 8;
+        names = D_800905E4;
+        break;
+    case 0x17:
+        state->unk1BC = 0;
+        prim = func_80029744(prim, state, buffer, (fade << 16) | 0x903, 0);
+        prim = func_80064A50(state, prim, &buffer->ot[4], fade, pressed);
+        count = 0;
+        break;
+    case 2: /* the high scores */
+        prim = func_800619B8(prim, &buffer->ot[4], state);
+        prim = func_80029744(prim, state, buffer, (fade << 16) | 1, 7);
+        count = 0;
+        turn = D_800901F0;
+        break;
+    case 0x19:
+        count = 0;
+        state->flags = (state->flags & 0xFFFD) | 0x100;
+        D_80090624.next = 0;
+        break;
+    case 0x18: /* and at the game's end, with the way to save them */
+        state->unk394 = 0;
+        prim = func_800619B8(prim, &buffer->ot[4], state);
+        prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &D_80090638);
+        prim = func_80029744(prim, state, buffer, (fade << 16) | 2, 7);
+        if (pressed & 0x8000) {
+            func_8004C4E0(0x3C);
+            D_80090624.next = 0x1B;
+            D_80090624.last = 0x18;
+            D_80090624.shown = 0x1D;
+            D_80091338 = 38;
+            D_80091264 = 0;
+            D_80091258 = 0;
+        }
+        if (fade == 0) {
+            if (pressed & 0x4000) {
+                func_8006C30C(state);
+                func_8004C4E0(0x29);
+            }
+        }
+        count = 0;
+        turn = D_800901F0;
+        break;
+    case 0: /* the main menu */
+#if VERSION_EU
+        D_800913B0 = 0;
+#endif
+        hint = 7;
+        count = D_800912FC;
+        if (count != 0) {
+            count = 3;
+        } else {
+            count = 7;
+        }
+        prim = func_80029744(prim, state, buffer, (fade << 16) | count, 1);
+        count = 8;
+        break;
+    default:
+        count = D_800912FC;
+        if (count != 0) {
+            count = 3;
+        } else {
+            count = 7;
+        }
+        prim = func_80029744(prim, state, buffer, (fade << 16) | count, 0);
+        count = 8;
+        break;
+    }
+shownNames:
+    if (pressed & 0x2000) {
+        if (fade != 0) {
+            hint = 0;
+        }
+        if (state->hint > 0) {
+            hint = 0;
+        }
+        if (hint != 0) {
+#if VERSION_EU
+            do { /* fake: the hint is read again */
+            } while (0);
+            state->hintObject = NULL;
+            {
+                s32 was = state->hint;
+
+                state->hint = hint | 0x500;
+                state->unk350 = was;
+            }
+#else
+            state->unk350 = state->hint;
+            state->hint = hint | 0x500;
+#endif
+        }
+    }
+    if (pressed & 0x4000) {
+        picked |= 0x800;
+    }
+    angle = &D_80091300[0];
+    if (shown < 0x1C) {
+        angle = &D_80091300[shown];
+    }
+    now = *angle;
+    step = BY_VERSION(10, 12) << shift;
+    if ((pressed & 0x1000) && D_80090624.shown != 0x1D) {
+        s32 to = 0x1C;
+
+        switch (screen) {
+        case 1:
+        case 2:
+        case 3:
+        case 0x11:
+            to = 0;
+            func_8004C4E0(0x3C);
+            break;
+        case 5:
+        case 0xD:
+            func_8004C4E0(0x3C);
+            if ((pads & 0x1000) && !(D_80090624.players & 1)) {
+                D_80090624.players |= 1;
+            } else {
+                to = 0;
+                state->gameMode = MODE_ONE_PLAYER;
+            }
+            break;
+        case 8:
+#if !VERSION_EU
+            func_8004C4E0(0x3C);
+#endif
+            if ((pads & 0x1000) && D_80090C1C[0].unkC == 0) {
+                if (D_80090624.players & 2) {
+                    if (D_80090624.players == 2) {
+                        to = 1;
+                        if (D_80090C1C[1].unkC != 0) {
+                            ((ControlLayout *) D_80090404)[1] = D_800912A4[1];
+                            D_80090C1C[1].unkC = 0;
+                        }
+                    }
+                    D_80090624.players = 2;
+                } else {
+                    to = 1;
+                }
+#if VERSION_EU
+                func_8004C4E0(0x3C);
+#endif
+            }
+            if ((pads & 0x10000000) && D_80090C1C[1].unkC == 0) {
+                if (D_80090624.players & 1) {
+                    D_80090624.players = 1;
+                } else {
+                    to = 1;
+                }
+#if VERSION_EU
+                func_8004C4E0(0x3C);
+#endif
+            }
+            break;
+        case 0x1B:
+            if (!D_80091268) {
+                to = 0x18;
+                func_8004C4E0(0x3C);
+            }
+            break;
+        case 0xA:
+        case 0xF:
+        case 0x12:
+            if (D_80091268) {
+                break;
+            }
+            /* fallthrough */
+        case 9:
+        case 0x13:
+        case 0x14:
+            to = 1;
+            func_8004C4E0(0x3C);
+            break;
+        case 0x10:
+            if (!D_80091268) {
+                to = 7;
+                func_8004C4E0(0x3C);
+            }
+            break;
+        case 4:
+            if (state->unk2FC == 0) {
+                to = 3;
+                func_8004C4E0(0x3C);
+            }
+            break;
+        case 6:
+            if (state->unk2FC == 0) {
+                if (pads & 0x1000) {
+                    D_80090624.players = 1;
+                }
+                if (pads & 0x10000000) {
+                    D_80090624.players = 2;
+                }
+                to = 5;
+                func_8004C4E0(0x3C);
+            }
+            break;
+        case 0:
+            func_8006C30C(state);
+            func_8004C4E0(0x3C);
+            break;
+        }
+        if (to != 0x1C) {
+            u32 from = D_80090624.shown;
+
+            D_80090624.shown = 0x1D;
+            D_80090624.next = to;
+            D_80090624.last = from;
+        }
+    }
+    if (turn == 0) {
+        s32 by = 0;
+
+        if (pads & 0x10) {
+            by = -step;
+        }
+        if (pads & 0x40) {
+            by = step;
+        }
+        if (by == 0) {
+            by = D_800912FC;
+            now += by;
+        } else {
+            if (by != D_800912FC && count != 0) {
+                func_8004C4E0(0x2C);
+            }
+            D_800912FC = by;
+            now += by;
+        }
+    } else if (turn != 1) {
+        now += step;
+    } else {
+        now -= step;
+    }
+    if (screen != 0x1D) {
+        *angle = now;
+    }
+    {
+        u32 *top = &buffer->ot[0x1B7];
+        s32 page = D_8008F6AC;
+        s32 turned = now * 2;
+        s32 found = 0;
+        u32 entry = *top;
+        u32 n;
+
+        line[0].kind = 1;
+        line[1].kind = 0;
+        for (n = 0;; n++) {
+            s32 way;    /* and then the place across */
+            u32 bright; /* and then the colour */
+            s32 front;
+            u32 at2;
+
+            if (n >= count) {
+                goto ringDrawn;
+            }
+            at2 = names->angle;
+            line[0].width = names->width;
+            line[0].u.text = names->text;
+            way = turned + 0x400;
+            way -= at2;
+            bright = way + 0x400;
+            way -= 0x400;
+            way &= 0xFFF;
+            front = 0;
+            if ((u32) way + 0x45 < 0x8B) {
+                front = 1;
+            }
+            way += 0x400;
+            if (bright & 0x800) {
+                bright = ~bright;
+            }
+            bright &= 0x7FF;
+            bright += 0x20;
+            bright >>= 4;
+            if (bright > 0x40) {
+                u32 less = bright - 0x20;
+
+                bright = less + ((bright - 0x40) >> 1);
+                if (bright >= 0x80) {
+                    bright = 0x7F;
+                }
+            } else {
+                bright >>= 1;
+            }
+            bright &= 0xFEFEFEFE;
+            bright >>= 1;
+            bright += 8;
+            if (bright != 0) {
+                bright = (bright << 8) | (bright << 16) | (bright * 2);
+                if ((at2 & 0x4000) || ((at2 & 0x8000) && (state->padStatus & 8))) {
+                    u32 red = bright & 0xFF;
+
+                    bright &= 0xF8F800;
+                    bright >>= 2;
+                    bright += red;
+                    front = 0;
+                }
+                if (front) {
+                    bright = 0x808080;
+                    picked |= n + 1;
+                    found = 1;
+                }
+                if (bright != 0) {
+                    s32 y;
+
+                    way = D_80085D9C[way & 0xFFF];
+                    y = way >> 22;
+                    way <<= 16;
+                    way >>= 22;
+                    way += 0xB8;
+                    y += BY_VERSION(0x70, 0x78);
+                    prim = func_800282E8(line, y, bright, prim, entry, 0x02000000, way * 2);
+                    entry = D_8008EB68;
+                    PAGE_PRIM(prim, entry, page | 0x3C);
+                    prim = func_800282E8(line, y + 2, bright, prim, entry, 0x02000000, (way + 2) * 2);
+                    entry = D_8008EB68;
+                    PAGE_PRIM(prim, entry, page | 0x5C);
+                    names->width = line[0].width;
+                    if (!front) {
+                        D_8009123C = 0x77;
+                    } else {
+                        s32 width = line[0].width;
+                        PrimG4 *band; /* two: dark to grey and back */
+
+                        D_8009123C = n;
+                        y--;
+                        PAGE_PRIM(prim, entry, page | 0x3C);
+                        y <<= 16;
+                        SET_TAG(prim, entry, 8);
+                        entry = PRIM_ADDR(prim);
+                        band = (PrimG4 *) prim;
+                        band[0].color0 = 0x3A000000;
+                        band[1].color0 = 0x3A000000;
+                        band[0].color2 = 0x606060;
+                        band[1].color2 = 0x606060;
+                        band[0].color3 = 0x606060;
+                        band[1].color3 = 0x606060;
+                        band[0].color1 = 0;
+                        band[1].color1 = 0;
+                        way -= (u32) width >> 1;
+                        way &= 0xFFFF;
+                        way += y;
+                        band[0].xy0 = way;
+                        band[0].xy1 = way + width;
+                        way += 9 << 16;
+                        band[0].xy2 = way;
+                        band[1].xy2 = way;
+                        band[0].xy3 = way + width;
+                        band[1].xy3 = way + width;
+                        way += 9 << 16;
+                        band[1].xy0 = way;
+                        band[1].xy1 = way + width;
+                        prim += 9;
+                        SET_TAG(prim, entry, 8);
+                        entry = PRIM_ADDR(prim);
+                        prim += 9;
+                        PAGE_PRIM(prim, entry, page | 0x5C);
+                    }
+                }
+            }
+            names++;
+        }
+    ringDrawn:
+        if (count != 0) {
+            if (found) {
+                if (D_800912FC != 0) {
+                    if (D_8009123C != D_80090B68) {
+                        D_800912FC = 0;
+                    }
+                    D_80090B68 = D_8009123C;
+                }
+            } else {
+                D_80090B68 = -1;
+                if (D_800912FC == 0) {
+                    D_800912FC = BY_VERSION(10, 12) << shift;
+                }
+            }
+        }
+        SET_TAG(prim, entry, 1);
+        ((PrimPage *) prim)->page = page | 0x3C;
+        entry = PRIM_ADDR(prim);
+        *top = entry;
+        prim += 2;
+        if (ring) {
+            SET_TAG(prim, buffer->ot[0x1B8], 4);
+            ((PrimSpriteSized *) prim)->color = 0x66585858;
+            ((PrimSpriteSized *) prim)->xy0 = (BY_VERSION(56, 64) << 16) | 120;
+            ((PrimSpriteSized *) prim)->clut = 0x50764000;
+            ((PrimSpriteSized *) prim)->size = (128 << 16) | 128;
+            buffer->ot[0x1B8] = PRIM_ADDR(prim);
+            prim += 5;
+            PAGE_PRIM(prim, buffer->ot[0x1B8], page | 0x3D);
+        }
+        if (state->bonusPlayer == 0) {
+            if (state->unk2F8 == 0 || !state->splitScreen) {
+                prim = func_80061EC0(prim, &buffer->ot[0x1B8], turned & 0x1FFE, state, shown & 0xF);
+            }
+        } else if (state->unk2F8 == 0) {
+            prim = func_800624FC(prim, &buffer->ot[0x1B8], -(state->cameraAngle * 2) | 0x2000, state, state->unk380 & 0xF, D_800913AC);
+        }
+    }
+    if (!(picked & 0xC00)) {
+        return prim;
+    }
+    switch (screen) {
+    case 0x10:
+        if (D_80091338 == 9) {
+            if (picked & 0xF) {
+                D_8009125C = (picked - 1) & 7;
+                D_80091260 = 0x100;
+                D_80091338 = 10;
+                func_8004C4E0(0x3C);
+            }
+        }
+        break;
+    case 0x11:
+        if (D_80091338 == 27) {
+            if (picked & 0xF) {
+                D_8009125C = (picked - 1) & 7;
+                D_80091260 = 0x100;
+                D_80091338 = 28;
+                func_8004C4E0(0x3C);
+            }
+        }
+        break;
+    case 3:
+        state->unk2FC = 0;
+        state->gameMode = MODE_ONE_PLAYER;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 4;
+        D_80090624.last = screen;
+#if VERSION_EU
+        if (HALF_THE_LEVELS(state)) {
+            HALF_LEVEL(D_80091250);
+        }
+#endif
+        state->level = D_80091250;
+        D_80091254 = D_80091250;
+#if VERSION_EU
+        if (D_80091250 != 0) {
+            state->unk431 = 0;
+        }
+        state->unk430 = state->unk431;
+        state->unk2B4 = state->unk431;
+#endif
+        func_800608F4(state, D_80091250);
+        func_8004C4E0(0x29);
+        break;
+    case 5:
+        if ((picked & 0x800) && (D_80090624.players & 2)) {
+            D_80090624.players &= 0xFFFE;
+            func_8004C4E0(0x3C);
+        } else if ((picked & 0x400) && (D_80090624.players & 1)) {
+            D_80090624.players &= 0xFFFD;
+            func_8004C4E0(0x3C);
+        } else {
+            D_80090624.shown = 0x1D;
+            D_80090624.next = 6;
+            D_80090624.last = screen;
+            state->unk2FC = 0;
+#if VERSION_EU
+            if (HALF_THE_LEVELS(state)) {
+                HALF_LEVEL(D_80091250);
+            }
+#endif
+            state->level = D_80091250;
+            D_80091254 = D_80091250;
+#if VERSION_EU
+            state->unk2B4 = 0;
+            state->unk430 = 0;
+#endif
+            func_800608F4(state, D_80091250);
+            func_8004C4E0(0x29);
+        }
+        break;
+    }
+    /* the names of the main menu, 1 to 8, and of the options, 0x11 to 0x18 */
+    switch (picked & 0x1FF) {
+    case 0x17:
+        D_80090624.players = 1;
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 8;
+        func_8004C4E0(0x3C);
+#if !VERSION_EU
+        D_80090C1C[0].unkE = 0;
+        D_80090C1C[1].unkE = 0;
+#endif
+        break;
+    case 0x14:
+        D_80090624.players = 1;
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 9;
+        func_8004C4E0(0x3C);
+        break;
+    case 0x11:
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0;
+        func_8004C4E0(0x3C);
+        break;
+    case 0x12:
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0xA;
+        D_80091338 = 13;
+        D_80091264 = 0;
+        D_80091258 = 0;
+        func_8004C4E0(0x3C);
+        break;
+    case 0x13:
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0x12;
+        D_80091338 = 31;
+        D_80091264 = 0;
+        D_80091258 = 0;
+        func_8004C4E0(0x3C);
+        break;
+    case 0x18:
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0xF;
+        D_8009139C = 0;
+        func_8004C4E0(0x3C);
+        break;
+    case 8:
+        state->unk34C = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.last = 0;
+        D_80090624.next = 7;
+        func_8004C4E0(0x3C);
+        break;
+    case 1:
+        D_80090624.shown = 0x1D;
+        D_80090624.last = 0;
+        D_80090624.next = 3;
+        state->gameMode = MODE_ONE_PLAYER;
+        D_80091394[1] = 0;
+        D_80091394[0] = 0;
+        func_8004C4E0(0x29);
+        state->unk3B4 = 0;
+        D_800903C4 = 1;
+        func_8006665C(state);
+        break;
+    case 2:
+        state->gameMode = MODE_ONE_PLAYER + 1;
+    twoPlayers:
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 5;
+        D_80090624.last = 0;
+        D_80090624.players = 3;
+        D_80091394[1] = 0;
+        D_80091394[0] = 0;
+        func_8004C4E0(0x29);
+        state->unk3B4 = 0;
+        D_800903C4 = 1;
+        func_8006665C(state);
+        break;
+    case 3:
+        state->gameMode = MODE_ONE_PLAYER + 2;
+        goto twoPlayers;
+    case 0x15:
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0x13;
+        func_8004C4E0(0x3C);
+        break;
+    case 0x16:
+        D_80090624.last = 1;
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0x14;
+        func_8004C4E0(0x3C);
+        break;
+    case 4:
+        D_80090624.shown = 0x1D;
+        D_80090624.next = 0x11;
+        D_80090624.last = 0;
+        D_80091338 = 22;
+        D_80091258 = 0;
+        func_8004C4E0(0x3C);
+        state->unk3B4 = 1;
+        break;
+    case 5:
+        func_800618BC(state);
+        D_80090624.shown = 0x1D;
+        D_80090624.last = 0;
+        D_80090624.next = 2;
+        func_8004C4E0(0x3C);
+        break;
+    case 6:
+        D_80090624.shown = 0x1D;
+        D_80090624.last = 0;
+        D_80090624.next = 1;
+        func_8004C4E0(0x3C);
+        break;
+    case 7:
+        D_80090624.shown = 0x1D;
+        D_80090624.last = 0;
+        D_80090624.next = 0x19;
+        func_8004C4E0(0x3C);
+        break;
+    }
+    return prim;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006761C);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006C30C);
+/* the title's screen, with the demo behind it */
+void func_8006C30C(GameState *state) {
+    s32 i;
+    s32 angle;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006C4D0);
+#if VERSION_EU
+    state->unk2B6 = 0;
+    if (state->unk430) {
+        state->unk2B4 = 0;
+        state->unk430 = 0;
+        func_80021980(state, 0);
+    }
+#endif
+    state->demo = 0;
+    state->scores[2].score = D_80090528[0].score;
+    func_80027C84(state, 2, 0);
+    state->unk2FC = 0;
+    state->players[0].zooming = 0;
+    state->players[1].zooming = 0;
+    state->players[0].zoomTo = 0x500;
+    state->players[1].zoomTo = 0x500;
+    state->unk2F8 = 0;
+    func_800603B8(state, 0);
+    state->screenWidth = 0x170;
+    state->splitScreen = 0;
+    state->projectionTo = 0x140;
+    state->projection = 0x140;
+    SetGeomScreen(0x140);
+    D_800901EC = 0x80;
+    state->unk360 = 0;
+    if (state->bonusPlayer != 0) {
+        SetFarColor(0, 0, 0);
+        state->bonusPlayer = 0;
+        func_800608F4(state, state->level);
+    }
+    state->hud[0].hidden = 0x3A;
+    state->hud[1].hidden = 0x3A;
+    state->gameMode = 0;
+    state->hintObject = NULL;
+    D_80090624.shown = 0;
+    state->gameMode = 0;
+    D_80090624.unkC = 0;
+    state->objects[0].screenY = BY_VERSION(0xB4, 0xBC);
+    state->screenOffsetY = BY_VERSION(0x82, 0x8A);
+    state->cameraDistanceTo[0] = 0x500;
+    state->cameraDistanceTo[1] = 0x500;
+    state->gameState = STATE_PAUSED;
+    state->unk1BC = 0;
+    state->unk364 = 1;
+    state->letterbox = 0;
+    state->letterboxTo = 0;
+    state->flags = 4;
+    state->unk19E = 0;
+    state->unk1A6 = 0;
+    if (state->hint != -1) {
+        state->hint = -2;
+    }
+    state->unk258[0].unk0 = 0;
+    state->unk258[0].unk1 = 0;
+    state->viewMode = 0;
+    state->unk1C4 = 0;
+    state->objects[1].flags = 0;
+    D_8009045C.mode = 1;
+    D_8009045C.z = 0xED8;
+    D_80090480 = 0;
+    angle = 0;
+    for (i = 0; i < 4; i++) {
+        D_800912BC[i].unk4 = angle;
+        D_800912BC[i].unk0 = 0;
+        angle += BY_VERSION(0x186, 0x196);
+    }
+    state->demo = 1;
+    func_8004D1C0(1);
+    if (!(D_8008EC88 & 0xA)) {
+        D_8008EC88 <<= 1;
+    }
+    func_800607C4(state, 0x80);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006C708);
+/* A ring of the menus' tunnel on the screen: its points' xy to out, and its
+   place in the ordering table returned. */
+s32 func_8006C4D0(s32 *out, GameState *state, SVECTOR *v, u32 segment) {
+    s32 depth;
+    Segment *at = &state->segments[segment];
+    RingPoint *points;
+    s32 shapes;
+    s16 scale;
+    u16 i;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006C8FC);
+    shapes = at->shapes;
+    scale = at->scale;
+    points = state->ringPoints[shapes & 0xF];
+    depth = shapes;
+    if (scale == 0) {
+        for (i = 0; i < 5; i++) {
+            gte_ldvxy3cz(points, -SEGMENT_LENGTH & 0xFFFF);
+            gte_rtpt();
+            points += 3;
+            gte_stsxy3c(out);
+            out += 3;
+        }
+        gte_ldvxy0(points);
+        gte_ldvz0(-SEGMENT_LENGTH & 0xFFFF);
+        gte_rtps();
+        gte_stsxy(out);
+    } else {
+        for (i = 0; i < 5; i++) {
+            v[0].vx = (points[0].x * scale) >> 7;
+            v[0].vy = (points[0].y * scale) >> 7;
+            v[0].vz = -SEGMENT_LENGTH;
+            v[1].vx = (points[1].x * scale) >> 7;
+            v[1].vy = (points[1].y * scale) >> 7;
+            v[1].vz = -SEGMENT_LENGTH;
+            v[2].vx = (points[2].x * scale) >> 7;
+            v[2].vy = (points[2].y * scale) >> 7;
+            v[2].vz = -SEGMENT_LENGTH;
+            gte_ldv3c(v);
+            gte_rtpt();
+            points += 3;
+            gte_stsxy3c(out);
+            out += 3;
+        }
+        v[0].vx = (points[0].x * scale) >> 7;
+        v[0].vy = (points[0].y * scale) >> 7;
+        v[0].vz = -SEGMENT_LENGTH;
+        gte_ldv0(v);
+        gte_rtps();
+        gte_stsxy(out);
+    }
+    gte_stsz(&depth);
+    depth >>= 5;
+    if (depth < 0) {
+        depth = 0;
+    }
+    depth += 0x20;
+    if (depth >= OT2_LENGTH) {
+        depth = OT2_LENGTH - 1;
+    }
+    return depth;
+}
 
+/* turns and moves m by `part` (of 0x200) of a segment */
+void func_8006C708(s16 turnZ, s16 turnY, s16 turnX, MATRIX *m, s32 part) {
+    MATRIX turn;
+    SVECTOR v;
+
+    v.vx = (turnX * part) >> 9;
+    v.vy = (turnY * part) >> 9;
+    v.vz = ((turnZ << 1) * part) >> 9;
+    RotMatrix_gte(&v, &turn);
+    gte_MulMatrix0(m, &turn, m);
+    v.vx = 0;
+    v.vy = 0;
+    v.vz = part;
+    gte_ldv0(&v);
+    gte_rtv0();
+    gte_stsv(&v);
+    m->t[0] += v.vx;
+    m->t[1] += v.vy;
+    m->t[2] += v.vz;
+}
+
+/* and by a whole one */
+void func_8006C8FC(s16 turnZ, s16 turnY, s16 turnX, MATRIX *m) {
+    MATRIX turn;
+    SVECTOR v;
+
+    v.vx = turnX;
+    v.vy = turnY;
+    v.vz = turnZ << 1;
+    RotMatrix_gte(&v, &turn);
+    gte_MulMatrix0(m, &turn, m);
+    v.vx = 0;
+    v.vy = 0;
+    v.vz = SEGMENT_LENGTH;
+    gte_ldv0(&v);
+    gte_rtv0();
+    gte_stsv(&v);
+    m->t[0] += v.vx;
+    m->t[1] += v.vy;
+    m->t[2] += v.vz;
+}
+
+#define LINE(p) ((PrimLineG3 *) (p))
+#define FACE(p) ((PrimF4 *) (p))
+
+#ifdef NON_MATCHING
+/* 92 differing words (us 92, eu 92): the order of the first face's words */
+/* The tunnel behind the menus, as lines over see-through faces: from
+   `distance` on, `speed` further along than in the last frame. */
+u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 distance, u32 a4, s32 speed) {
+    SVECTOR v[3];
+    MATRIX m;
+    u32 rgb;
+    u32 tint;
+    u8 count;
+    u16 part;
+    s32 segments;
+    s32 depth;
+    u32 bright;
+    u32 *entryAt;
+    u32 before;
+    u32 entry;
+    u32 length;
+    u32 segment;
+    s32 marked;
+    u32 *words; /* prim's */
+    s32 *near;
+    s32 *far;
+    s32 *other;
+    u32 first, others;
+    u8 i;
+
+    func_80033608(state);
+    tint = 0x700000;
+    if (a4 >= 15) {
+        tint = 0x70;
+    }
+    v[0].vx = 0;
+    v[0].vy = 0;
+    v[0].vz = 0;
+    RotMatrix_gte(&v[0], &m);
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = distance;
+    segments = state->segmentCount;
+    length = state->tunnelLength;
+    segment = state->unk304;
+    segment += speed;
+    while (segment >= length) {
+        segment -= length;
+    }
+    state->unk304 = segment;
+    state->objects[0].position = segment;
+    state->objects[1].position = segment;
+    state->players[0].position = segment;
+    state->players[1].position = segment;
+    speed = ~segment;
+    segment /= SEGMENT_LENGTH;
+    near = D_8008F608;
+    far = D_8008F648;
+    speed &= SEGMENT_LENGTH - 1;
+    count = 0;
+    part = speed;
+    gte_SetRotTransMatrix(&m);
+    func_8006C4D0(near, state, v, segment);
+    segment++;
+    if ((s32) segment >= segments) {
+        segment = 0;
+    }
+    func_8006C708(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX, &m, speed);
+    other = near;
+    near = far;
+    far = other;
+    depth = (((u32) distance >> 4) - 0x100) * 4;
+    gte_lddp(depth);
+    gte_ldrgb_v(0x404040);
+    gte_dpcs();
+    gte_strgb(&rgb);
+    entryAt = &buffer->ot[0x1B1];
+    bright = rgb;
+    entry = *entryAt;
+    do {
+        before = bright;
+        depth += 200;
+        gte_lddp(depth);
+        gte_ldrgb_v(0x404040);
+        gte_dpcs();
+        gte_strgb(&rgb);
+        bright = rgb;
+        gte_ldrgb_v(tint);
+        gte_dpcs();
+        gte_strgb(&rgb);
+        others = rgb;
+        gte_ldrgb_v(0x7070);
+        gte_dpcs();
+        gte_strgb(&rgb);
+        first = rgb;
+        gte_SetTransMatrix(&m);
+        func_8006C4D0(near, state, v, segment);
+        marked = segment & 0xF;
+        words = prim;
+        for (i = 0; i < RING_POINTS; i++) {
+            u32 xy;
+            u32 next = i;
+
+            next++;
+            if (next >= RING_POINTS) {
+                next = 0;
+            }
+            if ((s32) state->faces[segment][i].color.word >= 0) {
+                words[1] = (before & 0xFFFFFF) | 0x5A000000;
+                words[3] = before;
+                xy = far[i];
+                words[10] = xy;
+                words[2] = xy;
+                xy = far[next];
+                words[5] = bright;
+                words[11] = xy;
+                words[4] = xy;
+                xy = near[next];
+                words[7] = 0x55555555;
+                words[12] = near[i];
+                words[13] = xy;
+                words[6] = xy;
+                words += 8;
+                SET_TAG(prim, entry, 7);
+                entry = PRIM_ADDR(prim);
+                prim += 8;
+                SET_TAG(prim, entry, 5);
+                if (i == marked) {
+                    words[1] = first | 0x2A000000;
+                } else {
+                    words[1] = others | 0x2A000000;
+                }
+                entry = PRIM_ADDR(prim);
+                words += 6;
+                prim += 6;
+            }
+        }
+        count++;
+        segment++;
+        if ((s32) segment >= segments) {
+            segment = 0;
+        }
+        func_8006C8FC(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX, &m);
+        other = near;
+        near = far;
+        far = other;
+    } while (count < 20);
+    *entryAt = entry;
+    v[0].vx = 0;
+    v[0].vy = 0;
+    v[0].vz = SEGMENT_LENGTH - 1 - part;
+    gte_ldv0(&v[0]);
+    gte_rtps();
+    gte_stsxy(&D_800913AC);
+    return prim;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CAB0);
+#endif
 
+#ifdef NON_MATCHING
+/* 191 differing words (us 191, eu 191): the masks loaded in the loop, one move */
+/* A copy of a ship's model in front of `end`, in the colours chosen: look[0]
+   to [2] the colours, [3] which of the pictures on it. */
+Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
+    u32 colors[3];
+    u32 rgb;
+    u32 picture = look[3] & 0xF;
+    s32 large;
+    u32 row, column, page;
+    TmdObject *object;
+    TmdFace *face;
+    Tmd *tmd;
+    s32 size;
+    u32 what;
+    s32 groups;
+    s32 *from, *to;
+    s32 left;
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        colors[i] = D_80083F20[(0x3F - *look++) & 0x3F];
+    }
+    object = state->models->objects;
+    object += model;
+    /* the faces lie in front of the next object's points */
+    from = (s32 *) object;
+    size = (s32) object[0].primitives;
+    what = (s32) object[1].vertices - size;
+    size = what;
+    what += sizeof(Tmd) + sizeof(TmdObject);
+    end -= what;
+    tmd = (Tmd *) end;
+    tmd->id = 0x41;
+    tmd->flags = 0;
+    tmd->objectCount = 1;
+    groups = object->primitiveCount;
+    face = (TmdFace *) &tmd->objects[0];
+    to = (s32 *) face;
+    i = sizeof(TmdObject) / 4;
+    do {
+        *to++ = *from++;
+    } while (--i != 0);
+    face = (TmdFace *) ((TmdObject *) face + 1);
+    tmd->objects[0].primitives = face;
+    left = size / 4;
+    from = (s32 *) object->primitives;
+    to = (s32 *) face;
+    while (left != 0) {
+        *to++ = *from++;
+        left--;
+    }
+    large = D_800903C4;
+    row = (picture >> 3) + 9;
+    column = (picture & 3) << 6;
+    page = picture & 4;
+nextKind: {
+        s32 colorCount = 1;
+        u32 uvCount = 0;
+        u32 faces = face->words[0];
+        s32 colorAt = 0;
+
+        what = D_80090B90[(faces >> 16) & 0x3F];
+        faces &= 0xFFFF;
+        switch (what >> 8) {
+        case 1:
+            colorAt = 1;
+            break;
+        case 2:
+            colorAt = 4;
+            uvCount = 3;
+            break;
+        case 3:
+            colorAt = 5;
+            uvCount = 4;
+            break;
+        case 4:
+            colorAt = 1;
+            colorCount = 2;
+            break;
+        case 5:
+            colorAt = 1;
+            colorCount = 3;
+            break;
+        case 6:
+            colorAt = 1;
+            colorCount = 4;
+            break;
+        case 7:
+            colorAt = 4;
+            uvCount = 3;
+            colorCount = 3;
+            break;
+        case 8:
+            colorAt = 5;
+            uvCount = 4;
+            colorCount = 4;
+            break;
+        default:
+            colorCount = 0;
+            break;
+        }
+        what &= 0x3F;
+        do {
+            u32 *color = face->words;
+
+            if (uvCount != 0) {
+                u32 uv0 = face->words[1];
+
+                if (uv0 >> 16 == 0x102C) {
+                    if (large) {
+                        u32 pageBits = page << 12;
+                        u32 rowBits = row << 16;
+                        u32 low = uv0 & 0xFFFF;
+                        u32 uv1 = face->words[2];
+                        u32 add;
+
+                        uv0 &= 0xFFFF0000;
+                        uv0 += ((picture << 6) + 1) << 16;
+                        low = uv0 + low * 2;
+                        add = column + pageBits;
+                        low += add;
+                        uv1 &= 0xFFFF;
+                        uv1 *= 2;
+                        uv1 = uv1 + add + rowBits;
+                        face->words[1] = low;
+                        face->words[2] = uv1;
+                        for (i = 2; i < uvCount; i++) {
+                            face->words[1 + i] = face->words[1 + i] * 2 + add;
+                        }
+                    } else {
+                        face->words[1] = uv0 + (picture << 22) + (picture << 5);
+                        face->words[2] += picture << 5;
+                        for (i = 2; i < uvCount; i++) {
+                            face->words[1 + i] += picture << 5;
+                        }
+                    }
+                }
+            }
+            if (colorCount != 0) {
+                u32 was;
+                s32 count = colorCount;
+                s32 which = 0;
+                s32 byGreen = 0;
+                s32 red, green, blue;
+
+                color += colorAt;
+                was = *color;
+                red = was & 0xFF;
+                green = (was >> 8) & 0xFF;
+                blue = (was >> 16) & 0xFF;
+                if (red == 0) {
+                    if (blue == green) {
+                        byGreen = 1;
+                        which = 1;
+                    }
+                } else if (blue == 0) {
+                    if (green == 0) {
+                        which = 2;
+                    } else if (red == green) {
+                        which = 3;
+                    }
+                }
+                if (which != 0) {
+                    do {
+                        was = *color;
+                        gte_ldrgb_v(colors[which - 1]);
+                        if (byGreen) {
+                            gte_lddp(0x1000 - ((was >> 8) & 0xFF) * 32);
+                        } else {
+                            gte_lddp(0x1000 - (was & 0xFF) * 32);
+                        }
+                        gte_dpcs();
+                        gte_strgb(&rgb);
+                        *color++ = (rgb & 0xFFFFFF) | (was & 0xFF000000);
+                    } while (--count != 0);
+                }
+            }
+            face = (TmdFace *) ((u8 *) face + what);
+        } while (--faces != 0);
+        if (--groups != 0) {
+            goto nextKind;
+        }
+    }
+    return (Tmd *) end;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CF4C);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006D3BC);
+/* the players' ships in their colours, if they aren't there already: player
+   2's at the end of loadBuffer, player 1's in front of it */
+void func_8006D3BC(GameState *state, s32 model, s32 model2) {
+    u8 *end;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006D488);
+    if (model == 0) {
+        model = 2;
+    }
+    if (model2 == 0) {
+        model2 = 2;
+    }
+    if (state->unk2DC[0] != model || state->unk2DC[1] != model2) {
+        if (state->unk2DC[1] == model2) {
+            end = (u8 *) state->unk2D4[1];
+        } else {
+            state->unk2DC[1] = model2;
+            end = state->loadBuffer;
+            end = (u8 *) func_8006CF4C(state, end + 0x64000, model2, &D_800909EC[4]);
+            state->unk2D4[1] = (Tmd *) end;
+        }
+        state->unk2D4[0] = func_8006CF4C(state, end, model, D_800909EC);
+        state->unk2DC[0] = model;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006D4B0);
+void func_8006D488(GameState *state) {
+    func_8006D3BC(state, state->objects[0].model, state->objects[1].model);
+}
+
+/* both players' buttons */
+void func_8006D4B0(GameState *state) {
+    func_800607C4(state, 0);
+    func_800607C4(state, 1);
+}
+
+/* ---- the data ----
+   At the end, as the functions above have been compiled knowing some arrays
+   without their sizes. */
+
+/* eu's picture is 16 lines higher */
+#define FROM_MIDDLE(y) (SCREEN_HEIGHT / 2 + (y))
+#define FROM_BOTTOM(y) (SCREEN_HEIGHT - (y))
+
+#if VERSION_EU
+u32 D_80083CE0[53] = {
+    0x78B8000, 0x48CC00E, 0x48C0022, 0x7840032, 0x7840046, 0x87B80D6, 0x87C406E, 0x3ACC880, 0x3AC0894,
+    0x3ABC8A4, 0x1B6C834, 0x1B5C850, 0xC4C7E8, 0x1B49380, 0x1B59312, 0xBD9328, 0xBD933E, 0x1B713D4, 0x49413F0,
+    0xB241AF0, 0x3AC9E80, 0x49BDF12, 0x3A41EA2, 0x3A39EB2, 0x3A3DEC0, 0x3A31ED0, 0x3A41EDC, 0x58CA06C,
+    0x49C6900, 0x3A66892, 0x3A428AC, 0x49DA93C, 0x49B2956, 0x3A428E2, 0x3A5B280, 0x4A47296, 0x3A4F2A8,
+    0x3A4F2BC, 0x39C32D0, 0x3A4B2E0, 0x49C3C80, 0x49C3C90, 0x49C3CA0, 0x49C3CB0, 0x49D3CC0, 0x49C3CD4,
+    0x49BBCE4, 0xA6AFCF2, 0x86B00E2, 0x812D25C, 0x49BA972, 0x49BBCC0, 0x783B472,
+};
+#else
+u32 D_80083CE0[48] = {
+    0x78B8000, 0x48CC00E, 0x48C0022, 0x67CC0B2, 0x7840046, 0x87B00D8, 0x87C406C, 0x3ACC880, 0x3AC0894,
+    0x3ABC8A4, 0x1B6C834, 0x1B5C850, 0xC4C7E8, 0x1B49380, 0x1B59312, 0xBD9328, 0xBD933E, 0x1B713D4, 0x49413F0,
+    0xB241AF0, 0x3AC9E80, 0x49BDF12, 0x3A41EA2, 0x3A39EB2, 0x3A3DEC0, 0x3A31ED0, 0x3A41EDC, 0x58CA06C,
+    0x49C6900, 0x3A66892, 0x3A568AC, 0x49DA942, 0x49C2958, 0x3A4A8E8, 0x3A5B280, 0x4A47296, 0x3A4F2A8,
+    0x3A4F2BC, 0x3A5F2D0, 0x3A4F2E8, 0x49C3C80, 0x49C3C90, 0x49C3CA0, 0x49C3CB0, 0x49D3CC0, 0x49C3CD4,
+    0x49BBCE4, 0xA6AFCF2,
+};
+#endif
+UnkStruct_80061C50 D_80083DA0[32] = {
+    { 64, 0x808080, 0x71C, 0xAAA },
+    { 57, 0x808080, 0x71C, 0x638 },
+    { 64, 0x808080, 0xAAA, 0xAAA },
+    { 67, 0x808080, 0xAAA, 0xAAA },
+    { 70, 0x808080, 0xAAA, 0xAAA },
+    { 72, 0x808080, 0xAAA, 0xAAA },
+    { 74, 0x808080, 0xAAA, 0xAAA },
+    { 57, 0x808080, 0x71C, 0x71C },
+    { 61, 0x808080, 0x71C, 0x71C },
+    { 59, 0x808080, 0x71C, 0x71C },
+    { 50, 0x808080, 0x800, 0xA71 },
+    { 62, 0x202020, 0x6AA, 0x5C7 },
+    { 40, 0x202020, 0x638, 0x11C7 },
+    { 42, 0x202020, 0x638, 0x638 },
+    { 44, 0x202020, 0x638, 0x638 },
+    { 46, 0x202020, 0x638, 0x638 },
+    { 48, 0x202020, 0x638, 0x638 },
+    { 42, 0x202020, 0x1C7, 0x1C7 },
+    { 44, 0x202020, 0x1C7, 0x1C7 },
+    { 46, 0x202020, 0x1C7, 0x1C7 },
+    { 48, 0x202020, 0x1C7, 0x1C7 },
+    { 50, 0x202020, 0x1C7, 0x2AA },
+    { 63, 0x202020, 0x200, 0x2AA },
+    { 59, 0x202020, 0x200, 0x2AA },
+    { 50, 0x202020, 0x555, 0x638 },
+    { 55, 0x202020, 0x1000, 0xC00 },
+    { 59, 0x202020, 0xE38, 0x1071 },
+    { 61, 0x202020, 0x71, 0x71 },
+    { 63, 0x202020, 0x71, 0x155 },
+    { 70, 0x202020, 0x1000, 0xDBB },
+    { 70, 0x202020, 0xD1C, 0xC00 },
+    { 100, 0x80808, 0x0, 0x1000 },
+};
+u32 D_80083F20[64] = {
+    0, 0x555555, 0xAAAAAA, 0xFFFFFF, 0xAAFFFF, 0x55FFFF, 0xFFC9, 0xAAFFAA, 0x7FFFAA, 0x55FFAA, 0x94FF74,
+    0xAAFF55, 0x55FF55, 0xFF55, 0x55FF00, 0xDF5F, 0x55C9AA, 0xAAAA, 0x55AA55, 0xAA55, 0x9F00, 0x557F00,
+    0x555500, 0x5500, 0x5555, 0x55, 0x550055, 0x94, 0x5500AA, 0xAA00AA, 0x55AA, 0x5555AA, 0x5500DF, 0xFF,
+    0x55FF, 0x557FFF, 0x559FFF, 0x6AAAFF, 0xAAAAFF, 0xFFAAFF, 0xFF55FF, 0xFF00FF, 0xAA55FF, 0xAA00FF, 0xFF55AA,
+    0xAA55AB, 0xFF00AA, 0xAA0055, 0x550000, 0xAA0000, 0xFF0000, 0xD43F55, 0xAA5555, 0xAA5500, 0xDF5500,
+    0xFF5555, 0xAA8A55, 0xAAAA00, 0xFFAA00, 0xFFAA7F, 0xFFAAAA, 0xFFE900, 0xFFFF55, 0xFFFFAA,
+};
+char *D_80084020[BY_VERSION(146, 181)] = { 0 };
+char D_800901E4[5] = "^#@%";
+s32 D_800901EC = 128;
+s32 D_800901F0 = 1;
+u8 D_800901F4[8] = { 0x70, 0x71, 0x72, 0x73, 0x83, 0, 0, 0 };
+#if VERSION_EU
+u8 D_80092028_eu[5] = { 0xC, 0x13, 0x19, 0x22, 0xFF };
+u8 D_80092030_eu[5] = { 0x0, 0x24, 0x13, 0x1C, 0xFF };
+u8 D_80092038_eu[7] = { 0x23, 0x0, 0x13, 0x7, 0x14, 0x1C, 0xFF };
+u8 D_80092040_eu[6] = { 0x8, 0x23, 0x18, 0x13, 0x19, 0xFF };
+u8 D_80092048_eu[9] = { 0x10, 0x2D, 0x6, 0x24, 0x2B, 0x2F, 0xD, 0x2B, 0xFF };
+u8 D_80092054_eu[8] = { 0x21, 0xB, 0x2F, 0x13, 0x11, 0x13, 0xD, 0xFF };
+u8 D_8009205C_eu[7] = { 0x2B, 0x6, 0xD, 0x2D, 0x2B, 0x23, 0xFF };
+u8 D_80092064_eu[4] = { 0x1E, 0x1C, 0x19, 0xFF };
+u8 D_80092068_eu[6] = { 0x32, 0x25, 0x7, 0x2D, 0x13, 0xFF };
+u8 D_80092070_eu[4] = { 0x26, 0x23, 0x2C, 0xFF };
+u8 D_80092074_eu[6] = { 0x11, 0x25, 0x33, 0x2D, 0x1A, 0xFF };
+u8 D_8009207C_eu[4] = { 0x33, 0x2D, 0x1A, 0xFF };
+u8 D_80092080_eu[6] = { 0x25, 0x2D, 0x1C, 0x19, 0x2D, 0xFF };
+u8 D_80092088_eu[9] = { 0x33, 0x3, 0x1A, 0x1E, 0x13, 0x33, 0x2D, 0x1A, 0xFF };
+u8 D_80092094_eu[10] = { 0x0, 0x30, 0x2D, 0xD, 0x31, 0xC, 0x13, 0x19, 0x22, 0xFF };
+u8 D_800920A0_eu[1] = { 0xFF };
+char *D_800920A4_eu[16] = {
+    (char *) D_80092028_eu, (char *) D_80092030_eu, (char *) D_80092038_eu, (char *) D_80092040_eu,
+    (char *) D_80092048_eu, (char *) D_80092054_eu, (char *) D_8009205C_eu, (char *) D_80092064_eu,
+    (char *) D_80092068_eu, (char *) D_80092070_eu, (char *) D_80092074_eu, (char *) D_8009207C_eu,
+    (char *) D_80092080_eu, (char *) D_80092088_eu, (char *) D_80092094_eu, (char *) D_800920A0_eu,
+};
+#else
+u8 D_800901FC[6] = { 0x18, 0x2D, 0x15, 0x19, 0x23, 0xFF };
+u8 D_80090204[8] = { 0x23, 0x7, 0x2D, 0x2D, 0x6, 0x24, 0x23, 0xFF };
+u8 D_8009020C[4] = { 0xC, 0x22, 0xF, 0xFF };
+u8 D_80090210[6] = { 0x1D, 0x12, 0x16, 0x1A, 0xD, 0xFF };
+u8 D_80090218[11] = { 0x16, 0x1A, 0x0, 0xA, 0x1A, 0x11, 0x13, 0x1F, 0x5, 0x1C, 0xFF };
+u8 D_80090224[8] = { 0x1A, 0x1C, 0x9, 0x24, 0x27, 0x5, 0x1C, 0xFF };
+u8 D_8009022C[12] = { 0x2, 0x1C, 0xB, 0x2F, 0x11, 0x17, 0x23, 0x2A, 0x6, 0x24, 0x23, 0xFF };
+u8 D_80090238[7] = { 0x2, 0x17, 0xE, 0x15, 0x1C, 0x19, 0xFF };
+u8 D_80090240[9] = { 0x1, 0x23, 0x29, 0x2F, 0x21, 0x6, 0x24, 0x23, 0xFF };
+u8 D_8009024C[7] = { 0x2, 0x12, 0x20, 0x24, 0x27, 0x23, 0xFF };
+u8 D_80090254[7] = { 0x2, 0x12, 0x19, 0x17, 0x4, 0x1B, 0xFF };
+u8 D_8009025C[7] = { 0x2A, 0x29, 0x2F, 0x28, 0x13, 0x22, 0xFF };
+u8 D_80090264[8] = { 0x14, 0x13, 0xC, 0x19, 0x4, 0x20, 0x17, 0xFF };
+u8 D_8009026C[3] = { 0x24, 0x2D, 0xFF };
+u8 D_80090270[9] = { 0x1D, 0x1C, 0xB, 0x2, 0x12, 0x20, 0x6, 0x24, 0xFF };
+char *D_8009027C[15] = {
+    (char *) D_800901FC, (char *) D_80090204, (char *) D_8009020C, (char *) D_80090210, (char *) D_80090218,
+    (char *) D_80090224, (char *) D_8009022C, (char *) D_80090238, (char *) D_80090240, (char *) D_8009024C,
+    (char *) D_80090254, (char *) D_8009025C, (char *) D_80090264, (char *) D_8009026C, (char *) D_80090270,
+};
+#endif
+u32 D_800902B8[27] = {
+    0x3858800, 0x3854816, 0x384882C, 0x3858842, 0x3848858, 0x3858000, 0x3858016, 0x785402C, 0x3830042,
+    0x383086E, 0x2785004E, 0x10BC2000, 0x386D05C, 0x24C4A028, 0x3855800, 0x3A5AB80, 0x7A56C16, 0x3859816,
+    0x384982C, 0x784C062, 0x7855000, 0x3859016, 0x386902C, 0x7855046, 0x7A56C2C, 0xBDE010, 0xF8FEDC2,
+};
+u32 D_80090324[10] = {
+    0x4FEE080, 0xF4609C, 0x8F75000, 0x8F720AE, 0x4F720E4, 0xCF6A0CA, 0x4FE901E, 0x4F69038, 0x8FF1052, 0xF68000,
+};
+u32 D_8009034C[28] = {
+    0xC914, 0x2A091A, 0x96C814, 0x142A089A, 0x1096C914, 0x262A061A, 0x60C91A, 0x342A091A, 0x582A041A,
+    0x74000521, 0x462A089A, 0x602A041A, 0x3600CC14, 0x4E00C914, 0x2000CA14, 0x1460C91A, 0x2860C91A, 0x1400C594,
+    0x688AC614, 0x682A061A, 0x6000C914, 0x4E60C914, 0x6260CC14, 0x2296C914, 0x3C60C89A, 0x3496C914, 0x4E896C0C,
+    0x4EA36C0C,
+};
+#if VERSION_EU
+char D_800921E8_eu[2] = "0";
+#endif
+s32 D_800903BC = 1;
+s32 D_800903C0 = BY_VERSION(1, 5);
+s32 D_800903C4 = 1;
+u8 D_800903C8[8][12] = {
+    { 7, 0x11, 3, 0x14, 5, 0x10, 0x12, 6, 8, 0x19, 0xA, 0x1B },
+    { 1, 0x11, 3, 0x14, 5, 0x10, 0x16, 6, 8, 0x19, 0xA, 0x1B },
+    { 7, 0x11, 3, 0x14, 5, 0x10, 0x12, 6, 0xB, 0x19, 0xA, 0x18 },
+    { 7, 0x18, 3, 0x14, 5, 0x10, 0x12, 9, 0xB, 0x11, 0xA, 0x16 },
+    { 7, 0x11, 3, 0x14, 5, 0x10, 0x12, 8, 9, 0x1A, 6, 0x1B },
+    { 1, 0x12, 3, 0x14, 5, 0x10, 0x16, 7, 8, 0x19, 0xA, 0x1B },
+    { 1, 0x12, 3, 0x14, 5, 0x10, 0x16, 7, 8, 0x19, 0xA, 0x1B },
+    { 0, 0x11, 3, 0x14, 5, 0x10, 0x10, 6, 0xA, 0x19, 0xB, 0x18 },
+};
+u16 D_80090428[16] = {
+    0x100, 0x400, 0x10, 0x80, 0x20, 0x40, 0x200, 0x800, 0x1000, 0x8000, 0x2000, 0x4000, 0, 0, 0, 0,
+};
+s32 D_80090448[5] = { 4000, 5000, 3500, 2500, 5000 };
+UnkStruct_8009045C D_8009045C = { 1, 0, 0, 0, 3800, 80, 0, 0, 0, 0 };
+s32 D_80090480 = 0;
+RECT D_80090484[2] = {
+    { 80, 50, 208, SCREEN_HEIGHT - 100 },
+    { 80, 306, 208, SCREEN_HEIGHT - 100 },
+};
+RECT D_80090494[2] = {
+    { 0, 0, 368, SCREEN_HEIGHT },
+    { 0, 256, 368, SCREEN_HEIGHT },
+};
+s32 D_800904A4 = 0;
+MenuName D_800904A8[8] = {
+    { 0x0, 0, NULL },
+    { 0x200, 0, NULL },
+    { 0x400, 0, NULL },
+    { 0x600, 0, NULL },
+    { 0x800, 0, NULL },
+    { 0xA00, 0, NULL },
+    { 0xC00, 0, NULL },
+    { 0xE00, 0, NULL },
+};
+MenuName D_800904E8[8] = {
+    { 0x0, 0, NULL },
+    { 0x8200, 0, NULL },
+    { 0x8400, 0, NULL },
+    { 0x600, 0, NULL },
+    { 0x800, 0, NULL },
+    { 0xA00, 0, NULL },
+    { 0xC00, 0, NULL },
+    { 0xE00, 0, NULL },
+};
+HighScore D_80090528[8] = {
+    { 10000, "RAT" },
+    { 7000, "PD" },
+    { 6000, "IRA" },
+    { 5000, "NIK" },
+    { 4000, "PAT" },
+    { 3000, "" },
+    { 2000, "" },
+    { 1000, "" },
+};
+UnkStruct_80090568 D_80090568[14] = {
+    { 0, NULL },
+    { 1000, NULL },
+    { 5000, NULL },
+    { BY_VERSION(10000, 15000), NULL },
+    { BY_VERSION(15000, 40000), NULL },
+    { BY_VERSION(30000, 80000), NULL },
+    { BY_VERSION(50000, 100000), NULL },
+    { BY_VERSION(100000, 200000), NULL },
+    { BY_VERSION(150000, 400000), NULL },
+    { BY_VERSION(200000, 700000), NULL },
+    { BY_VERSION(300000, 1000000), NULL },
+    { BY_VERSION(500000, 1500000), NULL },
+    { BY_VERSION(800000, 2000000), NULL },
+    { BY_VERSION(1000000, 3000000), NULL },
+};
+char D_800905D8[9] = "%d:%s;%s";
+MenuName D_800905E4[8] = {
+    { 0x0, 0, NULL },
+    { 0x200, 0, NULL },
+    { 0x400, 0, NULL },
+    { 0x600, 0, NULL },
+    { 0x800, 0, NULL },
+    { 0xA00, 0, NULL },
+    { 0xC00, 0, NULL },
+    { 0xE00, 0, NULL },
+};
+UnkStruct_80090624 D_80090624 = { 0 };
+TextStyle D_80090638 = { FROM_MIDDLE(80), 0, 0x2026, 0xA0FF };
+TextStyle D_80090648[3] = {
+    { FROM_MIDDLE(-58), 0, 0x2020, 0xA0A0 },
+    { FROM_MIDDLE(-38), 0, 0x2020, 0xA0A0 },
+    { FROM_MIDDLE(-18), 0, 0x2020, 0xA0A0 },
+};
+TextStyle D_80090678 = { FROM_MIDDLE(-80), 0, 0x101030, 0x5050FF };
+TextStyle D_80090688 = { FROM_MIDDLE(-80), 0, 0x301010, 0xFF5050 };
+TextStyle D_80090698 = { FROM_MIDDLE(-60), 0, 0x404040, 0xA0A0A0 };
+TextStyle D_800906A8[2] = {
+    { FROM_MIDDLE(-80), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(-80), 0, 0x301010, 0xFF5050 },
+};
+TextStyle D_800906C8[2] = {
+    { FROM_MIDDLE(-60), 0, 0x202020, 0xA0A0A0 },
+    { FROM_MIDDLE(-60), 0, 0x202020, 0xA0A0A0 },
+};
+TextStyle D_800906E8[4] = {
+    { FROM_MIDDLE(64), 0, 0x101040, 0x5050FF },
+    { FROM_MIDDLE(64), 0, 0x401010, 0xFF5050 },
+    { FROM_MIDDLE(-95), 0, 0x101040, 0x5050FF },
+    { FROM_MIDDLE(80), 0, 0x401010, 0xFF5050 },
+};
+TextStyle D_80090728 = { FROM_MIDDLE(-78), 0, 0x401010, 0xFF7070 };
+TextStyle D_80090738 = { 38, 0, 0x2020, 0xA0A0 };
+TextStyle D_80090748 = { FROM_BOTTOM(39), 0, 0x1030, 0x50FF };
+TextStyle D_80090758 = { 56, 0, 0x1830, 0x20A0FF };
+TextStyle D_80090768 = { FROM_BOTTOM(38), 0, 0x102010, 0x50A050 };
+TextStyle D_80090778 = { FROM_BOTTOM(70), 0, 0x301010, 0xFF5050 };
+TextStyle D_80090788 = { FROM_MIDDLE(-90), 0, 0x301010, 0xFF5050 };
+TextStyle D_80090798 = { FROM_MIDDLE(-90), 0, 0x101030, 0x5050FF };
+TextStyle D_800907A8 = { FROM_BOTTOM(70), 0, 0x101030, 0x5050FF };
+TextStyle D_800907B8 = { FROM_BOTTOM(52), 0, 0x301010, 0xFF5050 };
+TextStyle D_800907C8 = { FROM_BOTTOM(52), 0, 0x101030, 0x5050FF };
+TextStyle D_800907D8 = { FROM_MIDDLE(-16), 24, 0x101030, 0x5050FF };
+TextStyle D_800907E8 = { FROM_MIDDLE(0), -24, 0x301010, 0xFF5050 };
+TextItem D_800907F8[2] = {
+    { 0x1, 0, { NULL } },
+    { 0x0, 0, { NULL } },
+};
+#if VERSION_EU
+TextStyle D_80092638_eu[2] = {
+    { 80, -56, 0x121820, 0x6090E0 },
+    { 80, 200, 0x121820, 0x6090E0 },
+};
+TextStyle D_80092658_eu[2] = {
+    { 110, -56, 0x121820, 0x6090E0 },
+    { 110, 200, 0x121820, 0x6090E0 },
+};
+TextStyle D_80092678_eu[2] = {
+    { 208, -56, 0x121820, 0x6090E0 },
+    { 208, 200, 0x121820, 0x6090E0 },
+};
+#endif
+TextStyle D_80090808 = { FROM_MIDDLE(-40), 0, 0x202020, 0xFFFFFF };
+TextStyle D_80090818 = { FROM_MIDDLE(12), 0, 0x1530, 0x80E0 };
+TextStyle D_80090828 = { FROM_MIDDLE(-8), 0, 0x1530, 0x80FF };
+TextStyle D_80090838 = { FROM_MIDDLE(-28), 0, 0x301515, 0xE08080 };
+TextStyle D_80090848 = { FROM_MIDDLE(12), 0, 0x301515, 0xE08080 };
+TextStyle D_80090858 = { FROM_MIDDLE(32), 0, 0x301530, 0xE080E0 };
+TextStyle D_80090868 = { FROM_MIDDLE(-80), 0, 0x202020, 0xFFFFFF };
+#if VERSION_EU
+TextStyle D_80092708_eu = { 100, 0, 0x301530, 0xE080E0 };
+#endif
+TextStyle D_80090878 = { FROM_MIDDLE(-40), 0, 0x101020, 0x6090E0 };
+TextStyle D_80090888 = { FROM_MIDDLE(-40), 0, 0x101020, 0x6090E0 };
+TextStyle D_80090898 = { FROM_BOTTOM(32), 0, 0x20, 0xF0 };
+u8 D_800908A8[16] = { 0, 0, 0, 0, 3, 5, 6, 4, 1, 7, 2, 8, 9, 0xB, 0xC, 0xA };
+u8 D_800908B8[16] = { 0, 4, 5, 0xB, 0xA, 9, 8, 3, 1, 6, 2, 7, 0, 0, 0, 0 };
+s32 D_800908C8 = 0;
+u32 D_800908CC[3] = { 0x67, 0x8A, 0x8B };
+s32 D_800908D8 = 4;
+s32 D_800908DC = BY_VERSION(2, 20);
+TextStyle D_800908E0[2] = {
+    { FROM_MIDDLE(-88), 0, 0x102020, 0x509090 },
+    { BY_VERSION(22, 25), 0, 0x102020, 0x509090 },
+};
+TextStyle D_80090900 = { FROM_MIDDLE(-68), 0, 0x102020, 0x509090 };
+TextStyle D_80090910 = { FROM_MIDDLE(-18), 0, 0x102020, 0x509090 };
+TextStyle D_80090920[4] = {
+    { FROM_MIDDLE(47), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(47), 0, 0x301010, 0xFF5050 },
+    { FROM_MIDDLE(-13), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(7), 0, 0x301010, 0xFF5050 },
+};
+TextStyle D_80090960[4] = {
+    { FROM_MIDDLE(67), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(67), 0, 0x200808, 0xFF5050 },
+    { FROM_MIDDLE(-33), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(87), 0, 0x200808, 0xFF5050 },
+};
+TextStyle D_800909A0[4] = {
+    { FROM_MIDDLE(87), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(87), 0, 0x200808, 0xFF5050 },
+    { FROM_MIDDLE(-53), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(67), 0, 0x200808, 0xFF5050 },
+};
+char D_800909E0[11] = "X %d, Y %d";
+u8 D_800909EC[8] = { 2, 0x1E, 0x2E, 0, 0x3C, 0xB, 0x32, 0 };
+s32 D_800909F4[30] = {
+    0, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000,
+    80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000, 125000, 130000, 135000, 140000, 145000,
+};
+u8 D_80090A6C[24] = {
+    0, 0x2C, 0x2D, 0x2E, 0x53, 0x47, 0, 0x6C, 0x77, 0x19, 0x2F, 0x68, 0x5E, 0x35, 0x30, 0x5A, 0x7C, 0x5F, 0x57,
+    0x6E, 0x6F, 0, 0, 0,
+};
+#if VERSION_US
+char D_80090A84[7] = "INSECT";
+char D_80090A8C[6] = "KILLS";
+char D_80090A94[6] = "BONUS";
+#endif
+char D_80090A9C[21] = "--------------------";
+char D_80090AB4[3] = "%d";
+#if VERSION_US
+char D_80090AB8[10] = "BONUS- %d";
+#endif
+char D_80090AC4[4] = "---";
+TextStyle D_80090AC8[2] = {
+    { FROM_MIDDLE(54), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(54), 0, 0x301010, 0xFF5050 },
+};
+TextStyle D_80090AE8 = { FROM_MIDDLE(-88), 0, 0x203030, 0x509090 };
+TextStyle D_80090AF8 = { FROM_MIDDLE(72), 0, 0x203030, 0x509090 };
+u8 D_80090B08[33] = "ABCDEFG.HIJKLMN.OPQRSTU.VWXYZ...";
+u8 D_80090B2C[8] = { 0x3C, 0x4C, 0x35, 0x26, 0x4C, 0, 0, 0 };
+u8 D_80090B34[8] = { 0x3F, 0x32, 0x45, 0x4C, 0x4C, 0, 0, 0 };
+TextStyle D_80090B3C = { FROM_MIDDLE(50), -64, 0x101040, 0x5050FF };
+TextStyle D_80090B4C = { FROM_MIDDLE(67), -64, 0x202030, 0x7070A0 };
+u32 D_80090B5C = 0;
+u32 D_80090B60 = 0;
+u8 D_80090B64[4] = { 0x1F, 0xA, 4, 0x1F };
+s32 D_80090B68 = 0;
+char D_80090B6C[24] = "no bonus reset on death";
+char D_80090B84[4] = "...";
+char D_80090B88[5] = "%s [";
+u16 D_80090B90[36] = {
+    0, 0x10C, 0x110, 0x110, 0x410, 0x518, 0x61C, 0x118, 0x110, 0x110, 0x118, 0x11C, 0x21C, 0x320, 0x724, 0x82C,
+    0x110, 0x114, 0x518, 0x620, 0x18, 0x20, 0x724, 0x830, 0x114, 0x118, 0x51C, 0x624, 0x1C, 0x24, 0x728, 0x834,
+    0x21C, 0x324, 0x220, 0x328,
+};
+s32 D_80090BD8 = 0;
+#if VERSION_EU
+Score D_80092A58_eu = { 0 };
+#endif
+char *D_80090BDC[15] = { 0 };
+s32 D_80090C18 = 0; /* unused */
+UnkStruct_80090C1C D_80090C1C[2] = { 0 };
+s32 D_80090C3C[4] = { 0 }; /* unused */
+char *D_80090C4C[20] = { 0 }; /* texts that nothing here reads */
+s32 D_80090C9C[12] = { 0 }; /* unused */
+char *D_80090CCC[8] = { 0 };
+s32 D_80090CEC = 0;
+s32 D_80090CF0 = 0;
+char *D_80090CF4[5] = { 0 };
+char *D_80090D08[5] = { 0 };
+s32 D_80090D1C = 0; /* unused */
+SVECTOR D_80090D20[12] = {
+    { 250, 64, -237, 0 },
+    { 250, -13, -237, 0 },
+    { 252, -88, -59, 0 },
+    { 300, -88, -8, 0 },
+    { 204, -88, 0, 0 },
+    { 250, -88, 54, 0 },
+    { -255, 62, -237, 0 },
+    { -255, -13, -237, 0 },
+    { -251, -93, -72, 0 },
+    { -179, -93, 4, 0 },
+    { -323, -93, 2, 0 },
+    { -251, -93, 79, 0 },
+};
+s32 D_80090D80 = 0;
+s32 D_80090D84[2] = { 0 };
+u8 D_80090D8C[2][3] = { 0 };
+s32 D_80090D94 = 0;
+char *D_80090D98[12] = { 0 };
+char *D_80090DC8[12] = { 0 };

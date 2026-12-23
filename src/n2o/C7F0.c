@@ -3,6 +3,7 @@
 #include "game/state.h"
 #include "game/timing.h"
 #include "n2o/34690.h"
+#include "n2o/3EA70.h"
 #include "n2o/83C.h"
 #include "n2o/146A4.h"
 #include "n2o/1AE4C.h"
@@ -29,7 +30,6 @@ extern u16 D_8008EEC0[2]; /* by player: frames the laser button is held */
 s32 D_8008EEC4;
 s32 D_80091198;
 u16 D_800911A8;
-extern char *D_80084144[]; /* func_8003C390 takes [0] */
 extern u16 D_8008ED8C[3];
 extern u16 D_8008EEC8[6];
 s32 D_8008EFBC;

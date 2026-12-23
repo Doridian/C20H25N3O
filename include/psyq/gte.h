@@ -260,6 +260,17 @@
                      :                                                              \
                      : "r"(r0))
 
+/* and with one z for all three, from a value */
+#define gte_ldvxy3cz(r0, r1)                                                        \
+    __asm__ volatile("lwc2\t$0, 0(%0)\n\t"                                          \
+                     "lwc2\t$2, 4(%0)\n\t"                                          \
+                     "lwc2\t$4, 8(%0)\n\t"                                          \
+                     "mtc2\t%1, $1\n\t"                                             \
+                     "mtc2\t%1, $3\n\t"                                             \
+                     "mtc2\t%1, $5"                                                 \
+                     :                                                              \
+                     : "r"(r0), "r"(r1))
+
 /* V0 from a VECTOR (its words' low halves) */
 #define gte_ldlv0(r0)                                                               \
     __asm__ volatile("lhu\t$13, 4(%0)\n\t"                                          \
@@ -588,6 +599,7 @@
 #define gte_ldvz1(...) port_gte_ldvz1(__VA_ARGS__)
 #define gte_ldvz2(...) port_gte_ldvz2(__VA_ARGS__)
 #define gte_ldvxy3c(...) port_gte_ldvxy3c(__VA_ARGS__)
+#define gte_ldvxy3cz(...) port_gte_ldvxy3cz(__VA_ARGS__)
 #define gte_ldrgb_v(...) port_gte_ldrgb_v(__VA_ARGS__)
 #define gte_ldrgb3c(...) port_gte_ldrgb3c(__VA_ARGS__)
 #define gte_ldrgb3c_2(...) port_gte_ldrgb3c_2(__VA_ARGS__)
@@ -672,6 +684,7 @@
 #define gte_ldvz1(...)
 #define gte_ldvz2(...)
 #define gte_ldvxy3c(...)
+#define gte_ldvxy3cz(...)
 #define gte_ldrgb_v(...)
 #define gte_ldrgb3c(...)
 #define gte_ldrgb3c_2(...)
