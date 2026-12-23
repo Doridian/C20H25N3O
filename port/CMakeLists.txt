@@ -127,6 +127,8 @@ port_test(gpu gpu/tests/test_gpu.c psx_gpu)
 port_test(spu spu/tests/test_spu.c psx_spu)
 port_test(mdec mdec/tests/test_mdec.c psx_mdec)
 port_test(gte tests/test_gte.c psx_gte)
+set(gte_macros_args ${PORT_GAME_INCLUDE}/psyq/gte.h)
+port_test(gte_macros tests/test_gte_macros.c psx_gte)
 port_test(xa xa/tests/test_xa.c psx_xa)
 
 # ---- SDL and OpenGL ----

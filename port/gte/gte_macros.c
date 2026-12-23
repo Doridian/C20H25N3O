@@ -295,3 +295,125 @@ void port_gte_nccs(void) {
 void port_gte_strgb(void *r0) {
     sw(r0, 0, (s32) psx_gte_read_data(&gte, 22));
 }
+
+/* ---- the ones N2O's C has besides ---- */
+void port_gte_SetRotMatrix2(const MATRIX *r0) {
+    set_matrix(0, r0);
+}
+
+/* (its fifth word whole, of which the GTE keeps the low half) */
+void port_gte_SetRotTransMatrix(const MATRIX *r0) {
+    set_matrix(0, r0);
+    port_gte_SetTransMatrix(r0);
+}
+
+void port_gte_lddq8(int32_t r0, int32_t r1) {
+    psx_gte_write_ctrl(&gte, 27, (u32) r0 << 8);
+    psx_gte_write_ctrl(&gte, 28, (u32) r1 << 8);
+}
+
+/* (the fifth word is R33 sign-extended, as cfc2 reads it, and its high half
+   the MATRIX's pad: written, as the PlayStation's sw does) */
+void port_gte_ReadRotMatrix(MATRIX *r0) {
+    for (unsigned i = 0; i < 8; i++)
+        sw(r0, 4 * i, (s32) psx_gte_read_ctrl(&gte, i));
+}
+
+/* vector `slot` from an SVECTOR */
+static void load(int slot, const void *p) {
+    ldv((unsigned) slot * 2, p);
+    if (port_gtewatch)
+        port_gtewatch->load(slot, p);
+}
+
+void port_gte_ldv3c(const void *r0) {
+    for (int i = 0; i < 3; i++)
+        load(i, (const char *) r0 + 8 * i);
+}
+
+void port_gte_ldv01(const void *r0, const void *r1) {
+    load(0, r0);
+    load(1, r1);
+}
+
+void port_gte_ldv01c(const void *r0) {
+    load(0, r0);
+    load(1, (const char *) r0 + 8);
+}
+
+void port_gte_ldv1(const void *r0) { load(1, r0); }
+void port_gte_ldv2(const void *r0) { load(2, r0); }
+
+/* (put together from two places: from no SVECTOR the watcher could know) */
+static void load_part(int slot, unsigned reg, u32 v) {
+    if (port_gtewatch)
+        port_gtewatch->load(slot, NULL);
+    psx_gte_write_data(&gte, reg, v);
+}
+
+void port_gte_ldvxy0(const void *r0) { load_part(0, 0, (u32) lw(r0, 0)); }
+void port_gte_ldvxy1(const void *r0) { load_part(1, 2, (u32) lw(r0, 0)); }
+void port_gte_ldvxy2(const void *r0) { load_part(2, 4, (u32) lw(r0, 0)); }
+void port_gte_ldvz0(int32_t r0) { load_part(0, 1, (u32) r0); }
+void port_gte_ldvz1(int32_t r0) { load_part(1, 3, (u32) r0); }
+void port_gte_ldvz2(int32_t r0) { load_part(2, 5, (u32) r0); }
+
+void port_gte_ldrgb_v(uint32_t r0) {
+    psx_gte_write_data(&gte, 6, r0);
+}
+
+void port_gte_ldrgb3c(const void *r0) {
+    psx_gte_write_data(&gte, 20, (u32) lw(r0, 0));
+    psx_gte_write_data(&gte, 6, (u32) lw(r0, 0));
+    psx_gte_write_data(&gte, 21, (u32) lw(r0, 4));
+    psx_gte_write_data(&gte, 22, (u32) lw(r0, 8));
+}
+
+void port_gte_ldrgb3(const void *r0, const void *r1, const void *r2) {
+    psx_gte_write_data(&gte, 20, (u32) lw(r0, 0));
+    psx_gte_write_data(&gte, 21, (u32) lw(r1, 0));
+    psx_gte_write_data(&gte, 22, (u32) lw(r2, 0));
+    psx_gte_write_data(&gte, 6, (u32) lw(r2, 0));
+}
+
+void port_gte_ncct(void) { psx_gte_op(&gte, 0x4B18043F); }
+void port_gte_dpcs(void) { psx_gte_op(&gte, 0x4A780010); }
+void port_gte_dpct(void) { psx_gte_op(&gte, 0x4AF8002A); }
+
+void port_gte_stsxy0(void *r0) {
+    sxy(r0, 0, 12);
+}
+
+void port_gte_stflg(void *r0) {
+    sw(r0, 0, (s32) psx_gte_read_ctrl(&gte, 31));
+}
+
+void port_gte_stsz12(void *r0, void *r1) {
+    sw(r0, 0, (s32) psx_gte_read_data(&gte, 17));
+    sw(r1, 0, (s32) psx_gte_read_data(&gte, 18));
+}
+
+static void sxy3(void *p, size_t a, size_t b, size_t c) {
+    sxy(p, a, 12);
+    sxy(p, b, 13);
+    sxy(p, c, 14);
+}
+
+static void rgb3(void *p, size_t a, size_t b, size_t c) {
+    sw(p, a, (s32) psx_gte_read_data(&gte, 20));
+    sw(p, b, (s32) psx_gte_read_data(&gte, 21));
+    sw(p, c, (s32) psx_gte_read_data(&gte, 22));
+}
+
+void port_gte_stsxy3c(void *r0) { sxy3(r0, 0, 4, 8); }
+void port_gte_strgb3c(void *r0) { rgb3(r0, 0, 4, 8); }
+void port_gte_strgb3_g3(void *r0) { rgb3(r0, offsetof(POLY_G3, r0), offsetof(POLY_G3, r1), offsetof(POLY_G3, r2)); }
+void port_gte_strgb3_gt3(void *r0) { rgb3(r0, offsetof(POLY_GT3, r0), offsetof(POLY_GT3, r1), offsetof(POLY_GT3, r2)); }
+
+/* a primitive's byte offset on the PlayStation, past its tag's 4 bytes */
+static size_t here(int off) {
+    return (size_t) off - 4 + offsetof(POLY_G3, r0);
+}
+
+void port_gte_stsxy3_at(void *r0, int a, int b, int c) { sxy3(r0, here(a), here(b), here(c)); }
+void port_gte_strgb3_at(void *r0, int a, int b, int c) { rgb3(r0, here(a), here(b), here(c)); }

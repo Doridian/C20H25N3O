@@ -197,8 +197,8 @@ size_t ns_packet(NetSession *s, int peer, uint8_t *buf) {
     while (nh < NS_HASHES && nh < s->hashed && s->mine[(s->hashed - 1 - nh) % NS_RING].valid &&
            s->mine[(s->hashed - 1 - nh) % NS_RING].frame == s->hashed - 1 - nh)
         nh++;
-    buf[0] = 'M';
-    buf[1] = 'J';
+    buf[0] = 'N';
+    buf[1] = '2';
     buf[2] = 1;
     buf[3] = (uint8_t)s->local;
     put32(buf + 4, s->have[peer]);
@@ -233,7 +233,7 @@ size_t ns_packet(NetSession *s, int peer, uint8_t *buf) {
 int ns_receive(NetSession *s, int peer, const uint8_t *buf, size_t n) {
     uint32_t ack, first, count, nh, hf, i;
     const uint8_t *p;
-    if (n < 24 || buf[0] != 'M' || buf[1] != 'J' || buf[2] != 1 || buf[3] != peer || peer == s->local ||
+    if (n < 24 || buf[0] != 'N' || buf[1] != '2' || buf[2] != 1 || buf[3] != peer || peer == s->local ||
         peer >= s->np)
         return -1;
     if (s->dropped[peer])

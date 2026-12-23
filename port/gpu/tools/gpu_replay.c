@@ -158,23 +158,30 @@ static PsxSoft *ln_soft;
 static uint8_t ln_map[NPIX];
 static uint16_t ln_before[NPIX];
 
-static void ln_mark(int mark) {
-    for (int i = 0; i < NPIX; i++)
+/* (a primitive changes nothing outside its drawing area's lines) */
+static void ln_keep(const PsxPrim *p) {
+    int y0 = p->st.clip_y0, n = p->st.clip_y1 + 1 - y0;
+    if (n > 0)
+        memcpy(ln_before + y0 * PSXGPU_VRAM_W, ln_soft->vram + y0 * PSXGPU_VRAM_W, (size_t)n * PSXGPU_VRAM_W * 2);
+}
+static void ln_mark(const PsxPrim *p, int mark) {
+    int end = (p->st.clip_y1 + 1) * PSXGPU_VRAM_W;
+    for (int i = p->st.clip_y0 * PSXGPU_VRAM_W; i < end; i++)
         if (ln_before[i] != ln_soft->vram[i])
             ln_map[i] = (uint8_t)mark;
 }
 static void l_line(void *c, const PsxPrim *p) {
-    memcpy(ln_before, ln_soft->vram, sizeof ln_before);
+    ln_keep(p);
     ln_inner.line(c, p);
-    ln_mark(1);
+    ln_mark(p, 1);
 }
 static void l_polygon(void *c, const PsxPrim *p) {
     int opaque = !(p->op & 2);
     if (opaque)
-        memcpy(ln_before, ln_soft->vram, sizeof ln_before);
+        ln_keep(p);
     ln_inner.polygon(c, p);
     if (opaque)
-        ln_mark(0);
+        ln_mark(p, 0);
 }
 
 static void print_census(void) {
