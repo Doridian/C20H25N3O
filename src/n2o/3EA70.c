@@ -2192,14 +2192,15 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         }
         switch (row) {
         case 0: {
-            u32 x = fade * 2 + 0x98;
-            u32 xy = ((y + 0x12) << 16) + x;
-            u32 first = xy;
+            u32 xy = fade * 2 + 0x98;
+            u32 first;
             u32 lit = 0x26060FF, unlit = 0x2383838;
             u8 on;
             u32 i, j;
 
             value = D_8008E884.values[SETTING_MODE];
+            xy = ((y + 0x12) << 16) + xy;
+            first = xy;
             on = D_80090B64[value];
             for (i = 0;; i++) {
                 if (i >= 2) {
@@ -2659,7 +2660,7 @@ static inline u32 LevelCode(u32 level) {
     }
 
 #ifdef NON_MATCHING
-/* 123 differing words (us 123, eu 0): the order of some loads and stores, and a few registers */
+/* 93 differing words (us 93, eu 106): the order of some loads and stores, and a few registers */
 /* The menus, a screen each (D_80090624), and what the ring of names under
    most of them does: draws the screen, reads the pads and goes on to the
    next one.  `shift` is 1 when the game runs at half its speed. */
@@ -3261,7 +3262,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 control->unk8 = next;
                 dim = next & 0x1FF;
             }
-            do {
+            do { /* fake: the block ends GCC's sharing of the addresses */
                 D_8009129C.vy = dim * 8 + 0x800;
             } while (0);
             D_8009127C.t[0] = 0;
@@ -3272,7 +3273,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             dim &= 0xFF;
             D_8009129C.vz = fade + 0x50;
             D_8009129C.vx = fade * 4 + 0xFA74 + dim * 2;
-            do {
+            do { /* fake: as above */
             } while (0);
             RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
             dim >>= 1;
@@ -5183,7 +5184,7 @@ shownNames:
         }
         if (hint != 0) {
 #if VERSION_EU
-            do {
+            do { /* fake: the hint is read again */
             } while (0);
             state->hintObject = NULL;
             {
@@ -5904,7 +5905,7 @@ void func_8006C8FC(s16 turnZ, s16 turnY, s16 turnX, MATRIX *m) {
 #define FACE(p) ((PrimF4 *) (p))
 
 #ifdef NON_MATCHING
-/* 92 differing words (us 92, eu 0): the order of the first face's words */
+/* 92 differing words (us 92, eu 92): the order of the first face's words */
 /* The tunnel behind the menus, as lines over see-through faces: from
    `distance` on, `speed` further along than in the last frame. */
 u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 distance, u32 a4, s32 speed) {
@@ -6061,7 +6062,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CAB0);
 #endif
 
 #ifdef NON_MATCHING
-/* 191 differing words (us 191, eu 0): the masks loaded in the loop, one move */
+/* 191 differing words (us 191, eu 191): the masks loaded in the loop, one move */
 /* A copy of a ship's model in front of `end`, in the colours chosen: look[0]
    to [2] the colours, [3] which of the pictures on it. */
 Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
