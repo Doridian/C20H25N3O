@@ -3,8 +3,12 @@
 #include "game/object.h"
 #include "game/state.h"
 #include "game/timing.h"
+#include "game/model_draw.h"
 #include "game/tunnel.h"
+#include "n2o/1AE4C.h"
 #include "n2o/24454.h"
+#include "n2o/2C48.h"
+#include "n2o/2D274.h"
 #include "n2o/34690.h"
 #include "n2o/35FAC.h"
 #include "n2o/38494.h"
@@ -49,8 +53,8 @@ u32 D_800900F8[15] = {
 u8 D_80090134[4] = { 0x0B, 0x0C, 0x0B, 0x0D };
 MATRIX D_80090138 = { 0 };
 MATRIX D_80090158 = { 0 };
-s32 D_80090178 = 0;
-s32 D_8009017C = 0;
+Object *D_80090178 = NULL; /* the last of KIND(0x32) drawn, */
+s32 D_8009017C = 0; /* and the height of the last of it or KIND(0x6A) */
 s16 D_80090180[16] = {
     -110, -32, 43, 112, 172, 222, 259, 282, 290, 282, 259, 222, 172, 112, 43, -32,
 };
@@ -402,7 +406,7 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
 }
 
 #ifdef NON_MATCHING
-/* 57 differing words: the registers of here, next and size */
+/* 57 differing words (us 57, eu 57): the registers of here, next and size */
 /* where an object stands at an angle: vy the wall's distance from the ring's
    middle, vx the angle there and vz the wall's, rounded near a corner */
 void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
@@ -589,7 +593,7 @@ s32 func_8005A404(Object *object, Tmd *tmd) {
 }
 
 #ifdef NON_MATCHING
-/* 5 differing words: tmd's and the angle's registers */
+/* 5 differing words (us 5, eu 5): tmd's and the angle's registers */
 s32 func_8005A540(Object *object, Tmd *tmd) {
     SVECTOR *points;
     s32 i = object->unk8 << 6;
@@ -755,7 +759,7 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
 }
 
 #ifdef NON_MATCHING
-/* 2 differing words: the place of `right = pair >> 8` */
+/* 2 differing words (us 2, eu 2): the place of `right = pair >> 8` */
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
     SVECTOR *points = tmd->objects[0x54].vertices;
@@ -828,7 +832,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A9A8);
 
 /* three points of an object that stands on the wall, put on it: there and to
    both sides.  unk5 lets it sink in near its end. */
-void func_8005AB20(Object *object, u16 scale, u16 nextScale, s32 position, Ring *ring, Tmd *tmd) {
+void func_8005AB20(Object *object, u16 scale, u16 nextScale, u16 position, Ring *ring, Tmd *tmd) {
     u32 value = object->model;
     TmdObject *part = tmd->objects;
     SVECTOR *points;
@@ -924,7 +928,1127 @@ void func_8005AEA8(MATRIX *matrix, SVECTOR *v) {
     gte_SetRotTransMatrix(matrix);
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005AF88);
+/* An SVECTOR as the two words it is, to clear vx and vy at once. */
+typedef struct VectorWords {
+    u32 xy;
+    u32 z;
+} VectorWords;
+SIZE_CHECK(VectorWords, 8);
+
+/* The steps of func_8005AF88: matrix turned by v; moved by v, in its own
+   directions; and v's place on the screen, for the object. */
+#define TURN()                            \
+    {                                     \
+        RotMatrixZYX_gte(&v, &turned);    \
+        MUL_MATRIX(matrix, &turned, matrix); \
+    }
+#define MOVE()                 \
+    {                          \
+        gte_ldv0(&v);          \
+        gte_rtv0();            \
+        gte_stsv(&v);          \
+        matrix->t[0] += v.vx;  \
+        matrix->t[1] += v.vy;  \
+        matrix->t[2] += v.vz;  \
+    }
+#define PROJECT()                    \
+    {                                \
+        gte_ldv0(&v);                \
+        gte_rtps();                  \
+        gte_stsxy(&object->screenX); \
+    }
+/* the effects of 2D274: they have words for primitives */
+#define EFFECT(function, args...) ((Prim *) function(ot, (u32 *) p, args))
+
+/* Draws a list of objects (Object.next), each by its kind.  `matrix` is the
+   view's, turned and moved to the segment; `distance` is what the camera has
+   gone into it, and `segment` where the objects are. */
+Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distance, Segment *segment, GameState *state) {
+    MATRIX saved;
+    SVECTOR place;
+    SVECTOR v;
+    MATRIX turned;
+    u32 depth;
+    Tmd *models;
+    Ring *ring;
+    Ring *next;
+    u32 turns;
+    u16 scale;
+    s16 ahead;
+    u16 kind;
+    s16 here;
+    u16 flags;
+    s16 height;
+    u32 shape;
+    u32 nextShape;
+    u32 word;
+    s32 time;
+
+    models = state->models;
+    copyWords(&saved, matrix, 8);
+    shape = segment->shapes;
+    nextShape = shape >> 4;
+    shape &= 0xF;
+    ring = &state->rings[shape];
+    word = WORD(segment->turnX);
+    if (nextShape != shape) {
+        next = &state->rings[nextShape];
+    } else {
+        next = NULL;
+    }
+    turns = word;
+    scale = word >> 24;
+    for (;;) {
+        ahead = ((object->position - distance) & 0x1FF) - 0x200;
+        flags = object->flags;
+        v.vx = (s8) turns * ahead >> 9;
+        v.vy = (s8) (turns >> 8) * ahead >> 9;
+        v.vz = ((s8) (turns >> 16) << 1) * ahead >> 9;
+        RotMatrix_gte(&v, &turned);
+        MUL_MATRIX(matrix, &turned, matrix);
+        gte_SetRotMatrix2(matrix);
+        WORD(v.vx) = 0;
+        v.vz = ahead;
+        {
+            u32 hit;
+
+            gte_ldv0(&v);
+            gte_rtv0();
+            gte_stsv(&v);
+            matrix->t[0] += v.vx;
+            matrix->t[1] += v.vy;
+            hit = object->unkE;
+            matrix->t[2] += v.vz;
+            D_800901E0 = hit;
+            ((VectorWords *) &v)->xy = 0;
+            if (next != NULL) {
+                func_8005A274(object->angle, &place, ring, next, -ahead);
+            } else {
+                func_8005A090(object->angle, &place, ring);
+            }
+            here = place.vx;
+            v.vz = here;
+            RotMatrix_gte(&v, &turned);
+            MUL_MATRIX(matrix, &turned, matrix);
+            gte_SetRotMatrix2(matrix);
+            v.vx = 0;
+            if (flags & 0x100) {
+                height = object->unk1A;
+            } else {
+                height = place.vy;
+                if (scale != 0) {
+                    u16 size = segment[1].scale;
+
+                    ahead &= 0x1FF;
+                    if (size == 0) {
+                        size = 0x80;
+                    }
+                    size = scale + ((size - scale) * ahead >> 9);
+                    height = (u32) (height * size) >> 7;
+                }
+            }
+            kind = object->kind;
+            switch (kind) {
+            case KIND_SHIP1:
+            case KIND_SHIP2: {
+                Player *player;
+                s32 lean;
+                s32 drop;
+                Tmd *ship;
+
+                if (kind == KIND_SHIP1) {
+                    player = &state->players[0];
+                } else {
+                    player = &state->players[1];
+                }
+                v.vx = 0;
+                v.vy = height;
+                v.vz = 0;
+                gte_ldv0(&v);
+                gte_rtv0();
+                time = (s16) player->unk22;
+                gte_stsv(&v);
+                lean = time;
+                time >>= 2;
+                matrix->t[0] += v.vx;
+                matrix->t[1] += v.vy;
+                matrix->t[2] += v.vz;
+                player->unk22 = lean + time;
+                copyWords(&D_80090158, matrix, 8);
+                v.vx = 0;
+                v.vy = 0x800;
+                v.vz = place.vz - here;
+                gte_SetTransMatrix(matrix);
+                v.vx = lean;
+                lean = player->unk20;
+                if (lean > 0x14) {
+                    lean = 0x14;
+                    player->unk20 = lean;
+                }
+                if (lean < -0x14) {
+                    lean = -0x14;
+                    player->unk20 = lean;
+                }
+                lean <<= 1;
+                v.vy = lean;
+                TURN();
+                gte_SetRotMatrix2(matrix);
+                {
+                    u16 angle = object->angle;
+                    s32 left = (s16) func_8005A36C(angle + 0x80, ring);
+                    s32 right = (s16) func_8005A36C(angle - 0x80, ring);
+
+
+                    func_8005AD2C(models, place.vy, left, right);
+                }
+                p = func_80045214(ot, models, p, 0x36);
+                copyWords(matrix, &D_80090158, 8);
+                lean <<= 2;
+                v.vx = 0;
+                v.vy = player->spin - lean;
+                lean <<= 1;
+                v.vz = place.vz - here + lean;
+                TURN();
+                gte_SetRotMatrix2(matrix);
+                v.vx = 0;
+                drop = lean >> 2;
+                if (drop < 0) {
+                    drop = -drop;
+                }
+                if (player->jump != 0) {
+                    s32 up = D_80085D9C[(player->jump + 0x400) & 0xFFF] >> 20;
+
+                    drop += 100;
+                    v.vy = up - drop;
+                } else {
+                    v.vy = -100 - drop;
+                }
+                v.vz = 0;
+                MOVE();
+                gte_SetTransMatrix(matrix);
+                v.vx = 0;
+                v.vy = object->position >> 1;
+                v.vz = 0;
+                RotMatrix_gte(&v, &D_80090138);
+                MUL_MATRIX(matrix, &D_80090138, &D_80090138);
+                func_80059F20(&D_80090138, &D_8008E780, player->speed, kind);
+                gte_SetRotMatrix2(matrix);
+                if (object->flags & OBJECT_SHIELD) {
+                    p = func_8005AD68(ot, p, player->shieldTime, matrix, models);
+                }
+                WORD(v.vx) = 0;
+                v.vz = 0;
+                PROJECT();
+                if (kind == KIND_SHIP1) {
+                    ship = state->unk2D4[0];
+                } else {
+                    ship = state->unk2D4[1];
+                }
+                p = func_80045214(ot, ship, p, 0);
+                p = EFFECT(func_8004EB48, object, player);
+                SetColorMatrix(&D_80090028);
+                goto drawn;
+            }
+            case KIND_FIREWALL:
+                if (object->unk8 <= 0x80) {
+                    v.vy = height - 0x5A;
+                } else {
+                    v.vy = 0;
+                }
+                break;
+            case KIND(0x49):
+            case KIND(0x4B):
+            case KIND(0x73):
+                v.vy = 0;
+                break;
+            case KIND(0x41):
+            case KIND(0x4C):
+                v.vy = height - object->unk8;
+                break;
+            case KIND(0x3D):
+                v.vy = height - 300;
+                break;
+            case KIND_COCOON:
+            case KIND_COCOON + 1:
+                v.vy = height - 170;
+                break;
+            case KIND(0x1C):
+            case KIND(0x70):
+                v.vy = height - 120;
+                break;
+            case KIND_BUTTERFLY:
+                func_8005A8A4(object, object->unk8 + 0x400, models);
+                v.vy = height - 0x5A;
+                break;
+            case KIND(0x36): {
+                u16 time = object->unk8;
+
+                if (time > 0x78) {
+                    time = 0xF0 - time;
+                }
+                if (time != 0) {
+                    s32 side = (s16) func_80059148(object->angle, &state->rings[0]);
+                    s32 angle, index;
+                    s32 x, y;
+                    RingPoint *points;
+
+                    if (state->view == 2) {
+                        angle = state->cameraAngle2;
+                    } else {
+                        angle = state->cameraAngle;
+                    }
+                    index = (-angle - place.vz) & 0xFFF;
+                    x = time * SIN(index) >> 13;
+                    y = time * COS(index) >> 13;
+                    side &= 0xF;
+                    points = D_8008F568;
+                    points[side].x += x;
+                    points[side].y += y;
+                    side++;
+                    side &= 0xF;
+                    points[side].x += x;
+                    points[side].y += y;
+                }
+                v.vy = height - 0x5A;
+                break;
+            }
+            case KIND(0x37): {
+                s16 time = object->unk8;
+                s32 step = time & 0x7FF;
+                s32 turn = step << 3;
+                s16 angle = turn;
+                u16 rise;
+
+                if (step > 0x20) {
+                    angle = turn - 0x200;
+                }
+                func_8005A8A4(object, angle, models);
+                if (time < 150) {
+                    time <<= 1;
+                    if (time < 0) {
+                        time = -time;
+                    }
+                    rise = time + 100;
+                    v.vy = height - rise;
+                } else {
+                    time += 0x80;
+                    if (time & 0x80) {
+                        time = ~time;
+                    }
+                    rise = (time & 0x7F) + 0x150;
+                    v.vy = height - rise;
+                }
+                break;
+            }
+            case KIND(0x45): {
+                s32 bright;
+
+                v.vy = height - 0x5A;
+                v.vz = 0;
+                MOVE();
+                v.vx = 0;
+                v.vy = 0;
+                v.vz = place.vz - here;
+                gte_SetTransMatrix(matrix);
+                TURN();
+                p = func_80045214(ot, models, p, 0x21);
+                time = object->unk8;
+                v.vz = 0;
+                v.vy = 0;
+                v.vx = time;
+                gte_SetTransMatrix(matrix);
+                TURN();
+                if (flags & 0x8000) {
+                    func_80059DBC(matrix, &D_8008E780);
+                }
+                gte_SetRotMatrix2(matrix);
+                time -= 0x14;
+                if (time < 0) {
+                    time = 0;
+                }
+                if (time > 60) {
+                    time <<= 1;
+                    time -= 59;
+                }
+                p = func_80023948(ot, state->unk2D4[0], p, 0, time << 3);
+                v.vx = 0;
+                v.vy = 0;
+                v.vz = 0;
+                PROJECT();
+                bright = object->unk8;
+                if (bright > 0x10) {
+                    if (bright < 0x44) {
+                        bright = 0x20;
+                    } else {
+                        bright = 100 - bright;
+                    }
+                } else {
+                    bright <<= 1;
+                }
+                p = EFFECT(func_800527B4, object->screenX, object->screenY, (0x20 - bright) << 8);
+                goto drawn;
+            }
+            case KIND_WOOD_LOUSE: {
+                s32 rise;
+
+                if (!(object->unkA & 0x80)) {
+                    s32 size = state->unk2C0;
+
+                    size <<= 7;
+                    if (size & 0x800) {
+                        size = ~size;
+                    }
+                    size &= 0x7FF;
+                    func_80059CCC(matrix, 0x1000, 0x1000, size + 0x400);
+                }
+                rise = (scale - 0x800) >> 5;
+                rise -= 0x5A;
+                v.vy = height + rise;
+                break;
+            }
+            case KIND_COLORADO_BEETLE:
+            case KIND(0x56):
+                func_8005A9A8(object, models);
+                v.vy = height - 80;
+                break;
+            case KIND_WEAPON:
+                v.vy = height - 150;
+                break;
+            case KIND_WASP:
+            case KIND(0x58): {
+                s32 rise;
+
+                time = object->unk5;
+                rise = func_8005A404(object, models);
+                rise -= 400;
+                v.vy = height + rise;
+                if (time != 0) {
+                    if (time > 0x12) {
+                        time = 0x24 - time;
+                        if (time <= 0) {
+                            break;
+                        }
+                    }
+                    v.vz = 0;
+                    MOVE();
+                    v.vx = time << 5;
+                    v.vy = 0x800;
+                    goto placed;
+                }
+                break;
+            }
+            case KIND_FLY: {
+                s32 rise;
+
+                time = object->unk5;
+                rise = func_8005A540(object, models);
+                rise -= 0x5A;
+                v.vy = height + rise;
+                if (time != 0) {
+                    if (time > 0x12) {
+                        time = 0x24 - time;
+                        if (time <= 0) {
+                            break;
+                        }
+                    }
+                    v.vz = 0;
+                    MOVE();
+                    v.vx = time << 5;
+                    v.vy = 0x800;
+                    goto placed;
+                }
+                break;
+            }
+            case KIND_SHOT_4:
+                func_8005A86C(object, models);
+                v.vy = height - 0x5A;
+                v.vz = 0;
+                MOVE();
+                v.vx = 0;
+                v.vy = 0;
+                v.vz = place.vz - here;
+                gte_SetTransMatrix(matrix);
+                TURN();
+                gte_SetRotMatrix2(matrix);
+                v.vx = 0;
+                v.vy = 0;
+                v.vz = 0;
+                PROJECT();
+                gte_stsz(&v);
+                p = EFFECT(func_8004EE10, object, v.vx);
+                if (!(object->unk5 & 8)) {
+                    p = func_80045214(ot, models, p, object->model);
+                }
+                goto drawn;
+            case KIND_ANT:
+                func_80035050(state, object);
+                v.vy = height - 0x5A;
+                break;
+            case KIND(0x32):
+            case KIND(0x6A): {
+                s32 time = object->unkA;
+                s32 length;
+
+                if (time >= 0x80) {
+                    time = 0x80;
+                }
+                time = 0x80 - time;
+                length = height * time;
+                v.vy = length >> 7;
+                D_8009017C = length >> 8;
+                break;
+            }
+            case KIND_MOSQUITO: {
+                u32 step = (u16) object->unk8 >> 2;
+
+                step &= 0x3F;
+                if (step >= 0x20) {
+                    step = 0;
+                }
+                v.vy = height - D_800901A0[step] + func_8005A674(object, models);
+                break;
+            }
+            case KIND_TARANTULA:
+                func_800352B0(state);
+            default:
+                v.vy = height - 0x5A;
+                break;
+            }
+            v.vz = 0;
+            MOVE();
+            v.vx = 0;
+            v.vy = 0x800;
+            switch (flags & 0xF) {
+            default:
+                v.vz = place.vz - here;
+                break;
+            case 1:
+                v.vz = object->position;
+                break;
+            case 2:
+                v.vz = object->unk8 << 1;
+                break;
+            case 4:
+                v.vz = object->unkA;
+                break;
+            case 3:
+                v.vz = 0;
+                break;
+            case 8:
+                v.vz = place.vz - here;
+                v.vx = -(object->unk8 << 2);
+                break;
+            case 9: {
+                s16 time;
+
+                v.vz = place.vz - here;
+                time = object->unk8;
+                time += 12;
+                if (!(state->flags & 0x2DB)) {
+                    object->unk8 = time;
+                }
+                if (time & 0x80) {
+                    time = ~time;
+                }
+                v.vy = (time & 0x7F) + 0x7C0;
+                break;
+            }
+            case 10: {
+                s16 time;
+
+                v.vz = place.vz - here;
+                time = object->unk8;
+                time += 12;
+                if (!(state->flags & 0x2DB)) {
+                    object->unk8 = time;
+                }
+                if (time & 0x80) {
+                    time = ~time;
+                }
+                v.vy = ((time & 0x7F) << 1) + 0x780;
+                break;
+            }
+            case 11:
+                v.vz = place.vz - here;
+                v.vy = (object->unkA << 2) + 0x800;
+                break;
+            case 12:
+                v.vz = place.vz - here;
+                v.vx = object->unkA << 3;
+                break;
+            }
+placed:
+            gte_SetTransMatrix(matrix);
+            {
+                u32 model = object->model;
+
+                if (model == 0) {
+                    TURN();
+                    gte_SetRotMatrix2(matrix);
+                    v.vx = 0;
+                    v.vy = 0;
+                    v.vz = 0;
+                    PROJECT();
+                    gte_stsz(&v);
+                    switch (kind) {
+                    case KIND_BLACK_WIDOW:
+                        func_800351B8(state);
+                        if (hit != 0) {
+                            func_8005AEA8(matrix, &v);
+                            p = func_80059C48(ot, models, p, 0x4A, object);
+                            p = func_80059C48(ot, models, p, 0x60, object);
+                        } else {
+                            p = func_80045214(ot, models, p, 0x4A);
+                            p = func_80045214(ot, models, p, 0x60);
+                        }
+                        break;
+                    case 0x20:
+                        p = func_80059194(ot, state, p, matrix, object, &v, &turned);
+                        break;
+                    case KIND(0x6D):
+                        v.vx = 0;
+                        v.vz = 0;
+                        v.vy = 0x50 - (object->unkA >> 2);
+                        MOVE();
+                        gte_SetTransMatrix(matrix);
+                        p = func_80045214(ot, models, p, 0x55);
+                        p = func_80045214(ot, models, p, 0x85);
+                        break;
+                    case KIND_TERMITE: {
+                        u32 time;
+
+                        func_80035050(state, object);
+                        p = func_80045214(ot, models, p, 0x55);
+                        time = state->unk2C0;
+                        v.vx = 0;
+                        if (time & 0x40) {
+                            time = ~time;
+                        }
+                        time &= 0x3F;
+                        time -= 0x20;
+                        v.vz = 0;
+                        v.vy = time >> 1;
+                        MOVE();
+                        gte_SetTransMatrix(matrix);
+                        p = func_80045214(ot, models, p, 0x85);
+                        break;
+                    }
+                    case KIND_FIREFLY:
+                        if (hit != 0) {
+                            func_8005AEA8(matrix, &v);
+                            p = func_80059C48(ot, models, p, 0x79, object);
+                            p = func_80059C48(ot, models, p, 0x78, object);
+                        } else {
+                            p = func_80045214(ot, models, p, 0x79);
+                            p = func_80045214(ot, models, p, 0x78);
+                        }
+                        break;
+                    case KIND(0x2F):
+                        v.vx = 0;
+                        v.vy = -object->unk1A;
+                        v.vz = 0;
+                        MOVE();
+                        gte_SetTransMatrix(matrix);
+                        func_8005A788(object, models);
+                        if (hit != 0) {
+                            func_8005AEA8(matrix, &v);
+                            p = func_80059C48(ot, models, p, 0x7A, object);
+                            p = func_80059C48(ot, models, p, 0x78, object);
+                        } else {
+                            u32 bright;
+
+                            p = func_80045214(ot, models, p, 0x7A);
+                            p = func_80045214(ot, models, p, 0x78);
+                            bright = object->unk8;
+                            if (bright & 0x200) {
+                                bright = ~bright;
+                            }
+                            bright &= 0x1FF;
+                            bright >>= 2;
+                            bright = bright | (bright + 0x60) << 8 | bright << 16;
+                            p = func_80057E90(ot, models, p, 0x7B, bright);
+                        }
+                        break;
+                    case KIND(0x57):
+                        p = EFFECT(func_800508B8, object, v.vx);
+                        break;
+                    case KIND(0x5D):
+                        p = EFFECT(func_80050AA8, object, v.vx);
+                        break;
+                    case KIND(0x5B):
+                        p = EFFECT(func_80050CB8, object, v.vx);
+                        if (object->unk5 == 0) {
+                            p = EFFECT(func_800527B4, object->screenX, object->screenY, object->unk8 << 3);
+                        }
+                        break;
+                    case KIND_SHOT_3:
+                        p = EFFECT(func_80050F18, object, v.vx);
+                        break;
+                    case KIND(0x52):
+                        p = EFFECT(func_80050538, object);
+                        break;
+                    case KIND(0x4C):
+                        p = EFFECT(func_80051430, object, v.vx, state->unk254);
+                        break;
+                    case KIND_SHOT_1:
+                        p = EFFECT(func_80052434, object);
+                        break;
+                    case KIND(0x65): {
+                        s32 size;
+
+                        p = func_80056CEC(ot, models, p, 0x46, 0x4040FF, 2, object->unk8 - 125);
+                        size = (object->unk8 << 6) + 0x800;
+                        func_80059CCC(matrix, size, size, 0x1000);
+                        gte_SetRotMatrix2(matrix);
+                        p = EFFECT(func_80052DB4, object);
+                        break;
+                    }
+                    case KIND(0x53):
+                        p = EFFECT(func_8004FB68, object, v.vx);
+                        p = func_80045214(ot, models, p, object->unk8 < 0x48 ? 0x49 : 0x4F);
+                        break;
+                    case KIND(0x4E): {
+                        s32 size;
+
+                        func_80059DBC(matrix, &D_8008E780);
+                        size = (object->unk8 << 3) + 2000;
+                        func_80059CCC(matrix, size, size, size);
+                        gte_SetRotMatrix2(matrix);
+                        p = func_80058B1C(ot, models, p, 0x90, object->unk8);
+                        break;
+                    }
+                    case 0x08:
+                        func_80059DBC(matrix, &D_8008E780);
+                        gte_SetRotMatrix2(matrix);
+                        p = func_80045214(ot, models, p, 0x38);
+                        p = EFFECT(func_800527B4, object->screenX, object->screenY, 0x100C8);
+                        break;
+                    case KIND(0x58):
+                        p = EFFECT(func_8004FD7C, object, v.vx, state->cameraAngle);
+                        if (object->unk5 == 0) {
+                            if (object->unkA < 0x48) {
+                                p = func_80045214(ot, models, p, 0x4D);
+                            }
+                        } else {
+                            p = EFFECT(func_800527B4, object->screenX, object->screenY, ((object->unkA << 3) + 200) | 0x10000);
+                        }
+                        break;
+                    case KIND(0x6C):
+                        p = EFFECT(func_80053D38, object);
+                        break;
+                    case KIND(0x27):
+                        p = EFFECT(func_80053FF8, object);
+                        break;
+                    case KIND(0x4F): {
+                        s32 size = 0x1000 - (object->unkA << 4);
+
+                        func_80059CCC(matrix, size, size, size);
+                        gte_SetRotMatrix2(matrix);
+                        p = func_80045214(ot, models, p, 0x39);
+                        break;
+                    }
+                    case KIND(0x6E):
+                        p = EFFECT(func_80054E80, object, v.vx, place.vz - here);
+                        break;
+                    case KIND(0x75):
+                        p = EFFECT(func_80054160, object, v.vx, state, matrix);
+                        break;
+                    case KIND(0x4D):
+                        p = EFFECT(func_800546D0, object, v.vx, state, matrix);
+                        break;
+                    case 0x1E:
+                        p = EFFECT(func_80054B70, object, v.vx);
+                        break;
+                    case KIND(0x5C): {
+                        u32 bright;
+
+                        bright = object->unk5;
+                        if (bright == 0) {
+                            p = EFFECT(func_8004E888, object, 0);
+                        } else {
+                            p = EFFECT(func_8004E888, object, 1);
+                            v.vx = 0x2AA;
+                            v.vy = 0;
+                            v.vz = 0;
+                            TURN();
+                            gte_SetRotMatrix2(matrix);
+                            p = EFFECT(func_8004E888, object, 1);
+                        }
+                        bright = object->unkA;
+                        object->unk8 = bright;
+                        if (bright < 0x40) {
+                            u32 color;
+
+                            if (bright < 0x20) {
+                                bright = 0x40 - bright;
+                            }
+                            bright = 0x9F - bright;
+                            color = bright | 0x2000000;
+                            bright = color | (bright << 8 | bright << 16);
+                            p = func_80057E90(ot, models, p, 0x7E, bright);
+                        }
+                        break;
+                    }
+                    case KIND(0x63): {
+                        s32 x;
+
+                        p = EFFECT(func_8004E1A0, object);
+                        x = object->screenX;
+                        if (x < 0x2EF) {
+                            v.vx = 0;
+                            v.vy = x;
+                            v.vz = 0;
+                            MOVE();
+                            gte_SetTransMatrix(matrix);
+                            p = func_80045214(ot, models, p, 0x56);
+                        }
+                        break;
+                    }
+                    case KIND(0x30):
+                        p = EFFECT(func_80052C68, 0, D_8008F568);
+                        break;
+                    case KIND(0x59): {
+                        u32 time = object->unkA;
+
+                        time += time * 2;
+                        time >>= 1;
+                        if (time > 300) {
+                            if (time & 0x10) {
+                                matrix->t[0] += 5;
+                                gte_SetTransMatrix(matrix);
+                            }
+                            p = func_80045214(ot, models, p, 0x59);
+                        } else {
+                            p = EFFECT(func_800504CC, object);
+                            p = func_80056CEC(ot, models, p, 0x4B, 0x40FF, 5, time * 2 - 525);
+                            if (time > 120) {
+                                time += (time * 2 + time) * 4;
+                                func_80059CCC(matrix, time, time, 0x1000);
+                                gte_SetRotMatrix2(matrix);
+                                p = func_80045214(ot, models, p, 0x59);
+                            }
+                        }
+                        break;
+                    }
+                    case KIND(0x32): {
+                        s32 size;
+
+                        D_80090178 = object;
+                        p = func_80045214(ot, models, p, 0x42);
+                        size = object->unkA;
+                        if (size > 0x100) {
+                            size = 0x100;
+                        }
+                        size <<= 4;
+                        func_80059CCC(matrix, size, size, 0x1000);
+                        gte_SetRotMatrix2(matrix);
+                        p = func_80045214(ot, models, p, 0x66);
+                        break;
+                    }
+                    case KIND(0x6A):
+                        p = func_80045214(ot, models, p, 0x43);
+                        p = (Prim *) func_80053414(ot, (u32 *) p, D_80090178, D_8009017C, v.vx + 10);
+                        break;
+                    case KIND(0x64):
+                        p = EFFECT(func_8004DF74, object, v.vx);
+                        break;
+                    case KIND(0x61):
+                        p = EFFECT(func_8004F0F8, object, v.vx);
+                        break;
+                    case KIND(0x6F):
+                        p = EFFECT(func_8004F220, object, v.vx);
+                        break;
+                    case KIND(0x34): {
+                        u32 size = object->unk8;
+
+                        size += 5;
+                        if (size > 0x100) {
+                            size = 0x100;
+                        }
+                        size <<= 4;
+                        func_80059CCC(matrix, size, size, size);
+                        gte_SetRotMatrix(matrix);
+                        p = func_80045214(ot, models, p, 0x50);
+                        break;
+                    }
+                    case KIND(0x70):
+                        p = EFFECT(func_8004F38C, object, v.vx);
+                        if (object->unkA < 120) {
+                            p = func_80045214(ot, models, p, 0x6B);
+                        }
+                        break;
+                    case KIND(0x71):
+                        p = EFFECT(func_80055190, object, v.vx);
+                        break;
+                    case KIND(0x5F): {
+                        u32 time = object->unkA;
+                        s32 size;
+                        s32 length;
+
+                        p = EFFECT(func_8004F960, object);
+                        length = 0x4A;
+                        if (time > 90) {
+                            length = 0x61;
+                        }
+                        p = func_80045214(ot, models, p, length);
+                        p = EFFECT(func_8004F0F8, object, v.vx);
+                        time += time >> 1;
+                        length = time << 2;
+                        size = 0x1000 - length;
+                        if (size >= 0) {
+                            func_80059CCC(matrix, size, size, (time << 6) + 0x1000);
+                            gte_SetRotMatrix(matrix);
+                            p = func_80056CEC(ot, models, p, 0x60, 0x80FF, 4, time - 160);
+                        }
+                        break;
+                    }
+                    case KIND(0x72):
+                        p = EFFECT(func_8004F5AC, object, v.vx, object->unk5);
+                        break;
+                    case KIND(0x55):
+                        p = EFFECT(func_8004F5AC, object, v.vx, 0);
+                        if (object->unk8 < 30) {
+                            p = func_80045214(ot, models, p, object->unkA);
+                        }
+                        break;
+                    case KIND_WEAPON:
+                        gte_SetRotMatrix2(matrix);
+                        p = EFFECT(func_80052F38, object, state->unk2C0);
+                        break;
+                    case KIND(0x4B):
+                        p = (Prim *) func_80051D88(state, ot, (u32 *) p, object, D_8008F568, v.vx, D_8008F56C, ahead);
+                        break;
+                    case KIND(0x69):
+                        p = EFFECT(func_80053748, object, v.vx);
+                        break;
+                    case KIND(0x68):
+                        p = EFFECT(func_80053538, object, v.vx);
+                        break;
+                    case KIND(0x67):
+                        p = EFFECT(func_800539A8, object, v.vx);
+                        break;
+                    case KIND(0x38):
+                        p = EFFECT(func_80053B70, object, v.vx);
+                        v.vx = 0;
+                        v.vy = object->unkA << 5;
+                        v.vz = place.vz - here;
+                        TURN();
+                        gte_SetRotMatrix2(matrix);
+                        p = func_80056CEC(ot, models, p, 0x1C, 0x40FF40, 2, object->unkA - 35);
+                        break;
+                    case KIND(0x49):
+                        if (state->splitScreen != 0) {
+                            switch (object->unk5) {
+                            case 1:
+                                if (state->view == 2) {
+                                    goto drawn;
+                                }
+                                break;
+                            case 2:
+                                if (state->view == 1) {
+                                    goto drawn;
+                                }
+                                break;
+                            }
+                        }
+                        p = EFFECT(func_8005119C, object, v.vx);
+                        break;
+                    case KIND_FIREWALL:
+                        p = EFFECT(func_80051904, D_8008F568, object, v.vx, ahead, D_8008F56C);
+                        break;
+                    case KIND(0x62):
+                        if (v.vx <= 0) {
+                            object->unkA = 0;
+                        } else {
+                            object->unkA = v.vx;
+                        }
+                        v.vx = 0;
+                        v.vy = 0;
+                        v.vz = 500;
+                        gte_ldv0(&v);
+                        gte_rtps();
+                        gte_stflg(&v);
+                        if (WORD(v.vx) & 0x46000) {
+                            object->unkA = 0;
+                        } else {
+                            gte_stsxy(&object->screenX);
+                            gte_stsz(&v);
+                        }
+                        break;
+                    }
+                    goto drawn;
+                }
+                switch (kind) {
+                case KIND(0x43): {
+                    s32 step;
+
+                    TURN();
+                    gte_SetRotMatrix2(matrix);
+                    v.vx = 0;
+                    step = object->unk8;
+                    step &= 0xF;
+                    v.vy = -D_80090180[step];
+                    v.vz = 0;
+                    MOVE();
+                    gte_SetTransMatrix(matrix);
+                    break;
+                }
+                case KIND_SHOT_5:
+                case KIND(0x66):
+                    v.vx = 0;
+                    v.vy = object->unk8;
+                    v.vz = place.vz - here;
+                    TURN();
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                case KIND_COIN:
+                    v.vx = 0;
+                    v.vy = object->unk8;
+                    v.vz = place.vz - here;
+                    TURN();
+                    func_80059DBC(matrix, &D_8008E780);
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                case KIND(0x2D): {
+                    u16 turn;
+
+                    turn = v.vy;
+                    turn -= 0xC00;
+                    v.vy = turn - object->unk8;
+                    v.vz = place.vz - here;
+                    TURN();
+                    v.vx = 0;
+                    v.vy = 0;
+                    v.vz = object->unkA << 1;
+                    TURN();
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                }
+                case KIND_CATERPILLAR:
+                case KIND_CATERPILLAR + 1: {
+                    u16 turn;
+
+                    turn = v.vy;
+                    turn -= 0xC00;
+                    v.vy = turn - object->unk8;
+                    v.vz = place.vz - here;
+                    TURN();
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                }
+                case 0x06:
+                case KIND_COCOON + 1:
+                case KIND(0x1C):
+                    v.vy += 0x400;
+                    v.vz = place.vz - here;
+                    TURN();
+                    v.vx = 0;
+                    v.vy = 0;
+                    v.vz = object->unk8 << 1;
+                    TURN();
+                    if (flags & 0x200) {
+                        s32 size = object->unk8 << 6;
+
+                        func_80059CCC(matrix, size, size, 0x1000);
+                    }
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                case KIND_SHOT_7: {
+                    s32 size;
+
+                    TURN();
+                    size = (object->unk8 + 0x28C8) >> 1;
+                    func_80059CCC(matrix, size, size, 0x1000);
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                }
+                case KIND(0x3A): {
+                    s32 far;
+
+                    TURN();
+                    gte_SetRotMatrix2(matrix);
+                    v.vx = 0;
+                    v.vy = 0;
+                    v.vz = 0;
+                    gte_ldv0(&v);
+                    gte_rtps();
+                    func_8005AB20(object, scale, segment[1].scale, ahead, ring, models);
+                    gte_stsz(&depth);
+                    gte_stsxy(&object->screenX);
+                    far = depth;
+                    p = func_80045214(ot, models, p, model);
+                    if ((u32) far < 0xC00) {
+                        far -= 700;
+                        if (far < 0) {
+                            far = 0;
+                        }
+                        p = EFFECT(func_800527B4, object->screenX, object->screenY, (far & 0xFFFF) | 0x10000);
+                    }
+                    goto drawn;
+                }
+                case KIND(0x3F):
+                    TURN();
+                    if (flags & 0x200) {
+                        s32 size = object->unk8 << 6;
+
+                        func_80059CCC(matrix, size, size, 0x1000);
+                    }
+                    gte_SetRotMatrix2(matrix);
+                    v.vx = 0;
+                    v.vy = 0;
+                    v.vz = 0;
+                    PROJECT();
+                    if (flags & 0x1000) {
+                        p = EFFECT(func_80052C68, 0, D_8008F568);
+                    } else {
+                        p = EFFECT(func_800527B4, object->screenX, object->screenY, 0x602 - (object->unkA << 5));
+                        p = func_80045214(ot, models, p, model);
+                    }
+                    goto drawn;
+                default:
+                    TURN();
+                    if (flags & 0x200) {
+                        s32 size = object->unk8 << 6;
+
+                        func_80059CCC(matrix, size, size, 0x1000);
+                    }
+                    if (flags & 0x8000) {
+                        func_80059DBC(matrix, &D_8008E780);
+                    }
+                    gte_SetRotMatrix2(matrix);
+                    break;
+                }
+                v.vx = 0;
+                v.vy = 0;
+                v.vz = 0;
+                PROJECT();
+                if (hit != 0) {
+                    func_8005AEA8(matrix, &v);
+                    if (flags & 0x1000) {
+                        p = func_80023948(ot, models, p, model, object->unkA);
+                    } else {
+                        p = func_80059C48(ot, models, p, model, object);
+                    }
+                } else if (flags & 0x1000) {
+                    p = func_80023948(ot, models, p, model, object->unkA);
+                } else {
+                    p = func_80045214(ot, models, p, model);
+                }
+            }
+        }
+drawn:
+        {
+            Object *last = object;
+
+            object = object->next;
+            copyWords(matrix, &saved, 8);
+            if (object == NULL) {
+                return p;
+            }
+            last->next = NULL;
+        }
+    }
+}
 
 /* an object by itself, for the pictures behind the menus: those of the kinds
    that move do */

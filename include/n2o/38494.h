@@ -26,10 +26,11 @@ s32 func_8005A788(Object *object, Tmd *tmd);
 void func_8005A86C(Object *object, Tmd *tmd);
 void func_8005A8A4(Object *object, s32 angle, Tmd *tmd);
 void func_8005A9A8(Object *object, Tmd *tmd);
-void func_8005AB20(Object *object, u16 scale, u16 nextScale, s32 position, Ring *ring, Tmd *tmd);
+void func_8005AB20(Object *object, u16 scale, u16 nextScale, u16 position, Ring *ring, Tmd *tmd);
 void func_8005AD2C(Tmd *tmd, s32 middle, s32 left, s32 right);
 Prim *func_8005AD68(u32 *ot, Prim *p, s32 size, MATRIX *matrix, Tmd *tmd);
 void func_8005AEA8(MATRIX *matrix, SVECTOR *v);
+Prim *func_8005AF88(Prim *p, Object *object, MATRIX *matrix, u32 *ot, s16 distance, Segment *segment, GameState *state);
 Prim *func_8005F0FC(Prim *p, Object *object, MATRIX *matrix, u32 *ot, GameState *state);
 Prim *func_8005F5E4(GameState *state, DisplayBuffer *buffer, Prim *p, u32 index, s32 screen);
 
