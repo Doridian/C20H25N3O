@@ -24,8 +24,10 @@ static const char template[] =
     "#no-dither        # + smooth shades\n"
     "#bilinear         # + textures smoothed\n"
     "#volume 80\n"
-    "#key CROSS=Space  # a button's key: the first line for a button replaces its\n"
-    "#key CROSS=X      # keys, more add to them\n"
+    "#mouse-speed 100  # how far the mouse moves the ship, in percent\n"
+    "#mouse-invert\n"
+    "#key LASER=Space  # what a key is for: the first line for a use replaces its\n"
+    "#key LASER=Mouse Left  # keys, more add to them (docs/PORT.md, \"Controls\")\n"
     "#no-rumble\n";
 
 char **host_settings_read(const char *path, int *argc) {

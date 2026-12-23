@@ -213,6 +213,13 @@ int host_web_touch_pad2(void) {
     return web_touch_pad2();
 }
 
+/* (SDL asks for the pointer lock and isn't told that it has gone) */
+int web_pointer_lost(void);
+
+int host_web_pointer_lost(void) {
+    return web_pointer_lost();
+}
+
 /* (SDL's emscripten driver has no rumble) */
 void web_rumble(int pad, double strong, double weak);
 
