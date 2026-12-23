@@ -242,6 +242,13 @@ void func_8006F644(s32 language, GameState *state, u8 *buffer) {
 #define COLOR (*(u32 *) &colors)
 #define TURNED_COLOR (*(u32 *) &turned)
 
+/* fake: one asm statement here, not gte.h's three, which func_8004532C needs:
+   with three, count and a pointer change registers in func_8006F8D0 */
+#if !defined(TARGET_PC)
+#undef gte_avsz4
+#define gte_avsz4() GTE_COMMAND(0x4B68002E)
+#endif
+
 /* a point or a normal of the object, by its distance in bytes */
 #define POINT(n) ((SVECTOR *) ((u8 *) vertices + (n)))
 #define NORMAL(n) ((SVECTOR *) ((u8 *) tmd + (n)))
