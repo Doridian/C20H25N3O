@@ -93,8 +93,8 @@ architecture is the siblings' (their docs/PORT.md), and what of their
       multitap, memory cards (docs/PORT.md).
 - [x] `boot` and `new` run their own C, equal to the original's pictures
       (`make PROG=new port-check`).
-- [x] `n2o` too: the attract loop, one player and two, its state the
-      original's at every frame (`make PROG=n2o port-check`).
+- [x] `n2o` too: the attract loop, one player and two, the menus, a
+      game lost: its state the original's at every list it draws (`make PROG=n2o port-check`).
 - [ ] The SPU's output explained against the emulator's: with N2O's streams
       it is only 6 to 13 dB apart (the test `replay` doesn't fail on it).
 - [ ] Frame for frame the emulator's (`make port-check`), deterministic.

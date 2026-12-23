@@ -220,7 +220,7 @@ voices overlap or the reverb sounds, isn't explained voice by voice.
 
 `make VERSION=us PROG=n2o port-check` plays the original in the shift check's
 emulator with the pads of `tools/inputs/` (`PORT_CHECK_INPUTS`: the attract
-loop, one player, two players), then the port, and compares the game's state
+loop, one player, two players, the menus, a game lost), then the port, and compares the game's state
 each time it draws an ordering table (`port/tools/state_check.py`).
 
 The console's work takes time and the port's none, so the port follows the
@@ -257,11 +257,13 @@ console.
 | `attract` | 2679 | 2540 | 20.4 million | 19.9 million |
 | `oneplayer` | 2860 | 2449 | 19.8 million | 18.6 million |
 | `twoplayer` | 1112 | 1182 | 12.8 million | 14.4 million |
+| `menus` | 2762 | 3406 | 19.7 million | 24.4 million |
+| `gameover` | 3918 | 4559 | 30.6 million | 35.7 million |
 
 All of it is equal: every list's state, every word drawn and every upload.
-The pictures aren't compared, as the emulator's GPU isn't exact. No card is in
-the slots, and no script reaches a level's end, so saved games and the end
-screens aren't covered.
+The pictures aren't compared, as the emulator's GPU isn't exact. No script
+saves or loads a game, finishes a level or enters a name, so those aren't
+covered.
 
 ### boot and new
 

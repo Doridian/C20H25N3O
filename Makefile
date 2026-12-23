@@ -451,18 +451,18 @@ port-record: disc $(PSX_RUN)
 ifeq ($(PROG),n2o)
 # (n2o follows the emulator's timing, and its state is compared: PORT_CHECK_INPUTS
 # of tools/inputs/, for PORT_CHECK_FRAMES frames each)
-PORT_CHECK_INPUTS ?= attract oneplayer twoplayer
-PORT_CHECK_FRAMES_us = 6000 4950 3800
-PORT_CHECK_FRAMES_eu = 11100 3900 3300
+PORT_CHECK_INPUTS ?= attract oneplayer twoplayer menus gameover
+PORT_CHECK_FRAMES_us = attract=6000 oneplayer=4950 twoplayer=3800 menus=5000 gameover=6000
+PORT_CHECK_FRAMES_eu = attract=11100 oneplayer=3900 twoplayer=3300 menus=5000 gameover=6000
 PORT_CHECK_BUILD = build/port-check-n2o-$(VERSION)
 port-check: disc $(PSX_RUN)
 	cmake -S port -B $(PORT_CHECK_BUILD) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_SDL=OFF
 	cmake --build $(PORT_CHECK_BUILD)
-	@set -e; set -- $(PORT_CHECK_FRAMES_$(VERSION)); for i in $(PORT_CHECK_INPUTS); do echo "$(VERSION) $$i:"; \
+	@set -e; for i in $(PORT_CHECK_INPUTS); do echo "$(VERSION) $$i:"; \
 		$(PYTHON) port/tools/state_check.py --version $(VERSION) --build $(PORT_CHECK_BUILD) \
 			--elf build/$(VERSION)/n2o/n2o.elf --exe build/$(VERSION)/n2o/N2O.EXE --runner $(PSX_RUN) --core $(PSX_CORE) \
-			--disc build/$(VERSION)/n2o.$(VERSION).cue --input $(TOOLS_DIR)/inputs/$$i.$(VERSION).txt --frames $$1 \
-			--work $(PORT_CHECK_BUILD)/runs/$$i $(PORT_CHECK_FLAGS); shift; done
+			--disc build/$(VERSION)/n2o.$(VERSION).cue --input $(TOOLS_DIR)/inputs/$$i.$(VERSION).txt --frames $(foreach f,$(PORT_CHECK_FRAMES_$(VERSION)),$$([ $$i = $(word 1,$(subst =, ,$(f))) ] && echo $(word 2,$(subst =, ,$(f))))) \
+			--work $(PORT_CHECK_BUILD)/runs/$$i $(PORT_CHECK_FLAGS); done
 else
 port-check: disc $(PSX_RUN)
 	cmake -S port -B build/port-check-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) \

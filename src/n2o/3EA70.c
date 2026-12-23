@@ -1621,12 +1621,12 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800613EC);
 #endif
 
-/* Puts the lines of the high scores together, behind the loading buffer's
-   other half: score, name, and what such a score is called. */
+/* Puts the lines of the high scores together, in the last of the first
+   frame's primitives: score, name, and what such a score is called. */
 void func_800618BC(GameState *state) {
     HighScore *high = D_80090528;
     char **line = D_80090CCC;
-    char *text = (char *) &state->prims[1][0x49864 - 0x17C64 - PRIM_BYTES];
+    char *text = (char *) &state->prims[0][PRIM_BYTES - 0x400];
     s32 i;
 
     for (i = 0; i < 8; i++) {
