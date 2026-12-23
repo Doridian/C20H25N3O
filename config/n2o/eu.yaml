@@ -239,7 +239,7 @@ segments:
       - [0x70980, sdata, 2D274]
       - [0x70E68, .sdata, 34594]
       - [0x70E6C, .sdata, 34690]
-      - [0x7114C, sdata, 34690_80091E4C]
+      - [0x7114C, .sdata, 35FAC]
       - [0x71154, .sdata, 38494]
       - [0x71310, sdata, 3EA70]
       - [0x71F8C, .sdata, 4C7E8]
