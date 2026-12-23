@@ -2,6 +2,7 @@
 #include "game/model.h"
 #include "game/object.h"
 #include "game/state.h"
+#include "game/timing.h"
 #include "game/tunnel.h"
 #include "n2o/24454.h"
 #include "n2o/34690.h"
@@ -28,8 +29,21 @@ u16 D_800900D8[5] = { 0x0023, 0x2B1B, 0x3313, 0x3B0B, 0x3F03 };
 u32 D_800900E4[5] = { 0x82007300, 0x78306B28, 0x64525446, 0x3C76366A, 0x880078 };
 /* func_8005F5E4's creatures: kind | model << 16 */
 u32 D_800900F8[15] = {
-    0x040009, 0x17000D, 0x0B000C, 0x490011, 0x000013, 0x560014, 0x69001B, 0x460017,
-    0x1B002B, 0x4C0010, 0x320037, 0x480019, 0x4B0016, 0x00002E, 0x540012,
+    KIND_YELLOW_BEETLE | 0x04 << 16,
+    KIND_COCOON | 0x17 << 16,
+    KIND_SCORPION | 0x0B << 16,
+    KIND_MOSQUITO | 0x49 << 16,
+    KIND_BLACK_WIDOW | 0 << 16, /* its models: func_8005F0FC */
+    KIND(0x14) | 0x56 << 16,
+    KIND_WOOD_LOUSE | 0x69 << 16,
+    KIND_ANT | 0x46 << 16,
+    KIND_CATERPILLAR | 0x1B << 16,
+    KIND_WASP | 0x4C << 16,
+    KIND(0x37) | 0x32 << 16,
+    KIND_FLY | 0x48 << 16,
+    KIND_TARANTULA | 0x4B << 16,
+    KIND_FIREFLY | 0 << 16, /* its models too */
+    KIND_COLORADO_BEETLE | 0x54 << 16,
 };
 /* the scorpion's models */
 u8 D_80090134[4] = { 0x0B, 0x0C, 0x0B, 0x0D };
@@ -1026,6 +1040,9 @@ drawn:
     return p;
 }
 
+/* the line the pictures behind the menus have their middle on */
+#define SCREEN_MIDDLE BY_VERSION(0x78, 0x80)
+
 /* one of the 15 creatures behind a menu, turning; screen: which half of the
    split screen, 1 or 2 */
 Prim *func_8005F5E4(GameState *state, DisplayBuffer *buffer, Prim *p, u32 index, s32 screen) {
@@ -1037,15 +1054,15 @@ Prim *func_8005F5E4(GameState *state, DisplayBuffer *buffer, Prim *p, u32 index,
 
     switch (screen) {
     case 2:
-        SetGeomOffset(0x180, 0x78);
+        SetGeomOffset(0x180, SCREEN_MIDDLE);
         ot = buffer->ot2;
         break;
     case 1:
-        SetGeomOffset(0x80, 0x78);
+        SetGeomOffset(0x80, SCREEN_MIDDLE);
         ot = &buffer->ot[1];
         break;
     default:
-        SetGeomOffset(0xB8, 0x78);
+        SetGeomOffset(0xB8, SCREEN_MIDDLE);
         ot = &buffer->ot[1];
         break;
     }
