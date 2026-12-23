@@ -96,7 +96,7 @@ def psyq_types():
     return out
 
 
-SCALARS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "*": 4}
+SCALARS = {"s8": 1, "u8": 1, "char": 1, "s16": 2, "u16": 2, "s32": 4, "u32": 4, "OTTag": 4, "*": 4}
 
 
 def measure(types, t):

@@ -65,6 +65,7 @@ void port_gte_ldrgb(const void *r0);    /* RGBC, a word */
 
 void port_gte_ldrgb_v(uint32_t r0);     /* RGBC, a value */
 void port_gte_ldrgb3c(const void *r0);  /* RGB0-RGB2 from three words in a row, RGBC the first */
+void port_gte_ldrgb3c_2(const void *r0); /* the same, RGBC the third */
 void port_gte_ldrgb3(const void *r0, const void *r1, const void *r2); /* RGBC the third */
 
 /* ---- commands ---- */
@@ -113,6 +114,10 @@ void port_gte_strgb3_gt3(void *r0);     /* a POLY_GT3's */
 /* SXY0-SXY2, RGB0-RGB2 at a primitive's byte offsets on the PlayStation: r0
    is the primitive's start, whose tag is wider here (OTTag), so what comes
    after it is that much further on.  Not for anything but a primitive */
+void port_gte_stsxy0_at(void *r0, int a);
+void port_gte_stsxy1_at(void *r0, int a);
+void port_gte_stsxy01_at(void *r0, int a, int b);
+void port_gte_stsxy01c(void *r0);       /* SXY0, SXY1 into two words in a row */
 void port_gte_stsxy3_at(void *r0, int a, int b, int c);
 void port_gte_strgb3_at(void *r0, int a, int b, int c);
 
