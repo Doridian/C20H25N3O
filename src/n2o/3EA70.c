@@ -61,7 +61,7 @@
         p += 10;                                                      \
     }
 
-extern u32 D_80083CE0[0x30];
+extern u32 D_80083CE0[BY_VERSION(48, 53)];
 extern UnkStruct_80061C50 D_80083DA0[0x20];
 extern u32 D_80083F20[0x40]; /* the colours of func_80065394 */
 extern MATRIX D_8008E7A0;
@@ -5237,7 +5237,8 @@ static inline u32 LevelCode(u32 level) {
     }
 
 #ifdef NON_MATCHING
-/* 93 differing words (us 93, eu 105): the order of some loads and stores, and a few registers */
+/* 97 differing words (us 97, eu 109): the order of some loads and stores, a few registers, and D_80084058, whose address
+   the original keeps apart from D_80084020's */
 /* The menus, a screen each (D_80090624), and what the ring of names under
    most of them does: draws the screen, reads the pads and goes on to the
    next one.  `shift` is 1 when the game runs at half its speed. */
