@@ -430,6 +430,10 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
         add_test(NAME intro COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/intro_check.py --version ${PORT_VERSION}
             --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/intro-check -- $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(intro PROPERTIES SKIP_RETURN_CODE 77)
+        # (n2o's)
+        add_test(NAME game COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_check.py --version ${PORT_VERSION}
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/game-check -- $<TARGET_FILE:c20h25n3o>)
+        set_tests_properties(game PROPERTIES SKIP_RETURN_CODE 77)
         # (the recordings make port-record makes: skipped without)
         add_test(NAME replay COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/replay_check.py
             --logs ${ROOT}/build/port-rec/${PORT_VERSION} --bin ${CMAKE_CURRENT_BINARY_DIR})

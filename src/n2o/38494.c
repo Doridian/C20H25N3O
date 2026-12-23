@@ -390,6 +390,9 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
     gte_rtv0();
     v.vx = light->m[1][0];
     v.vy = light->m[1][1];
+#ifdef TARGET_PC
+    v.vz = 0; /* never set: on the PlayStation what the stack has there (docs/PORT.md) */
+#endif
     gte_stsv(&to->m[0][0]);
     gte_ldv0(&v);
     gte_rtv0();

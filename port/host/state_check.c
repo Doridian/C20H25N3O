@@ -6,7 +6,7 @@
    DrawOTag() of the game's.  FILE is port/tools/state_layout.py's: where each
    value is there and here.  A pointer is compared as the PlayStation's address
    of what it points to (one to a constant only as NULL or not: the constants
-   aren't in FILE).  The first time a value differs it is said, with both
+   aren't in FILE).  Of the primitives, those of the frame.  The first time a value differs it is said, with both
    values; at the end, how many lists were compared and how many differed. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@ typedef struct Value {
     uint32_t psx, host, size;
     char unit;
     char *path;
-    int said;
+    uint32_t lists, last; /* in how many it differed, and in which last */
 } Value;
 
 typedef struct Var {
@@ -42,6 +42,8 @@ static unsigned char *theirs; /* a list's record: its frame, the ranges */
 static unsigned long compared, different, outside;
 static int lines;
 #define MAX_LINES 200
+
+extern u32 *D_8008E870; /* where the frame's next primitive goes (83C.c) */
 
 static unsigned char *host_var(const char *name, uint32_t size) {
     const PortGameVar *const *t;
@@ -73,6 +75,17 @@ static int by_host(const void *a, const void *b) {
 }
 
 static void summary(void) {
+    int i, k, n = 0;
+
+    for (i = 0; i < nvars; i++) {
+        for (k = 0; k < vars[i].count; k++) {
+            const Value *v = &vars[i].values[k];
+
+            if (v->lists && n++ < 30) {
+                fprintf(stderr, "state-check: %s: in %u lists, the last %u\n", v->path, v->lists, v->last);
+            }
+        }
+    }
     fprintf(stderr, "state-check: %lu lists compared, %lu different; %lu addresses outside of the PlayStation's memory\n",
             compared, different, outside);
 }
@@ -100,7 +113,7 @@ void host_state_check(const char *layout, const char *path) {
             if ((v->count & (v->count - 1)) == 0) {
                 v->values = realloc(v->values, (size_t) (v->count ? v->count * 2 : 1) * sizeof(*v->values));
             }
-            v->values[v->count++] = (Value) { a, b, c, unit, strdup(name), 0 };
+            v->values[v->count++] = (Value) { a, b, c, unit, strdup(name), 0, 0 };
         }
     }
     fclose(f);
@@ -186,7 +199,7 @@ void host_state_point(uint32_t list, uint32_t frame) {
             Value *v = &vars[i].values[k];
             const unsigned char *ours = vars[i].host + v->host;
             const unsigned char *psx = psx_bytes(vars[i].psx + v->psx, v->unit == 'p' ? 4 : v->size);
-            uint32_t a = 0, b = 0, at = 0, unit;
+            uint32_t a = 0, b = 0, at = 0, unit, size;
 
             if (!psx || v->unit == '-') {
                 continue;
@@ -205,7 +218,15 @@ void host_state_point(uint32_t list, uint32_t frame) {
                     continue;
                 }
                 unit = v->unit == 'x' ? 4 : (uint32_t) (v->unit - '0');
-                for (at = 0; at < v->size; at += unit) {
+                size = v->size;
+                if (ours == MAIN_STATE->prims[0]) {
+                    /* (this frame's: what loading left behind them has pointers) */
+                    ptrdiff_t used = (u8 *) D_8008E870 - ours;
+
+                    at = used >= PRIM_BYTES ? PRIM_BYTES : 0;
+                    size = used >= 0 && used <= (ptrdiff_t) v->size ? (uint32_t) used : 0;
+                }
+                for (; at < size; at += unit) {
                     a = number(ours + at, unit);
                     b = number(psx + at, unit);
                     if (a == b) {
@@ -218,14 +239,14 @@ void host_state_point(uint32_t list, uint32_t frame) {
                     }
                     break;
                 }
-                if (at >= v->size) {
+                if (at >= size) {
                     continue;
                 }
                 at /= unit;
             }
             bad = 1;
-            if (!v->said) {
-                v->said = 1;
+            v->last = list;
+            if (v->lists++ == 0) {
                 if (lines++ < MAX_LINES) {
                     fprintf(stderr, "state-check: list %u, frame %u: %s", list, frame, v->path);
                     if (v->unit != 'p' && v->size > (uint32_t) (v->unit == 'x' ? 4 : v->unit - '0')) {

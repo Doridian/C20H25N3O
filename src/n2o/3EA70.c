@@ -561,9 +561,9 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
             dx *= w;
             prim[0] = last | 0x04000000;
             last = PRIM_ADDR(prim);
-            color <<= 8;
             prim[2] = at + (dx >> 16) + ((dy >> 16) << 16);
             prim[1] = color | 0x66000000;
+            color <<= 8;
             prim[3] = picture | 0x5F370000;
             prim[4] = 0x300030;
             prim += 5;

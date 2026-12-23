@@ -276,6 +276,7 @@ void host_timing_start(void) {
     line[0].next = 0;
     line[0].end = nev;
     ahead = ev[0].frame - (port_vblanks + 1);
+    fprintf(stderr, "timing: the port's frame %u is the emulator's %u\n", port_vblanks + 1, ev[0].frame);
     libgpu_port_set_timing(gpu_call);
     atexit(summary);
 }

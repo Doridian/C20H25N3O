@@ -208,6 +208,7 @@ void host_spulog_frame(void);
 /* boot started: it returns only if the game does */
 int host_programs_run(void);
 extern int host_standins;         /* --standins: the tests' three programs, not the game's */
+extern int host_test_ending;      /* --test-ending: new plays the ending first */
 /* the programs' data that is no C (program_data.c), from the disc */
 void host_program_data_load(void);
 

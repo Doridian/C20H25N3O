@@ -227,8 +227,17 @@ static void core_log(enum retro_log_level level, const char *fmt, ...) {
     va_end(ap);
 }
 
+static const uint8_t *scratchpad; /* the core's, from its memory map */
+
 static bool environment(unsigned cmd, void *data) {
     switch (cmd) {
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS: {
+        const struct retro_memory_map *map = data;
+        for (unsigned i = 0; i < map->num_descriptors; i++)
+            if (map->descriptors[i].start == 0x1F800000)
+                scratchpad = map->descriptors[i].ptr;
+        return true;
+    }
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
         ((struct retro_log_callback *)data)->log = core_log;
         return true;
@@ -269,7 +278,6 @@ static bool environment(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
     case RETRO_ENVIRONMENT_SET_GEOMETRY:
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
-    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
         return true;
     default:
         return false;
@@ -753,7 +761,11 @@ static void trace_hook(unsigned int pc, unsigned int cycle, const unsigned int *
                 fprintf(trace, "%u M %s %u", trace_frame, hk->name, n);
                 for (uint32_t k = 0; k < n && k < 4096; k++) {
                     uint32_t w;
-                    memcpy(&w, trace_ram + ((at + 4 * k) & 0x1FFFFC), 4);
+                    /* (a stack may be in the scratchpad) */
+                    if ((at & 0x1FFFFC00) == 0x1F800000 && scratchpad)
+                        memcpy(&w, scratchpad + ((at + 4 * k) & 0x3FC), 4);
+                    else
+                        memcpy(&w, trace_ram + ((at + 4 * k) & 0x1FFFFC), 4);
                     fprintf(trace, " %u", w);
                 }
                 fputc('\n', trace);
