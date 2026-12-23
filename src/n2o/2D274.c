@@ -326,48 +326,55 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
    fades, a bolt that comes down with sparks around its end, and lines of
    light where it starts; its flags are cleared once nothing is drawn */
 #ifdef NON_MATCHING
-/* 437 differing words (us 437, eu 437): the same steps two words short, so most are only moved; other registers, and the original keeps 0x18 bytes for temporaries */
-u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
+/* 17 differing words (us 17, eu 17): the original's frame has 16 bytes more, and it sets i after gray before the second loop */
+u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     SVECTOR v;
-    PrimFT4 *p = (PrimFT4 *) prim;
     PrimFT4 *start = p;
-    s32 lamp;
-    s32 left;
-    s32 time;
-    s32 radius;
-    s32 part;
-    s32 color;
-    s32 scale;
-    s32 bright;
     s32 angle;
-    s32 gray;
-    s32 low;
-    s32 w;
-    s32 ypos;
-    s32 k;
-    s32 n;
-    s32 d;
+    s32 corner;
+    s32 bright;
+    s32 color;
     s32 cx;
     s32 cy;
-    s32 hx;
-    s32 hy;
+    s32 d;
     s32 dx;
     s32 dy;
-    s32 sx;
-    s32 sy;
-    s32 size;
-    s32 z;
+    s32 gray;
+    s32 hx;
+    s32 hy;
     s32 i;
+    s32 j;
+    s32 k;
+    s32 lamp;
+    s32 left;
+    s32 edge;
+    s32 low;
+    s32 scale;
+    s32 spark;
+    s32 glow;
+    s32 size;
+    s32 sx;
+    s32 px;
+    s32 sy;
+    s32 py;
+    s32 time;
+    s32 w;
+    s32 wave;
     s32 x;
     s32 y;
+    s32 across;
+    s32 ypos;
+    s32 z;
     s16 *table;
     u32 *entry;
+    u32 *place1;
+    u32 *place2;
     u32 tag;
-    u32 page;
     PrimLineG2 *line;
+    u32 page;
 
     time = object->unkA;
-    radius = (time << 1) + 0x5A;
+    d = (time << 1) + 0x5A;
     if ((u32) time > 0x78) {
         gray = 0x18 - ((u32) (time + 0x78) >> 5);
         if ((u32) gray >= 0x100) {
@@ -375,11 +382,11 @@ u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
         }
         gray = gray | (gray << 8) | (gray << 16);
     } else {
-        part = 0x28 - (u32) (time * 16) / 120;
+        cy = 0x28 - (u32) (time * 16) / 120;
         gray = 0x50 - (u32) (time * 56) / 120;
-        gray |= part << 16;
-        part = 0x20 - (u32) time / 15;
-        gray |= part << 8;
+        gray |= cy << 16;
+        cy = 0x20 - (u32) time / 15;
+        gray |= cy << 8;
     }
     i = 0;
     color = gray | 0x2E000000;
@@ -389,9 +396,10 @@ u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
             break;
         }
         v.vy = 0;
-        x = table[0] * radius;
-        y = table[1] * radius;
-        v.vx = (u32) x >> 12;
+        x = table[0] * d;
+        y = table[1] * d;
+        x = (u32) x >> 12;
+        v.vx = x;
         v.vz = (u32) y >> 12;
         gte_ldv0(&v);
         gte_rtps();
@@ -404,27 +412,28 @@ u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
         z = v.vz;
         if (z != 0) {
             if ((u32) z < 0x3700) {
-                size = 50000 / (u32) z;
+                spark = 50000 / (u32) z;
                 p->color = color;
                 sx = v.vx;
                 sy = v.vy;
-                if ((u32) size > 0x20) {
-                    size = 0x20;
+                if ((u32) spark > 0x20) {
+                    spark = 0x20;
                 }
-                sy -= (u32) size >> 1;
-                sx -= (u32) size >> 1;
+                sy -= (u32) spark >> 1;
+                sx -= (u32) spark >> 1;
                 if (sy < SCREEN_HEIGHT) {
                     sx--;
                     left = sx & 0xFFFF;
-                    sx += 2;
-                    z = (u32) z >> 5;
                     p->xy0 = (sy << 16) | left;
-                    p->xy2 = ((sy + size) << 16) | left;
-                    p->xy1 = (sy << 16) | ((sx + size) & 0xFFFF);
-                    p->xy3 = ((sy + size) << 16) | ((sx + size) & 0xFFFF);
-                    entry = &ot[z];
-                    SET_TAG(p, *entry, 9);
-                    *entry = PRIM_ADDR(p++);
+                    sx += 2;
+                    corner = ((sy + spark) << 16) | left;
+                    p->xy2 = corner;
+                    p->xy1 = (sy << 16) | ((sx + spark) & 0xFFFF);
+                    z = (u32) z >> 5;
+                    p->xy3 = ((sy + spark) << 16) | ((sx + spark) & 0xFFFF);
+                    place1 = &ot[z];
+                    SET_TAG(p, *place1, 9);
+                    *place1 = PRIM_ADDR(p++);
                 }
             }
         }
@@ -433,17 +442,17 @@ u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
     }
 skip:
     scale = 0x13880;
-    gray = 0xB0B0E0;
-    i = 0;
-    low = -600;
     w = D_80085D9C[((time << 1) + 0x800) & 0xFFF];
     w = w >> 18;
-    n = w + 0x400;
-    ypos = -(n << 3);
-    bright = w + 0x3BA;
+    cx = w + 0x400;
+    i = 0;
+    ypos = -(cx << 3);
     object->screenX = ypos;
+    gray = 0xB0B0E0;
+    bright = w + 0x3BA;
+    low = -600;
     while (1) {
-        if (n < 0) {
+        if (cx < 0) {
             break;
         }
         d = ypos - low;
@@ -453,29 +462,30 @@ skip:
             v.vz = 0;
             gte_ldv0(&v);
             gte_rtps();
-            lamp = gray;
             p->clut = 0x5F6310D0;
             p->uv2 = 0x1FD0;
             p->page = 0x3C10DF;
             p->uv3 = 0x10D0;
+            lamp = gray;
         } else {
             d -= 300;
-            object->screenX = 1000;
-            d = d >> 2;
             k = i & 0xF;
-            x = D_8008FA98[k][0] * d;
-            y = D_8008FA98[k][1] * d;
+            object->screenX = 1000;
             i += 7;
+            x = D_8008FA98[k][0];
+            d = d >> 2;
+            x *= d;
+            across = D_8008FA98[k][1] * d;
             v.vy = low;
+            v.vz = (u32) across >> 12;
             x = (u32) x >> 12;
             v.vx = x;
-            v.vz = (u32) y >> 12;
             gte_ldv0(&v);
             gte_rtps();
-            low -= 0x28;
             p->clut = 0x08E0E020;
             p->uv2 = 0xFF20;
             p->page = 0x38E03F;
+            low -= 0x28;
             p->uv3 = 0xFF3F;
             lamp = (d >> 1) + 0xFF;
             if ((u32) lamp > 0xFF) {
@@ -485,36 +495,36 @@ skip:
         }
         gte_stsxy(&v);
         gte_stsz(&v.vz);
-        z = v.vz;
-        if (z == 0) {
+        dx = v.vz;
+        if (dx == 0) {
             continue;
         }
-        if ((u32) z < 0x3700) {
-            size = (u32) scale / (u32) z;
+        if ((u32) dx < 0x3700) {
+            glow = (u32) scale / (u32) dx;
             p->color = lamp | 0x2E000000;
-            sx = v.vx;
-            sy = v.vy;
-            if ((u32) size > 0x40) {
-                size = 0x40;
+            px = v.vx;
+            py = v.vy;
+            if ((u32) glow > 0x40) {
+                glow = 0x40;
             }
-            sy -= (u32) size >> 1;
-            sx -= (u32) size >> 1;
-            if (sy < SCREEN_HEIGHT) {
-                sx--;
-                left = sx & 0xFFFF;
-                sx += 2;
-                z = (u32) z >> 5;
-                p->xy0 = (sy << 16) | left;
-                p->xy2 = ((sy + size) << 16) | left;
-                p->xy1 = (sy << 16) | ((sx + size) & 0xFFFF);
-                p->xy3 = ((sy + size) << 16) | ((sx + size) & 0xFFFF);
-                entry = &ot[z];
-                SET_TAG(p, *entry, 9);
-                *entry = PRIM_ADDR(p++);
+            py -= (u32) glow >> 1;
+            px -= (u32) glow >> 1;
+            if (py < SCREEN_HEIGHT) {
+                px--;
+                edge = px & 0xFFFF;
+                p->xy0 = (py << 16) | edge;
+                px += 2;
+                p->xy2 = ((py + glow) << 16) | edge;
+                p->xy1 = (py << 16) | ((px + glow) & 0xFFFF);
+                p->xy3 = ((py + glow) << 16) | ((px + glow) & 0xFFFF);
+                dx = (u32) dx >> 5;
+                place2 = &ot[dx];
+                SET_TAG(p, *place2, 9);
+                *place2 = PRIM_ADDR(p++);
             }
         }
     next:
-        n -= 12;
+        cx -= 12;
         scale -= 3000;
         gray += 0xFFE7E7EE;
         ypos += 120;
@@ -546,24 +556,24 @@ skip:
                     entry = &ot[z];
                     tag = *entry;
                     angle = bright;
-                    line = (PrimLineG2 *) p;
-                    i = 0;
+                    j = 0;
                     while (1) {
-                        if (i >= 5) {
+                        if (j >= 5) {
                             break;
                         }
-                        w = D_80085D9C[angle & 0xFFF];
-                        dx = w << 16;
-                        dy = w >> 16;
+                        wave = D_80085D9C[angle & 0xFFF];
+                        dx = wave << 16;
+                        dy = wave >> 16;
                         dx >>= 16;
                         dx *= size;
                         dy *= size;
                         angle += 0x199;
-                        SET_TAG(line, tag, 4);
+                        line = (PrimLineG2 *) p;
+                        SET_TAG(p, tag, 4);
                         line->color0 = 0x52000000;
                         dx >>= 12;
                         dy >>= 12;
-                        if (i & 1) {
+                        if (j & 1) {
                             dy -= dy >> 3;
                             dx -= dx >> 3;
                         }
@@ -572,7 +582,7 @@ skip:
                         hx = dx >> 1;
                         line[0].xy0 = ((cy + hy) << 16) | ((cx + hx) & 0xFFFF);
                         line[1].xy0 = ((cy - hy) << 16) | ((cx - hx) & 0xFFFF);
-                        tag = PRIM_ADDR(line);
+                        tag = PRIM_ADDR(p);
                         line[0].color1 = gray;
                         line[0].xy1 = ((cy + dy) << 16) | ((cx + dx) & 0xFFFF);
                         SET_TAG(&line[1], tag, 4);
@@ -580,16 +590,15 @@ skip:
                         line[1].color0 = 0x52000000;
                         line[1].color1 = gray;
                         line[1].xy1 = ((cy - dy) << 16) | ((cx - dx) & 0xFFFF);
-                        line += 2;
-                        i++;
+                        p = (PrimFT4 *) (line + 2);
+                        j++;
                     }
                     page = D_8008F6AC;
-                    SET_TAG(line, tag, 1);
-                    tag = PRIM_ADDR(line);
-                    ((PrimPage *) line)->page = page | 0x140;
-                    line = (PrimLineG2 *) ((PrimPage *) line + 1);
+                    SET_TAG(p, tag, 1);
+                    tag = PRIM_ADDR(p);
+                    ((PrimPage *) p)->page = page | 0x140;
+                    p = (PrimFT4 *) ((PrimPage *) p + 1);
                     *entry = tag;
-                    p = (PrimFT4 *) line;
                 }
             }
         }
@@ -3340,8 +3349,6 @@ u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 how) {
 
 /* a disc of sixteen triangles around the point that the matrix is set for,
    through the points on the screen, fading with time */
-#ifdef NON_MATCHING
-/* 13 differing words (us 13, eu 13): in the loop, where p steps and a0 for the third corner */
 u32 *func_80052C68(u32 *ot, u32 *prim, s32 time, RingPoint *points) {
     s32 v[2]; /* a vector of 0, then where it is on the screen */
     s32 depth0;
@@ -3353,6 +3360,7 @@ u32 *func_80052C68(u32 *ot, u32 *prim, s32 time, RingPoint *points) {
     s32 bright;
     s32 color;
     s32 xy;
+    s32 corner;
     s32 depth;
     s32 i;
     u32 *entry;
@@ -3390,14 +3398,14 @@ u32 *func_80052C68(u32 *ot, u32 *prim, s32 time, RingPoint *points) {
         inner = outer;
         p->color2 = inner;
         outer = swap;
-
         xy = v[0];
-        p->xy1 = ((u32 *) points)[i];
-
+        corner = ((u32 *) points)[i];
         p->xy0 = xy;
-        p->xy2 = ((u32 *) points)[(i + 1) & 15];
-        i++;
+        p->xy1 = corner;
+        xy = ((u32 *) points)[(i + 1) & 15];
+        p->xy2 = xy;
         p++;
+        i++;
     } while (i < 16);
     page = D_8008F6AC;
     SET_TAG(p, tag, 1);
@@ -3405,9 +3413,6 @@ u32 *func_80052C68(u32 *ot, u32 *prim, s32 time, RingPoint *points) {
     *entry = PRIM_ADDR(p);
     return (u32 *) p + 2;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80052C68);
-#endif
 
 /* 20 squares at fixed points, fading out */
 u32 *func_80052DB4(u32 *ot, u32 *prim, Object *object) {

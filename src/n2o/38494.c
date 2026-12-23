@@ -966,6 +966,8 @@ SIZE_CHECK(VectorWords, 8);
     }
 /* the effects of 2D274: they have words for primitives */
 #define EFFECT(function, args...) ((Prim *) function(ot, (u32 *) p, args))
+/* the same for those whose p is a quad */
+#define EFFECT_FT4(function, args...) ((Prim *) function(ot, (PrimFT4 *) p, args))
 
 /* Draws a list of objects (Object.next), each by its kind.  `matrix` is the
    view's, turned and moved to the segment; `distance` is what the camera has
@@ -1705,7 +1707,7 @@ placed:
                     case KIND(0x63): {
                         s32 x;
 
-                        p = EFFECT(func_8004E1A0, object);
+                        p = EFFECT_FT4(func_8004E1A0, object);
                         x = object->screenX;
                         if (x < 0x2EF) {
                             v.vx = 0;

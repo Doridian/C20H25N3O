@@ -32,7 +32,7 @@ SIZE_CHECK(Flare, 8);
 /* what func_8005AF88 calls: each takes the next free primitive and returns
    the one after its own; depth: the object's (SZ) */
 u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth);
-u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object);
+u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object);
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind);
 u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player);
 u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth);
