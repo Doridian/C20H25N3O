@@ -363,11 +363,6 @@ void port_gte_ldvz0(int32_t r0) { load_part(0, 1, (u32) r0); }
 void port_gte_ldvz1(int32_t r0) { load_part(1, 3, (u32) r0); }
 void port_gte_ldvz2(int32_t r0) { load_part(2, 5, (u32) r0); }
 
-void port_gte_ldvxy3c(const void *r0) {
-    for (int i = 0; i < 3; i++)
-        load_part(i, 2 * i, (u32) lw(r0, 4 * i));
-}
-
 void port_gte_ldvxy3cz(const void *r0, int32_t r1) {
     port_gte_ldvxy3c(r0);
     for (int i = 0; i < 3; i++)
