@@ -8,7 +8,9 @@ Two sets of pad input: `whole` presses nothing until the introduction is over
 and then START, for the ending; `skips` taps START all the time.  Each is run
 twice, and both runs have to give the same pictures and sound, frame by
 frame.  The programs have to start and end in the game's order, and the
-pictures and the sound have to be there.  DIR/<v>/*.cue is the disc; without
+pictures and the sound have to be there.  In `whole` each film has to be there
+to its last picture, on show about as long as in the original, and eu's
+opening picture as long as new waits with it.  DIR/<v>/*.cue is the disc; without
 one the test is skipped (77).
 """
 import argparse
@@ -28,6 +30,16 @@ ORDER = ['boot starts', 'new starts', 'new ends (0)', 'n2o starts', 'n2o ends (0
 # the frames to run
 WHOLE = {'us': (2600, 6500), 'eu': (8300, 12300)}
 SKIPS = 4000
+# what `whole` shows between black pictures: how many different pictures, and
+# the vertical blanks the last is on show in the emulator (port_check.py's
+# figures; the drive's phase moves it by up to PLACE).  eu's first is boot's
+# picture, which the emulator shows for 241, the loading of new with it: the
+# port for new's own VSync(150)
+FILMS = {
+    'us': [(215, 5), (122, 2), (287, 3), (1, 515), (103, 6), (327, 5), (50, 8)],
+    'eu': [(40, 165), (1291, 4), (162, 4), (107, 7), (287, 3), (103, 6), (327, 5), (50, 8)],
+}
+PLACE = 2
 
 
 def pads(name, version):
@@ -56,6 +68,41 @@ def run(program, disc, work, script, frames):
     loudest = max(map(abs, array('h', data)), default=0)
     return p.stdout.splitlines(), hashlib.sha1(data).hexdigest(), loudest, \
         re.findall(r'^frame (\d+): (\w+ (?:starts|ends \(-?\d+\)))$', p.stderr, re.M)
+
+
+def films(lines):
+    """the stretches between black pictures: (pictures, the last one's
+    vertical blanks, its first frame)"""
+    out, key = [], None
+    # (--hash is FNV-1a: with bytes of 0 only the multiplications are left)
+    black = {'%08x' % (2166136261 * pow(16777619, 3 * w * h, 1 << 32) % (1 << 32))
+             for w in (256, 320, 368, 384, 512, 640) for h in range(200, 513)}
+    for line in lines:
+        frame, value = line.split()
+        if value in black:
+            key = None
+        elif key is None:
+            out.append([1, 1, int(frame)])
+            key = value
+        elif value == key:
+            out[-1][1] += 1
+        else:
+            out[-1][0] += 1
+            out[-1][1] = 1
+            key = value
+    return out
+
+
+def check_films(lines, version):
+    at, shown = 0, films(lines)
+    for count, blanks in FILMS[version]:
+        while at < len(shown) and not (shown[at][0] == count and abs(shown[at][1] - blanks) <= PLACE):
+            at += 1
+        if at == len(shown):
+            sys.exit('whole: no film of %d pictures, its last for %d vertical blanks, in its place; there are (pictures, '
+                     'the last\'s blanks, first frame): %s' % (count, blanks, ', '.join(map(str, shown))))
+        at += 1
+    print('whole: %d films to their last picture' % len(FILMS[version]))
 
 
 def main():
@@ -90,6 +137,7 @@ def main():
         ends[name] = [int(f) for f, what in a[3] if what == 'new ends (0)'][:2]
         print('%s: %d frames, %d different pictures; new ends at %s' % (name, len(a[0]), different,
                                                                        ' and '.join(map(str, ends[name]))))
+    check_films(runs['whole', '1'][0], args.version)
     if ends['skips'][0] >= ends['whole'][0]:
         sys.exit('START has skipped nothing')
 
