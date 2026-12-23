@@ -77,7 +77,7 @@ typedef struct LinePoint {
 } LinePoint;
 SIZE_CHECK(LinePoint, 8);
 
-/* libgpu.h's SPRT and TILE, as display.h's primitives */
+/* libgpu.h's SPRT, as display.h's primitives */
 typedef struct PrimSprt {
     OTTag tag;
     u32 color;
@@ -86,14 +86,6 @@ typedef struct PrimSprt {
     u32 size;
 } PrimSprt;
 SIZE_CHECK(PrimSprt, 0x14);
-
-typedef struct PrimTile {
-    OTTag tag;
-    u32 color;
-    u32 xy0;
-    u32 size;
-} PrimTile;
-SIZE_CHECK(PrimTile, 0x10);
 
 /* A piece of the HUD's brake bar. */
 typedef struct UnkStruct_8008E8C0 {
@@ -136,11 +128,13 @@ void func_8002C774(HintText *hint, char *text);
 u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state);
 
 extern Settings D_8008E884;
+extern s16 D_8008E890[10];
 extern u32 D_8008EB68;  /* the tag for the next primitive: what was drawn last */
 extern u16 D_8008EB6C;  /* the language of the texts (func_8006F644) */
 extern TextItem D_8008EA40[2];
 extern u32 D_8008EA50[32];
 extern u32 D_8008EC7C;  /* not 0: func_800282E8's buttons light up */
+extern u32 D_8008EC88;
 
 /* the fonts, by character: its glyph, 0: none; */
 extern const u8 D_8008AB10[0x100];

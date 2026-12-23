@@ -343,7 +343,7 @@ void func_800354F8(GameState *state, Object *object, s32 player) {
             state->scores[player & 1].unk16++;
         }
         func_80027C84(state, player, 1000);
-        func_8003C4D0(state, 1000, (u8) player, 1);
+        func_8003C4D0(state, 1000, player, 1);
     }
     func_8004C3DC(0x37);
 }
@@ -4475,6 +4475,6 @@ found:
     object->unkA = 0x14;
     func_8004C504(9);
     credits++;
-    func_80027C84(state, player & 0xFF, 100);
-    func_80027DF4(state, player & 0xFF, credits);
+    func_80027C84(state, player, 100);
+    func_80027DF4(state, player, credits);
 }

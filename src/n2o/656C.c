@@ -46,7 +46,6 @@ extern u16 D_8008EC38;
 extern u32 D_8008EC3C[16];
 extern s16 D_8008EC80;
 extern s32 D_8008EC84;
-extern u32 D_8008EC88;
 extern char *D_8008EC8C[9];
 extern u16 D_8008ECB0;
 extern u16 D_8008ECB2;

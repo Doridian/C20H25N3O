@@ -9,9 +9,9 @@
 #include "n2o/2AE10.h"
 #include "n2o/C7F0.h"
 
-extern s32 D_80084144[]; /* func_8003C390 takes [0] */
+extern char *D_80084144[]; /* func_8003C390 takes [0] */
 
-/* vertices of a model that move, four for each step round it (func_80034AD0) */
+/* a vertex's number, and then its z and y too (func_80034D54) */
 s32 D_8007EC1C[64] = {
     166, 167, 151, 152, 105, 104, 63, 64,
     138, 136, 175, 172, 56, 57, 95, 97,
@@ -28,7 +28,7 @@ UnkStruct_8008ED64 D_8008ED64[10] = { { 0, 0 }, { 300, 600 }, { -300, 600 }, { 6
 s16 D_8008ED8C[3] = { 0, PER_FRAME(-45), PER_FRAME(45) };
 s16 D_8008ED94[0x10] = { 58, 114, 166, 212, 249, 277, 294, 300, 294, 277, 249, 212, 166, 114, 58, 0 };
 s32 D_8008EDB4[3] = { 4, 8, 9 }; /* models */
-/* vertices of the models that func_8003503C takes apart, in fours, and where they stand */
+/* the numbers of vertices, and places for them (func_80034DD4 to func_800352B0) */
 u8 D_8008EDC0[24] = {
     49, 45, 36, 44, 65, 64, 54, 61, 63, 74, 62, 75,
     79, 76, 77, 78, 70, 67, 69, 68, 56, 55, 57, 58
@@ -4236,7 +4236,7 @@ void func_80033690(GameState *state, s32 shift) {
         state->unk256 = position;
     } else {
         WallTexture *texture = &state->textures[0xE0];
-        u32 *far = &state->texturesFar[0xE0];
+        u32 *far = &state->texturesFar[0xE0].page;
 
         state->unk256 = 0;
         for (i = 0; i < 8; i++) {
@@ -4336,10 +4336,10 @@ void func_80033690(GameState *state, s32 shift) {
                                 func_8003C800(state, 2);
 #endif
                                 if (state->splitScreen) {
-                                    s32 *sound = D_80084144;
+                                    char **text = D_80084144;
 
-                                    func_8003C390(state, *sound, 0x1E00, 1);
-                                    func_8003C390(state, *sound, 0x1E00, 2);
+                                    func_8003C390(state, *text, 0x1E00, 1);
+                                    func_8003C390(state, *text, 0x1E00, 2);
                                 } else {
                                     func_8003C390(state, D_80084144[0], 0x1E00, 0);
                                 }

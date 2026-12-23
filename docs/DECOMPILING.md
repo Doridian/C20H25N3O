@@ -422,6 +422,41 @@ Found in this game's functions:
 - **A struct reached through `$gp`** and stored field by field needs its
   definition with an initializer in the file; as a common, the fields after
   the first go through `lui`.
+- **A macro's `do {} while (0)` is a loop** to the compiler: it raises the
+  weight of every variable in it. A plain `{}` block doesn't.
+- **Rows as structs** (`WallRow { Face sides[16]; }`) give `addu base,index`,
+  a two-dimensional array `addu index,base`.
+- **Stack slots follow the declarations' order**, so the original's offsets
+  give that order. Get the frame right before looking for an order of
+  statements: one fitted to a wrong frame misleads.
+- **A load that looks dead** may mean that the wrong variable is tested
+  (`view & 1`, not `frame & 1`, in `func_800440DC`): that was an error in the
+  logic, not in the registers.
+- **The permuter without `--stack-diffs`** can report 0 for another frame.
+- **Constants loaded before `SET_TAG`**: a macro that copies its arguments into
+  locals of a block first (`PUT_SQUARE`, 2D274.c). An inline function reads
+  the corner again each time.
+- **A constant that isn't moved out of its loop** is in a variable that is set
+  more than once (`func_800527B4` uses `x` and `fade` again). Each constant
+  that is moved out leaves less room for the next.
+- **The tag stored last**: `code = tag | 0x9000000; tag = PRIM_ADDR(p); ...;
+  *(OTTag *) p = code;`.
+- **A word of the sine table**: `y = w >> 16; x = (s16) w;` keeps the `lw`, the
+  other order becomes an `lh`.
+- **Which values share a variable** can be searched: the main checkout's
+  `scratch/effects/web.py`.
+- **A search scores words, not meaning**: the permuter and searches that merge
+  variables have put a loop's counter where a value belongs. Unless it
+  matches, read a search's result against the asm before keeping it: a correct
+  near miss with more words is better than a wrong one with fewer, as the port
+  runs it.
+- **A table of texts used by constant index** is an extern array without a
+  size: its address stays in a register (eu's `func_80063E58`).
+- **A case whose body stands after the common part** is a `goto` to a label
+  in the other case.
+- **`a += k; vA = a; vB = vA + m;`** keeps two sums from becoming one.
+- **A primitive filled in a loop**: writing its words in order fixes which
+  address the pointer is kept at.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

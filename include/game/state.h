@@ -75,6 +75,14 @@ typedef union KillSign {
 } KillSign;
 SIZE_CHECK(KillSign, 2);
 
+/* The turn of the segment that a view's camera is in (Segment's). */
+typedef struct ViewTurn {
+    s16 x;
+    s16 y;
+    s16 z;
+} ViewTurn;
+SIZE_CHECK(ViewTurn, 6);
+
 typedef struct GameState {
     Tmd *models;            /* 0x000: SHIP.TMD, in loadBuffer (main) */
     s16 unk4;
@@ -127,12 +135,7 @@ typedef struct GameState {
     s32 tunnelLength;       /* 0x1C8: segmentCount * SEGMENT_LENGTH: positions wrap round there */
     s32 unk1CC;             /* 0x1CC: -tunnelLength / 2 */
     s32 cameraPosition;     /* 0x1D0 */
-    s16 unk1D4;
-    s16 unk1D6;
-    s16 unk1D8;
-    s16 unk1DA;
-    s16 unk1DC;
-    s16 unk1DE;
+    ViewTurn viewTurns[2];  /* 0x1D4: by view (func_80040D44) */
     Score scores[3];        /* 0x1E0: [2] is the high score */
     u16 viewMode;           /* 0x228: 0 behind the ship, 1 both ships, 2 from inside it, which the closest zoom gives (func_80030108) */
     u16 playersInView;      /* 0x22A: 1 or 2 (func_8003F87C) */
@@ -313,7 +316,7 @@ typedef struct GameState {
     RingPoint ringPoints[16][RING_POINTS]; /* 0x37EC: [15] is the one that moves (func_80033258) */
     WallTexture textures[0x100];  /* 0x3BEC: by Face's texture */
     WallTexture textures2[0x100]; /* 0x43EC: further away */
-    u32 texturesFar[0x100];       /* 0x4BEC */
+    FarTexture texturesFar[0x100];       /* 0x4BEC */
     Segment segments[SEGMENT_COUNT]; /* 0x4FEC */
     Face faces[SEGMENT_COUNT][RING_POINTS]; /* 0x5FEC */
     DisplayBuffer buffers[2];     /* 0x15FEC */
