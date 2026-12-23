@@ -6,6 +6,7 @@
 #include "game/state.h"
 
 void func_8003C4D0(GameState *state, s32 points, s32 player, s32 a3);
+void func_8003C7A0(GameState *state, s32 player);
 void func_8003C8B8(GameState *state, s32 player, s32 kind);
 void func_8003CF7C(GameState *state, Object *object, u16 player);
 

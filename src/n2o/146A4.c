@@ -184,8 +184,8 @@ void func_800354F8(GameState *state, Object *object, s32 player) {
         if (!state->demo) {
             state->scores[player & 1].unk16++;
         }
-        func_80027C84(state, player & 0xFF, 1000);
-        func_8003C4D0(state, 1000, player & 0xFF, 1);
+        func_80027C84(state, player, 1000);
+        func_8003C4D0(state, 1000, (u8) player, 1);
     }
     func_8004C3DC(0x37);
 }
@@ -4258,7 +4258,7 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
         state->players[player].shields += 3;
     } else if (model == 0x92) {
         if (state->scores[player].lives != 0) {
-            func_80027C04(state, &state->scores[player]);
+            func_80027C04(state, &state->scores[player], player);
         }
     }
     other = object;
