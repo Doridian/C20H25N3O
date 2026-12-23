@@ -29,7 +29,7 @@ static Macro macros[] = {
     M(SetRotMatrix, "p", 0), M(SetRotMatrix2, "p", 0), M(SetTransMatrix, "p", 0), M(SetRotTransMatrix, "p", 0),
     M(SetLightMatrix, "p", 0), M(ldtr_v, "p", 0), M(ldfc_sv, "p", 0), M(lddq8, "ii", 0), M(ReadRotMatrix, "p", 0),
     M(sttr, "p", 0), M(ldv0, "p", 0), M(ldv1, "p", 0), M(ldv2, "p", 0), M(ldv3, "ppp", 0), M(ldv3c, "p", 0),
-    M(ldv01, "pp", 0), M(ldv01c, "p", 0), M(ldvxy0, "p", 0), M(ldvxy1, "p", 0), M(ldvxy2, "p", 0), M(ldvz0, "i", 0),
+    M(ldv01, "pp", 0), M(ldv01c, "p", 0), M(ldvxy0, "p", 0), M(ldvxy1, "p", 0), M(ldvxy2, "p", 0), M(ldvxy3c, "p", 0), M(ldvxy3cz, "pi", 0), M(ldvz0, "i", 0),
     M(ldvz1, "i", 0), M(ldvz2, "i", 0), M(ldlv0, "p", 0), M(ldclmv, "p", 0), M(ldsv_s, "p", 0), M(lddp, "i", 0),
     M(ldrgb, "p", 0), M(ldrgb_v, "i", 0), M(ldrgb3c, "p", 0), M(ldrgb3, "ppp", 0), M(nccs, "", 0), M(ncct, "", 0),
     M(dpcs, "", 0), M(dpct, "", 0), M(rtps, "", 0), M(rtpt, "", 0), M(nclip, "", 0), M(avsz3, "", 0), M(avsz4, "", 0),
@@ -193,6 +193,7 @@ typedef void (*F2)(void *, void *);
 typedef void (*F3)(void *, void *, void *);
 typedef void (*Fi)(int32_t);
 typedef void (*Fii)(int32_t, int32_t);
+typedef void (*Fpi)(const void *, int32_t);
 typedef void (*Fat1)(void *, int);
 typedef void (*Fat2)(void *, int, int);
 typedef void (*Fat)(void *, int, int, int);
@@ -240,8 +241,10 @@ static void one(char *text, Macro *m) {
             }
             memcpy(ours[i] + tag, theirs[i], SIZE);
         }
-        for (i = 0; m->args[i] == 'i'; i++) {
-            ops[i] = rnd();
+        for (i = 0; m->args[i] != '\0'; i++) {
+            if (m->args[i] == 'i') {
+                ops[i] = rnd();
+            }
         }
         before = want = *g;
         if (cmd) {
@@ -266,6 +269,8 @@ static void one(char *text, Macro *m) {
             ((Fi) m->fn)((int32_t) ops[0]);
         } else if (strcmp(m->args, "ii") == 0) {
             ((Fii) m->fn)((int32_t) ops[0], (int32_t) ops[1]);
+        } else if (strcmp(m->args, "pi") == 0) {
+            ((Fpi) m->fn)(ours[0], (int32_t) ops[1]);
         } else if (strcmp(m->args, "pa") == 0) {
             ((Fat1) m->fn)(ours[0], at[0]);
         } else if (strcmp(m->args, "paa") == 0) {

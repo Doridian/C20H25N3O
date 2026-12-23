@@ -38,60 +38,7 @@ MATRIX *RotMatrixZYX_gte(SVECTOR *r, MATRIX *m);
 MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m);
 
 /* ---- LIBSPU ---- */
-/* the attributes' masks (SpuVoiceAttr, SpuCommonAttr, SpuReverbAttr) */
-#define SPU_REV_MODE      (1 << 0)
-#define SPU_REV_DEPTHL    (1 << 1)
-#define SPU_REV_DEPTHR    (1 << 2)
-#define SPU_REV_DELAYTIME (1 << 3)
-#define SPU_REV_FEEDBACK  (1 << 4)
-#define SPU_VOICE_VOLL       (1 << 0)
-#define SPU_VOICE_VOLR       (1 << 1)
-#define SPU_VOICE_VOLMODEL   (1 << 2)
-#define SPU_VOICE_VOLMODER   (1 << 3)
-#define SPU_VOICE_PITCH      (1 << 4)
-#define SPU_VOICE_NOTE       (1 << 5)
-#define SPU_VOICE_SAMPLE_NOTE (1 << 6)
-#define SPU_VOICE_WDSA       (1 << 7)
-#define SPU_VOICE_ADSR_AMODE (1 << 8)
-#define SPU_VOICE_ADSR_SMODE (1 << 9)
-#define SPU_VOICE_ADSR_RMODE (1 << 10)
-#define SPU_VOICE_ADSR_AR    (1 << 11)
-#define SPU_VOICE_ADSR_DR    (1 << 12)
-#define SPU_VOICE_ADSR_SR    (1 << 13)
-#define SPU_VOICE_ADSR_RR    (1 << 14)
-#define SPU_VOICE_ADSR_SL    (1 << 15)
-#define SPU_VOICE_LSAX       (1 << 16)
-#define SPU_VOICE_ADSR_ADSR1 (1 << 17)
-#define SPU_VOICE_ADSR_ADSR2 (1 << 18)
-#define SPU_COMMON_MVOLL     (1 << 0)
-#define SPU_COMMON_MVOLR     (1 << 1)
-#define SPU_COMMON_MVOLMODEL (1 << 2)
-#define SPU_COMMON_MVOLMODER (1 << 3)
-#define SPU_COMMON_CDVOLL    (1 << 6)
-#define SPU_COMMON_CDVOLR    (1 << 7)
-#define SPU_COMMON_CDREV     (1 << 8)
-#define SPU_COMMON_CDMIX     (1 << 9)
-#define SPU_COMMON_EXTVOLL   (1 << 10)
-#define SPU_COMMON_EXTVOLR   (1 << 11)
-#define SPU_COMMON_EXTREV    (1 << 12)
-#define SPU_COMMON_EXTMIX    (1 << 13)
-
-typedef struct SpuReverbAttr {
-    u32 mask; /* 0: all of it */
-    s32 mode; /* 0-9; | 0x100: the work area cleared too */
-    SpuVolume depth;
-    s32 delay;    /* 0-127, modes 7 and 8 */
-    s32 feedback; /* the same */
-} SpuReverbAttr;
-
 s32 _SpuInit(s32 mode);
-s32 SpuSetReverb(s32 on_off);
-s32 SpuSetReverbModeParam(SpuReverbAttr *attr);
-void SpuSetReverbModeDepth(s16 left, s16 right);
-s32 SpuReserveReverbWorkArea(s32 on_off);
-s32 SpuClearReverbWorkArea(s32 mode);
-void SpuSetVoiceVolume(s32 voice, s16 left, s16 right);
-void SpuSetKeyOnWithAttr(SpuVoiceAttr *attr);
 /* `size` bytes to where SpuSetTransferStartAddr() said, as SpuWrite() */
 u32 _spu_Fw(u8 *addr, u32 size);
 

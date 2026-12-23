@@ -53,13 +53,46 @@ primitive: the drawing functions take that pointer and return it moved on.
 
 ### A frame
 
-main's loop: `func_8002153C` (pads), `ClearOTagR`, `func_80021C9C` (the
-frame: moves and draws, by `gameState`), `VSync`, `DrawSync`, `PutDispEnv`,
-`func_80060930`, `PutDrawEnv`, `DrawOTag`. It ends when `quit` isn't 0.
+main's loop, until `quit` isn't 0:
+
+1. `func_8007138C` if `flags & 0x100`, which main clears.
+2. `func_8002153C`: `pads` and `sticks` from what the vertical blank's pad
+   code last received; the pads before go to `padsBefore`. Then each pad's
+   small motor (`rumble`, a step of a pattern a frame).
+3. `ClearOTagR`, then `func_80021C9C`: everything that moves, drawn into
+   the other buffer while the last frame is still being shown.
+4. `VSync`: 0, or 2 in the split game. If VSync(0) returned 259 lines or more
+   (eu 311) the next frame's step is 2 vertical blanks, else 1.
+5. `DrawSync`, `PutDispEnv`, `func_80060930` if `flags & 4`, `PutDrawEnv`,
+   `DrawOTag`.
+6. `func_80023684`, a level's change asked for with `func_80023678`
+   (`screenEffect & 0xC000`): it unpacks the level and calls `func_80021980`,
+   which lays the enemies out. Then `func_8006F508`, the memory card, if
+   `cardOperation`.
+
+`func_80021C9C`, in order: `func_800280EC` if `unk390`; the clocks `frames`
+and `unk2C0`, unless `flags & 0x2DB` (eu `0x6DB`); the sound's frame,
+`func_8004D384`, so sounds follow where things were a frame ago;
+`func_8002AA54`, what stands over the game; the messages about a missing pad
+and the open lid; then by `gameState`:
+
+| `gameState` | |
+| --- | --- |
+| play | `func_80067574`, `func_800292E4`, `func_80029ED0`, `func_8003BF58`, `func_8003F758` (moves), then `func_80040D44` (draws) for each view |
+| fading | the same after a tile over the picture, drawn with `func_80042FC0`; at the end `nextState` and no picture |
+| paused | the same without `func_80067574` and `func_800292E4`, and with the buttons put aside: the demo's go on |
+| menu | `func_8006761C`, `func_80029ED0` |
+| between levels | `func_8006761C`, the text `func_8005F5E4`, and if `unk2F8` `func_8003F758` and `func_800440DC` |
+
+and last `func_8002378C` (the level's start, the HUD) and a hint,
+`func_8002CA04`. While `unk1C4` isn't 0 the ship flies itself:
+`func_80027B50` puts buttons of its own in `pads` for `func_8003F758`, and
+the real ones come back after it.
 
 main puts the stack in the scratchpad for three calls (`sp` = 0x1F8003F4, the
 old one kept at 0x1F8003F8); no other function touches the scratchpad. In C
-that can only be inline assembly, and the port has to leave it out.
+these are the macros `STACK_TO_SCRATCHPAD()` and `STACK_BACK()` of
+`include/n2o/83C.h`, inline assembly that is empty with `TARGET_PC`.
 
 ### Objects
 
@@ -151,22 +184,34 @@ byte of it a frame.
 What an online mode needs from this:
 
 - **Input:** `pads` and `sticks`, 6 bytes a player and frame.
-- **Random numbers:** all of them come from two generators in the state,
+- **Random numbers:** the game's come from two generators in the state,
   each `x = x * 0x5E5 + 0x29` in 16 bits. `layoutSeed` decides which enemies
   come (`func_8002D534`, called by `func_800321F0` alone) and starts from
   0x1345 and the level, unless the option `randomHatching` is set. `seed` is used for
   all else, by 26 functions; `func_80060930` uses it for drawing. It moves in
   the menus too, so both machines need the same one at the start of a level.
-  `rand()` is called twice, in main, before anything else (`seed`, `unk198`),
+  `func_80021980` steps `layoutSeed` once for each level before this one, then
+  once or more for each enemy it places.
+  `rand()` is called twice, in main, before anything else (`unk198`, `seed`),
   and `srand()` never: the numbers are the same at each start of the program.
+  `unk198` is stepped by `func_80021950` alone, which nothing calls.
+  The music has a third generator, outside the state (`D_8008FA64`, the same
+  formula): it only shuffles the tracks.
 - **Time:** what a frame moves depends on how long the last one took. Bit 0
   of `func_80021C9C`'s last argument, the only one it uses, is 1 when
-  VSync(0) returned 0x103 or more lines, and always in the split game (30
+  VSync(0) returned 0x103 or more lines (eu 0x137), and always in the split game (30
   frames a second); speeds then double (`<< arg`). Two machines have to use the same value in each frame.
 - **State outside the struct** that the game's rules use: at least
   `D_8008EEC0` (a counter for each player, `func_80030108`), `D_8008EEC4`, `D_80091198`
   (`func_8002FA80`), `D_8008EED4`, `D_8008EFB8`, `D_800911A0` (the moving
   ring). The list isn't complete.
+- **State outside that isn't the rules':** the sound's
+  (`2AE10`: the voices' sounds, the ship's two pitches, the music's order and
+  seed, the CD's position, `D_8008FA80`, the lid) and main's
+  (`83C`: `D_8008E868` to `D_8008E880`, pointers set again in each
+  frame or once at the start; `D_8007E94C`, CHECKSUM.BIN's sums). One thing
+  gets into the state from it: when the drive's lid was open and a disc is
+  in again, `func_8004CC34` sets `unk31A` to 8 during play.
 
 ## Memory outside the program
 

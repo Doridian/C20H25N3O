@@ -445,6 +445,41 @@ Found in this game's functions:
   other order becomes an `lh`.
 - **Which values share a variable** can be searched: the main checkout's
   `scratch/effects/web.py`.
+- **A search scores words, not meaning**: the permuter and searches that merge
+  variables have put a loop's counter where a value belongs. Unless it
+  matches, read a search's result against the asm before keeping it: a correct
+  near miss with more words is better than a wrong one with fewer, as the port
+  runs it.
+- **A table of texts used by constant index** is an extern array without a
+  size: its address stays in a register (eu's `func_80063E58`).
+- **A case whose body stands after the common part** is a `goto` to a label
+  in the other case.
+- **`a += k; vA = a; vB = vA + m;`** keeps two sums from becoming one.
+- **A primitive filled in a loop**: writing its words in order fixes which
+  address the pointer is kept at.
+- **A load whose result is never used** can come from an `if` whose body only
+  changes a variable that is dead afterwards.
+- **`$sp` in inline asm**: maspsx sees its load delay only when the register is
+  written `$sp`, not `$29`.
+- **`starts = (s16 *) array; x = starts[(u16) i]`** exchanges the operands of
+  the `addu`. An empty `case` changes the tree of a switch's compares.
+- **After data has become C**: `make configs`, extract, and the shift check.
+  A pointer written relative to the wrong label passes the sha1 and find-abs.
+- **An expression written twice** is moved out of a loop across its blocks, a
+  declared variable only when one block has all its uses; whether it is moved
+  depends on the loop's length, so us and eu can differ from the same source.
+- **A sparse `switch`**: `default:` goes where the original's block stands.
+- **After a merge that changes structs** run `nonmatching-check`: the normal
+  build doesn't compile the near misses.
+- **`case 2:` and `default:` with the same body** are merged at the end, but
+  the register of a constant can show that each had its own store
+  (`func_8004DF74`).
+- **Two values exchanged through a temporary**: one local to the block gets
+  another register than one of the whole function (`func_80053D38`).
+- **`w = table[i]` with a store before its use** stays `lw; sll; sra`; without
+  the store it becomes two `lh` (`func_8004FD7C`).
+- **A `u32` as a `switch`'s variable** is tested `== 1`, `== 0`, `== 2`,
+  without `slti` (`func_80052F38`).
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

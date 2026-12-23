@@ -44,11 +44,13 @@ a date and the version). They are `textbin` pieces in the configs
   `puts` after it. It isn't there (`NOT_LIBRARY` in `tools/libmatch.py`).
 - `printf` and `puts` are the game's own, empty, in all three programs; the
   libraries call them. They are named by hand in `symbol_addrs.<v>.txt`.
+- LIBSPU's `S_R.OBJ` and `S_W.OBJ` have the same bytes but for what they
+  call; `n2o` has `S_W.OBJ`, whose call goes to `_spu_Fw`. `S_I.OBJ`
+  (`SpuInit`) has the same bytes as LIBSND's `UT_ROFF.OBJ`; `n2o`'s calls
+  `_SpuInit(0)`. Both names are given by hand too.
 
 ## Not explained yet
 
-- LIBSPU's `S_R.OBJ` and `S_W.OBJ` have the same bytes; the one `n2o` has
-  isn't named.
 - `new`'s `DSCB.OBJ` (LIBDS) at `.text`'s end matches a 0x60-byte signature;
   whether it is that object or code of the game's that looks like it is
   open.

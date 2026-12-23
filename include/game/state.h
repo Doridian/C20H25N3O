@@ -46,11 +46,11 @@ typedef struct UnkStruct_8002B884 {
 } UnkStruct_8002B884;
 SIZE_CHECK(UnkStruct_8002B884, 4);
 
-/* A pad's rumble (main: a pattern of D_8008E5B0's or D_8008E5BA's, a byte a
-   frame, to SendTAP's buffer). */
+/* A pad's rumble (main: a pattern of D_8008E5B0's, a byte a frame, to
+   SendTAP's buffer). */
 typedef struct Rumble {
     u8 frames;  /* left */
-    u8 pattern; /* 0 none, 2 D_8008E5BA, others D_8008E5B0 */
+    u8 pattern; /* 0 none, 2 D_8008E5B0's second, others its first */
 } Rumble;
 SIZE_CHECK(Rumble, 2);
 
@@ -109,7 +109,7 @@ typedef struct GameState {
     u16 unk192;             /* from the circumference (func_8003BB4C) */
     u16 seed;               /* 0x194: the random numbers of the game: x * 0x5E5 + 0x29 at each use; main starts it with rand() */
     u16 unk196;
-    s16 unk198;             /* rand()'s, in main; not read */
+    u16 unk198;             /* rand()'s, in main; not read */
     u8 unk_19A[2];
     u16 enemiesKilled;      /* 0x19C */
     s16 unk19E;             /* func_8002378C counts the frames of the level's start in it */
@@ -191,8 +191,8 @@ typedef struct GameState {
     s32 padStatus;          /* 0x2C8: 1, 2, 4 for pad 1, 8, 0x10, 0x20 for pad 2; 4 and 0x20: missing (func_8002153C, func_80021C9C) */
     u32 unk2CC;             /* two halves (func_80039BC0) */
     s32 unk2D0;
-    Tmd *unk2D4[2];         /* by player: the ship's models (func_8006D3BC), which func_8005AF88 draws */
-    s32 unk2DC[2];
+    Tmd *unk2D4[2];         /* by player: the ship's model in the player's colours, at the end of loadBuffer (func_8006D3BC) */
+    s32 unk2DC[2];          /* and which of models' objects it is of; 0: none yet */
     s32 unk2E4;             /* Shared's unk380 (main), saved with the options */
     s32 unk2E8;
     s32 levelBonus[2];      /* 0x2EC: by player: text 144, "Level bonus %d" (func_80063218) */
@@ -238,14 +238,14 @@ typedef struct GameState {
     u8 cameraLocked;        /* option "Camera roll": 0 "follow player", 1 "locked": viewMode 1 is used, but not in a bonus stage (func_8003F87C) */
     u8 lens;                /* 0x35F: option "Lens type": 0 "Normal", 1 "Narrow", 2 "Wide" (func_80060484) */
     s32 unk360;
-    s32 unk364;
+    s32 unk364;             /* not 0: no rumble (main) */
     u16 bonusPlayer;        /* 0x368: the player whose bonus stage it is, 1 or 2; 0: a normal level */
     u16 unk36A;             /* DRAWENV's isbg for the next frame (main) */
     s32 angleMin;           /* 0x36C: how far the ship may go round in a bonus stage (func_80030108) */
     s32 angleMax;
     s32 unk374;
     s32 unk378;
-    s32 unk37C;             /* saved with the options; not 0: no rumble (main) */
+    s32 unk37C;             /* saved with the options */
     s32 unk380;
     u16 unk384;
     u16 unk386;             /* func_8004C528: fades the music */
@@ -269,7 +269,7 @@ typedef struct GameState {
     s32 unk3C4;
     s32 unk3C8;
     s32 unk3CC;
-    s32 screenWidth;        /* 0x3D0: 0x170, or 0x200 with splitScreen */
+    u32 screenWidth;        /* 0x3D0: 0x170, or 0x200 with splitScreen */
     s32 unk3D4[2];          /* 0x3D4: by player: the speed that unk3DC goes to */
     s32 unk3DC[2];          /* the ships' speed with splitScreen */
     s32 unk3E4;

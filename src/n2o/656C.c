@@ -46,7 +46,6 @@ extern u16 D_8008EC38;
 extern u32 D_8008EC3C[16];
 extern s16 D_8008EC80;
 extern s32 D_8008EC84;
-extern u32 D_8008EC88;
 extern char *D_8008EC8C[9];
 extern u16 D_8008ECB0;
 extern u16 D_8008ECB2;
@@ -73,7 +72,7 @@ UnkStruct_800280EC D_8007EADC[12] = { 0 };
 char *D_8007EB6C[44] = { 0 }; /* the hints, from 1 on (D_8008CE10) */
 
 Settings D_8008E884 = { { 0, 15, 15, 15, 1, 0 } };
-s16 D_8008E890[10] = { 0 }; /* [0]: func_8003BF58 sets it to 0 */
+s16 D_8008E894[8] = { 0 };
 u32 D_8008E8A4[7] = { 1000000, 100000, 10000, 1000, 100, 10, 1 };
 /* by player, from the bottom up: where each piece of the brake bar is */
 UnkStruct_8008E8C0 D_8008E8C0[2][5] = {
@@ -1407,8 +1406,8 @@ void func_80028BF0(GameState *state) {
             if (D_800903BC) {
                 skip = 2;
             }
-            max = D_8008FF80->trackCount;
-            if (D_8008FF80->tracks[0].sector < 0) {
+            max = D_8008FF80->tracks.disc.count;
+            if (D_8008FF80->tracks.disc.starts[0].sector < 0) {
                 max--;
             }
             max++;
@@ -2862,7 +2861,7 @@ void func_8002B7AC(GameState *state, u32 *ot, s32 shift) {
 }
 
 /* an ellipse of 32 points, x in the low half */
-void func_8002B7FC(void) {
+void func_8002B7FC(GameState *state) {
     s32 angle = -4;
     u32 *point = D_8008ECC0;
     u32 i;

@@ -3,6 +3,7 @@
 #include "game/state.h"
 #include "game/timing.h"
 #include "n2o/34690.h"
+#include "n2o/3EA70.h"
 #include "n2o/83C.h"
 #include "n2o/146A4.h"
 #include "n2o/1AE4C.h"
@@ -13,7 +14,6 @@ extern UnkStruct_8008ED64 D_8008ED64[8];
 extern s16 D_8008ED94[0x10];
 extern Object *D_8008EEE8[4];
 extern u8 *D_8008EEF8[30];
-extern RingPointWord D_8008EF70[RING_POINTS]; /* the outline that moves, before it does */
 extern Object D_8007ED1C[4 * 16];
 extern u16 D_8008EEB8[4];
 s32 D_8008EED8;
@@ -30,7 +30,6 @@ extern u16 D_8008EEC0[2]; /* by player: frames the laser button is held */
 s32 D_8008EEC4;
 s32 D_80091198;
 u16 D_800911A8;
-extern char *D_80084144[]; /* func_8003C390 takes [0] */
 extern u16 D_8008ED8C[3];
 extern u16 D_8008EEC8[6];
 s32 D_8008EFBC;
