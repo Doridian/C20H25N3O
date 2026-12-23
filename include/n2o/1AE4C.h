@@ -105,4 +105,6 @@ u32 *func_80044F14(GameState *state, u32 *prim, DisplayBuffer *buffer);
 extern RingPoint *D_8008F568; /* the outline of the ring drawn (func_800407E8), */
 extern RingPoint *D_8008F56C; /* and of the one before it */
 
+extern KillCount D_8008F5A0[2][21]; /* by player and kind of enemy (func_8003CF7C has the numbers) */
+
 #endif /* N2O_1AE4C_H */
