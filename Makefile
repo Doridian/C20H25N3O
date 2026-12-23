@@ -113,6 +113,9 @@ ASSET_LIBS = build/tools/libpack.so build/tools/libvag.so build/tools/libmovie.s
 
 each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=$$p $(1); done
 
+# a compile that fails leaves no old or half object for the next make to link
+.DELETE_ON_ERROR:
+
 .PHONY: leftover all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
 	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
 	move-check always \

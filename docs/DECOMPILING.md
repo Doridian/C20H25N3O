@@ -465,6 +465,12 @@ Found in this game's functions:
   the `addu`. An empty `case` changes the tree of a switch's compares.
 - **After data has become C**: `make configs`, extract, and the shift check.
   A pointer written relative to the wrong label passes the sha1 and find-abs.
+- **An expression written twice** is moved out of a loop across its blocks, a
+  declared variable only when one block has all its uses; whether it is moved
+  depends on the loop's length, so us and eu can differ from the same source.
+- **A sparse `switch`**: `default:` goes where the original's block stands.
+- **After a merge that changes structs** run `nonmatching-check`: the normal
+  build doesn't compile the near misses.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
