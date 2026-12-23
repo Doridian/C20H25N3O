@@ -30,6 +30,13 @@ from collections import defaultdict
 from math import gcd
 
 os.environ.setdefault("PROG", "n2o")
+# What is followed depends a little on the order sets are gone through in,
+# which Python changes at each start: one order, so that every run finds the
+# same (of 0 to 7, the one that follows the most of us's code).
+SEED = "4"
+if os.environ.get("PYTHONHASHSEED") != SEED:
+    os.execve(sys.executable, [sys.executable] + sys.argv, dict(os.environ, PYTHONHASHSEED=SEED))
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout  # noqa: E402
 

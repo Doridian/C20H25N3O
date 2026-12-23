@@ -224,10 +224,14 @@ def c_source(name):
 # under TARGET_PC, docs/DECOMPILING.md "Handwritten code").
 PORT_ONLY_C = ()
 
+# Objects whose C is only us's so far: the other version keeps their asm.
+# {(program, version): objects}
+NOT_YET_C = {("new", "eu"): ("AEC", "1420", "1E54")}
 
-def has_c(name):
+
+def has_c(v, name):
     """Whether the PlayStation build takes the object from its C."""
-    return name not in PORT_ONLY_C and os.path.exists(c_source(name))
+    return name not in PORT_ONLY_C and name not in NOT_YET_C.get((PROG, v), ()) and os.path.exists(c_source(name))
 
 
 DATA_SPLIT = cfg("data_split.txt")
@@ -263,7 +267,7 @@ def data_split(v):
     return out
 
 
-def subsegments(a, objs, placed=()):
+def subsegments(v, a, objs, placed=()):
     """splat's subsegments: each object's text (split around the data in
     the libraries' code; `c` where src/ has its C file), then each section's
     pieces, each named after the object whose part it starts.  `placed`
@@ -285,7 +289,7 @@ def subsegments(a, objs, placed=()):
         assert all(x[0] < y[0] for x, y in zip(pieces[s], pieces[s][1:])), f"{s}: two pieces start together"
     ends = {"data": a["rodata"], "rdata": a["sdata"], "sdata": a["bss_start"],
             "sbss": pieces["bss"][0][0], "bss": a["bss_end"]}
-    c_objs = {name for _, name in texts if has_c(name)}
+    c_objs = {name for _, name in texts if has_c(v, name)}
     kinds = {s: cut_placed(s, pieces[s], ends[s], [p for p in placed if p[1] == s], c_objs)
              for s in SECTIONS}
     lines = []
@@ -348,7 +352,7 @@ def config(v):
     off = lambda addr: addr - a["t_addr"] + 0x800  # noqa: E731
     objs = read_objects(v)
     if objs:
-        subs = "\n".join("      - " + x for x in subsegments(a, objs, data_split(v)))
+        subs = "\n".join("      - " + x for x in subsegments(v, a, objs, data_split(v)))
     else:
         # no objects.<v>.txt: one piece per section
         text = f"      - [0x{off(a['text']):X}, asm, text]\n"

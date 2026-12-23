@@ -286,24 +286,38 @@ def fix_packed(ranges):
     return set(dropped)
 
 
-def write_bins(v, a):
-    """config/<prog>/bins.txt's pieces of the image, for INCLUDE_BIN"""
+def read_bins(v, a):
+    """[(name, bytes)]: config/<prog>/bins.txt's pieces of the image."""
     path = layout.cfg("bins.txt")
     if not os.path.exists(path):
-        return
+        return []
     image = layout.exe_bytes(v)
     names = fdiff.name_addresses(v)
-    out = os.path.join(ROOT, "assets", "exe", layout.PROG)
-    os.makedirs(out, exist_ok=True)
     with open(path) as f:
         rows = [line.split() for line in f if line.strip() and not line.startswith("#")]
+    out = []
     for name, *sizes in rows:
         size = sizes[layout.VERSIONS.index(v)]
-        if size == "-":
-            continue
-        start = fdiff.original_address(v, name, names) - a["t_addr"] + 0x800
+        if size != "-":
+            start = fdiff.original_address(v, name, names) - a["t_addr"] + 0x800
+            out.append((name, image[start:start + int(size, 16)]))
+    return out
+
+
+def write_bins(v, a):
+    """bins.txt's pieces as files, for INCLUDE_BIN"""
+    out = os.path.join(ROOT, "assets", "exe", layout.PROG)
+    for name, data in read_bins(v, a):
+        os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, name + ".bin"), "wb") as f:
-            f.write(image[start:start + int(size, 16)])
+            f.write(data)
+
+
+def packed_bins(v):
+    """[(name, size)] of the pieces in bins.txt that are packed pictures,
+    each to its end mark: packed_ranges() for what C calls the unpacker with."""
+    return [(name, packed_size(data, 0)) for name, data in read_bins(v, layout.analyse(v))
+            if layout.PROG != "n2o"]
 
 
 def asm_files():

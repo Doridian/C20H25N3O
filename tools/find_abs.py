@@ -19,7 +19,7 @@ RAM below it and the hardware's addresses don't.  Reported:
   links, but it won't move.
 
 The packed pictures in boot's and new's data are bytes and aren't looked at
-(postsplit.packed_ranges).  Constants that merely look like addresses show
+(postsplit.packed_ranges, packed_bins).  Constants that merely look like addresses show
 up too; the report is for a
 look by hand.
 """
@@ -117,7 +117,7 @@ def main():
         p = line.split()
         if len(p) >= 4 and re.fullmatch(r"[0-9a-f]{8}", p[0]) and "*ABS*" in p:
             absolute[p[-1]] = int(p[0], 16)
-        elif len(p) >= 6 and re.fullmatch(r"[0-9a-f]{8}", p[0]):
+        elif len(p) >= 5 and re.fullmatch(r"[0-9a-f]{8}", p[0]):
             syms.setdefault(p[-3] if p[-3].startswith(".") else p[-2], []).append((int(p[0], 16), p[-1]))
         m = re.match(r"([0-9a-f]{8}) .* main_TEXT_(START|END)$", line)
         if m:
@@ -134,6 +134,7 @@ def main():
     # the packed pictures' bytes may look like addresses, too
     at = {n: x for lst in syms.values() for x, n in lst}
     packed = [(at[n], at[n] + e - s) for s, e, n in postsplit.packed_ranges(version)]
+    packed += [(at[n], at[n] + size) for n, size in postsplit.packed_bins(version) if n in at]
     # n2o's unpacker is code in .rdata
     u0, u1 = layout.UNPACKER_RDATA[version][1:] if layout.PROG == "n2o" else (0, 0)
     found = 0
