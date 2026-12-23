@@ -85,8 +85,8 @@ def fix_words(lo, hi, packed):
     addrs = [a for a, _ in labels]
     n = 0
     for p in asm_files():
-        if "/data/" not in p:
-            continue
+        if "/data/" not in p and "/nonmatchings/" not in p:
+            continue  # (the rodata of functions the C still includes is with them)
         with open(p) as f:
             lines = f.read().split("\n")
         changed = False
@@ -227,11 +227,12 @@ SYM_WORD = re.compile(r"^(\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/ \.wor
 
 
 def packed_ranges(v):
-    """[(start, end, label)] of the packed pictures: what the unpacker is
-    called with, up to their end marks."""
+    """[(start, end, label)] of the packed pictures: what the asm calls the
+    unpacker with, up to their end marks, and what the C takes in (bins())."""
+    pieces = [(at, at + size, name) for name, at, size in bins(v)]
     tables = [e for _, e, kind in layout.TEXT_DATA if kind == "table"]
     if not tables:
-        return []
+        return pieces
     text = ""
     for p in asm_files():
         if "/data/" not in p:
@@ -244,8 +245,9 @@ def packed_ranges(v):
         if m.group(1) in unpacker:
             starts.update(x.group(1) for x in HI_LO.finditer(text, max(0, m.start() - 700), m.start()))
     exe, a = layout.exe_bytes(v), layout.analyse(v)
-    return [(at, (at + packed_size(exe, 0x800 + at - a["t_addr"]) + 3) & ~3, n)
-            for at, n in labels if n in starts and at >= a["text_end"]]
+    known = {n for _, _, n in pieces}
+    return pieces + [(at, (at + packed_size(exe, 0x800 + at - a["t_addr"]) + 3) & ~3, n)
+                     for at, n in labels if n in starts - known and at >= a["text_end"]]
 
 
 def fix_packed(ranges):
@@ -286,24 +288,27 @@ def fix_packed(ranges):
     return set(dropped)
 
 
-def write_bins(v, a):
-    """config/<prog>/bins.txt's pieces of the image, for INCLUDE_BIN"""
+def bins(v):
+    """[(name, address, size)] of config/<prog>/bins.txt's pieces."""
     path = layout.cfg("bins.txt")
     if not os.path.exists(path):
-        return
-    image = layout.exe_bytes(v)
+        return []
     names = fdiff.name_addresses(v)
-    out = os.path.join(ROOT, "assets", "exe", layout.PROG)
-    os.makedirs(out, exist_ok=True)
     with open(path) as f:
         rows = [line.split() for line in f if line.strip() and not line.startswith("#")]
-    for name, *sizes in rows:
-        size = sizes[layout.VERSIONS.index(v)]
-        if size == "-":
-            continue
-        start = fdiff.original_address(v, name, names) - a["t_addr"] + 0x800
+    sizes = [(name, size[layout.VERSIONS.index(v)]) for name, *size in rows]
+    return [(name, fdiff.original_address(v, name, names), int(size, 16)) for name, size in sizes if size != "-"]
+
+
+def write_bins(v, a):
+    """The pieces of the image the C takes in (INCLUDE_BIN), as files."""
+    image = layout.exe_bytes(v)
+    out = os.path.join(ROOT, "assets", "exe", layout.PROG)
+    os.makedirs(out, exist_ok=True)
+    for name, at, size in bins(v):
+        start = at - a["t_addr"] + 0x800
         with open(os.path.join(out, name + ".bin"), "wb") as f:
-            f.write(image[start:start + int(size, 16)])
+            f.write(image[start:start + size])
 
 
 def asm_files():

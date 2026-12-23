@@ -61,6 +61,16 @@ typedef u32 uintptr_t;
             "\t.set at # maspsx-keep\n" \
         ); \
     }
+/* Read-only data of an object that no function of it refers to (its .data
+   does: strings, mostly), while the object isn't C whole; in its place among
+   the functions, as splat orders them. */
+#define INCLUDE_RODATA(FOLDER, NAME) \
+    void __maspsx_include_asm_hack_##NAME(void) { \
+        __asm__( \
+            ".include \"" FOLDER "/" #NAME ".s\" # maspsx-keep\n" \
+            "\t.text # maspsx-keep\n" \
+        ); \
+    }
 /* Data of an object that is no source code (a packed picture), in its place
    among the C's: `make extract` writes the FILE, as config/<prog>/bins.txt
    says.  Declare it as well: `extern u32 NAME[];`. */
@@ -70,6 +80,7 @@ typedef u32 uintptr_t;
             ".section .data # maspsx-keep\n" \
             "\t.align\t2 # maspsx-keep\n" \
             "\t.globl " #NAME " # maspsx-keep\n" \
+            "\t.type " #NAME ", @object # maspsx-keep\n" \
             #NAME ": # maspsx-keep\n" \
             "\t.incbin \"" FILE "\" # maspsx-keep\n" \
             "\t.text # maspsx-keep\n" \
@@ -77,6 +88,7 @@ typedef u32 uintptr_t;
     }
 #else
 #define INCLUDE_ASM(FOLDER, NAME)
+#define INCLUDE_RODATA(FOLDER, NAME)
 #define INCLUDE_BIN(FILE, NAME)
 #endif
 

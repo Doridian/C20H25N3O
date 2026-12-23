@@ -1059,6 +1059,20 @@ def map_objects(us, objs, other):
                 base = max(near) if near else None
                 m.starts[sec] = amap[base] + t - base if base is not None else t
         out.append(m)
+    # what only the other version has at the start of an object's .rdata
+    # (34594's jump table in eu): the piece before, if only this one uses it
+    texts = sorted(m.text for m in out if m.text is not None)
+    for m in out:
+        if m.text is None or "rdata" not in m.starts:
+            continue
+        k = bisect.bisect_right(texts, m.text)
+        t0, t1 = m.text, texts[k] if k < len(texts) else other.text_end
+        for at, end, _, users in reversed(ev_other.ritems):
+            if end > m.starts["rdata"] or at + 0x400 < m.starts["rdata"]:
+                continue
+            if not users or not all(t0 <= other.funcs[u] < t1 for u in users) or end < m.starts["rdata"] - 4:
+                break
+            m.starts["rdata"] = at
     return out
 
 

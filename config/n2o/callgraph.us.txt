@@ -34,7 +34,7 @@
 # compiler wouldn't have written.  "&": takes the address of; "jalr": calls
 # the functions whose addresses func_8003B210 puts in a table.
 #
- 0 80021534 func_80021534       8    0 -        none3/none3 < 1 > -
+ 0 80021534 __main              8    0 -        none3/none3 < 1 > -
  0 8002153C func_8002153C     560    0 frame    83C    < 3 > -
  0 8002176C func_8002176C      64    0 frame    83C    < 1 > -
  0 80021908 func_80021908      44    0 frame    83C    < 2 > -
@@ -527,5 +527,5 @@
  9 8003F758 func_8003F758     292    0 play     1AE4C  < 1 > frame:80021980 enemies:80033690 8003F498 8003F6EC
  9 8006F5B4 func_8006F5B4     144    0 files    4C7E8  < 1 > 8006DC34 8006DE24 8006EE28 8006F508
 10 80021C9C func_80021C9C    1812    0 frame    83C    < 1 > 8002378C hud:80027B50 hud:800280EC hud:800292E4 hud:80029ED0 hud:8002AA54 hud:8002CA04 play:8003BF58 play:8003F758 play:80040D44 play:80042FC0 play:800440DC play:80044F14 8004C4E0 8004C528 8004D384 objects:8005F5E4 menus1:80062D48 menus1:80062E7C menus1:80063188 menus1:80063D58 menus1:80065090 menus2:80067574 menus2:8006761C files:80071B90 ClearOTagR SetGeomScreen
-11 800223B0 main             2744    0 frame    83C    < 1 > 80021534 8002153C 800217AC 80021908 80021934 80021980 80021BF0 80021C9C 800234E8 80023684 80023728 hud:80027C84 hud:8002B7FC enemies:80034FC4 tunnel:8003B210 play:8003BD24 models:80045154 8004BBE4 8004BC88 8004D12C 8004D2A8 8004DE38 files:800554C4 files:800555C8 files:80055C2C files:8005663C files:80056690 menus1:80060930 menus1:80064710 menus1:8006487C menus2:8006C30C menus2:8006D488 menus2:8006D4B0 files:8006D9BC files:8006DB34 files:8006F508 files:8006F5B4 files:8006F644 files:80070B04 files:80070CD0 files:80070D30 files:8007138C rand EnterCriticalSection VSync ResetCallback VSyncCallback StopCallback SetVideoMode ResetGraph SetGraphDebug DrawSync ClearOTagR DrawOTag PutDrawEnv PutDispEnv InitGeom SetLightMatrix SetColorMatrix SetBackColor SetFarColor SetGeomOffset SetGeomScreen RotMatrix_gte CdInit CdReadyCallback InitTAP StartTAP StopTAP SendTAP
+11 800223B0 main             2744    0 frame    83C    < 1 > __main 8002153C 800217AC 80021908 80021934 80021980 80021BF0 80021C9C 800234E8 80023684 80023728 hud:80027C84 hud:8002B7FC enemies:80034FC4 tunnel:8003B210 play:8003BD24 models:80045154 8004BBE4 8004BC88 8004D12C 8004D2A8 8004DE38 files:800554C4 files:800555C8 files:80055C2C files:8005663C files:80056690 menus1:80060930 menus1:80064710 menus1:8006487C menus2:8006C30C menus2:8006D488 menus2:8006D4B0 files:8006D9BC files:8006DB34 files:8006F508 files:8006F5B4 files:8006F644 files:80070B04 files:80070CD0 files:80070D30 files:8007138C rand EnterCriticalSection VSync ResetCallback VSyncCallback StopCallback SetVideoMode ResetGraph SetGraphDebug DrawSync ClearOTagR DrawOTag PutDrawEnv PutDispEnv InitGeom SetLightMatrix SetColorMatrix SetBackColor SetFarColor SetGeomOffset SetGeomScreen RotMatrix_gte CdInit CdReadyCallback InitTAP StartTAP StopTAP SendTAP
 12 80021500 __SN_ENTRY_POINT     52    0 -        none3/none3 < 0 > frame:main

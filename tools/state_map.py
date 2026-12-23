@@ -88,6 +88,8 @@ def psyq_types():
     make("DRAWENV", ("RECT", "clip", []), ("s16", "ofs", [2]), ("RECT", "tw", []),
          ("u16", "tpage", []), ("u8", "dtd", []), ("u8", "dfe", []), ("u8", "isbg", []),
          ("u8", "r0", []), ("u8", "g0", []), ("u8", "b0", []), ("DR_ENV", "dr_env", []))
+    make("CdlLOC", ("u8", "minute", []), ("u8", "second", []), ("u8", "sector", []), ("u8", "track", []))
+    make("CdlFILE", ("CdlLOC", "pos", []), ("u32", "size", []), ("char", "name", [16]))
     make("DISPENV", ("RECT", "disp", []), ("RECT", "screen", []), ("u8", "isinter", []),
          ("u8", "isrgb24", []), ("u8", "pad0", []), ("u8", "pad1", []))
     return out
@@ -144,7 +146,8 @@ def read_headers(v):
                     on.pop()
                 elif word == "define" and on[-1]:
                     m = re.match(r"(\w+)\s+(.+)", rest)
-                    if m and re.fullmatch(r"[\w\s+*()-]+", m.group(2)):
+                    names = re.findall(r"\b[A-Za-z_]\w*", m.group(2)) if m else []
+                    if m and re.fullmatch(r"[\w\s+*()-]+", m.group(2)) and all(n in consts for n in names):
                         consts[m.group(1)] = value(m.group(2))
                 continue
             if not on[-1] or not line:

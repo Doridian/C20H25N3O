@@ -49,6 +49,55 @@
                      : "r"(r0)                                                      \
                      : "$12", "$13", "$14")
 
+/* the rotation matrix as gte_SetRotMatrix does it, but in the other order
+   the game has: which one a function uses shows in its asm */
+#define gte_SetRotMatrix2(r0)                                                       \
+    __asm__ volatile("lw\t$12, 0(%0)\n\t"                                           \
+                     "lw\t$13, 4(%0)\n\t"                                           \
+                     "ctc2\t$12, $0\n\t"                                            \
+                     "ctc2\t$13, $1\n\t"                                            \
+                     "lw\t$12, 8(%0)\n\t"                                           \
+                     "lw\t$13, 12(%0)\n\t"                                          \
+                     "ctc2\t$12, $2\n\t"                                            \
+                     "lw\t$12, 16(%0)\n\t"                                          \
+                     "ctc2\t$13, $3\n\t"                                            \
+                     "ctc2\t$12, $4"                                                \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "$12", "$13")
+
+/* the rotation and the translation of a MATRIX */
+#define gte_SetRotTransMatrix(r0)                                                   \
+    __asm__ volatile("lw\t$12, 0(%0)\n\t"                                           \
+                     "lw\t$13, 4(%0)\n\t"                                           \
+                     "ctc2\t$12, $0\n\t"                                            \
+                     "ctc2\t$13, $1\n\t"                                            \
+                     "lw\t$12, 8(%0)\n\t"                                           \
+                     "lw\t$13, 12(%0)\n\t"                                          \
+                     "ctc2\t$12, $2\n\t"                                            \
+                     "ctc2\t$13, $3\n\t"                                            \
+                     "lw\t$12, 16(%0)\n\t"                                          \
+                     "lw\t$13, 20(%0)\n\t"                                          \
+                     "ctc2\t$12, $4\n\t"                                            \
+                     "ctc2\t$13, $5\n\t"                                            \
+                     "lw\t$12, 24(%0)\n\t"                                          \
+                     "lw\t$13, 28(%0)\n\t"                                          \
+                     "ctc2\t$12, $6\n\t"                                            \
+                     "ctc2\t$13, $7"                                                \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "$12", "$13")
+
+/* the depth cueing's coefficient and offset (DQA, DQB), each * 256 */
+#define gte_lddq8(r0, r1)                                                           \
+    __asm__ volatile("sll\t$12, %0, 8\n\t"                                          \
+                     "sll\t$13, %1, 8\n\t"                                          \
+                     "ctc2\t$12, $27\n\t"                                           \
+                     "ctc2\t$13, $28"                                               \
+                     :                                                              \
+                     : "r"(r0), "r"(r1)                                             \
+                     : "$12", "$13")
+
 /* the translation from a MATRIX's t[3] */
 #define gte_SetTransMatrix(r0)                                                      \
     __asm__ volatile("lw\t$12, 20(%0)\n\t"                                          \
@@ -103,6 +152,28 @@
 
 /* ---- reading the matrices back ---- */
 
+/* the rotation and the translation into a MATRIX */
+#define gte_ReadRotMatrix(r0)                                                       \
+    __asm__ volatile("cfc2\t$12, $0\n\t"                                            \
+                     "cfc2\t$13, $1\n\t"                                            \
+                     "sw\t$12, 0(%0)\n\t"                                           \
+                     "sw\t$13, 4(%0)\n\t"                                           \
+                     "cfc2\t$12, $2\n\t"                                            \
+                     "cfc2\t$13, $3\n\t"                                            \
+                     "cfc2\t$14, $4\n\t"                                            \
+                     "sw\t$12, 8(%0)\n\t"                                           \
+                     "sw\t$13, 12(%0)\n\t"                                          \
+                     "sw\t$14, 16(%0)\n\t"                                          \
+                     "cfc2\t$12, $5\n\t"                                            \
+                     "cfc2\t$13, $6\n\t"                                            \
+                     "cfc2\t$14, $7\n\t"                                            \
+                     "sw\t$12, 20(%0)\n\t"                                          \
+                     "sw\t$13, 24(%0)\n\t"                                          \
+                     "sw\t$14, 28(%0)"                                              \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "$12", "$13", "$14", "memory")
+
 /* the translation into three words */
 #define gte_sttr(r0)                                                                \
     __asm__ volatile("cfc2\t$12, $5\n\t"                                            \
@@ -134,6 +205,53 @@
                      "lwc2\t$5, 4(%2)"                                              \
                      :                                                              \
                      : "r"(r0), "r"(r1), "r"(r2))
+
+/* V0, V1, V2 from three SVECTORs in a row */
+#define gte_ldv3c(r0)                                                               \
+    __asm__ volatile("lwc2\t$0, 0(%0)\n\t"                                          \
+                     "lwc2\t$1, 4(%0)\n\t"                                          \
+                     "lwc2\t$2, 8(%0)\n\t"                                          \
+                     "lwc2\t$3, 12(%0)\n\t"                                         \
+                     "lwc2\t$4, 16(%0)\n\t"                                         \
+                     "lwc2\t$5, 20(%0)"                                             \
+                     :                                                              \
+                     : "r"(r0))
+
+/* V0 and V1 from two SVECTORs, and from two in a row */
+#define gte_ldv01(r0, r1)                                                           \
+    __asm__ volatile("lwc2\t$0, 0(%0)\n\t"                                          \
+                     "lwc2\t$1, 4(%0)\n\t"                                          \
+                     "lwc2\t$2, 0(%1)\n\t"                                          \
+                     "lwc2\t$3, 4(%1)"                                              \
+                     :                                                              \
+                     : "r"(r0), "r"(r1))
+#define gte_ldv01c(r0)                                                              \
+    __asm__ volatile("lwc2\t$0, 0(%0)\n\t"                                          \
+                     "lwc2\t$1, 4(%0)\n\t"                                          \
+                     "lwc2\t$2, 8(%0)\n\t"                                          \
+                     "lwc2\t$3, 12(%0)"                                             \
+                     :                                                              \
+                     : "r"(r0))
+
+/* V1, V2 alone from an SVECTOR */
+#define gte_ldv1(r0)                                                                \
+    __asm__ volatile("lwc2\t$2, 0(%0)\n\t"                                          \
+                     "lwc2\t$3, 4(%0)"                                              \
+                     :                                                              \
+                     : "r"(r0))
+#define gte_ldv2(r0)                                                                \
+    __asm__ volatile("lwc2\t$4, 0(%0)\n\t"                                          \
+                     "lwc2\t$5, 4(%0)"                                              \
+                     :                                                              \
+                     : "r"(r0))
+
+/* a vector's x and y from an s16[2], and its z from a value */
+#define gte_ldvxy0(r0) __asm__ volatile("lwc2\t$0, 0(%0)" : : "r"(r0))
+#define gte_ldvz0(r0) __asm__ volatile("mtc2\t%0, $1" : : "r"(r0))
+#define gte_ldvxy1(r0) __asm__ volatile("lwc2\t$2, 0(%0)" : : "r"(r0))
+#define gte_ldvz1(r0) __asm__ volatile("mtc2\t%0, $3" : : "r"(r0))
+#define gte_ldvxy2(r0) __asm__ volatile("lwc2\t$4, 0(%0)" : : "r"(r0))
+#define gte_ldvz2(r0) __asm__ volatile("mtc2\t%0, $5" : : "r"(r0))
 
 /* V0 from a VECTOR (its words' low halves) */
 #define gte_ldlv0(r0)                                                               \
@@ -177,6 +295,26 @@
 /* RGB (and the code) from a CVECTOR */
 #define gte_ldrgb(r0) __asm__ volatile("lwc2\t$6, 0(%0)" : : "r"(r0))
 
+/* RGB (and the code) from a value */
+#define gte_ldrgb_v(r0) __asm__ volatile("mtc2\t%0, $6" : : "r"(r0))
+
+/* RGB0-RGB2 from three CVECTORs in a row, RGB from the first; or each from
+   its own, RGB from the third */
+#define gte_ldrgb3c(r0)                                                             \
+    __asm__ volatile("lwc2\t$20, 0(%0)\n\t"                                         \
+                     "lwc2\t$6, 0(%0)\n\t"                                          \
+                     "lwc2\t$21, 4(%0)\n\t"                                         \
+                     "lwc2\t$22, 8(%0)"                                             \
+                     :                                                              \
+                     : "r"(r0))
+#define gte_ldrgb3(r0, r1, r2)                                                      \
+    __asm__ volatile("lwc2\t$20, 0(%0)\n\t"                                         \
+                     "lwc2\t$21, 0(%1)\n\t"                                         \
+                     "lwc2\t$22, 0(%2)\n\t"                                         \
+                     "lwc2\t$6, 0(%2)"                                              \
+                     :                                                              \
+                     : "r"(r0), "r"(r1), "r"(r2))
+
 /* ---- commands ---- */
 
 #define GTE_COMMAND(word) __asm__ volatile("nop\n\tnop\n\t.word\t" #word)
@@ -193,6 +331,9 @@
 #define gte_llv0() GTE_COMMAND(0x4A4A6012)   /* light matrix * V0 */
 #define gte_llv0tr() GTE_COMMAND(0x4A4A0012) /* light matrix * V0 + translation */
 #define gte_nccs() GTE_COMMAND(0x4B08041B)   /* normal colour of V0 with RGB */
+#define gte_ncct() GTE_COMMAND(0x4B18043F)   /* ... of V0-V2 */
+#define gte_dpcs() GTE_COMMAND(0x4A780010)   /* RGB towards the far colour by IR0 */
+#define gte_dpct() GTE_COMMAND(0x4AF8002A)   /* ... RGB0-RGB2 */
 
 /* ---- storing results ---- */
 
@@ -261,6 +402,46 @@
 
 /* RGB2 into a CVECTOR */
 #define gte_strgb(r0) __asm__ volatile("swc2\t$22, 0(%0)" : : "r"(r0) : "memory")
+
+/* the FLAG register (bit 31: the last command overflowed) */
+#define gte_stflg(r0)                                                               \
+    __asm__ volatile("cfc2\t$12, $31\n\t"                                           \
+                     "nop\n\t"                                                      \
+                     "sw\t$12, 0(%0)"                                               \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "$12", "memory")
+
+/* SXY0 alone; SZ1 and SZ2 */
+#define gte_stsxy0(r0) __asm__ volatile("swc2\t$12, 0(%0)" : : "r"(r0) : "memory")
+#define gte_stsz12(r0, r1) __asm__ volatile("swc2\t$17, 0(%0)\n\tswc2\t$18, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
+
+/* SXY0-SXY2 into a primitive's corners, by the byte offsets in the asm
+   (numbers: they go into the instructions).  From the second corner on: 12,
+   16, 20 (F4), 16, 24, 32 (G4, FT4), 20, 32, 44 (GT4); from the first corner
+   gte_stsxy3_f4, _g4 and _gt4 below */
+#define gte_stsxy3_at(r0, a, b, c)                                                  \
+    __asm__ volatile("swc2\t$12, " #a "(%0)\n\t"                                    \
+                     "swc2\t$13, " #b "(%0)\n\t"                                    \
+                     "swc2\t$14, " #c "(%0)"                                        \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "memory")
+/* ... into three words in a row */
+#define gte_stsxy3c(r0) gte_stsxy3_at(r0, 0, 4, 8)
+
+/* RGB0-RGB2 into a primitive's colours: 4, 12, 20 (G3), 4, 16, 28 (GT3),
+   16, 28, 40 (GT4, from the second) */
+#define gte_strgb3_at(r0, a, b, c)                                                  \
+    __asm__ volatile("swc2\t$20, " #a "(%0)\n\t"                                    \
+                     "swc2\t$21, " #b "(%0)\n\t"                                    \
+                     "swc2\t$22, " #c "(%0)"                                        \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "memory")
+#define gte_strgb3_g3(r0) gte_strgb3_at(r0, 4, 12, 20)
+#define gte_strgb3_gt3(r0) gte_strgb3_at(r0, 4, 16, 28)
+#define gte_strgb3c(r0) gte_strgb3_at(r0, 0, 4, 8)
 
 /* SXY0-SXY2 into a POLY_G4's (or POLY_G3's) first three corners */
 #define gte_stsxy3_g4(r0)                                                           \
@@ -341,6 +522,36 @@
 #define gte_stsxy3_gt4(...) port_gte_stsxy3_gt4(__VA_ARGS__)
 #define gte_stsz(...) port_gte_stsz(__VA_ARGS__)
 #define gte_sttr(...) port_gte_sttr(__VA_ARGS__)
+#define gte_SetRotMatrix2(...) port_gte_SetRotMatrix2(__VA_ARGS__)
+#define gte_SetRotTransMatrix(...) port_gte_SetRotTransMatrix(__VA_ARGS__)
+#define gte_lddq8(...) port_gte_lddq8(__VA_ARGS__)
+#define gte_ReadRotMatrix(...) port_gte_ReadRotMatrix(__VA_ARGS__)
+#define gte_ldv3c(...) port_gte_ldv3c(__VA_ARGS__)
+#define gte_ldv01(...) port_gte_ldv01(__VA_ARGS__)
+#define gte_ldv01c(...) port_gte_ldv01c(__VA_ARGS__)
+#define gte_ldv1(...) port_gte_ldv1(__VA_ARGS__)
+#define gte_ldv2(...) port_gte_ldv2(__VA_ARGS__)
+#define gte_ldvxy0(...) port_gte_ldvxy0(__VA_ARGS__)
+#define gte_ldvxy1(...) port_gte_ldvxy1(__VA_ARGS__)
+#define gte_ldvxy2(...) port_gte_ldvxy2(__VA_ARGS__)
+#define gte_ldvz0(...) port_gte_ldvz0(__VA_ARGS__)
+#define gte_ldvz1(...) port_gte_ldvz1(__VA_ARGS__)
+#define gte_ldvz2(...) port_gte_ldvz2(__VA_ARGS__)
+#define gte_ldrgb_v(...) port_gte_ldrgb_v(__VA_ARGS__)
+#define gte_ldrgb3c(...) port_gte_ldrgb3c(__VA_ARGS__)
+#define gte_ldrgb3(...) port_gte_ldrgb3(__VA_ARGS__)
+#define gte_stsxy0(...) port_gte_stsxy0(__VA_ARGS__)
+#define gte_stflg(...) port_gte_stflg(__VA_ARGS__)
+#define gte_stsz12(...) port_gte_stsz12(__VA_ARGS__)
+#define gte_stsxy3_at(...) port_gte_stsxy3_at(__VA_ARGS__)
+#define gte_stsxy3c(...) port_gte_stsxy3c(__VA_ARGS__)
+#define gte_strgb3_at(...) port_gte_strgb3_at(__VA_ARGS__)
+#define gte_strgb3_g3(...) port_gte_strgb3_g3(__VA_ARGS__)
+#define gte_strgb3_gt3(...) port_gte_strgb3_gt3(__VA_ARGS__)
+#define gte_strgb3c(...) port_gte_strgb3c(__VA_ARGS__)
+#define gte_ncct(...) port_gte_ncct(__VA_ARGS__)
+#define gte_dpcs(...) port_gte_dpcs(__VA_ARGS__)
+#define gte_dpct(...) port_gte_dpct(__VA_ARGS__)
 
 #else /* M2CTX: no GTE */
 
@@ -385,6 +596,36 @@
 #define gte_stsxy3_ft3(r0)
 #define gte_stsxy3_ft4(r0)
 #define gte_stsxy3_f4(r0)
+#define gte_SetRotMatrix2(...)
+#define gte_SetRotTransMatrix(...)
+#define gte_lddq8(...)
+#define gte_ReadRotMatrix(...)
+#define gte_ldv3c(...)
+#define gte_ldv01(...)
+#define gte_ldv01c(...)
+#define gte_ldv1(...)
+#define gte_ldv2(...)
+#define gte_ldvxy0(...)
+#define gte_ldvxy1(...)
+#define gte_ldvxy2(...)
+#define gte_ldvz0(...)
+#define gte_ldvz1(...)
+#define gte_ldvz2(...)
+#define gte_ldrgb_v(...)
+#define gte_ldrgb3c(...)
+#define gte_ldrgb3(...)
+#define gte_stsxy0(...)
+#define gte_stflg(...)
+#define gte_stsz12(...)
+#define gte_stsxy3_at(...)
+#define gte_stsxy3c(...)
+#define gte_strgb3_at(...)
+#define gte_strgb3_g3(...)
+#define gte_strgb3_gt3(...)
+#define gte_strgb3c(...)
+#define gte_ncct(...)
+#define gte_dpcs(...)
+#define gte_dpct(...)
 
 #endif
 

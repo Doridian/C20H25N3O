@@ -2,7 +2,7 @@
 # First-draft C for one function:  [PROG=<p>] tools/m2c.sh <function> [m2c args]
 #
 # Finds the function's .s under asm/<prog>/nonmatchings/ (it must be INCLUDE_ASM in
-# a C file, so that splat wrote it there: tools/c_stub.py starts one; or
+# its C file, so that splat wrote it there; or
 # the copy tools/permute.sh kept) and runs m2c on it for GCC on the PS1,
 # with include/ as context: every header under include/, preprocessed
 # with -DM2CTX (build/m2c_ctx.h), so that calls, globals and structs come

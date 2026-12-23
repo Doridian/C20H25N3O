@@ -215,9 +215,9 @@ $(OBJ_DIR)/src/%.c.o: src/%.c $(TOOLS_DIR)/cc_flags.mk
 	$(CPP) $(CPPFLAGS) -MMD -MP -MT $@ -MF $(@:.o=.d) $< \
 		| $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
 		| $(MASPSX) $(MASPSX_FLAGS) \
-		| $(AS) $(ASFLAGS) --MD $(@:.o=.asd) -o $@
-	@sed -i -e 's/ stdin\b//' $(@:.o=.asd)
-	@tr ' \\' '\n\n' < $(@:.o=.asd) | grep -v ':$$' | grep . | sed 's/$$/:/' >> $(@:.o=.asd) || true
+		| $(AS) $(ASFLAGS) --MD $@.md -o $@
+	@{ sed -e 's/\bstdin\b//' $@.md; \
+		tr ' \\' '\n\n' < $@.md | grep -v ':$$' | grep . | grep -vx stdin | sed 's/$$/:/'; } > $(@:.o=.asd); rm -f $@.md
 
 -include $(C_OBJS:.o=.d) $(C_OBJS:.o=.asd)
 

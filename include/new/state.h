@@ -21,6 +21,7 @@ typedef struct TapBuffer {
     u16 buttons; /* 0: pressed */
     u8 rest[30];
 } TapBuffer;
+SIZE_CHECK(TapBuffer, 0x22);
 
 typedef struct NewState {
     /* 0x00000 */ u32 buttons;     /* 1: held */

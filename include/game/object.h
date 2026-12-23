@@ -38,7 +38,8 @@ SIZE_CHECK(Object, 0x20);
 
 /* `kind`: those with a hint of their own (func_8003B210 gives D_8007F83C the
    number of the hint for each kind, and the hint's text says what it is),
-   the ships, and what the players fire.  The others are numbers still. */
+   the ships, and what the players fire.  The others are numbers
+   still (KIND()). */
 enum {
     KIND_SHIP1 = 0x01,
     KIND_SHIP2 = 0x02,
@@ -62,19 +63,21 @@ enum {
     KIND_WEAPON = 0x25,          /* a bonus weapon to pick up */
     KIND_BONUS_EGG = 0x2A,
     KIND_CATERPILLAR = 0x2B,
-    KIND_FIREFLY = 0x2E,
-    KIND_DRILL = 0x31,           /* when the time is out */
-    KIND_SHOT_0 = 0x42,          /* what func_8002FA80 fires for Player's weapon 0, */
-    KIND_SHOT_2 = 0x43,          /* 2, */
-    KIND_FIREWALL = 0x48,
-    KIND_SHOT_1 = 0x4A,          /* 1, */
-    KIND_SHOT_3 = 0x51,          /* 3, */
-    KIND_SHOT_4 = 0x5A,          /* 4, */
-    KIND_SHOT_5 = 0x5E,          /* 5, */
-    KIND_SHOT_6 = 0x6B,          /* 6, */
-    KIND_SHOT_7 = 0x74           /* and the rest */
+    KIND_FIREFLY = 0x2E + VERSION_EU,
+    KIND_DRILL = 0x31 + VERSION_EU,           /* when the time is out */
+    KIND_SHOT_0 = 0x42 + VERSION_EU,          /* what func_8002FA80 fires for Player's weapon 0, */
+    KIND_SHOT_2 = 0x43 + VERSION_EU,          /* 2, */
+    KIND_FIREWALL = 0x48 + VERSION_EU,
+    KIND_SHOT_1 = 0x4A + VERSION_EU,          /* 1, */
+    KIND_SHOT_3 = 0x51 + VERSION_EU,          /* 3, */
+    KIND_SHOT_4 = 0x5A + VERSION_EU,          /* 4, */
+    KIND_SHOT_5 = 0x5E + VERSION_EU,          /* 5, */
+    KIND_SHOT_6 = 0x6B + VERSION_EU,          /* 6, */
+    KIND_SHOT_7 = 0x74 + VERSION_EU           /* and the rest */
 };
-#define KIND_COUNT 0x76          /* D_8007F664's functions, D_8007F83C's hints */
+#define KIND_COUNT (0x76 + VERSION_EU)          /* D_8007F664's functions, D_8007F83C's hints */
+/* a kind without a name yet, by its number in us (eu has one more, 0x2E) */
+#define KIND(n) ((n) < 0x2E ? (n) : (n) + VERSION_EU)
 
 /* An element of the state's `lights`: a light that runs along the tunnel's
    walls (func_800357E4 adds one, func_80035978 moves it 0x200 a frame and

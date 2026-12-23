@@ -22,7 +22,7 @@ options:
   ld_gp_expression: main_BSS_START  # $gp is .sdata's start
   find_file_boundaries: False
   use_legacy_include_asm: False
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: True
   asm_jtbl_label_macro: jlabel
   asm_data_macro: dlabel
   asm_function_macro: glabel
@@ -48,9 +48,9 @@ segments:
     bss_size: 0x400C
     subsegments:
       - [0x800, asm, 800]
-      - [0xAEC, c, AEC]
-      - [0x1424, c, 1420]
-      - [0x1E48, c, 1E54]
+      - [0xAEC, asm, AEC]
+      - [0x1424, asm, 1420]
+      - [0x1E48, asm, 1E54]
       - [0x31B4, asm, none3/none3]
       - [0x31F0, asm, libapi/c68]
       - [0x3200, asm, libapi/a36]
