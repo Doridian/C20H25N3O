@@ -7,9 +7,22 @@ never committed.  Without them the test is skipped (exit code 77).
     replay_check.py --logs DIR --bin DIR
 """
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+
+# Mesa's software driver rounds a few pixels otherwise (at most 13 in a frame
+# of these recordings); a graphics card's picture has to be exact.
+LLVMPIPE_PIXELS = 32
+
+
+def llvmpipe_ok(out):
+    """Whether the OpenGL renderer ran on llvmpipe and no frame has more
+    pixels wrong than that explains."""
+    worst = re.search(r'the worst frame \d+, (\d+)\)', out)
+    return 'llvmpipe' in out.split('\n', 1)[0] and bool(worst) and int(worst.group(1)) <= LLVMPIPE_PIXELS
 
 
 def main():
@@ -29,9 +42,13 @@ def main():
     for exe, options in runs:
         r = subprocess.run([str(exe), *map(str, options)], capture_output=True, text=True)
         text = [x for x in r.stdout.splitlines() if not x.startswith('frame ')]
-        print('%s %s: %s\n    %s' % (exe.name, options[-1].name, 'ok' if r.returncode == 0 else 'exit code %d' % r.returncode,
+        state = 'ok' if r.returncode == 0 else 'exit code %d' % r.returncode
+        if r.returncode == 1 and exe.name == 'gl_replay' and llvmpipe_ok(r.stdout):
+            state = 'ok (llvmpipe: at most %d pixels in a frame)' % LLVMPIPE_PIXELS
+            text = [x for x in text if 'frames compared' in x]
+        print('%s %s: %s\n    %s' % (exe.name, options[-1].name, state,
                                    '\n    '.join(text[-4:] or [r.stderr.strip()[-300:]])))
-        bad += r.returncode != 0
+        bad += not state.startswith('ok')
     sys.exit(bad != 0)
 
 

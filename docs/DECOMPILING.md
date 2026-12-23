@@ -146,7 +146,7 @@ nothing.
   An asm function that only one version has stands in an `#if` too.
 - **Speeds.** us runs at 60 frames a second, eu at 50, so many constants are
   6/5 as large in eu: `PER_FRAME(0x28)` (include/game/timing.h).
-- **Kinds of objects.** eu has one more, 0x2E: write `KIND_...` or
+- **Kinds of objects.** eu has one more, 0x22: write `KIND_...` or
   `KIND(0x58)` with us's number (include/game/object.h).
 
 ## Data
