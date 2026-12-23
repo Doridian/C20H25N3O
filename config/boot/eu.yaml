@@ -46,14 +46,68 @@ segments:
     vram: 0x80010880
     bss_size: 0x3D88
     subsegments:
-      - [0x800, asm, text]
-      - [0xAEC, textbin, text_80010B6C]  # data, not code
-      - [0x2DA4, asm, text_80012E24]
-      - [0xAD74, textbin, text_8001ADF4]  # data, not code
-      - [0xAD7C, asm, text_8001ADFC]
-      - [0xB244, data, data]
-      - [0xCB28, rodata, rodata]
-      - { start: 0xD3A8, type: bss, vram: 0x8001D428 }
+      - [0x800, asm, 800]
+      - [0xAEC, textbin, 800_80010B6C]  # data, not code
+      - [0x2DA4, asm, noheap/noheap]
+      - [0x2F1C, asm, 2F1C]
+      - [0x3914, asm, libcd/event]
+      - [0x3A14, asm, libcd/sys]
+      - [0x41A4, asm, libcd/bios]
+      - [0x5904, asm, libcd/iso9660]
+      - [0x6274, asm, libcd/cdread]
+      - [0x6A24, asm, libgpu/ext]
+      - [0x6CC4, asm, libgpu/prim]
+      - [0x73A4, asm, libgpu/sys]
+      - [0xA2F4, asm, libapi/c57]
+      - [0xA304, asm, libapi/c67]
+      - [0xA314, asm, libapi/c73]
+      - [0xA324, asm, libapi/c160]
+      - [0xA334, asm, libapi/a07]
+      - [0xA344, asm, libapi/a36]
+      - [0xA354, asm, libc2/memcpy]
+      - [0xA394, asm, libc2/strcmp]
+      - [0xA404, asm, libc2/strncmp]
+      - [0xA484, asm, libetc/vsync]
+      - [0xA694, asm, libapi/a91]
+      - [0xA6A4, asm, libapi/l10]
+      - [0xA6B4, asm, libetc/intr]
+      - [0xAD74, textbin, libapi/c114_stamp]  # data, not code
+      - [0xAD7C, asm, libapi/c114]
+      - [0xAD94, asm, libapi/a23]
+      - [0xADA4, asm, libapi/a24]
+      - [0xADB4, asm, libapi/a25]
+      - [0xADC4, asm, libapi/a37]
+      - [0xADD4, asm, libc2/setjmp]
+      - [0xAE54, asm, libetc/intr_vb]
+      - [0xAF74, asm, libetc/intr_dma]
+      - [0xB214, asm, libetc/vmode]
+      - [0xB244, data, noheap/noheap]
+      - [0xB268, data, 2F1C]
+      - [0xB438, data, libcd/sys]
+      - [0xB4D4, data, libcd/bios]
+      - [0xB7D8, data, libcd/iso9660]
+      - [0xB7E8, data, libcd/cdread]
+      - [0xB830, data, libgpu/sys]
+      - [0xB9A0, data, libetc/vsync]
+      - [0xBA10, data, libetc/intr]
+      - [0xCAB8, data, libetc/intr_vb]
+      - [0xCAE8, data, libetc/intr_dma]
+      - [0xCB18, data, libetc/vmode]
+      - [0xCB28, rodata, 2F1C]
+      - [0xCB48, rodata, libcd/event]
+      - [0xCB68, rodata, libcd/sys]
+      - [0xCB78, rodata, libcd/bios]
+      - [0xCDC8, rodata, libcd/iso9660]
+      - [0xCFB8, rodata, libcd/cdread]
+      - [0xD008, rodata, libgpu/prim]
+      - [0xD0D8, rodata, libgpu/sys]
+      - [0xD2F8, rodata, libetc/vsync]
+      - [0xD308, rodata, libetc/intr]
+      - [0xD378, rodata, libetc/intr_dma]
+      - { type: bss, vram: 0x8001D428, name: noheap/noheap }
+      - { type: bss, vram: 0x8001D42C, name: libcd/bios }
+      - { type: bss, vram: 0x8001D45C, name: libcd/iso9660 }
+      - { type: bss, vram: 0x8001F884, name: libgpu/sys }
   - [0xD3A8]
 # The image runs 0x458 bytes of zeros past the bss start
 # (tools/psxexe.py writes them).

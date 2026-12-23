@@ -141,11 +141,15 @@ symbols:
 	@set -e; for p in $(PROGS); do for v in $(VERSIONS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/gen_symbols.py $$v; done; done
 	$(MAKE) configs
 
+# the objects (config/<prog>/objects.<v>.txt, docs/LAYOUT.md "Objects") from
+# the executables, then
 # the generated configs written again, or checked to be what the tools write
 configs:
+	@set -e; for p in $(PROGS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/objects.py; done
 	@set -e; for p in $(PROGS); do for v in $(VERSIONS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/layout.py $$v; done; done
 
 layout-check:
+	@set -e; for p in $(PROGS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/objects.py --check; done
 	@set -e; for p in $(PROGS); do for v in $(VERSIONS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/layout.py --check $$v; done; done
 
 # The executables: assembled, linked, made a PS-X EXE, sha1-checked against

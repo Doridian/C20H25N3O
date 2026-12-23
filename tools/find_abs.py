@@ -126,6 +126,8 @@ def main():
         return f"{lst[i][1]}+0x{addr - lst[i][0]:X}" if i >= 0 else f"0x{addr:08X}"
 
     t0, t1 = ranges.get("START", 0), ranges.get("END", 0)
+    # n2o's unpacker is code in .rdata
+    u0, u1 = layout.UNPACKER_RDATA[version][1:] if layout.PROG == "n2o" else (0, 0)
     found = 0
     for name, vma, size in sects:
         if name == ".header":
@@ -135,9 +137,9 @@ def main():
             w = struct.unpack("<I", data[off:off + 4])[0]
             addr = vma + off
             r = relocs.get((name, addr), ())
-            if t0 <= addr < t1:
+            if t0 <= addr < t1 or u0 <= addr < u1:
                 if w >> 26 == 0x0F and "R_MIPS_HI16" not in r:
-                    full = pair(data, off, t1 - vma)
+                    full = pair(data, off, len(data))
                     if full == CONSTANT:
                         continue
                     if movable(full if full is not None else (w & 0xFFFF) << 16):
