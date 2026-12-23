@@ -1050,8 +1050,6 @@ void func_800289C8(u32 brightness) {
 }
 
 /* a shade behind what is chosen, following it: D_80091180 goes to D_8008EC2C */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of the second primitive's last two stores */
 u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     u32 last;
     u32 color;
@@ -1072,7 +1070,8 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     for (i = 0; i < 4; i++) {
         D_80091180[i] += (s16) (D_8008EC2C[i] - D_80091180[i]) >> 2;
     }
-    x0 = D_80091180[0] - 16;
+    x0 = D_80091180[0];
+    x0 -= 16;
     x1 = D_80091180[1] + 16;
     y0 = D_80091180[2] - 16;
     y1 = D_80091180[3] + 33;
@@ -1104,9 +1103,9 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     ((PrimG4 *) prim)->color1 = color;
     ((PrimG4 *) prim)->xy1 = middle;
     ((PrimG4 *) prim)->color2 = 0;
-    ((PrimG4 *) prim)->xy3 = corner;
-    ((PrimG4 *) prim)->color3 = 0;
     ((PrimG4 *) prim)->xy2 = y1 | x0;
+    ((PrimG4 *) prim)->color3 = 0;
+    ((PrimG4 *) prim)->xy3 = corner;
     prim += 9;
     ((PrimPage *) prim)->page = D_8008F6AC | 0x5C;
     SET_TAG(prim, last, 1);
@@ -1114,9 +1113,6 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     D_8008EB68 = last;
     return prim + 2;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_80028A78);
-#endif
 
 /* the fonts: a character's glyph (0x20 to 0xFF as in Latin-1), 0 for none */
 const u8 D_8008AB10[0x100] = {

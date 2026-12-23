@@ -2033,11 +2033,38 @@ void func_80037A08(GameState *state, Object *object, s32 row, s32 side) {
     }
 }
 
+static inline u32 atMostFull(u32 part) {
+    if (part > 0xFF) {
+        part = 0xFF;
+    }
+    return part;
+}
+
+/* as ADD_COLOR, without the green */
+#define ADD_PURPLE(FACE, RED, BLUE) \
+    { \
+        Face *face_ = (FACE); \
+        color = face_->color.word; \
+        r = color & 0xFF; \
+        b = (color >> 16) & 0xFF; \
+        r += (RED); \
+        r = atMostFull(r); \
+        b += (BLUE); \
+        color &= 0xFF00FF00; \
+        color |= r; \
+        if (b > 0xFF) { \
+            b = 0xFF; \
+        } \
+        color |= b << 16; \
+        face_->color.word = color; \
+    }
+
 void func_80037AD8(GameState *state, Object *object, s32 row, s32 side) {
     s32 time = object->unk8;
     Face *faces = state->shownFaces[row];
     s32 i, j;
     u32 red, blue;
+    u32 color, r, b;
 
     if (time & 8) {
         time = ~time;
@@ -2046,48 +2073,10 @@ void func_80037AD8(GameState *state, Object *object, s32 row, s32 side) {
     time >>= 1;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            {
-                Face *face = faces + ((side + j + time) & 0xF);
-                u32 color = face->color.word;
-                u32 r, b;
-
-                r = color & 0xFF;
-                red = D_8008F4A0[j];
-                b = (color >> 16) & 0xFF;
-                r += red;
-                blue = red >> 1;
-                if (r > 0xFF) {
-                    do { r = 0xFF; } while (0); /* fake: the loop is for the registers only */
-                }
-                b += blue;
-                color &= 0xFF00FF00;
-                color |= r;
-                if (b > 0xFF) {
-                    b = 0xFF;
-                }
-                color |= b << 16;
-                face->color.word = color;
-            }
-            {
-                Face *face = faces + ((side - j - time) & 0xF);
-                u32 color = face->color.word;
-                u32 r, b;
-
-                r = color & 0xFF;
-                b = (color >> 16) & 0xFF;
-                r += red;
-                if (r > 0xFF) {
-                    r = 0xFF;
-                }
-                b += blue;
-                color &= 0xFF00FF00;
-                color |= r;
-                if (b > 0xFF) {
-                    b = 0xFF;
-                }
-                color |= b << 16;
-                face->color.word = color;
-            }
+            red = D_8008F4A0[j];
+            blue = red >> 1;
+            ADD_PURPLE(faces + ((side + j + time) & 0xF), red, blue);
+            ADD_PURPLE(faces + ((side - j - time) & 0xF), red, blue);
         }
         faces += RING_POINTS;
     }

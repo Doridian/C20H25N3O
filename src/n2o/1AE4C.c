@@ -2937,9 +2937,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         break;
     }
     case 2:
-        do { /* fake: the order of the loads */
-            matrix->t[0] += D_8008F5F8.vx;
-        } while (0);
+        matrix->t[0] += D_8008F5F8.vx;
         matrix->t[1] += v.vy + D_8008F5F8.vy;
         matrix->t[2] = v.vz;
         break;

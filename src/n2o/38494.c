@@ -598,23 +598,24 @@ s32 func_8005A404(Object *object, Tmd *tmd) {
     return rise;
 }
 
-#ifdef NON_MATCHING
-/* 5 differing words (us 5, eu 5): tmd's and the angle's registers */
 s32 func_8005A540(Object *object, Tmd *tmd) {
     SVECTOR *points;
-    s32 i = object->unk8 << 6;
+    s32 i = object->unk8;
     u32 model = object->model;
-    s32 angle = i;
+    s32 angle = i << 6;
     s32 rise;
     s32 y;
 
     {
+        TmdObject *part;
         s32 x;
 
         i = func_800566D4(angle) >> 3;
         i += 0x908;
+        part = tmd->objects;
+        part += model;
+        points = part->vertices;
         y = (SIN(i) * 120 >> 11) - 0x49;
-        points = tmd->objects[model].vertices;
         x = (COS(i) * 120 >> 11) + 0x22;
         points[0x7D].vx = -x;
         points[0x77].vx = x;
@@ -638,9 +639,6 @@ s32 func_8005A540(Object *object, Tmd *tmd) {
     }
     return rise;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A540);
-#endif
 
 s32 func_8005A674(Object *object, Tmd *tmd) {
     SVECTOR *points;
