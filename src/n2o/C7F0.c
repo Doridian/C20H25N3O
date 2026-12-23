@@ -218,14 +218,14 @@ void func_8002D7A0(Object *object, s32 tunnelLength, s32 shift) {
 }
 
 #ifdef NON_MATCHING
-/* 30 differing words (us 30, eu 30): two saved registers are exchanged (state and speed) */
+/* 8 differing words (us 8, eu 8): the registers of the new position (a0, and v0 for its first sum) */
 void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
     s32 timer = object->unk8;
     u32 count = object->unk12;
     u32 unk5 = object->unk5;
     u32 i;
     Object *new;
-    u16 angle;
+    s32 angle;
     s32 turn;
     u32 turn1;
     s32 speed;
@@ -331,8 +331,8 @@ void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
         }
         position = object->position;
         object->unkA += PER_FRAME(0xA);
-        position += PER_FRAME(0xF);
-        position += state->unk7C;
+        timer = position + PER_FRAME(0xF);
+        position = timer + state->unk7C;
         if (position >= (u32) tunnelLength) {
             position -= tunnelLength;
         }
@@ -717,8 +717,6 @@ void func_8002E1B0(Object *object, GameState *state, s32 tunnelLength) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 14 differing words (us 14, eu 14): the loop's counter and the free element, and the speed's register */
 void func_8002E314(Object *object, GameState *state, s32 tunnelLength) {
     s32 height = object->unkA;
     s32 unk5 = object->unk5;
@@ -760,7 +758,8 @@ void func_8002E314(Object *object, GameState *state, s32 tunnelLength) {
             object->unk8 = 0;
             func_8004C504(0x26);
         }
-        object->angle = angle;
+        i = angle; /* fake: gives i its register */
+        object->angle = i;
         object->unkA = height;
     } else {
         if (unk5 & 0x20) {
@@ -770,7 +769,7 @@ void func_8002E314(Object *object, GameState *state, s32 tunnelLength) {
                 if (!(state->seed & 0x801)) {
                     new = &state->objects[22];
                     free = NULL;
-                    for (i = 0; i < 10; i++, new++) {
+                    for (i = 0; i < 10; new++, i++) {
                         if (new->flags & OBJECT_USED) {
                             if (new->kind == KIND(0x30)) {
                                 free = NULL;
@@ -821,9 +820,6 @@ void func_8002E314(Object *object, GameState *state, s32 tunnelLength) {
         object->angle += turn;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002E314);
-#endif
 
 void func_8002E560(Object *object) {
     u32 unk5 = object->unk5;
@@ -952,8 +948,6 @@ void func_8002E69C(GameState *state, Object *object) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 23 differing words (us 23, eu 23): the registers of the tunnel's length, the angle and the step */
 void func_8002E84C(Object *object, GameState *state) {
     u16 step = object->unkA;
     s32 tunnelLength = state->tunnelLength;
@@ -961,7 +955,6 @@ void func_8002E84C(Object *object, GameState *state) {
     s32 angle;
     s32 x;
     s32 low;
-    u32 count;
     Object *new;
 
     low = step & 0xFF;
@@ -975,16 +968,15 @@ void func_8002E84C(Object *object, GameState *state) {
         step = BY_VERSION(0x14, 0x11);
         mode = (seed >> 5) & 3;
     }
-    count = step;
-    if (count >= BY_VERSION(0x14, 0x11)) {
+    if (step >= BY_VERSION(0x14, 0x11)) {
         switch (mode & 3) {
         case 1:
             x = object->angle;
             angle = x + BY_VERSION(0xD, 0x10);
-            object->model = D_8008EEB8[(count >> 2) & 3];
+            object->model = D_8008EEB8[(step >> 2) & 3];
             x = angle;
             if ((angle - 0x80) & 0xF0) {
-                if (count > BY_VERSION(0x4C, 0x40)) {
+                if (step > BY_VERSION(0x4C, 0x40)) {
                     step = BY_VERSION(0x4C, 0x40);
                 }
             }
@@ -997,10 +989,10 @@ void func_8002E84C(Object *object, GameState *state) {
         case 2:
             x = object->angle;
             angle = x - BY_VERSION(0xD, 0x10);
-            object->model = D_8008EEB8[(count >> 2) & 3];
+            object->model = D_8008EEB8[(step >> 2) & 3];
             x = angle;
             if ((angle - 0x80) & 0xF0) {
-                if (count > BY_VERSION(0x4C, 0x40)) {
+                if (step > BY_VERSION(0x4C, 0x40)) {
                     step = BY_VERSION(0x4C, 0x40);
                 }
             }
@@ -1008,14 +1000,15 @@ void func_8002E84C(Object *object, GameState *state) {
                 x = (angle & 0xF00) | 0x80;
             }
             object->angle = x;
-            object->unk5 = 0;
+            angle = 0; /* fake: gives the angle its register */
+            object->unk5 = angle;
             break;
         case 0:
             object->position += BY_VERSION(0x1F, 0x26);
             if (object->position >= tunnelLength) {
                 object->position -= tunnelLength;
             }
-            if (count > BY_VERSION(0x4A, 0x3E)) {
+            if (step > BY_VERSION(0x4A, 0x3E)) {
                 if (object->unk5 < 5) {
                     object->model = 0xE;
                 }
@@ -1059,7 +1052,7 @@ void func_8002E84C(Object *object, GameState *state) {
             }
             break;
         case 3:
-            object->model = D_8008EEB8[(count >> 1) & 3];
+            object->model = D_8008EEB8[(step >> 1) & 3];
             object->position += BY_VERSION(0x1F, 0x26);
             if (object->position >= tunnelLength) {
                 object->position -= tunnelLength;
@@ -1072,9 +1065,6 @@ void func_8002E84C(Object *object, GameState *state) {
     }
     object->unkA = step | mode << 8;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002E84C);
-#endif
 
 void func_8002EB50(Object *object, GameState *state, s32 frames) {
     s32 height = object->unk8;
@@ -1678,8 +1668,6 @@ void func_8002F9F4(Object *objects, Tmd *models, s32 model) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of two stores of the second shot of weapon 3 */
 /* fires a weapon: the shots start where the ship is */
 void func_8002FA80(GameState *state, u32 weapon, s32 player, s32 slot) {
     Object *ship = &state->objects[player];
@@ -1769,9 +1757,9 @@ void func_8002FA80(GameState *state, u32 weapon, s32 player, s32 slot) {
             if (position >= state->tunnelLength) {
                 position -= state->tunnelLength;
             }
-            shot->angle = angle;
-            shot->position = position;
             shot->unk5 = 0;
+            shot->position = position;
+            shot->angle = angle;
             shot->unk8 = 0x10;
             shot->flags = OBJECT_USED;
             shot->kind = KIND(0x57);
@@ -1899,9 +1887,6 @@ void func_8002FA80(GameState *state, u32 weapon, s32 player, s32 slot) {
     }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002FA80);
-#endif
 
 void func_8002FFD8(GameState *state, Object *object, s32 right, s32 player) {
     Rumble *rumble;
@@ -3200,30 +3185,31 @@ void func_80031BF8(Object *object, GameState *state, s32 shift) {
     object->position = position;
 }
 
-#ifdef NON_MATCHING
-/* 14 differing words (us 14, eu 14): speed in a3, as if v1 were in use */
 void func_80031F48(Object *object, GameState *state, s32 shift) {
     s32 speed = object->unkA;
     s32 tunnelLength = state->tunnelLength;
     s32 timer;
     s32 next;
+    s32 position;
 
     if (speed != 0) {
         speed--;
     }
     timer = object->unk8;
-    next = timer + 1;
+    position = timer + 1; /* fake: the variable of the position below */
+    next = position;
     if (shift != 0) {
         if (speed != 0) {
             speed--;
         }
     }
+    position = object->position;
     timer = next + shift;
     object->unkA = speed;
-    next = object->position;
-    speed += next;
+    speed += position;
     if (speed >= tunnelLength) {
-        speed -= tunnelLength;
+        position = tunnelLength; /* fake: the same */
+        speed -= position;
     }
     object->position = speed;
     if (timer >= PER_FRAME(100)) {
@@ -3231,9 +3217,6 @@ void func_80031F48(Object *object, GameState *state, s32 shift) {
     }
     object->unk8 = timer;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031F48);
-#endif
 
 void func_80031FA8(Object *object, GameState *state, s32 shift) {
     s32 speed = object->unkA;
