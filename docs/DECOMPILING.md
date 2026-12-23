@@ -326,6 +326,24 @@ Found in this game's functions:
 - **An initializer's strings come out last to first.** Name them, in order,
   `static const char D_...[] = "...";`, and let the table point at the names
   (AEC, 1420).
+- **A jump table isn't in `fdiff.py`'s comparison** either: a function with
+  one wrong `case` says OK, and only the sha1 shows it (`func_80039E50`).
+- **Inline functions** are in the original (`static inline`): the same steps in
+  many functions, with a register order that a macro or the plain code doesn't
+  give. The return type matters (`u16 findSide()`, `(s16)` at one call:
+  146A4).
+- **`addu v1,s1,v1` or `v1,v1,s1`**: the first came from `array[i - 1]`, a
+  sign that the array starts one element later than it seemed (`objectsAt`).
+- **A second pointer to the same object** keeps a register of its own only if
+  it is set in an earlier block too and used last.
+- **A pointer for each access**, `{ Face *face = faces + side; ... }` in a
+  block of its own for the load and again for the store, exchanges two
+  registers.
+- **A branch's delay slot** takes the last statement before the `if` that
+  doesn't matter to it: move one there (`func_80035F64`'s `row -= 2`).
+- **`b -= (n & 0x3F) + 1`** isn't `b--; b -= n & 0x3F;`.
+- **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
+  is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
   call of the wrong function shows only in the sha1.
 - **`conflicting types for built-in function`** warnings are harmless.

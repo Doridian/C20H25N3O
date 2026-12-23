@@ -4250,7 +4250,7 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
             state->scores[player].unk16++;
         }
     }
-    other = object;
+    other = object; /* fake: `other` set again below, so that it keeps a register of its own */
     model = other->model;
     if (model == 0x74) {
         state->players[player].shields++;
