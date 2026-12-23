@@ -4543,7 +4543,10 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             turning &= 0x3FF;
             if (turning > 0x100) {
                 if (!(kept & 0x800)) {
-                    D_80091254 = level;
+                    /* fake: the loop gives `level` the weight that keeps it in its register */
+                    do {
+                        D_80091254 = level;
+                    } while (0);
                     of = level;
                     func_800608F4(state, level);
                     kept |= 0x800;
