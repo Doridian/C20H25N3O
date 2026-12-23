@@ -764,9 +764,6 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3): the place of `right = pair >> 8` */
-
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
     SVECTOR *points = tmd->objects[0x54].vertices;
@@ -776,7 +773,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
     u32 places;
     u32 pair;
     u32 left;
-    u16 right;
+    u32 right;
     s32 n;
 
     if (size > 0x10) {
@@ -806,7 +803,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         points[n].vx = -x;
         points[n].vy = y;
         right = pair >> 8;
-        n = right;
+        n = (u16) right;
         if (n != 0) {
             points[n].vx = x;
             points[n].vy = y;
@@ -822,7 +819,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         n++;
         points[n].vx = -x;
         points[n].vy = y;
-        n = right;
+        n = (u16) right;
         if (n != 0) {
             n++;
             if (n == 0x40) {
@@ -833,9 +830,6 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A9A8);
-#endif
 
 /* three points of an object that stands on the wall, put on it: there and to
    both sides.  unk5 lets it sink in near its end. */

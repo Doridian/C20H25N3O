@@ -1045,13 +1045,12 @@ done:
 
 /* The loading screen's every frame, as the VBlank's callback. */
 #if VERSION_EU
-#ifdef NON_MATCHING
-/* 5 differing words (eu 5): the order of the parts of two sums */
 void func_80070B1C(void) {
     if (D_80091024 == 0) {
         QuadWords *quad;
         s32 angle;
         s32 sin, cos;
+        u32 middle; /* of the picture, 0x80 in both */
         u32 a, b, c, d;
 
         D_80091024 = 1;
@@ -1064,12 +1063,11 @@ void func_80070B1C(void) {
         quad = D_80092F84_eu[D_80091038];
         cos = cos * 0xFF >> 12;
         sin = sin * 0xFF >> 12;
-        d = 0x800080;
-        a = sin + d;
-        a += (cos << 16);
-        b = cos + d - (sin << 16);
-        c = (sin << 16) - cos + d;
-        d = d - sin - (cos << 16);
+        middle = 0x800080;
+        a = sin + middle + (cos << 16);
+        b = cos + middle - (sin << 16);
+        c = middle - cos + (sin << 16);
+        d = middle - sin - (cos << 16);
         quad[0].corner[0].xy = a;
         quad[0].corner[1].xy = ((a + b) & 0xFFFEFFFE) >> 1;
         quad[0].corner[2].xy = c;
@@ -1087,9 +1085,6 @@ void func_80070B1C(void) {
         D_80091024--;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/4E944", func_80070B1C);
-#endif
 #else
 void func_80070B1C(void) {
     if (D_80091024 == 0) {
