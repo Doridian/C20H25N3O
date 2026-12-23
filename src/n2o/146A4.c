@@ -9,6 +9,7 @@
 #include "n2o/656C.h"
 #include "n2o/C7F0.h"
 
+extern Object D_8007ED1C[4][16]; /* effects that follow a shot, 16 for each (func_80036584) */
 extern CVECTOR D_8008F1A0[16];
 /* Lights put on the faces round an object, a list for each step of an
    animation: bytes, first how many (after a frame of the object's model in
@@ -16,11 +17,55 @@ extern CVECTOR D_8008F1A0[16];
    object's, and what it adds.  A row above 0x64 is one before the object's:
    0x100 less. */
 extern u8 *D_8008F2A4[8]; /* model, count, (row, face, red, green, blue)... */
+extern u8 D_8008F2C4[4];
 extern u8 D_8008F2C8[8];
 extern u8 *D_8008F320[8]; /* count, (row, face)... */
 extern u8 *D_8008F370[4]; /* the same */
 extern u8 *D_8008F418[8]; /* count, (row, face, blue)... */
+extern u8 D_8008F45C[]; /* by the object's model */
+extern u8 *D_8008F478[4]; /* count, (row, face, 1: a quarter, 2: half, else: how much more)... */
+extern u8 D_8008F4A0[4];
+extern u8 D_8008F4A4[];
+extern u8 D_8008F4AC[8]; /* the shots a weapon to pick up gives */
 extern u8 D_8008F4B4[]; /* twice: count, (face, row)... */
+
+s16 D_8008F4CE; /* the turn from a ship to what it last hit (func_80039BC0) */
+extern u16 D_8007F9B6; /* in the sounds' table */
+
+/* Which of the first ring's sides an angle is on: `unkC0` says where on the
+   circumference each starts. */
+static inline s32 findSide(GameState *state, u32 angle) {
+    u16 *starts = state->rings[0].unkC0;
+    s32 i;
+
+    angle -= 0x7F;
+    angle &= 0xFFF;
+    i = 0;
+    do {
+        i++;
+        if (*starts++ >= angle) {
+            return i - 1;
+        }
+    } while (i < RING_POINTS + 1);
+    return 0;
+}
+
+/* The first free one of count objects, or 0 (func_8002D4F0's body). */
+static inline Object *findFree(Object *object, u32 count) {
+    u32 i;
+
+    for (i = 0; i < count; i++, object++) {
+        if (!(object->flags & OBJECT_USED)) {
+            return object;
+        }
+    }
+    return NULL;
+}
+
+/* Effects drawn this frame only, behind an object in its segment's list:
+   func_80039E50 starts at the first again. */
+Object *D_800911AC; /* the next free one; not extern: reached through $gp */
+extern Object D_80091640[72];
 
 /* AMOUNT more in one part of a colour, to 0xFF at most; `n` holds it. */
 #define ADD_PART(FACE, PART, AMOUNT) \
@@ -32,6 +77,34 @@ extern u8 D_8008F4B4[]; /* twice: count, (face, row)... */
             n = 0xFF; \
         } \
         face_->color.c.PART = n; \
+    }
+
+/* RED, GREEN and BLUE more in a face's colour, to 0xFF each at most, as one
+   word. */
+#define ADD_COLOR(FACE, RED, GREEN, BLUE) \
+    { \
+        Face *face_ = (FACE); \
+        color = face_->color.word; \
+        r = color & 0xFF; \
+        g = (color >> 8) & 0xFF; \
+        b = (color >> 16) & 0xFF; \
+        r += (RED); \
+        g += (GREEN); \
+        if (r > 0xFF) { \
+            r = 0xFF; \
+        } \
+        b += (BLUE); \
+        if (g > 0xFF) { \
+            g = 0xFF; \
+        } \
+        color &= 0xFF000000; \
+        color |= r; \
+        if (b > 0xFF) { \
+            b = 0xFF; \
+        } \
+        color |= g << 8; \
+        color |= b << 16; \
+        face_->color.word = color; \
     }
 
 /* A face's colour divided by 1 << shift: `mask` keeps of the parts to
@@ -381,7 +454,57 @@ INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035B50);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035C00);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035EA0);
+void func_80035EA0(GameState *state, Object *object, s32 row, s32 side) {
+    Object *new = D_800911AC;
+    Object *last;
+    Object *end;
+    Object *next;
+    s32 time, position;
+    s32 i;
+    s32 angle;
+    u8 parts;
+
+    row -= 2;
+    if (row < 0) {
+        return;
+    }
+    time = object->unkA;
+    position = object->position;
+    last = object;
+    end = &D_80091640[72];
+    next = last->next;
+    if ((u32) time < 0x80) {
+        return;
+    }
+    if ((u32) time > 0x100) {
+        time = 0;
+    } else {
+        time = 0x100 - time;
+    }
+    angle = object->angle;
+    parts = object->unk5;
+    for (i = 0; i < 8; i++) {
+        if (!(parts & 1)) {
+            if (new > end) {
+                break;
+            }
+            last->next = new;
+            last = new;
+            new->position = position;
+            new->angle = angle;
+            new->flags = OBJECT_USED;
+            new->model = 0;
+            new->unk8 = i;
+            new->kind = KIND(0x6A);
+            new->unkA = time;
+            new++;
+        }
+        parts >>= 1;
+        angle += 0x200;
+    }
+    last->next = next;
+    D_800911AC = new;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035F64);
 
@@ -563,9 +686,173 @@ void func_8003642C(GameState *state, Object *object, s32 row, s32 side) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80036584);
+void func_80036584(GameState *state, Object *object, s32 row, s32 side) {
+    s32 view = state->view;
+    s32 n; /* how many, then how far */
+    u8 how;
+    u32 index;
+    s32 camera;
+    s32 time;
+    u32 i;
+    Object *trail;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80036760);
+    if (row >= 0x17) {
+        switch (view) {
+        default:
+            if (object->unk5 & 1) {
+                object->unk5 |= 8;
+            }
+            break;
+        case 1:
+            if (!(object->unk5 & 1)) {
+                object->unk5 |= 8;
+            }
+            break;
+        case 0:
+            object->unk5 |= 8;
+            break;
+        }
+    }
+    index = object->unkA;
+    index >>= 8;
+    how = object->unk5;
+    if (state->view == 2) {
+        camera = state->cameraNextRing2;
+    } else {
+        camera = state->cameraNextRing;
+    }
+    time = object->unk8;
+    side &= 0xF;
+    if (!(how & 8)) {
+        s32 amount;
+        s32 less;
+
+        n = time & 3;
+        n += 5;
+        amount = n << 4;
+        less = (u32) amount >> 3;
+        for (i = 0; i < (u32) n; i++) {
+            Face *face;
+            u32 color, r, g;
+
+            if (row <= 0) {
+                break;
+            }
+            face = state->shownFaces[row] + side;
+            color = face->color.word;
+            r = color & 0xFF;
+            r += amount;
+            g = (color >> 8) & 0xFF;
+            g += amount;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            amount -= less;
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            color &= 0xFFFF0000;
+            color |= r;
+            color |= g << 8;
+            if (amount < 0) {
+                break;
+            }
+            row--;
+            face->color.word = color;
+        }
+    }
+    trail = D_8007ED1C[(how & 6) >> 1];
+    i = 0;
+    do {
+        Object *part;
+
+        if (i >= 0x46) {
+            break;
+        }
+#if VERSION_EU
+        time -= 5;
+#else
+        time -= 6;
+#endif
+        index &= 0xF;
+        part = &trail[index];
+        n = part->position;
+        n -= camera;
+        index--;
+        if (n < 0) {
+            n += state->tunnelLength;
+        }
+        if ((u32) n < 0x3000) {
+            Object **at = &state->objectsAt[(n >> 9) + 1];
+            Object *next = *at;
+
+            *at = part;
+            part->next = next;
+        } else {
+            part->unkA = 0;
+        }
+        i += 6;
+    } while (time > 0);
+}
+
+void func_80036760(GameState *state, Object *object, s32 row, s32 side) {
+    s32 time = object->unk8;
+    Face *faces;
+    s32 step, width, less;
+    u32 amount;
+    s32 i, j;
+    u32 color, r, g, b;
+
+    if ((u32) row >= 2) {
+        row -= 2;
+    } else {
+        row--;
+    }
+    faces = state->shownFaces[row];
+    if (time & 1) {
+        step = time & 2 ? -1 : 1;
+    } else {
+        step = 0;
+    }
+    if (time < 0xA) {
+        width = (time >> 1) + 2;
+    } else if (time > PER_FRAME(100) - 10) {
+        width = ((PER_FRAME(100) - time) >> 1) + 2;
+    } else {
+        width = (time >> 2) & 3;
+        width = D_8008F2C4[width];
+    }
+    less = 0x1F;
+    amount = width << 5;
+    for (i = 0; i < 3; i++) {
+        side -= step;
+        side &= 0xF;
+        ADD_COLOR(faces + side, amount, amount, amount);
+        for (j = 1; j < width; j++) {
+            amount -= less;
+            ADD_COLOR(faces + ((side + j) & 0xF), amount, amount >> 1, amount / 3);
+            ADD_COLOR(faces + ((side - j) & 0xF), amount, amount >> 1, amount / 3);
+        }
+        faces += RING_POINTS;
+        if (width != 0) {
+            width--;
+        }
+        switch (i) {
+        case 2:
+            less = 0xF;
+            amount = width << 4;
+            break;
+        case 1:
+            less = 0x1F;
+            amount = width << 5;
+            break;
+        default:
+            less = 0x3F;
+            amount = width << 6;
+            break;
+        }
+    }
+}
 
 void func_80036A04(GameState *state, Object *object, s32 row, s32 side) {
     Face *faces = state->shownFaces[row - 1];
@@ -1038,33 +1325,657 @@ void func_80037388(GameState *state, Object *object, s32 row, s32 side) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003745C);
+void func_8003745C(GameState *state, Object *object, s32 row, s32 side) {
+    u8 *light = D_8008F478[((u8 *) &object->unk8)[1] & 3];
+    u32 count;
+    u16 at;
+    u32 n;
+    u32 amount;
+    s32 to;
+    Face *faces;
+    u16 i;
+    u32 m;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800375A0);
+    count = *light++;
+    for (i = 0; i < count; i++) {
+        n = light[0];
+        at = row + n;
+        if (n > 0x64) {
+            at -= 0x100;
+        }
+        if (at < 0x18) {
+            to = light[1];
+            amount = light[2];
+            to = (to + side) & 0xF;
+            faces = state->shownFaces[at];
+            switch (amount) {
+            case 1: {
+                Face *face = faces + to;
+                m = face->color.word;
+                n = m;
+                m &= 0xFCFCFC;
+                m >>= 2;
+                n &= 0xFF000000;
+                face->color.word = m | n;
+                break;
+            }
+            case 2: {
+                Face *face = faces + to;
+                m = face->color.word;
+                n = m;
+                m &= 0xFEFEFE;
+                m >>= 1;
+                n &= 0xFF000000;
+                face->color.word = m | n;
+                break;
+            }
+            default: {
+                Face *face = faces + to;
+                n = face->color.c.r;
+                m = face->color.c.g;
+                n += amount;
+                m += amount;
+                if (n > 0xFF) {
+                    n = 0xFF;
+                }
+                if (m > 0xFF) {
+                    m = 0xFF;
+                }
+                face->color.c.r = n;
+                face->color.c.g = m;
+                break;
+            }
+            }
+        }
+        light += 3;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800376E8);
+void func_800375A0(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    Face *face;
+    s32 red, green, blue;
+    u32 r, g, b;
+    s32 other;
+    u8 i;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800377F8);
+    side &= 0xF;
+    faces = state->shownFaces[row + 1];
+    face = faces + side;
+    r = face->color.c.r;
+    g = face->color.c.g;
+    b = face->color.c.b;
+    r += 0x78;
+    g += 0x32;
+    b += 0x3C;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    face->color.c.r = r;
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    face->color.c.g = g;
+    face->color.c.b = b;
+    red = 0x60;
+    green = 0x26;
+    blue = 0x30;
+    r = side - 1;
+    for (i = 0; i < 6; i++) {
+        side++;
+        side &= 0xF;
+        other = r & 0xF;
+        face = faces + other;
+        r = face->color.c.r;
+        g = face->color.c.g;
+        b = face->color.c.b;
+        r += red;
+        g += green;
+        b += blue;
+        if (r > 0xFF) {
+            r = 0xFF;
+        }
+        if (g > 0xFF) {
+            g = 0xFF;
+        }
+        face->color.c.r = r;
+        if (b > 0xFF) {
+            b = 0xFF;
+        }
+        face->color.c.g = g;
+        face->color.c.b = b;
+        face = faces + side;
+        r = face->color.c.r;
+        g = face->color.c.g;
+        b = face->color.c.b;
+        r += red;
+        g += green;
+        b += blue;
+        if (r > 0xFF) {
+            r = 0xFF;
+        }
+        if (g > 0xFF) {
+            g = 0xFF;
+        }
+        face->color.c.r = r;
+        if (b > 0xFF) {
+            b = 0xFF;
+        }
+        r = other - 1;
+        red -= 0xC;
+        green -= 6;
+        blue -= 6;
+        face->color.c.g = g;
+        face->color.c.b = b;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800379C4);
+void func_800376E8(GameState *state, Object *object, s32 row, s32 side) {
+    u32 r = object->unkA; /* the time, first */
+    Face *faces = state->shownFaces[row];
+    Face *face;
+    u32 amount;
+    u32 g;
+    s32 i;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80037A08);
+    if (r < 0x28) {
+        amount = r;
+    } else {
+        amount = 0x64 - r;
+        amount <<= 2;
+    }
+    for (i = 0; i < 16; i++) {
+        r = faces[i].color.c.r;
+        g = faces[i].color.c.g;
+        r += amount;
+        g += amount;
+        if (r > 0xFF) {
+            r = 0xFF;
+        }
+        if (g > 0xFF) {
+            g = 0xFF;
+        }
+        faces[i].color.c.r = r;
+        faces[i].color.c.g = g;
+    }
+    faces -= RING_POINTS;
+    amount >>= 1;
+    for (i = 0; i < 16; i++) {
+        r = faces[i].color.c.r;
+        g = faces[i].color.c.g;
+        r += amount;
+        g += amount;
+        if (r > 0xFF) {
+            r = 0xFF;
+        }
+        if (g > 0xFF) {
+            g = 0xFF;
+        }
+        faces[i].color.c.r = r;
+        faces[i].color.c.g = g;
+        face = &faces[i + RING_POINTS * 2];
+        r = face->color.c.r;
+        g = face->color.c.g;
+        r += amount;
+        g += amount;
+        if (r > 0xFF) {
+            r = 0xFF;
+        }
+        if (g > 0xFF) {
+            g = 0xFF;
+        }
+        face->color.c.r = r;
+        face->color.c.g = g;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80037AD8);
+void func_800377F8(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces = state->shownFaces[row];
+    s32 width, amount, less;
+    s32 i, j;
+    u32 color, r, g, b;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80037BF8);
+    side &= 0xF;
+    less = 0xF;
+    width = D_8008F45C[object->model];
+    amount = width << 4;
+    for (i = 0; i < 2; i++) {
+        ADD_COLOR(faces + side, amount, amount, amount);
+        for (j = 1; j < width; j++) {
+            amount -= less;
+            ADD_COLOR(faces + ((side + j) & 0xF), amount, amount, amount);
+            ADD_COLOR(faces + ((side - j) & 0xF), amount, amount, amount);
+        }
+        faces += RING_POINTS;
+        less = 0x1F;
+        amount = width << 5;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80037E34);
+void func_800379C4(GameState *state, Object *object, s32 row, s32 side) {
+    s32 time = object->unkA;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038010);
+    if (!(time & 0x80)) {
+        if ((u32) row < time) {
+            object->unkA = time | 0x80;
+            object->unk5 = 0;
+        }
+    }
+    func_8003855C(state, object, row, side);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038288);
+void func_80037A08(GameState *state, Object *object, s32 row, s32 side) {
+    s32 amount = object->unkA;
+    Face *faces = state->shownFaces[row];
+    s32 green;
+    s32 i;
+    u32 color, r, g, b;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038334);
+    if (amount < 0x40) {
+        amount <<= 2;
+    } else {
+        amount = 0x13F - amount;
+    }
+    amount >>= 1;
+    green = amount * 3 / 4;
+    if (amount > 0) {
+        for (i = 0; i < 16; i++) {
+            ADD_COLOR(faces, amount, green, amount);
+            faces++;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003841C);
+void func_80037AD8(GameState *state, Object *object, s32 row, s32 side) {
+    s32 time = object->unk8;
+    Face *faces = state->shownFaces[row];
+    s32 i, j;
+    u32 red, blue;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003851C);
+    if (time & 8) {
+        time = ~time;
+    }
+    time &= 0xF;
+    time >>= 1;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 4; j++) {
+            {
+                Face *face = faces + ((side + j + time) & 0xF);
+                u32 color = face->color.word;
+                u32 r, b;
+
+                r = color & 0xFF;
+                red = D_8008F4A0[j];
+                b = (color >> 16) & 0xFF;
+                r += red;
+                blue = red >> 1;
+                if (r > 0xFF) {
+                    do { r = 0xFF; } while (0); /* fake: the loop is for the registers only */
+                }
+                b += blue;
+                color &= 0xFF00FF00;
+                color |= r;
+                if (b > 0xFF) {
+                    b = 0xFF;
+                }
+                color |= b << 16;
+                face->color.word = color;
+            }
+            {
+                Face *face = faces + ((side - j - time) & 0xF);
+                u32 color = face->color.word;
+                u32 r, b;
+
+                r = color & 0xFF;
+                b = (color >> 16) & 0xFF;
+                r += red;
+                if (r > 0xFF) {
+                    r = 0xFF;
+                }
+                b += blue;
+                color &= 0xFF00FF00;
+                color |= r;
+                if (b > 0xFF) {
+                    b = 0xFF;
+                }
+                color |= b << 16;
+                face->color.word = color;
+            }
+        }
+        faces += RING_POINTS;
+    }
+}
+
+void func_80037BF8(GameState *state, Object *object, s32 row, s32 side) {
+    s32 time = object->unk8;
+    s32 away = time >> 3;
+    s32 amount = time;
+    s32 at;
+    s32 i, j;
+    s32 to;
+    u32 n;
+    s32 r, g;
+    u32 color;
+    Face *faces;
+
+    if (amount > 0x80) {
+        amount = 0x100 - amount;
+    }
+    at = row - 2;
+    for (i = 0; i < 5; at++, i++) {
+        if ((u32) at < 0x18) {
+            faces = state->shownFaces[at];
+            if (i >= 4) {
+                g = 6 - i;
+            } else {
+                g = i + 1;
+            }
+            r = side - g;
+            g *= 2;
+            for (j = 0; j <= g; j++) {
+                Face *face;
+
+                r &= 0xF;
+                face = faces + r;
+                n = face->color.c.b;
+                if (j == 0 || j == g) {
+                    n += amount;
+                } else {
+                    n += amount * 2;
+                }
+                if (n > 0xFF) {
+                    n = 0xFF;
+                }
+                r++; /* the next face gets it: a mistake? */
+                face = faces + r;
+                face->color.c.b = n;
+            }
+        }
+    }
+    row -= 4;
+    if (time < 2) {
+        if (time == 0) {
+            amount = 0xFF;
+        } else {
+            amount = 0x80;
+        }
+    } else {
+        amount = 0x40;
+    }
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 16; j++) {
+            side &= 0xF;
+            to = side + 4;
+            if (to & 8) {
+                to = ~to;
+            }
+            to &= 7;
+            to += row;
+            at = to - away;
+            if ((u32) at < 0x18) {
+                faces = state->shownFaces[at];
+                faces += side;
+                color = faces->color.word;
+                r = color & 0xFF;
+                g = (color >> 8) & 0xFF;
+                r += amount;
+                if ((u32) r > 0xFF) {
+                    r = 0xFF;
+                }
+                g += amount;
+                color &= 0xFFFF0000;
+                color |= r;
+                if ((u32) g > 0xFF) {
+                    g = 0xFF;
+                }
+                color |= g << 8;
+                faces->color.word = color;
+            }
+            at = to + away;
+            if ((u32) at < 0x18) {
+                Face *face;
+
+                faces = state->shownFaces[at];
+                face = faces + side;
+                color = face->color.word;
+                r = color & 0xFF;
+                g = (color >> 8) & 0xFF;
+                r += amount;
+                if ((u32) r > 0xFF) {
+                    r = 0xFF;
+                }
+                g += amount;
+                color &= 0xFFFF0000;
+                color |= r;
+                if ((u32) g > 0xFF) {
+                    g = 0xFF;
+                }
+                color |= g << 8;
+                face->color.word = color;
+            }
+            side++;
+        }
+    }
+}
+
+void func_80037E34(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    s32 width, less;
+    u32 amount, half;
+    s32 i, j;
+    u32 color, r, g, b;
+
+    if (row != 0) {
+        row--;
+    }
+    faces = state->shownFaces[row];
+    side &= 0xF;
+    less = 0x1F;
+    width = object->unk8;
+    width = D_8008F4A4[width];
+    amount = width << 5;
+    for (i = 0; i < 2; i++) {
+        half = amount >> 1;
+        ADD_COLOR(faces + side, amount, half, half);
+        for (j = 1; j < width; j++) {
+            amount -= less;
+            half = amount >> 1;
+            ADD_COLOR(faces + ((side + j) & 0xF), amount, half, half);
+            ADD_COLOR(faces + ((side - j) & 0xF), amount, half, half);
+        }
+        faces += RING_POINTS * 2;
+        less = 0x3F;
+        amount = width << 6;
+    }
+}
+
+void func_80038010(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    s32 view = state->view;
+    u32 amount, green, half, quarter;
+    u16 r, g;
+    u8 i;
+    s32 to;
+
+    if ((u32) row >= 0x18) {
+        switch (view) {
+        case 0:
+            object->flags = 0;
+            break;
+        default:
+            if (object->unk5 & 1) {
+                object->flags = 0;
+            }
+            break;
+        case 1:
+            if (!(object->unk5 & 1)) {
+                object->flags = 0;
+            }
+            break;
+        }
+    }
+    faces = state->shownFaces[row];
+    amount = object->unk8 << 4;
+    if (amount > 0xFA) {
+        amount = 0xFA;
+    }
+    amount -= row * 8;
+    if ((s32) amount > 0) {
+        half = amount >> 1;
+        green = half;
+        quarter = amount >> 2;
+        for (i = 0; i < 16; i++) {
+            Face *face = faces + i;
+            r = face->color.c.r;
+            g = face->color.c.g;
+            r += amount;
+            g += green;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            face->color.c.r = r;
+            face->color.c.g = g;
+        }
+        faces -= RING_POINTS;
+        for (i = 0; i < 16; i++) {
+            Face *face = faces + i;
+            r = face->color.c.r;
+            g = face->color.c.g;
+            r += amount;
+            g += green;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            face->color.c.r = r;
+            face->color.c.g = g;
+            to = i + RING_POINTS * 2;
+            face = faces + to;
+            r = face->color.c.r;
+            g = face->color.c.g;
+            r += half;
+            g += quarter;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            face->color.c.r = r;
+            face->color.c.g = g;
+        }
+        if ((u32) row < 2) {
+            return;
+        }
+        faces -= RING_POINTS;
+        for (i = 0; i < 16; i++) {
+            Face *face = faces + i;
+            r = face->color.c.r;
+            g = face->color.c.g;
+            r += half;
+            g += quarter;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            face->color.c.r = r;
+            face->color.c.g = g;
+        }
+        if ((u32) row < 3) {
+            return;
+        }
+        faces -= RING_POINTS;
+        half >>= 1;
+        quarter >>= 1;
+        for (i = 0; i < 16; i++) {
+            Face *face = faces + i;
+            r = face->color.c.r;
+            g = face->color.c.g;
+            r += half;
+            g += quarter;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            face->color.c.r = r;
+            face->color.c.g = g;
+        }
+    }
+}
+
+void func_80038288(GameState *state, Object *object, s32 row, s32 side) {
+    if (object->unk5 == 0) {
+        if (object->unkE != 0 || (state->seed & 6) == 6) {
+            func_800353A4(object, state, 0);
+        }
+    } else {
+        object->unk5--;
+    }
+    func_8003855C(state, object, row, side);
+}
+
+void func_80038334(GameState *state, Object *object, s32 row, s32 side) {
+    if (object->unk5 == 0) {
+        if ((state->seed & 6) == 6) {
+            func_800353A4(object, state, 0);
+        }
+    } else {
+        object->unk5--;
+    }
+    if ((u32) row >= 3) {
+        object->unk5 &= 0x3F;
+    } else if (!(object->unk5 & 0x40)) {
+        object->unk5 |= 0xC0;
+        func_8004DB58(state, 0x27, object, 2);
+    }
+    func_8003855C(state, object, row, side);
+}
+
+void func_8003841C(GameState *state, Object *object, s32 row, s32 side) {
+    s32 time = object->unk8;
+
+    if (!(time & 0xF000)) {
+        if ((state->seed & 6) == 6) {
+            func_800353A4(object, state, 0x76);
+        }
+    } else {
+        object->unk8 = time + 0x1000;
+    }
+    if (!(time & 0x700)) {
+        if ((u32) row >= 3) {
+            object->unk5 &= 0x3F;
+        } else if (!(object->unk5 & 0x40)) {
+            object->unk5 |= 0xC0;
+            func_8004DB58(state, 0x27, object, 2);
+        }
+    }
+    func_800386C0(state, object, row, side);
+}
+
+void func_8003851C(GameState *state, Object *object, s32 row, s32 side) {
+    u32 how = object->unk5;
+
+    if ((u32) row >= 7) {
+        how &= 0xFD;
+    } else {
+        how &= ~0xFC;
+        how |= 2;
+    }
+    object->unk5 = how;
+    func_8003855C(state, object, row, side);
+}
 
 /* The faces under the object lose green and blue. */
 void func_8003855C(GameState *state, Object *object, s32 row, s32 side) {
@@ -1114,9 +2025,29 @@ void func_800386C0(GameState *state, Object *object, s32 row, s32 side) {
     DARKEN_FACE(faces + side, 0xFEFEFE, 1, 0xFF000000);
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800387A8);
+void func_800387A8(GameState *state, Object *object, s32 row, s32 side) {
+    if ((u32) row >= 3) {
+        object->unk5 &= 0x3F;
+    } else if (!(object->unk5 & 0x40)) {
+        object->unk5 |= 0xC0;
+        func_8004DB58(state, 0x27, object, 2);
+    }
+    object->unk8 = row;
+    func_800386C0(state, object, row, side);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038850);
+void func_80038850(GameState *state, Object *object, s32 row, s32 side) {
+    if ((u32) row >= 3) {
+        object->unk5 &= 0x3F;
+    } else if (!(object->unk5 & 0x40)) {
+        object->unk5 |= 0xC0;
+        func_8004DB58(state, 0x27, object, 2);
+    }
+    if (!state->splitScreen || !((state->view - object->unk10) & 1)) {
+        object->unk12 = row;
+    }
+    func_800386C0(state, object, row, side);
+}
 
 void func_80038924(GameState *state, Object *object, s32 row, s32 side) {
     Face *faces;
@@ -1148,56 +2079,949 @@ void func_80038924(GameState *state, Object *object, s32 row, s32 side) {
     ADD_PART(faces + side, g, 0x20);
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038A54);
+void func_80038A54(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    u32 amount;
+    u32 n;
+    u32 i, j;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038B0C);
+    n = object->unk5;
+    if ((u32) row < 8) {
+        n = (n & 0x9F) | 0x80;
+    } else if ((u32) row >= 0x15) {
+        n = (n & ~0xA0) | 0x40;
+    } else {
+        n |= 0x20;
+    }
+    object->unk5 = n;
+    faces = state->shownFaces[row];
+    for (i = 0;; i++) {
+        if (i >= 3) {
+            return;
+        }
+        amount = 0x20;
+        if (i == 1) {
+            amount = 0x40;
+        }
+        for (j = 0; j < 16; j++) {
+            ADD_PART(faces, g, amount);
+            faces++;
+        }
+        row++;
+        if ((u32) row >= 0x18) {
+            return;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038B44);
+void func_80038B0C(GameState *state, Object *object, s32 row, s32 side) {
+    if ((u32) row < 7) {
+        row -= 2;
+        if (row <= 0) {
+            row = 1;
+        }
+        if (state->unk31B == 0) {
+            state->unk31B = row;
+        }
+        object->flags = 0;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038CC8);
+void func_80038B44(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces = state->shownFaces[row];
+    u32 color, rest;
+    s32 time;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038DAC);
+    side &= 0xF;
+    DARKEN_FACE(faces + side, 0xFEFEFE, 1, 0xFF000000);
+    faces += RING_POINTS;
+    DARKEN_FACE(faces + side, 0xF8F8F8, 3, 0xFF000000);
+    side--;
+    side &= 0xF;
+    DARKEN_FACE(faces + side, 0xFEFEFE, 1, 0xFF000000);
+    side += 2;
+    side &= 0xF;
+    DARKEN_FACE(faces + side, 0xFEFEFE, 1, 0xFF000000);
+    faces += RING_POINTS;
+    side--;
+    side &= 0xF;
+    DARKEN_FACE(faces + side, 0xFEFEFE, 1, 0xFF000000);
+    time = object->unkA;
+    if (row == 6 && time != row) {
+        state->seed = state->seed * 1509 + 41;
+        D_8007F9B6 = (state->seed >> 10) + 0x400;
+        func_8004C3DC(0x11);
+        time = 0;
+    }
+    time &= 0xFF00;
+    object->unkA = row | time;
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038E20);
+void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
+    s32 distance = object->unkA;
+    s32 amount, full;
+    s32 less, step;
+    s32 i, j, k;
+    s32 at;
+    u8 *part;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038E8C);
+    distance = (u32) distance >> 3;
+    distance++;
+    if ((u32) distance < 8) {
+        amount = distance << 4;
+        distance = 0;
+    } else if ((u32) distance < 0x10) {
+        amount = 0x80;
+        distance = 0;
+    } else {
+        amount = 0x80;
+        distance -= 0xF;
+        distance *= 2;
+    }
+    step = 1;
+    part = &state->shownFaces[0][0].color.c.r;
+    less = amount >> 2;
+    full = amount;
+    if (object->unk5 == 0) {
+        part = &state->shownFaces[0][0].color.c.g;
+    }
+    for (i = 0; i < 2; i++) {
+        at = row + distance;
+        for (j = 0; j < 3; j++) {
+            if ((u32) at < 0x18) {
+                u8 *p = part + at * sizeof(FaceRow);
 
+                do { /* fake: the loop round this one is for the registers only */
+                for (k = 0; k < 16; k++) {
+                    u32 n = *p;
+
+                    n += amount;
+                    if (n > 0xFF) {
+                        n = 0xFF;
+                    }
+                    *p = n;
+                    part += sizeof(Face);
+                }
+                } while (0);
+            }
+            amount -= less;
+            at += step;
+        }
+        amount = full;
+        distance = -distance;
+        step = -1;
+    }
+}
+
+void func_80038DAC(GameState *state, Object *object, s32 row, s32 side) {
+    u16 step = object->unk8;
+    u32 amount = 0x50;
+    Face *faces = state->shownFaces[row + 1];
+    u32 n;
+    u32 i;
+
+    if (step & 1) {
+        step = 1;
+    } else {
+        step = 0xF;
+    }
+    for (i = 0; i < 7; i++) {
+        side &= 0xF;
+        ADD_PART(faces + side, g, amount);
+        amount -= 0xA;
+        side += step;
+    }
+}
+
+void func_80038E20(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    u32 amount;
+    u32 n;
+    u32 i;
+
+    row++;
+    faces = state->shownFaces[row];
+    amount = 0x50;
+    side &= 0xF;
+    for (i = 0; i < 7; i++) {
+        ADD_PART(faces + side, g, amount);
+        row++;
+        if ((u32) row >= SHOWN_SEGMENTS) {
+            break;
+        }
+        faces += RING_POINTS;
+        amount -= 0xA;
+    }
+}
+
+void func_80038E8C(GameState *state, Object *object, s32 row, s32 side) {
+    Face *face = state->shownFaces[row + 1];
+    u32 r, g;
+
+    side &= 0xF;
+    face += side;
+    r = face->color.c.r;
+    g = face->color.c.g;
+    r += 0x40;
+    g += 0x40;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    face->color.c.r = r;
+    r = face->color.c.b;
+    face->color.c.g = g;
+    r += 0x40;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    face->color.c.b = r;
+}
+
+#ifdef NON_MATCHING
+/* 16 differing words (us 16, eu 16): registers */
+void func_80038EF8(Object *object, GameState *state) {
+    s32 used = 0;
+    s32 at, bit;
+    Object *other;
+    u16 n; /* a count, then the angle */
+    s32 side;
+
+    other = &state->objects[2];
+    for (n = 0; n < 20; n++, other++) {
+        if (other->flags & OBJECT_USED) {
+            at = (other->angle + 0x40) >> 7;
+            used |= 0x1F << ((at - 2) & 0x1F);
+            used |= 0x1F >> ((at - 30) & 0x1F);
+        }
+    }
+    n = state->seed = state->seed * 1509 + 41;
+    if (used != -1) {
+        at = (n + 0x40) >> 7;
+        bit = 1 << (at & 0x1F);
+        if (used & bit) {
+            do {
+                at++;
+                bit = 1 << (at & 0x1F);
+            } while (used & bit);
+            n = at << 7;
+        }
+    }
+    side = findSide(state, n);
+    func_800357E4(state, side & 0xF, object->kind);
+    object->angle = n;
+    object->position += 0x4800;
+    if (object->position >= state->tunnelLength) {
+        object->position -= state->tunnelLength;
+    }
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038EF8);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003908C);
+s32 func_8003908C(GameState *state, s32 a1) {
+    s32 first = state->cameraPosition;
+    s32 second = state->cameraPosition2;
+    s32 length, half;
+    s32 secondEnd, firstEnd;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039150);
+    if (state->scores[0].lives == 0) {
+        return second;
+    }
+    if (state->scores[1].lives == 0) {
+        return first;
+    }
+    length = state->tunnelLength;
+    half = length >> 1;
+    if (second < first) {
+        if (half < first - second) {
+            second += length;
+        }
+    } else {
+        if (half < second - first) {
+            first += length;
+        }
+    }
+    secondEnd = second + 0x3400;
+    firstEnd = first + 0x3400;
+    if (second < first) {
+        if (first < secondEnd) {
+            first = second;
+        }
+    } else if (first < second) {
+        if (second < firstEnd) {
+            second = first;
+        }
+    }
+    if (a1) {
+        first = second;
+    }
+again:
+    if (first < length) {
+        return first;
+    }
+    first -= length;
+    goto again;
+}
 
+s32 func_80039150(GameState *state, u32 a1) {
+    s32 second = state->cameraPosition2;
+    s32 first = state->cameraPosition;
+    s32 length, half;
+    s32 secondEnd, firstEnd;
+
+    switch (a1) {
+    case 0:
+    case 1:
+    case 3:
+        length = state->scores[1].lives == 0; /* fake: `length` for the registers only */
+        if (length) {
+            second = first;
+            a1 = 0;
+        } else {
+            a1 = 1;
+        }
+        break;
+    case 2:
+        if (state->scores[0].lives == 0) {
+            first = second;
+            a1 = 1;
+        } else {
+            a1 = 0;
+        }
+        break;
+    }
+    length = state->tunnelLength;
+    half = length >> 1;
+    if (second < first) {
+        if (half < first - second) {
+            second += length;
+        }
+    } else {
+        if (half < second - first) {
+            first += length;
+        }
+    }
+    secondEnd = second + 0x3400;
+    firstEnd = first + 0x3400;
+    if (a1) {
+        if (second < first) {
+            if (first < secondEnd) {
+                secondEnd = firstEnd;
+                a1 |= 2;
+            }
+        }
+        first = secondEnd;
+    } else {
+        if (first < second) {
+            if (second < firstEnd) {
+                firstEnd = secondEnd;
+                a1 = 2;
+            }
+        }
+        first = firstEnd;
+    }
+    state->unk180 = a1;
+again:
+    if (first < length) {
+        return first;
+    }
+    first -= length;
+    goto again;
+}
+
+#ifdef NON_MATCHING
+/* 21 differing words (us 21, eu 21): registers */
+void func_80039258(Object *object, GameState *state) {
+    s32 position;
+    s32 used;
+    s32 at, bit;
+    Object *other;
+    u16 n; /* a count, then the angle */
+    s32 side, both;
+
+    position = func_80039150(state, (object->unk13 >> 2) & 3);
+    used = 0;
+    other = &state->objects[2];
+    for (n = 0; n < 20; n++, other++) {
+        if (other->flags & OBJECT_USED) {
+            at = (other->angle + 0x40) >> 7;
+            used |= 0x1F << ((at - 2) & 0x1F);
+            used |= 0x1F >> ((at - 30) & 0x1F);
+        }
+    }
+    n = state->seed = state->seed * 1509 + 41;
+    if (used != -1) {
+        at = (n + 0x40) >> 7;
+        bit = 1 << (at & 0x1F);
+        if (used & bit) {
+            do {
+                at++;
+                bit = 1 << (at & 0x1F);
+            } while (used & bit);
+            n = at << 7;
+        }
+    }
+    object->angle = n;
+    object->position = position;
+    both = state->unk180;
+    switch (both) {
+    case 0:
+        both = 0x20;
+        break;
+    case 1:
+        both = 0x10;
+        break;
+    default:
+        both = 0;
+        break;
+    }
+    side = findSide(state, n);
+    func_800357E4(state, (side & 0xF) | both, object->kind);
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039258);
+#endif
 
+#ifdef NON_MATCHING
+/* 15 differing words (us 14, eu 15): registers */
+void func_80039408(Object *object, GameState *state, s32 a2) {
+    s32 side;
+    Object *new;
+
+    side = findSide(state, object->angle);
+    func_800357E4(state, side & 0xF, object->kind);
+    object->position += 0x4800;
+    if (object->position >= state->tunnelLength) {
+        object->position -= state->tunnelLength;
+    }
+    if (a2 != 0 && (u32) state->unk324 < 0x11) {
+        new = findFree(&state->objects[32], 0x68);
+        if (new != NULL) {
+            *new = *object;
+            new->kind = KIND(0x2C);
+            new->model = 0x1C;
+            new->unkF = 2;
+            a2 = 0xA;
+            if ((s32) object < (s32) new) {
+                a2 = 9;
+            }
+            func_8002EB50(object, state, a2);
+            if (object->unkE != 0) {
+                state->unk414 += 2;
+            }
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039408);
+#endif
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800395A8);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800397EC);
+void func_800397EC(GameState *state, Object *object, s32 player) {
+    Rumble *rumble;
+    Object *new;
+    Object *ship;
+    u16 index;
+    s32 turn, angle;
+
+    if (!state->unk364) {
+        rumble = &state->rumble[0];
+        if (player != 0) {
+            rumble = &state->rumble[1];
+        }
+        if (rumble->pattern == 0) {
+            rumble->pattern = 1;
+            rumble->frames = 8;
+        }
+    }
+    index = state->unk1C2;
+    index++;
+    if (index >= 0xC) {
+        index = 0;
+    }
+    state->unk1C2 = index;
+    new = &state->objects[136 + index];
+    new->model = 5;
+    ship = &state->objects[player];
+    turn = object->angle & 0xFFF;
+    angle = ship->angle & 0xFFF;
+    turn -= angle;
+    if (turn < -0x800) {
+        turn += 0x1000;
+    }
+    if (turn > 0x800) {
+        turn -= 0x1000;
+    }
+    new->kind = KIND(0x41);
+    turn >>= 1;
+    turn += angle;
+    new->angle = turn;
+    new->flags = 0x14;
+    new->position = ship->position;
+    new->unk8 = 0x64;
+    new->unkA = 0;
+    new->unk5 = (state->seed & 0xF) + 0x8B;
+    if (D_8008F4CE >= 0) {
+        func_8004C1B8(0xE, 1, 0xFFF, 0x7FF);
+        state->players[player].spin -= 0x64;
+    } else {
+        func_8004C1B8(0xE, 1, 0x7FF, 0xFFF);
+        state->players[player].spin += 0x64;
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003996C);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039BC0);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039D94);
+void func_80039D94(Object *object, Player *player) {
+    object->flags = OBJECT_USED;
+    object->unk8 = 1;
+    object->unkA = 0;
+    object->model = 0;
+    object->kind = KIND(0x69);
+    if (player->weapon == 5) {
+        player->ammo++;
+    } else if (player->weapon2 == 5) {
+        player->ammo2++;
+    } else if (player->ammo == 0) {
+        player->weapon = 5;
+        player->ammo = 1;
+    } else if (player->ammo2 == 0) {
+        player->weapon2 = 5;
+        player->ammo2 = 1;
+    }
+    func_8004C3DC(0x1B);
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039E50);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003A528);
 
+#ifdef NON_MATCHING
+/* 54 differing words (us 54, eu 54): registers */
+void func_8003AD58(GameState *state, Object *object, s32 row, s32 side) {
+    s32 still;
+    s16 step;
+    u32 n, b;
+    Face *faces;
+    Face *face1, *face2, *face3, *face4, *face5;
+
+    object->unk12 = row;
+    still = (u8) state->flags & 0xDB;
+    n = object->unk5;
+    if (n >= 0xE9) {
+        return;
+    }
+    n = object->unk8;
+    b = object->angle;
+    if (n & 0x80) {
+        b--;
+        b -= n & 0x3F;
+        step = -1;
+    } else {
+        b++;
+        b += n & 0x3F;
+        step = 1;
+    }
+    if (!still) {
+        object->angle = b;
+    }
+    faces = state->shownFaces[row + 2];
+    side &= 0xF;
+    face1 = faces + side;
+    n = face1->color.c.r;
+    n += 0x1E;
+    if (n > 0xFF) {
+        n = 0xFF;
+    }
+    face1->color.c.r = n;
+    faces -= RING_POINTS;
+    face2 = faces + side;
+    n = face2->color.c.r;
+    b = face2->color.c.b;
+    n += 0x1E;
+    b += 0x28;
+    if (n > 0xFF) {
+        n = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    side -= step;
+    side &= 0xF;
+    face2->color.c.r = n;
+    face2->color.c.b = b;
+    face3 = faces + side;
+    n = face3->color.c.r;
+    b = face3->color.c.b;
+    n += 0xF;
+    b += 0x14;
+    if (n > 0xFF) {
+        n = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    side += step * 2;
+    side &= 0xF;
+    face3->color.c.r = n;
+    face3->color.c.b = b;
+    face4 = faces + side;
+    n = face4->color.c.r;
+    b = face4->color.c.b;
+    n += 0xF;
+    b += 0x50;
+    if (n > 0xFF) {
+        n = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    side -= step;
+    side &= 0xF;
+    faces -= RING_POINTS;
+    face4->color.c.r = n;
+    face4->color.c.b = b;
+    face5 = faces + side;
+    n = face5->color.c.r;
+    n += 0xF;
+    if (n > 0xFF) {
+        n = 0xFF;
+    }
+    face5->color.c.r = n;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003AD58);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003AEE8);
+void func_8003AEE8(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    Face *face;
+    u32 amount;
+    u32 r, g;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003AFD8);
+    side &= 0xF;
+    faces = state->shownFaces[row];
+    face = faces + side;
+    r = face->color.c.r;
+    g = face->color.c.g;
+    amount = 0x78 - ((object->unk8 & 7) << 4);
+    r += amount;
+    g += 0x3C;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    side--;
+    side &= 0xF;
+    amount >>= 1;
+    face->color.c.r = r;
+    face->color.c.g = g;
+    face = faces + side;
+    r = face->color.c.r;
+    g = face->color.c.g;
+    r += amount;
+    g += 0x1E;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    side += 2;
+    side &= 0xF;
+    face->color.c.r = r;
+    face->color.c.g = g;
+    faces += side;
+    r = faces->color.c.r;
+    g = faces->color.c.g;
+    r += amount;
+    g += 0x1E;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    faces->color.c.r = r;
+    faces->color.c.g = g;
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003B0C8);
+void func_8003AFD8(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces;
+    Face *face;
+    u32 amount;
+    u32 g, b;
+
+    side &= 0xF;
+    faces = state->shownFaces[row];
+    face = faces + side;
+    g = face->color.c.g;
+    b = face->color.c.b;
+    amount = 0x78 - ((object->unk8 & 7) << 4);
+    g += amount;
+    b += 0x5A;
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    side--;
+    side &= 0xF;
+    amount >>= 1;
+    face->color.c.g = g;
+    face->color.c.b = b;
+    face = faces + side;
+    g = face->color.c.g;
+    b = face->color.c.b;
+    g += amount;
+    b += 0x2D;
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    side += 2;
+    side &= 0xF;
+    face->color.c.g = g;
+    face->color.c.b = b;
+    faces += side;
+    g = faces->color.c.g;
+    b = faces->color.c.b;
+    g += amount;
+    b += 0x2D;
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    if (b > 0xFF) {
+        b = 0xFF;
+    }
+    faces->color.c.g = g;
+    faces->color.c.b = b;
+}
+
+void func_8003B0C8(GameState *state, Object *object, s32 row, s32 side) {
+    Face *faces = state->shownFaces[row + 1];
+    Face *face1, *face2, *face3, *face4, *face5;
+    u32 amount;
+    u32 r, g;
+
+    side &= 0xF;
+    face1 = faces + side;
+    r = face1->color.c.r;
+    amount = 0x50 - ((state->unk254 & 7) << 3);
+    r += amount;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    face1->color.c.r = r;
+    faces -= RING_POINTS;
+    face2 = faces + side;
+    r = face2->color.c.r;
+    g = face2->color.c.g;
+    r += amount;
+    g += 0x1E;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    side--;
+    side &= 0xF;
+    amount >>= 1;
+    face2->color.c.r = r;
+    face2->color.c.g = g;
+    face3 = faces + side;
+    r = face3->color.c.r;
+    g = face3->color.c.g;
+    r += amount;
+    g += 0xF;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    side += 2;
+    side &= 0xF;
+    face3->color.c.r = r;
+    face3->color.c.g = g;
+    face4 = faces + side;
+    r = face4->color.c.r;
+    g = face4->color.c.g;
+    r += amount;
+    g += 0xF;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    if (g > 0xFF) {
+        g = 0xFF;
+    }
+    side--;
+    side &= 0xF;
+    faces -= RING_POINTS;
+    face4->color.c.r = r;
+    face4->color.c.g = g;
+    face5 = faces + side;
+    r = face5->color.c.r;
+    r += amount;
+    if (r > 0xFF) {
+        r = 0xFF;
+    }
+    face5->color.c.r = r;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003B210);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003B784);
+void func_8003B784(GameState *state, Object *object, s32 player) {
+    Player *ship;
+    Rumble *rumble;
+    u32 ammo;
+    u32 weapon, had;
+    u16 seed;
 
+    if (!state->unk364) {
+        rumble = &state->rumble[0];
+        if (player != 0) {
+            rumble = &state->rumble[1];
+        }
+        if (rumble->pattern == 0) {
+            rumble->pattern = 1;
+            rumble->frames = 1;
+        }
+    }
+    ship = &state->players[player];
+    state->unk2C4 = *(s32 *) &object->screenX; /* both halves */
+    state->unk2D0 = 2;
+    weapon = object->unk5;
+    had = ship->weapon;
+    ammo = D_8008F4AC[weapon];
+    if (ship->ship == 4) {
+        ammo += ammo >> 1;
+    }
+    if (had == weapon) {
+        ammo += ship->ammo;
+        if (ammo >= 0x64) {
+            ammo = 0x63;
+        }
+    } else if (ship->weapon2 == weapon) {
+        ammo += ship->ammo2;
+        ship->weapon2 = had;
+        ship->ammo2 = ship->ammo;
+        if (ammo >= 0x64) {
+            ammo = 0x63;
+        }
+    } else {
+        ship->weapon2 = had;
+        ship->ammo2 = ship->ammo;
+    }
+    ship->ammo = ammo;
+    ship->weapon = weapon;
+    func_8004C3DC(0x16);
+    seed = state->seed;
+    object->unkA = PER_FRAME(25);
+    object->kind = KIND(0x67);
+    object->model = 0;
+    object->flags = OBJECT_USED;
+    object->unk8 = seed;
+}
+
+#ifdef NON_MATCHING
+/* 9 differing words (us 9, eu 9): object kept in a2 at the end */
+void func_8003B8BC(GameState *state, Object *object, s32 player) {
+    Rumble *rumble;
+    u16 model;
+
+    if (!state->unk364) {
+        rumble = &state->rumble[0];
+        if (player != 0) {
+            rumble = &state->rumble[1];
+        }
+        if (rumble->pattern == 0) {
+            rumble->pattern = 1;
+            rumble->frames = 6;
+        }
+    }
+    if (!state->demo) {
+        if (state->scores[player].unk16 < 0xD) {
+            state->scores[player].unk16++;
+        }
+    }
+    model = object->model;
+    if (model == 0x74) {
+        state->players[player].shields++;
+    } else if (model == 0x7F) {
+        state->players[player].shields += 3;
+    } else if (model == 0x92) {
+        if (state->scores[player].lives != 0) {
+            func_80027C04(state, &state->scores[player]);
+        }
+    }
+    model = object->model;
+    object->kind = KIND(0x55);
+    object->model = 0;
+    object->flags = OBJECT_USED;
+    object->unk8 = 0;
+    object->unkA = model;
+    func_8004D72C(state, 0x28, object);
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003B8BC);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003BA04);
+void func_8003BA04(GameState *state, Object *object, s32 player) {
+    Rumble *rumble;
+    Object *new;
+    u32 i;
+    u32 credits;
+
+    if (!state->unk364) {
+        rumble = &state->rumble[0];
+        if (player != 0) {
+            rumble = &state->rumble[1];
+        }
+        if (rumble->pattern == 0) {
+            rumble->pattern = 1;
+            rumble->frames = 1;
+        }
+    }
+    i = 0;
+    for (new = &state->objects[80]; i < 0x44; i++, new++) {
+        if (!(new->flags & OBJECT_USED)) {
+            goto found;
+        }
+    }
+    new = NULL;
+found:
+    if (new != NULL) {
+        new->unk13 = 3;
+        new->kind = KIND(0x4C);
+        new->flags = OBJECT_USED;
+        new->unk8 = 4;
+        new->model = 0;
+        new->unkA = 0x64;
+        new->position = object->position;
+        new->angle = object->angle;
+        new->unk5 = object->unk5;
+    }
+    credits = object->unk5 >> 1;
+    object->kind = KIND(0x4C);
+    object->flags = OBJECT_USED;
+    object->model = 0;
+    object->unk8 = 0x14;
+    object->unkA = 0x14;
+    func_8004C504(9);
+    credits++;
+    func_80027C84(state, player & 0xFF, 100);
+    func_80027DF4(state, player & 0xFF, credits);
+}
