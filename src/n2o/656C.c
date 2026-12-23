@@ -942,49 +942,55 @@ s32 func_80028750(char *text) {
     return 0;
 }
 
+/* A text's letters as sprites, for the two functions below.  A macro in the
+   original as well: in either one the scheduler keeps what is before it apart
+   from what is in it, as only a do { } while (0) does.  It uses the
+   function's own variables. */
+#define DRAW_TEXT(page, widths, places, height) \
+    do { \
+        clut = (page); \
+        xy = x; \
+        if (*text) { \
+            xy &= 0xFFFF; \
+            xy |= y; \
+            while (1) { \
+                c = *text++; \
+                if (c == ' ') { \
+                    xy += 4; \
+                    continue; \
+                } \
+                if (!c) { \
+                    break; \
+                } \
+                glyph = D_8008AB10[c]; \
+                if (glyph) { \
+                    w = (widths)[glyph]; \
+                    SET_TAG(prim, tag, 4); \
+                    ((PrimSprt *) prim)->color = color | 0x64000000; \
+                    ((PrimSprt *) prim)->xy0 = xy; \
+                    ((PrimSprt *) prim)->clut = clut | (places)[glyph]; \
+                    ((PrimSprt *) prim)->size = (w - 1) | ((height) << 16); \
+                    tag = PRIM_ADDR(prim); \
+                    prim += 5; \
+                    xy += w; \
+                } \
+            } \
+        } \
+    } while (0)
+
 /* a text in the large font; not used */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of two instructions */
 u32 *func_800287A8(char *text, s32 y, u32 color, u32 *prim, u32 tag, s32 x) {
     u32 clut;
     u32 glyph;
     u32 w;
+    u32 xy;
     char c;
 
     y <<= 16;
-    clut = 0x48730000;
-    if (*text) {
-        x &= 0xFFFF;
-        x |= y;
-        while (1) {
-            c = *text++;
-            if (c == ' ') {
-                x += 4;
-                continue;
-            }
-            if (!c) {
-                break;
-            }
-            glyph = D_8008AB10[c];
-            if (glyph) {
-                w = D_8008AF78[glyph];
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = color | 0x64000000;
-                ((PrimSprt *) prim)->xy0 = x;
-                ((PrimSprt *) prim)->clut = clut | D_8008AC10[glyph];
-                ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-                x += w;
-            }
-        }
-    }
+    DRAW_TEXT(0x48730000, D_8008AF78, D_8008AC10, 15);
     D_8008EB68 = tag;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_800287A8);
-#endif
 
 /* a text's width in the small font */
 s32 func_8002888C(char *text) {
@@ -1002,48 +1008,18 @@ s32 func_8002888C(char *text) {
 }
 
 /* a text in the small font */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of two instructions */
 u32 *func_800288E4(char *text, s32 y, u32 color, u32 *prim, u32 tag, s32 x) {
     u32 clut;
     u32 glyph;
     u32 w;
+    u32 xy;
     char c;
 
     y <<= 16;
-    clut = 0x73B30000;
-    if (*text) {
-        x &= 0xFFFF;
-        x |= y;
-        while (1) {
-            c = *text++;
-            if (c == ' ') {
-                x += 4;
-                continue;
-            }
-            if (!c) {
-                break;
-            }
-            glyph = D_8008AB10[c];
-            if (glyph) {
-                w = D_8008AE54[glyph];
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = color | 0x64000000;
-                ((PrimSprt *) prim)->xy0 = x;
-                ((PrimSprt *) prim)->clut = clut | D_8008AD34[glyph];
-                ((PrimSprt *) prim)->size = (w - 1) | (8 << 16);
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-                x += w;
-            }
-        }
-    }
+    DRAW_TEXT(0x73B30000, D_8008AE54, D_8008AD34, 8);
     D_8008EB68 = tag;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_800288E4);
-#endif
 
 /* the pause menu's colours */
 void func_800289C8(u32 brightness) {

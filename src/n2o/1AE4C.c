@@ -2995,7 +2995,7 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
     u.depth = ring->shapes;
     at = to;
     D_8008F568 = (RingPoint *) at;
-    points = state->ringPoints[u.depth & 0xF];
+    points = &state->ringPoints[u.depth & 0xF][0].point;
     if (scale == 0) {
         for (i = 0; i < 5; i++) {
             gte_ldvxy3cz(points, 0xFE00);
