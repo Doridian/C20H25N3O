@@ -354,6 +354,11 @@ static void load_part(int slot, unsigned reg, u32 v) {
 void port_gte_ldvxy0(const void *r0) { load_part(0, 0, (u32) lw(r0, 0)); }
 void port_gte_ldvxy1(const void *r0) { load_part(1, 2, (u32) lw(r0, 0)); }
 void port_gte_ldvxy2(const void *r0) { load_part(2, 4, (u32) lw(r0, 0)); }
+void port_gte_ldvxy3c(const void *r0) {
+    load_part(0, 0, (u32) lw(r0, 0));
+    load_part(1, 2, (u32) lw(r0, 4));
+    load_part(2, 4, (u32) lw(r0, 8));
+}
 void port_gte_ldvz0(int32_t r0) { load_part(0, 1, (u32) r0); }
 void port_gte_ldvz1(int32_t r0) { load_part(1, 3, (u32) r0); }
 void port_gte_ldvz2(int32_t r0) { load_part(2, 5, (u32) r0); }

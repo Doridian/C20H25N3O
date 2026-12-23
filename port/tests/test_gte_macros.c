@@ -29,7 +29,7 @@ static Macro macros[] = {
     M(SetRotMatrix, "p", 0), M(SetRotMatrix2, "p", 0), M(SetTransMatrix, "p", 0), M(SetRotTransMatrix, "p", 0),
     M(SetLightMatrix, "p", 0), M(ldtr_v, "p", 0), M(ldfc_sv, "p", 0), M(lddq8, "ii", 0), M(ReadRotMatrix, "p", 0),
     M(sttr, "p", 0), M(ldv0, "p", 0), M(ldv1, "p", 0), M(ldv2, "p", 0), M(ldv3, "ppp", 0), M(ldv3c, "p", 0),
-    M(ldv01, "pp", 0), M(ldv01c, "p", 0), M(ldvxy0, "p", 0), M(ldvxy1, "p", 0), M(ldvxy2, "p", 0), M(ldvz0, "i", 0),
+    M(ldv01, "pp", 0), M(ldv01c, "p", 0), M(ldvxy0, "p", 0), M(ldvxy1, "p", 0), M(ldvxy2, "p", 0), M(ldvxy3c, "p", 0), M(ldvz0, "i", 0),
     M(ldvz1, "i", 0), M(ldvz2, "i", 0), M(ldlv0, "p", 0), M(ldclmv, "p", 0), M(ldsv_s, "p", 0), M(lddp, "i", 0),
     M(ldrgb, "p", 0), M(ldrgb_v, "i", 0), M(ldrgb3c, "p", 0), M(ldrgb3, "ppp", 0), M(nccs, "", 0), M(ncct, "", 0),
     M(dpcs, "", 0), M(dpct, "", 0), M(rtps, "", 0), M(rtpt, "", 0), M(nclip, "", 0), M(avsz3, "", 0), M(avsz4, "", 0),
