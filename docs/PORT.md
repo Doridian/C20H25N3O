@@ -80,6 +80,11 @@ N2O is `boot`, `new` and `n2o`, run one after the other in the same memory
   `MAIN_STATE` (`include/n2o/83C.h`), placed so that everything from the two
   frames' ordering tables on has the console's own address. The memory after
   n2o's bss, where the levels are kept, is there too.
+- **`char`** is unsigned in `boot` and `n2o` and signed in `new`, as their
+  compilers have it (docs/DECOMPILING.md). eu's texts depend on it.
+- **What the stack has left.** `func_80059F20` uses a value it never sets. On
+  the PlayStation it is one that the function called before has saved in that
+  place; the port sets it. No other such value is known (MemorySanitizer).
 - **Files with pointers.** A `TmdObject` lies in the model's file, and the
   game makes its three offsets pointers in place. On the port they stay words:
   the address on the console, read with `TMD_AT(type, p)` and written with
@@ -227,6 +232,9 @@ interrupt filled the pads' buffers or drew the loading screen. A build with
 returns the same (`host/timing.c`). The game's C, the libraries and the
 drawing are the port's own.
 
+At the end what both GPUs were fed is compared (`gpu/tools/gpu_stream.c`), the
+drawing and the uploads each in their order.
+
 The state is every variable of n2o's files and all of `GameState` up to the
 buffer files are read into: 0x90000 bytes, the primitives and ordering tables
 with them. `tools/state_layout.py` works out from clang's syntax tree where
@@ -244,7 +252,16 @@ The emulator's BIOS starts `rand()` from 0, and so does the port when it
 follows. By itself it starts from 0x24040001, which nobody has checked on a
 console.
 
-RESULTS
+| | lists of us | of eu | words drawn, us | eu |
+| --- | --- | --- | --- | --- |
+| `attract` | 2679 | 2540 | 20.4 million | 19.9 million |
+| `oneplayer` | 2860 | 2449 | 19.8 million | 18.6 million |
+| `twoplayer` | 1112 | 1182 | 12.8 million | 14.4 million |
+
+All of it is equal: every list's state, every word drawn and every upload.
+The pictures aren't compared, as the emulator's GPU isn't exact. No card is in
+the slots, and no script reaches a level's end, so saved games and the end
+screens aren't covered.
 
 ### boot and new
 

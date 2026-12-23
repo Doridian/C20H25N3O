@@ -300,8 +300,10 @@ typedef struct GameState {
     u8 text[0x80];          /* 0x434: a text being put together, or a block for the memory card */
     u8 text2[0x80];         /* 0x4B4: another; the card's header is read to text + 0x40 (func_8006DC80) */
     Ring rings[16];         /* 0x534: of each of ringPoints */
-    Face shownFaces[1 + SHOWN_SEGMENTS][RING_POINTS]; /* 0x1534: the segments from the camera's on, shaded (func_8003996C fills [1] to [25]) */
-    u8 unk_2234[0x17C];
+    /* 0x1534: the segments from the camera's on, shaded (func_8003996C fills
+       [1] to [25]; func_8003AD58 brightens two further ones) */
+    Face shownFaces[1 + SHOWN_SEGMENTS + 2][RING_POINTS];
+    u8 unk_2334[0x7C];
     Object *unk23B0;        /* only the base of `objectsAt[distance - 1]` (func_80039E50, func_8003A528) */
     Object *objectsAt[SHOWN_SEGMENTS]; /* 0x23B4: the objects to draw in each segment from the camera's on (func_80039E50) */
     u8 unk_2418[0x60];
