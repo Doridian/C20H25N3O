@@ -509,12 +509,9 @@ void func_80035978(GameState *state, s32 flags) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6): two registers exchanged */
 void func_80035B50(GameState *state, Object *object, s32 row, s32 side) {
     Face *faces;
     Face *left;
-    Face *right;
     u32 n, m;
     s32 amount;
     s32 other;
@@ -530,9 +527,12 @@ void func_80035B50(GameState *state, Object *object, s32 row, s32 side) {
         side &= 0xF;
         other = n & 0xF;
         left = faces + other;
-        right = faces + side;
         n = left->color.c.g;
-        m = right->color.c.g;
+        {
+            Face *face = faces + side;
+
+            m = face->color.c.g;
+        }
         n += amount;
         m += amount;
         if (n > 0xFF) {
@@ -544,12 +544,13 @@ void func_80035B50(GameState *state, Object *object, s32 row, s32 side) {
         if (m > 0xFF) {
             m = 0xFF;
         }
-        right->color.c.g = m;
+        {
+            Face *face = faces + side;
+
+            face->color.c.g = m;
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035B50);
-#endif
 
 void func_80035C00(GameState *state, Object *object, s32 row, s32 side) {
     Object *new = D_800911AC;
@@ -717,8 +718,6 @@ void func_80035EA0(GameState *state, Object *object, s32 row, s32 side) {
     D_800911AC = new;
 }
 
-#ifdef NON_MATCHING
-/* 55 differing words (us 55, eu 55): registers; the same instructions but for one order */
 void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
     s32 amount = 0xF0;
     s32 step = 0;
@@ -728,10 +727,10 @@ void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
     s32 count = object->unk8 >> 2;
     s32 at, distance;
 
+    row -= 2;
     if (count >= 0xB) {
         count = 0xA;
     }
-    row -= 2;
     if (row <= 0) {
         return;
     }
@@ -752,12 +751,12 @@ void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
     new->next = state->objectsAt[distance];
     state->objectsAt[distance] = new;
     new->position = at;
+    new->angle = object->angle;
     new->flags = OBJECT_USED;
     new->model = 0;
-    new->angle = object->angle;
+    new->unk8 = object->unk8;
     new->kind = KIND_SHOT_3;
     new->unkA = step;
-    new->unk8 = object->unk8;
     new++;
     for (;;) {
         Face *face = state->shownFaces[row] + side;
@@ -786,20 +785,17 @@ void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
         new->next = state->objectsAt[row];
         state->objectsAt[row] = new;
         new->position = position;
-        amount -= 0x15;
+        new->angle = object->angle;
         new->flags = OBJECT_USED;
         new->model = 0;
-        new->angle = object->angle;
-        new->kind = KIND_SHOT_3;
         new->unk8 = object->unk8;
+        amount -= 0x15;
+        new->kind = KIND_SHOT_3;
         new->unkA = step++;
         new++;
     }
     D_800911AC = new;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035F64);
-#endif
 
 void func_80036124(GameState *state, Object *object, s32 row, s32 side) {
     s32 time = object->unkA;
@@ -4238,11 +4234,10 @@ void func_8003B784(GameState *state, Object *object, s32 player) {
     object->unk8 = seed;
 }
 
-#ifdef NON_MATCHING
-/* 9 differing words (us 9, eu 9): object kept in a2 at the end */
 void func_8003B8BC(GameState *state, Object *object, s32 player) {
     Rumble *rumble;
     u16 model;
+    Object *other;
 
     if (!state->unk364) {
         rumble = &state->rumble[0];
@@ -4259,7 +4254,8 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
             state->scores[player].unk16++;
         }
     }
-    model = object->model;
+    other = object;
+    model = other->model;
     if (model == 0x74) {
         state->players[player].shields++;
     } else if (model == 0x7F) {
@@ -4269,17 +4265,14 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
             func_80027C04(state, &state->scores[player]);
         }
     }
-    model = object->model;
-    object->kind = KIND(0x55);
-    object->model = 0;
-    object->flags = OBJECT_USED;
-    object->unk8 = 0;
-    object->unkA = model;
-    func_8004D72C(state, 0x28, object);
+    other = object;
+    other->unkA = other->model;
+    other->kind = KIND(0x55);
+    other->model = 0;
+    other->flags = OBJECT_USED;
+    other->unk8 = 0;
+    func_8004D72C(state, 0x28, other);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003B8BC);
-#endif
 
 void func_8003BA04(GameState *state, Object *object, s32 player) {
     Rumble *rumble;
