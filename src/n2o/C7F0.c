@@ -218,7 +218,7 @@ void func_8002D7A0(Object *object, s32 tunnelLength, s32 shift) {
 }
 
 #ifdef NON_MATCHING
-/* 8 differing words (us 8, eu 8): the registers of the new position (a0, and v0 for its first sum) */
+/* 4 differing words (us 4, eu 4): the first sum of the new position in v0 (mine a1) */
 void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
     s32 timer = object->unk8;
     u32 count = object->unk12;
@@ -329,14 +329,14 @@ void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
                 object->unk10 = turn;
             }
         }
-        position = object->position;
+        turn1 = object->position;
         object->unkA += PER_FRAME(0xA);
-        timer = position + PER_FRAME(0xF);
-        position = timer + state->unk7C;
-        if (position >= (u32) tunnelLength) {
-            position -= tunnelLength;
+        timer = turn1 + PER_FRAME(0xF);
+        turn1 = timer + state->unk7C;
+        if ((u32) turn1 >= (u32) tunnelLength) {
+            turn1 -= tunnelLength;
         }
-        object->position = position;
+        object->position = turn1;
     }
 }
 #else
@@ -4593,13 +4593,6 @@ void func_80033690(GameState *state, s32 shift) {
         case KIND(0x44):
             object->unkA += 4;
             break;
-        case KIND_YELLOW_BEETLE:
-            enemies++;
-            func_8002EF98(object, state);
-            if (shift != 0) {
-                func_8002EF98(object, state);
-            }
-            break;
 #if VERSION_EU
         case 0x22:
             enemies++;
@@ -4609,6 +4602,13 @@ void func_80033690(GameState *state, s32 shift) {
             }
             break;
 #endif
+        case KIND_YELLOW_BEETLE:
+            enemies++;
+            func_8002EF98(object, state);
+            if (shift != 0) {
+                func_8002EF98(object, state);
+            }
+            break;
         case KIND_WASP:
             enemies++;
             func_8002F2A4(object, state, shift);
