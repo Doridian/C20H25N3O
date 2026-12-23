@@ -116,6 +116,9 @@ s32 ResetCallback(void) {
     }
     callbacks_on = 1;
     vsync_cb = NULL;
+    /* a program's LIBETC counts the vertical blanks from here: its first
+       VSync(n) takes none of the program before (eu's new, VSync(150)) */
+    vsync_last = port_vblanks;
     return 1;
 }
 

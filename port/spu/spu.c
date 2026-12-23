@@ -25,6 +25,14 @@
 
 enum { ENV_ATTACK, ENV_DECAY, ENV_SUSTAIN, ENV_RELEASE };
 
+/* (spu/tools/spu_replay.c, a test, puts an emulator's ways in place of these) */
+#ifndef SPU_DECODE_AHEAD
+#define SPU_DECODE_AHEAD 11 /* the decoder waits while so many samples are waiting */
+#define SPU_ENVELOPE(v, s) (((s) * (int16_t)(v)->env_level) >> 15)
+#define SPU_CD_VOLUME(s, volume) (((s) * (volume)) >> 15)
+#define SPU_REVERB reverb
+#endif
+
 typedef struct Sweep {
     uint16_t control; /* the register as written */
     uint16_t current; /* the volume now (registers 0x200+) */
@@ -278,12 +286,12 @@ static void sweep_clock(Sweep *s) {
 }
 
 /* ------------------------------------------------------------------------ */
-/* The ADPCM decoder: while fewer than 11 samples wait in the ring, four more
+/* The ADPCM decoder: while fewer than 11 (SPU_DECODE_AHEAD) samples wait in the ring, four more
    (one halfword of the block) are decoded each sample. */
 
 static void run_decoder(PsxSpu *spu, Voice *v, int n) {
     static const int32_t weights[16][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}};
-    if (v->avail >= 11) {
+    if (v->avail >= SPU_DECODE_AHEAD) {
         check_irq(spu, (v->cur_addr - 1) & RAM_MASK);
         return;
     }
@@ -723,7 +731,7 @@ void psxspu_tick(PsxSpu *spu, int16_t out[2]) {
             s = clamp16(spu->interp == psxspu_interp_gauss ? psxspu_interp_gauss(NULL, taps, v->phase)
                                                             : spu->interp(spu->interp_ctx, taps, v->phase));
         }
-        s = (s * (int16_t)v->env_level) >> 15;
+        s = SPU_ENVELOPE(v, s);
         v->out = s;
         if (n == 1 || n == 3)
             ram_write(spu, 0x400 | ((unsigned)(n >> 1) * 0x200) | spu->capture_pos, (uint16_t)s);
@@ -801,8 +809,8 @@ void psxspu_tick(PsxSpu *spu, int16_t out[2]) {
         if (spu->cd_fn)
             spu->cd_fn(spu->cd_ctx, cd);
         if (spu->ctrl & 1) {
-            int32_t cl = (cd[0] * (int16_t)spu->regs[0x1B0 / 2]) >> 15;
-            int32_t cr = (cd[1] * (int16_t)spu->regs[0x1B2 / 2]) >> 15;
+            int32_t cl = SPU_CD_VOLUME(cd[0], (int16_t)spu->regs[0x1B0 / 2]);
+            int32_t cr = SPU_CD_VOLUME(cd[1], (int16_t)spu->regs[0x1B2 / 2]);
             acc_l += cl;
             acc_r += cr;
             if (spu->ctrl & 4) {
@@ -841,7 +849,7 @@ void psxspu_tick(PsxSpu *spu, int16_t out[2]) {
     {
         int16_t in[2] = {(int16_t)clamp16(rvb_l), (int16_t)clamp16(rvb_r)};
         int32_t ro[2];
-        reverb(spu, in, ro);
+        SPU_REVERB(spu, in, ro);
         acc_l += ro[0];
         acc_r += ro[1];
     }

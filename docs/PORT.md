@@ -153,12 +153,20 @@ noted and not read whole again. `--any-disc` plays a changed one.
 ## Loading
 
 The drive and the memory cards take no time: a read is done at once, and only
-the streams (movies, XA, CD audio) keep their pace, with the frames.
+the streams (movies, XA, CD audio) keep their pace, with the frames. A
+stream's end belongs to it: `CdlPause` takes its time then, because a film's
+last picture is on show until the drive has paused.
 `--drive-timing` and `--card-timing` give the console's times. The game's
 speed is the display's, 59.94 frames a second in us and 50 in eu.
 
-boot's screen is so soon gone, where the console shows it for as long as `new`
-loads: black in us, in eu a picture that opens.
+What the game waits for on purpose it waits for here too: us's title, eu's
+opening picture (`VSync(150)` in `new`) and menu are timed by vertical blanks.
+A program's `VSync(n)` counts from its own `ResetCallback()`, so none of the
+program before is taken off. What is on show only because the drive is busy
+goes at once: eu's opening picture is there for 165 vertical blanks, not the
+241 of the console with the loading of `new`, and the loading screen's last
+picture, 104 to 123 blanks on the console while N2O.EXE loads, for one.
+us's `boot` shows black.
 
 A loop that waits for an interrupt must let the host in, as `VSync()` and the
 libraries' own waits do: `port_idle()` (`include/common.h`; nothing on the
@@ -195,9 +203,9 @@ the next line (`-` for none, `2:` before a button for pad 2);
 | `program_names`, `programs` | the three programs: no name twice; two runs give the same pictures, sound and card, those in `tests/standin.<v>.txt` |
 | `discs` | images taken and refused: .cue, zip, one .bin, changed, incomplete, the other version's |
 | `psyq_asm` | Sony's own code, from the player's NEW.EXE and N2O.EXE, run in a small R3000 beside the port's functions (LIBGTE, LIBSPU, LIBGPU's packets, LIBCD's positions, `DecDCTvlc` on every movie frame). Needs `make extract` |
-| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order |
+| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
 | `game` | n2o on the player's disc: the title and the demo, and a one-player level flown by a script, 6000 frames of each. Each twice, with the same pictures, sound and card |
-| `replay` | N2O's own GPU and SPU streams through both renderers and the SPU. Needs `make port-record` |
+| `replay` | N2O's own GPU and SPU streams through both renderers and the SPU, whose output has to equal the recording to the last sample. Needs `make port-record` |
 
 The last four hold or read the game's data, and are skipped without it.
 
@@ -209,10 +217,26 @@ and two): the OpenGL renderer's VRAM equals the software renderer's at every
 frame. Against the emulator (PCSX-ReARMed) 1379 pixels differ in us and 397
 in eu, all of them where a line was drawn (N2O's are gouraud lines). FutureTankSR found the same emulator wrong there with
 Mednafen as a third opinion; that check hasn't been made for N2O. The SPU's
-sample memory equals the emulator's at every checkpoint. Its output isn't
-compared for a pass: the difference is only 6 to 13 dB below the signal. In us's
-one-player run, stretches that line up at 10 to 13 samples agree to 38-54 dB; the rest, where
-voices overlap or the reverb sounds, isn't explained voice by voice.
+sample memory equals the emulator's at every checkpoint.
+
+The SPU's output is 6 to 13 dB below the signal away from the emulator's.
+All of it is the emulator's ways (dfsound), listed in
+`spu/tools/spu_replay.c`: with those put in place of the console's, every
+sample of all six recordings is equal, the CD's sound with it, and the test
+fails on one that isn't. Most is a shift in time: dfsound renders in batches,
+so a write counts up to 15 samples early, and starts a voice 4 samples and two
+of the voice's own before the console does. Without the reverb, those shifts
+put in bring us's one-player recording from 18 to 70 dB. The rest is a sample's end, an envelope at its top,
+a key off right after its key on (N2O does that; dfsound takes the key on
+back, the console doesn't), and the reverb, where dfsound leaves out the
+console's two filters and the crossing of the second reflection. The reverb's
+arithmetic behind the same filters is 61 dB or more from dfsound's. The
+console's side of these is psx-spx's and Mednafen's; nothing here was compared
+with a recording of a console. N2O uses no noise, frequency modulation or
+volume sweeps in the recordings, so they say nothing about those.
+
+In the port the game's code takes no time, so all the SPU writes of a frame
+count from the frame's start; on the console they are spread over it.
 
 ## Checking the port against the emulator
 
@@ -282,7 +306,10 @@ emulator's own MDEC decoder (`PORT_MDEC_PCSX`, `mdec/tests/mdec_pcsx.c`):
 PCSX-ReARMed's IDCT and colours round otherwise than the console's, which the
 port follows. With the port's own decoder every film picture of us's introduction
 differs, by 0.15 to 0.28 of 255 a colour on average and by at most 28 at one
-dot, but for one picture with 255; with the emulator's, none.
+dot, but for one picture with 255; with the emulator's, none. That one is the
+console's too: the MDEC cuts a colour to 9 bits before it clamps it to 8, so
+one far too bright comes out black, which Mednafen's and DuckStation's do and
+PCSX-ReARMed's doesn't. Without the cut the picture is within 28 as well.
 
 | | Pictures of the port's, all equal | |
 | --- | --- | --- |
@@ -297,14 +324,16 @@ What does differ:
   the third at 1423 and 1268.
 - **A film's picture** comes up to 2 vertical blanks earlier or later than the
   emulator's: the drive's sectors fall otherwise between the blanks.
-- **Without `--drive-timing`** a film's last picture is cut short, or in The
-  Crystal Method's not seen at all: on the console it stays while the drive
-  pauses.
-- **The sound** (from 1 to 17 places of each longer film, low frequencies only)
-  has a correlation of 0.90 to 1.00 with the emulator's, 10 to 39 ms later, at
-  0.91 of its level: the console's XA filter, which the port has and the
-  emulator doesn't, takes 0.85 dB. The delay isn't explained, nor one place in
-  eu's film with a level of 1.00.
+- **The sound** is steady against the emulator's within a film, to 5 samples.
+  Set against the pictures it is 10 to 39 ms later, because the pictures are
+  earlier: on the console the game's code takes about a vertical blank to
+  unpack each one, in the port none. With the emulator's processor 1.75 times
+  as fast, the difference in us's films falls from 11, 21 and 23 ms to 1, 1
+  and 4. `PORT_CDROM_LEAD` is 6 ms of it.
+- **The sound's level** is 0.91 of the emulator's: the console's XA filter,
+  which the port has and the emulator doesn't, takes 0.85 dB. The console's
+  decoder rounds down at every step, so the whole sound lies some 50 of 32768
+  lower too; the comparison takes the mean off.
 
 ## In the browser
 
