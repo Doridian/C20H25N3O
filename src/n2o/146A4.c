@@ -204,7 +204,7 @@ void func_800355AC(GameState *state, Object *object, u16 player) {
 }
 
 #ifdef NON_MATCHING
-/* 80 differing words (us 80, eu 80): registers, the order at the start */
+/* 36 differing words (us 36, eu 36): the same instructions, other registers */
 void func_800355F0(GameState *state, u16 *timer) {
     CVECTOR colors[16];
     CVECTOR *from;
@@ -213,16 +213,12 @@ void func_800355F0(GameState *state, u16 *timer) {
     Face *row;
     Face *face;
     u32 i, j;
-    s32 start, level;
-    s32 r;
-    u32 add;
-    s32 k;
-    u16 time, red;
-    s32 green, blue;
+    s32 start, level, r, k, time, green, blue, add;
+    u16 red;
 
     time = *timer;
-    red = time;
     *timer = time - 1;
+    red = time;
     row = state->shownFaces[1];
     if (red > 0x20) {
         red = 0x20;
@@ -247,7 +243,7 @@ fill:
     if (i < 16) {
         goto fill;
     }
-    start = time;
+    start = (u16) time;
     i = 0;
 rows:
     k = start;
@@ -278,8 +274,8 @@ faces:
     k++;
     face->color.c.g = green;
     face->color.c.b = blue;
-    j++;
     face++;
+    j++;
     if (j < 16) {
         goto faces;
     }
