@@ -1,5 +1,6 @@
 /* C20H25N3O: the hooks by which the libraries would follow an emulator's
-   timing (port/include/port.h): none is followed. */
+   timing (port/include/port.h): none is followed.  port/host/timing.c is
+   in its place in a build with PORT_TIMING. */
 #include "port.h"
 
 int port_timing_following(void) {

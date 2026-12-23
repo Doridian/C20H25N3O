@@ -38,8 +38,10 @@
    the time the game's busy poll spans on the console).  With --timing the
    emulator's answers decide instead, and CdRead() fills its buffer at once,
    as before.  CdSearchFile() waits for the sectors libcd reads to find a
-   file (search_time()), and CdControlB() for a pause's or a seek's end.
-   Also only with --drive-timing, DuckStation's
+   file (search_time()), and CdControlB() for a seek's end, or a pause's:
+   a pause that ends a stream (CdRead2 with CdlModeStream) takes its time
+   without --drive-timing too, as a film's last picture is on show till then.
+   Otherwise only with --drive-timing, DuckStation's
    rules for a pause and the sector buffer: CdlPause takes its own time
    (pause_samples(): reading or playing, the head's jump back a track and
    the way to the sector again, at least 59 ms at single speed or 30 ms at
@@ -103,7 +105,7 @@ static uint64_t now;        /* samples since the start */
 static s32 head;            /* the sector the head is at, as cd_pos counts */
 static uint64_t busy_until; /* a seek or a change of speed under way until then */
 static int fast;            /* the spindle's speed: double (CdlModeSpeed) or single (Init's, psx-spx: mode 20h) */
-static uint64_t cmd_until;  /* --drive-timing: a pause's own time under way until then */
+static uint64_t cmd_until;  /* a pause's own time under way until then (without --drive-timing a stream's only) */
 static int seeking;         /* a read's or play's first sector not yet come (its seek) */
 static uint64_t seekl_until; /* --drive-timing: a CdlSeekL's seek under way until then */
 static int cpu_unread;      /* --drive-timing: the sector for the CPU not yet read (CdGetSector) */
@@ -199,7 +201,8 @@ static void halt(void) {
 
 /* Whether the drive's mechanics take time: only with --drive-timing (the
    port loads as fast as it can: a read is there at once, a seek takes
-   none; what keeps its pace is the streams', a sector's time each), and
+   none; what keeps its pace is the streams', a sector's time each and the
+   pause at the end), and
    not with --timing, where the emulator's answers stand for them (its
    trace has the emulator's own). */
 int port_drive_timing;
@@ -394,7 +397,7 @@ static int second_answer(u8 com) {
 static void sync_command(u8 com, int waits) {
     int waited = 0;
 
-    if (waits == 2 && second_answer(com) && mechanics()) {
+    if (waits == 2 && second_answer(com) && (mechanics() || com == CdlPause)) {
         /* CdControlB() is back when the head is there: the vertical blanks
            till then (a picture stays on show while the drive pauses); none
            for a moment, as when it has paused already */
@@ -721,7 +724,12 @@ s32 CdSetDebug(s32 level) {
 }
 
 s32 CdDiskReady(s32 mode) {
+    uint32_t v;
+
     (void) mode;
+    if (port_timing_call(PORT_T_CDDISKREADY, 'R', -1, &v)) {
+        return (s32) v;
+    }
     return CdlComplete;
 }
 
@@ -929,6 +937,10 @@ static s32 control_now(u8 com, u8 *param, u8 *result) {
                     }
                     return 0;
                 }
+                cmd_until = now + pause_samples();
+            } else if (drive == DRIVE_READING && streaming && !port_timing_following()) {
+                /* a stream's end is part of its pace: a film's last picture
+                   is on show while the drive pauses */
                 cmd_until = now + pause_samples();
             }
             halt();
@@ -1201,6 +1213,11 @@ CdlFILE *CdSearchFile(CdlFILE *fp, char *name) {
    sync and header), read at once; the drive is paused after them, as
    libcd leaves it */
 s32 CdRead(s32 sectors, u32 *buf, s32 mode) {
+    uint32_t v;
+
+    if (port_timing_call(PORT_T_CDREAD, 'R', -1, &v) && v == 0) {
+        return 0;
+    }
     halt();
     cd_mode = (u8) mode;
     set_speed((cd_mode & CdlModeSpeed) != 0);
@@ -1242,6 +1259,9 @@ s32 CdReadSync(s32 mode, u8 *result) {
 
     if (result != NULL) {
         result[0] = status();
+    }
+    if (port_timing_call(PORT_T_CDREADSYNC, 'R', -1, &v)) {
+        return (s32) v;
     }
     /* the sectors still to come; a poll that finds some runs the next
        vertical blank (the time the game's busy poll spans on the

@@ -49,15 +49,22 @@ typedef struct OtEnd {
 static const OtEnd ot_nops = {4u << 24 | OT_LAST, {0, 0, 0, 0}};
 static const OtEnd ot_end = {4u << 24 | OT_NOPS, {0x80000000, 0, 0, 2}};
 
-/* Addresses in tags.  A tag has an address's low 24 bits, as on the
-   PlayStation; what they leave out is kept for each of the 4096 pages of
-   4 KB that these can name, from the last address of such a page that was
-   made a tag's.  The primitives of a list are near each other (one buffer
-   of a program's), so no two of them want the same page with another rest.
-   The next page is noted as well: the game adds a primitive's size to a tag
-   to link the one after. */
+/* The PlayStation's RAM, for what the programs name by its place there:
+   n2o's state with its primitives, the memory for files, what the programs
+   leave each other (common.h's RAM_PTR). */
+u64 port_memory[0x200000 / sizeof(u64)];
+
+/* Addresses in tags.  One in port_memory is the PlayStation's own, its low 24
+   bits.  Of another, a program's variable, a tag has the low 23 bits, with
+   the 24th set to tell the two apart; what that leaves out is kept for each
+   of the pages of 4 KB that a tag can name, from the last address of such a
+   page that was made a tag's.  The primitives of a list are near each other
+   (one buffer of a program's), so no two of them want the same page with
+   another rest.  The next page is noted as well: the game adds a
+   primitive's size to a tag to link the one after. */
+#define TAG_OUTSIDE 0x800000u
 #define PAGE_SHIFT 12
-#define PAGES (1u << (24 - PAGE_SHIFT))
+#define PAGES (TAG_OUTSIDE >> PAGE_SHIFT)
 static uintptr_t page_rest[PAGES];
 
 u32 port_prim_addr(const void *p) {
@@ -69,9 +76,11 @@ u32 port_prim_addr(const void *p) {
         return OT_END;
     if (p == &ot_nops)
         return OT_NOPS;
-    page_rest[at >> PAGE_SHIFT & (PAGES - 1)] = at & ~(uintptr_t) 0xFFFFFF;
-    page_rest[next >> PAGE_SHIFT & (PAGES - 1)] = next & ~(uintptr_t) 0xFFFFFF;
-    return (u32) at & 0xFFFFFF;
+    if (at - (uintptr_t) port_memory < sizeof(port_memory))
+        return (u32) (at - (uintptr_t) port_memory);
+    page_rest[at >> PAGE_SHIFT & (PAGES - 1)] = at & ~(uintptr_t) (TAG_OUTSIDE - 1);
+    page_rest[next >> PAGE_SHIFT & (PAGES - 1)] = next & ~(uintptr_t) (TAG_OUTSIDE - 1);
+    return TAG_OUTSIDE | ((u32) at & (TAG_OUTSIDE - 1));
 }
 
 void *port_prim_at(u32 tag) {
@@ -84,6 +93,9 @@ void *port_prim_at(u32 tag) {
     case OT_NOPS:
         return (void *) &ot_nops;
     default:
+        if (!(tag & TAG_OUTSIDE))
+            return tag < sizeof(port_memory) ? (u8 *) port_memory + tag : NULL;
+        tag &= TAG_OUTSIDE - 1;
         return (void *) (page_rest[tag >> PAGE_SHIFT] | tag);
     }
 }

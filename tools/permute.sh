@@ -63,6 +63,11 @@ body = open(body).read()
 line = f'INCLUDE_ASM("asm/{obj}", {fn});'
 text = open(src).read()
 assert line in text
+# a near miss (#ifdef NON_MATCHING): the draft in place of its C too
+at = text.index(line)
+start = text.rfind("#ifdef NON_MATCHING\n", 0, at)
+if start >= 0 and "#endif" not in text[start:at]:
+    text = text[:start] + line + text[text.index("#endif", at) + len("#endif"):]
 open(out, "w").write(text.replace(line, body.rstrip("\n")))
 PYEOF
 else

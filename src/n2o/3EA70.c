@@ -15,6 +15,7 @@
 #include "n2o/4E944.h"
 #include "n2o/656C.h"
 #include "n2o/83C.h"
+#include "n2o/C7F0.h"
 #include "psyq/gte.h"
 #include "psyq/libc.h"
 #include "psyq/libetc.h"
@@ -70,7 +71,7 @@ extern MATRIX D_8008E7E0;
 extern s32 D_800901EC;
 extern s32 D_800901F0;
 extern u8 D_800901F4[8]; /* by ship: what goes with its model */
-extern char *D_8009027C[15]; /* the levels' numbers in D_80083CE0's glyphs, from 0x30 on: the end */
+extern char *D_8009027C[BY_VERSION(15, 16)]; /* the levels' numbers in D_80083CE0's glyphs, from 0x30 on: the end */
 extern u32 D_800902B8[27]; /* the big letters: x, y, width, height, how far down and
    how far from the next one */
 extern u32 D_80090324[10]; /* the digits for the big letters, the same way */
@@ -589,8 +590,8 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005FA04);
 
 /* rsin() and rcos() without the call: 4096 is 1.0, and a whole turn.  Each
    from an address of its own, as the sums of numbers make GCC do it. */
-#define SIN(a) (*(s16 *) ((s32) D_80085D9C + ((a) << 2)))
-#define COS(a) (*(s16 *) ((s32) D_80085D9C + 2 + ((a) << 2)))
+#define SIN(a) (*(s16 *) ((intptr_t) D_80085D9C + ((a) << 2)))
+#define COS(a) (*(s16 *) ((intptr_t) D_80085D9C + 2 + ((a) << 2)))
 
 /* Forgets some of the hints, so that they come again, and keeps the hint
    there was. */
@@ -1624,12 +1625,12 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800613EC);
 #endif
 
-/* Puts the lines of the high scores together, behind the loading buffer's
-   other half: score, name, and what such a score is called. */
+/* Puts the lines of the high scores together, in the last of the first
+   frame's primitives: score, name, and what such a score is called. */
 void func_800618BC(GameState *state) {
     HighScore *high = D_80090528;
     char **line = D_80090CCC;
-    char *text = (char *) &state->prims[1][0x49864 - 0x17C64 - PRIM_BYTES];
+    char *text = (char *) &state->prims[0][PRIM_BYTES - 0x400];
     s32 i;
 
     for (i = 0; i < 8; i++) {
@@ -1719,7 +1720,7 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
                     mask = 0xFF0000;
                     prim[0] = last | 0x09000000;
                     mask |= 0xFFFF;
-                    last = (u32) prim & mask;
+                    last = PRIM_ADDR_MASK(prim, mask);
                     prim[1] = color | 0x2E000000;
                     prim[2] = xy;
                     prim[3] = uv0;
@@ -2753,7 +2754,7 @@ u32 *func_8006302C(u32 time, u32 *prim, u32 tag) {
     }
     fade = 0x80 - fade;
     D_80090878.x = (u32) (D_8008E87C->screenWidth - 0x170) >> 1;
-    return func_80062A28(D_80084170[(time + 1) & 7], prim, (u32 *) tag, (fade >> 3) | 0x8000, &D_80090878);
+    return func_80062A28(D_80084170[(time + 1) & 7], prim, PRIM_AT(tag), (fade >> 3) | 0x8000, &D_80090878);
 }
 
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text) {
@@ -8748,9 +8749,9 @@ Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
         *to++ = *from++;
     } while (--i != 0);
     face = (TmdFace *) ((TmdObject *) face + 1);
-    tmd->objects[0].primitives = face;
+    tmd->objects[0].primitives = TMD_ADDR(face);
     left = size / 4;
-    from = (s32 *) object->primitives;
+    from = (s32 *) TMD_AT(TmdFace, object->primitives);
     to = (s32 *) face;
     while (left != 0) {
         *to++ = *from++;
@@ -9027,7 +9028,7 @@ u8 D_80092080_eu[6] = { 0x25, 0x2D, 0x1C, 0x19, 0x2D, 0xFF };
 u8 D_80092088_eu[9] = { 0x33, 0x3, 0x1A, 0x1E, 0x13, 0x33, 0x2D, 0x1A, 0xFF };
 u8 D_80092094_eu[10] = { 0x0, 0x30, 0x2D, 0xD, 0x31, 0xC, 0x13, 0x19, 0x22, 0xFF };
 u8 D_800920A0_eu[1] = { 0xFF };
-char *D_800920A4_eu[16] = {
+char *D_8009027C[16] = {
     (char *) D_80092028_eu, (char *) D_80092030_eu, (char *) D_80092038_eu, (char *) D_80092040_eu,
     (char *) D_80092048_eu, (char *) D_80092054_eu, (char *) D_8009205C_eu, (char *) D_80092064_eu,
     (char *) D_80092068_eu, (char *) D_80092070_eu, (char *) D_80092074_eu, (char *) D_8009207C_eu,
@@ -9305,8 +9306,7 @@ Score D_80092A58_eu = { 0 };
 #endif
 char *D_80090BDC[15] = { 0 };
 s32 D_80090C18 = 0; /* unused */
-UnkStruct_80090C1C D_80090C1C[2] = { 0 };
-s32 D_80090C3C[4] = { 0 }; /* unused */
+UnkStruct_80090C1C D_80090C1C[3] = { 0 }; /* each player's; the demo's, never set */
 char *D_80090C4C[21] = { 0 }; /* texts that nothing here reads */
 s32 D_80090CA0[11] = { 0 };   /* unused */
 char *D_80090CCC[8] = { 0 };

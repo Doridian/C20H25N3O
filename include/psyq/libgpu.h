@@ -25,7 +25,9 @@ typedef struct P_TAG {
 } P_TAG;
 
 /* A primitive's address as a tag has it.  PRIM_ADDR_MASK is the same where
-   the game keeps the mask 0xFFFFFF in a variable.
+   the game keeps the mask 0xFFFFFF in a variable, and PRIM_AT_MASK the way
+   back, for the functions that go through a list; PRIM_AT where the high
+   byte is 0 already.
 
    TARGET_PC (the port): a tag stays one word, so that primitives have the
    PlayStation's sizes and the game's C may put tags together as it does.
@@ -37,9 +39,13 @@ u32 port_prim_addr(const void *p);
 void *port_prim_at(u32 tag);
 #define PRIM_ADDR(p) port_prim_addr(p)
 #define PRIM_ADDR_MASK(p, mask) port_prim_addr(p)
+#define PRIM_AT(tag) ((u32 *) port_prim_at(tag))
+#define PRIM_AT_MASK(tag, mask) PRIM_AT(tag)
 #else
 #define PRIM_ADDR(p) ((u32) (p) & 0xFFFFFF)
 #define PRIM_ADDR_MASK(p, mask) ((u32) (p) & (mask))
+#define PRIM_AT(tag) ((u32 *) (tag))
+#define PRIM_AT_MASK(tag, mask) ((u32 *) ((tag) & (mask)))
 #endif
 
 /* An array of words (n bytes, a power of two or less) that holds primitives

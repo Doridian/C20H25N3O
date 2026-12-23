@@ -270,13 +270,25 @@ SIZE_CHECK(TmdFaceList, 8);
 /* An object of a TMD.  The three offsets count from the first TmdObject in
    the file; func_80055C2C makes them pointers when the file is loaded,
    sorts the primitives by kind and leaves the number of kinds in
-   primitiveCount. */
+   primitiveCount.  The struct lies over the file, so on the port, whose
+   pointers may be longer, the three are PlayStation addresses of the memory
+   the models are in (RAM_PTR): TMD_AT() is one as a pointer, TMD_ADDR() a
+   pointer as one. */
+#ifdef TARGET_PC
+#define TMD_POINTER(type) u32
+#define TMD_AT(type, p) RAM_PTR(type, p)
+#define TMD_ADDR(p) RAM_ADDR(p)
+#else
+#define TMD_POINTER(type) type *
+#define TMD_AT(type, p) (p)
+#define TMD_ADDR(p) (p)
+#endif
 typedef struct TmdObject {
-    SVECTOR *vertices;
+    TMD_POINTER(SVECTOR) vertices;
     s32 vertexCount;
-    SVECTOR *normals;
+    TMD_POINTER(SVECTOR) normals;
     s32 normalCount;
-    TmdFace *primitives;
+    TMD_POINTER(TmdFace) primitives;
     s32 primitiveCount;
     s32 scale;          /* func_80055C2C sets it to 0x100 */
 } TmdObject;

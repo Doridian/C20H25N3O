@@ -109,6 +109,12 @@ static u32 D_80091190;
 /* the widths of D_8008ED44's texts; the third is written past the end, on
    C7F0's D_80091198 */
 static u16 D_80091194[2];
+#ifdef TARGET_PC
+extern s32 D_80091198;
+#define CHOICE_WIDTH(i) (*((i) < 2 ? &D_80091194[i] : (u16 *) &D_80091198))
+#else
+#define CHOICE_WIDTH(i) D_80091194[i]
+#endif
 static HintText D_800914B8;    /* the hint shown */
 
 /* the demo's steering: which way to go round and whether to fire, from what
@@ -2730,7 +2736,7 @@ void func_8002AED0(GameState *state, u32 *prim, s32 shift) {
                 break;
             }
         }
-        prim = (u32 *) (next & addrMask);
+        prim = PRIM_AT_MASK(next, addrMask);
     }
 }
 
@@ -2833,7 +2839,7 @@ void func_8002B554(GameState *state, u32 *ot, s32 shift) {
             angle -= 10;
             angle &= 0xFFF;
         }
-        prim = (u32 *) (next & 0xFFFFFF);
+        prim = PRIM_AT_MASK(next, 0xFFFFFF);
     }
 }
 
@@ -3650,7 +3656,7 @@ void func_8002C774(HintText *hint, char *text) {
         which = 2;
     }
     line->text = D_8008ED44[which];
-    line->width = D_80091194[which];
+    line->width = CHOICE_WIDTH(which);
     line->kind = HINT_LINE_CHOICE2;
     line->length = 80;
     hint->count = count + 2;
@@ -4031,7 +4037,7 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
         func_8002C774(&D_800914B8, D_8008ED44[0]);
         D_80091194[0] = D_800914B8.width ? D_800914B8.width : 1;
         func_8002C774(&D_800914B8, D_8008ED44[2]);
-        D_80091194[2] = D_800914B8.width ? D_800914B8.width : 1;
+        CHOICE_WIDTH(2) = D_800914B8.width ? D_800914B8.width : 1;
         func_8002C774(&D_800914B8, D_8008ED44[1]);
         D_80091194[1] = D_800914B8.width ? D_800914B8.width : 1;
     }

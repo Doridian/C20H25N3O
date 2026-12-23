@@ -191,7 +191,11 @@ u8 D_8008F4B4[26] = {
 s16 D_8008F4CE = 0; /* the turn from a ship to what it last hit (func_80039BC0) */
 s32 D_8008F4D0[2] = { 800, 2000 }; /* not used */
 
+#ifdef TARGET_PC
+#define D_8007F9B6 (D_8007F928[17].pitch)
+#else
 extern u16 D_8007F9B6; /* in the sounds' table */
+#endif
 
 /* Which of the first ring's sides an angle is on: `unkC0` says where on the
    circumference each starts. */
@@ -2934,7 +2938,7 @@ void func_80039408(Object *object, GameState *state, s32 a2) {
             new->model = 0x1C;
             new->unkF = 2;
             a2 = 0xA;
-            if ((s32) object < (s32) new) {
+            if ((intptr_t) object < (intptr_t) new) {
                 a2 = 9;
             }
             func_8002EB50(object, state, a2);
@@ -2990,7 +2994,7 @@ done:
             new->model = 0x1C;
             new->unkF = 2;
             a2 = 0xA;
-            if ((s32) object < (s32) new) {
+            if ((intptr_t) object < (intptr_t) new) {
                 a2 = 9;
             }
             func_8002EB50(object, state, a2);
