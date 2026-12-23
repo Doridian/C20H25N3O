@@ -117,7 +117,7 @@ static uint32_t lib_ret, lib_sp, case_salt;
 static int ev_count;
 static uint8_t *ran, *ran_real; /* the original's instructions that ran */
 static uint8_t *cover;
-static uint8_t seen_read[RAM_SIZE / 8];
+static uint8_t seen_read[RAM_SIZE / 8], seen_spad[1024];
 struct read { uint32_t addr; int size; };
 static struct read reads[MAX_READS]; /* what it and what it calls read, */
 static struct read own_reads[MAX_READS]; /* and it itself */
@@ -137,8 +137,12 @@ static void event(int what, const uint32_t *a, int n) {
     memcpy(e->a, a, n * 4);
 }
 
+/* the end of what is its own stack in the scratchpad: the caller's frame, when
+   that is there too, isn't its own */
+static uint32_t spad_top(void) { return base_r[29] >> 16 == SPAD >> 16 ? base_r[29] : SPAD + 0x3F4; }
+
 static int is_stack(uint32_t a) {
-    return (a >= cur->low && a < base_r[29]) || (a >= cur->low_spad && a < SPAD + 0x3F4);
+    return (a >= cur->low && a < base_r[29]) || (a >= cur->low_spad && a < spad_top());
 }
 
 static uint32_t original(uint32_t v) {
@@ -157,7 +161,22 @@ static void io(R3000 *c, uint32_t addr, int size, int store, uint32_t *value) {
         *value = mix(mix(case_salt, addr), cur->nev);
 }
 
+static void add_read(R3000 *c, uint32_t addr, int size) {
+    reads[nreads++] = (struct read){addr, size};
+    if (c->pc - orig < orig_size)
+        own_reads[nown++] = (struct read){addr, size};
+}
+
 static void access_(R3000 *c, uint32_t addr, int size, int store) {
+    if (addr - SPAD < 1024) {
+        uint32_t i = addr - SPAD;
+        if (store || !want_reads || seen_spad[i] || nreads == MAX_READS || is_stack(addr)
+            || memcmp(cpu->scratch + i, base_spad + i, size))
+            return;
+        seen_spad[i] = 1;
+        add_read(c, addr, size);
+        return;
+    }
     if (addr - 0x80000000u >= RAM_SIZE) {
         uint32_t k = addr & 0x1FFFFFFF;
         if (k >= RAM_SIZE)
@@ -184,9 +203,7 @@ static void access_(R3000 *c, uint32_t addr, int size, int store) {
         if (addr >= fixed[i].lo && addr < fixed[i].hi)
             return;
     seen_read[at >> 3] |= 1 << (at & 7);
-    reads[nreads++] = (struct read){addr, size};
-    if (c->pc - orig < orig_size)
-        own_reads[nown++] = (struct read){addr, size};
+    add_read(c, addr, size);
 }
 
 /* the state here, as psx_run.c would have recorded it */
@@ -408,8 +425,9 @@ static void compare(void) {
     /* the stack: from the lower of the two to the arguments, in their slots */
     uint32_t low = A.low < B.low ? A.low : B.low, high = base_r[29] + 4 * (nargs > 4 ? nargs : 4);
     uint32_t slow = A.low_spad < B.low_spad ? A.low_spad : B.low_spad;
+    uint32_t shigh = spad_top();
     if (base_r[29] < 0x80000000)
-        high = 0;
+        shigh = high, high = 0;
     for (uint32_t p = 0; p < PAGES; p++) {
         if (!A.dirty[p] && !B.dirty[p])
             continue;
@@ -427,7 +445,7 @@ static void compare(void) {
     }
     for (uint32_t i = 0; i < 1024; i += 4) {
         uint32_t at = SPAD + i;
-        if (memcmp(A.spad + i, B.spad + i, 4) && !(at >= slow && at < SPAD + 0x3F4))
+        if (memcmp(A.spad + i, B.spad + i, 4) && !(at >= slow && at < shigh))
             diff("  scratchpad %03X: %08X, the C's %08X\n", i, *(uint32_t *)(A.spad + i), *(uint32_t *)(B.spad + i));
     }
 }
@@ -442,7 +460,7 @@ again:
     if (cover)
         memset(cover, 0, orig_size / 4);
     nreads = nown = 0;
-    memset(seen_read, 0, sizeof seen_read);
+    memset(seen_read, 0, sizeof seen_read), memset(seen_spad, 0, sizeof seen_spad);
     int k = run(&A, orig, limit);
     if (k == 2 && !libs[in_lib - 1].stub) { /* a library function that wants the hardware: a stub from now on */
         undo(&A);

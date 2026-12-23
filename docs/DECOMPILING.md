@@ -269,6 +269,35 @@ instruction: put the macros in their place.
 `make nonmatching-check` compiles these with `-DNON_MATCHING` and fails when a
 function differs in more words than the comment says.
 
+**`make equiv`** asks what the words can't tell: does the near miss do what
+the original does? `tools/equiv.py` runs both from the same states and
+compares the memory they leave, what they return, the GTE's registers and
+their calls to the hardware's library functions (its head has the details).
+
+    make VERSION=us equiv                                # every near miss
+    make VERSION=us equiv EQUIV_FLAGS="func_80060930"    # one, matching ones too
+    make VERSION=us equiv EQUIV_FLAGS="--cases 100000 func_80060930"
+    make VERSION=us equiv EQUIV_FLAGS=--check            # fails for a difference
+    make VERSION=us equiv EQUIV_FLAGS=--self-test        # is the tool right?
+
+- The states are recorded while the emulator plays (scripts of `tools/inputs/`
+  and random players), at the functions' entries; then they are changed at
+  random where the function reads them, for the code that play doesn't get to.
+  A function that no script gets to is reached from its callers' states.
+- **`DIFFERENT ... in a recorded state`** is an error of the C: the game gets
+  there. The lines below say which word came out otherwise, or which argument.
+  `in a changed state` with the changes made: read whether the game can ever
+  have such values (a kind of object that doesn't exist, say). A store into
+  free memory that nothing reads is harmless, but is a hint to the original's
+  order.
+- **`ran 40 of its 44 blocks`**: nothing is known about the other four, which
+  `never ran` lists by the original's addresses. Compare those with the C by
+  eye, or try more `--cases`.
+- After a change to a near miss run it again: searches that merge variables
+  (the permuter, `web.py`) make exactly the errors it finds. `state->demo =
+  demo + demo` in `func_80060930`, where one `demo` was the frame's step, had
+  93 differing words and looked like registers.
+
 ## Fakes
 
 C that nobody would have written (a dead statement, a variable only there to
