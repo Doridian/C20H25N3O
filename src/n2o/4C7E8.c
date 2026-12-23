@@ -112,6 +112,31 @@ s32 func_8006F4FC(void) {
     return D_800913B8;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/4C7E8", func_8006F508);
+/* the next step of what the memory card is doing */
+void func_8006F508(GameState *state, s32 operation) {
+    switch (operation) {
+    case 1:
+        D_800913B8 = func_8006DC80();
+        break;
+    case 3:
+        D_800913B8 = func_8006EB58(state);
+        break;
+    case 5:
+        D_800913B8 = func_8006E95C(state);
+        break;
+    case 4:
+    case 8:
+        D_800913B8 = func_8006EEF0(state);
+        break;
+    case 2:
+    case 6:
+    case 7:
+        D_800913B8 = func_8006E680(state);
+        break;
+    }
+    if (D_800913B8 != 8) {
+        state->cardOperation = 0;
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/4C7E8", func_8006F5B4);
