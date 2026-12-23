@@ -20,6 +20,12 @@
 #endif
 
 #define SPIN_LIMIT 0x7FFFFF
+#ifdef TARGET_PC
+/* the turns of such a wait in a vertical blank's time on the PlayStation, by
+   its instructions (some 12 cycles a turn, and 60 with StGetNext()) */
+#define SPINS_A_BLANK 47000
+#define GETS_A_BLANK 9000
+#endif
 
 static const char D_new_80071ED0[] = "\\FOX.SXA;1";
 static const char D_new_80071EDC[] = "\\N2O.SXA;1";
@@ -177,6 +183,13 @@ void func_new_80022350(s32 unused, NewState *state) {
         }
         spin = SPIN_LIMIT;
         do {
+#ifdef TARGET_PC
+            /* (the MDEC is done at once: only a frame that lacks some data) */
+            if (state->frameDone == 0) {
+                port_idle();
+                spin = spin > SPINS_A_BLANK ? spin - SPINS_A_BLANK : 1;
+            }
+#endif
             waiting = --spin && state->frameDone == 0;
         } while (waiting);
         if (state->frameDone) {
@@ -226,6 +239,10 @@ s32 func_new_80022824(NewState *state) {
     s32 spin = SPIN_LIMIT;
 
     while (StGetNext(&data, &header) != 0) {
+#ifdef TARGET_PC
+        /* (a vertical blank has passed in StGetNext() if the drive reads) */
+        spin = spin > GETS_A_BLANK ? spin - GETS_A_BLANK : 1;
+#endif
         if (--spin == 0) {
             return 0;
         }

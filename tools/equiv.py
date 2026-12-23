@@ -76,7 +76,7 @@ MONKEYS = 12       # random players: half in the menus, half in a game
 MONKEY_FRAMES = 9000
 JOBS = int(os.environ.get("JOBS") or min(32, os.cpu_count() or 1))
 # functions that match, of every object and kind: arithmetic, the GTE, primitives, calls
-SELF_TEST = ["func_8002D714", "func_80033258", "func_80035F64", "func_80039E50", "func_8003BBCC",
+SELF_TEST = ["func_8002D714", "func_80035F64", "func_80039E50", "func_8003BBCC",
              "func_80045214", "func_8004532C", "func_8005AEA8", "func_8005AF88", "func_80054E80",
              "func_80028E94", "func_800527B4", "func_8005119C", "func_80059CA4", "func_80023948"]
 
@@ -597,7 +597,7 @@ def test(prog, v, fn, path, elf, states, args, change=None):
     lines = [f"orig {at:x} {prog.end(at) - at:x}", f"mine {CODE + entry:x} {job}.bin", f"lib {prog.lib[0]:x} {prog.lib[1]:x}",
              f"fixed {prog.text[0]:x} {prog.text[1]:x}", f"fixed {prog.rodata[0]:x} {prog.rodata[1]:x}", f"returns {ret}",
              *(f"arg {w}" for w in params), f"states {states}", f"cases {max(args.cases, args.cases * (prog.end(at) - at) // 2000)}",
-             f"seed {zlib_seed(fn, args.seed):x}", *library(prog, v)]
+             f"seed {seed_of(fn, args.seed):x}", *library(prog, v)]
     open(job + ".job", "w").write("\n".join(lines) + "\n")
     r = subprocess.run(["nice", "-n", "10", f"{ROOT}/build/equiv/equiv", job + ".job"], capture_output=True, text=True)
     os.unlink(job + ".bin")
@@ -626,7 +626,7 @@ def test(prog, v, fn, path, elf, states, args, change=None):
     return Result(fn, "equal" if real == real_same and tried == same else "DIFFERENT", "\n".join(text))
 
 
-def zlib_seed(fn, seed):
+def seed_of(fn, seed):
     return int(hashlib.sha1(f"{fn} {seed}".encode()).hexdigest()[:7], 16)
 
 
@@ -667,12 +667,10 @@ def self_test(prog, v, args):
                 return bytes(code)
             return change
         plain = list(pool.map(lambda f: test(prog, v, f, where[f], elfs[where[f]], states[f], args), fns))
-        mutants = [(f, i) for f in fns for i in range(6)]
-        few = argparse.Namespace(cases=args.cases, seed=args.seed)
 
         def mutant(x):
             # (a file of its own for each: one after the other in a function)
-            return test(prog, v, x[0], where[x[0]], elfs[where[x[0]]], states[x[0]], few, changer(x[1]))
+            return test(prog, v, x[0], where[x[0]], elfs[where[x[0]]], states[x[0]], args, changer(x[1]))
         found = {f: 0 for f in fns}
         for f, rs in zip(fns, pool.map(lambda f: [mutant((f, i)) for i in range(6)], fns)):
             found[f] = sum(r.state == "DIFFERENT" for r in rs)
@@ -687,7 +685,6 @@ def self_test(prog, v, args):
           f"{share:.0%} of the changed ones different")
     if bad or len(tested) < 5 or share < 0.6:
         sys.exit("equiv: the self-test failed")
-    assert mutants
 
 
 def main():

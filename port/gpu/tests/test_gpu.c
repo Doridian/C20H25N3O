@@ -40,6 +40,20 @@ static void tile1(TILE_1 *t, int x) {
     t->y0 = 0;
 }
 
+/* tags: an address comes back whole, and so does the one after a primitive */
+static void test_tags(void) {
+    static u32 words[3000];
+    u32 *p = &words[1];
+
+    CHECK(port_prim_at(port_prim_addr(p)) == p);
+    CHECK(port_prim_at(9u << 24 | port_prim_addr(p)) == p);
+    CHECK((port_prim_addr(p) & ~0xFFFFFFu) == 0);
+    if (port_prim_addr(p) < 0xFF0000) { /* (else the sum leaves the 24 bits) */
+        CHECK(port_prim_at(port_prim_addr(p) + 1000 * sizeof(u32)) == p + 1000);
+    }
+    CHECK(port_prim_addr(NULL) == 0xFFFFFF && port_prim_at(0xFFFFFF) == NULL);
+}
+
 static const void *hint_self(const void *p) { return p; }
 
 static void test_ot(void) {
@@ -304,6 +318,7 @@ static void test_raster(void) {
 }
 
 int main(void) {
+    test_tags();
     test_ot();
     test_env();
     test_raster();

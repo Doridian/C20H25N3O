@@ -15,11 +15,13 @@
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
 
-static u64 ram[0x200000 / sizeof(u64)];
+u64 port_memory[0x200000 / sizeof(u64)];
 
 void *port_ram(u32 addr) {
-    return (char *) ram + (addr & 0x1FFFFF);
+    return RAM_PTR(void, addr);
 }
+
+int host_standins;
 
 /* each program's variables as they were built */
 static char **first;
@@ -90,7 +92,8 @@ s32 Exec(struct EXEC *exec, s32 argc, char **argv) {
             uint8_t sector[2048];
         } u;
 
-        if (port_programs[i].file && port_disc_find(port_programs[i].file, &lba, &size) &&
+        if (port_programs[i].standins == host_standins && port_programs[i].file &&
+            port_disc_find(port_programs[i].file, &lba, &size) &&
             port_disc_read(lba, u.sector, 1) && u.header.exec.pc0 == exec->pc0 &&
             u.header.exec.t_addr == exec->t_addr && u.header.exec.t_size == exec->t_size) {
             return run(i, argc, argv);
@@ -100,6 +103,13 @@ s32 Exec(struct EXEC *exec, s32 argc, char **argv) {
 }
 
 int host_programs_run(void) {
+    int i;
+
     keep();
-    return run(0, 0, NULL);
+    if (!host_standins) {
+        host_program_data_load();
+    }
+    for (i = 0; port_programs[i].file || port_programs[i].standins != host_standins; i++) {
+    }
+    return run(i, 0, NULL);
 }

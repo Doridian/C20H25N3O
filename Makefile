@@ -121,7 +121,7 @@ each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VER
 	move-check always \
 	shift-build shift-check \
 	progress nonmatching-check nonmatching-check-prog equiv structs \
-	port port-test port-record web web-test
+	port port-test port-record port-check web web-test
 
 all: disc
 
@@ -178,21 +178,6 @@ nonmatching-check: exes
 
 nonmatching-check-prog:
 	$(PYTHON) $(TOOLS_DIR)/nonmatching.py --check $(VERSION)
-
-# the near misses do what the original does: both run from the same states,
-# real ones and changed ones (tools/equiv.py).  EQUIV_FLAGS: more for it
-# (--check, --self-test, --cases N, functions)
-equiv: disc build/equiv/equiv build/equiv/psx_run
-	$(PYTHON) $(TOOLS_DIR)/equiv.py -v $(VERSION) $(EQUIV_FLAGS)
-
-build/equiv/equiv: $(TOOLS_DIR)/src/equiv.c port/tests/r3000.c port/tests/r3000.h port/gte/gte.c port/gte/gte.h
-	@mkdir -p $(dir $@)
-	$(CC) -O2 -Wall -Wextra -o $@ $(filter %.c,$^) -I port/tests -I port/gte
-
-# (one of its own: build/tools/ may be shared by worktrees, with an older one)
-build/equiv/psx_run: $(TOOLS_DIR)/src/psx_run.c | $(PSX_CORE)
-	@mkdir -p $(dir $@)
-	$(CC) -O2 -Wall -o $@ $< -I build/tools/pcsx_rearmed -ldl -lm
 
 # every struct defined once and checked for size, the headers compile together
 structs:
@@ -375,6 +360,21 @@ $(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c | $(PSX_CORE)
 	@mkdir -p $(dir $@)
 	$(CC) -O2 -Wall -o $@.new.$$$$ $< -I build/tools/pcsx_rearmed -ldl -lm && mv -f $@.new.$$$$ $@
 
+# the near misses do what the original does: both run from the same states,
+# real ones and changed ones (tools/equiv.py).  EQUIV_FLAGS: more for it
+# (--check, --self-test, --cases N, functions)
+equiv: disc build/equiv/equiv build/equiv/psx_run
+	$(PYTHON) $(TOOLS_DIR)/equiv.py -v $(VERSION) $(EQUIV_FLAGS)
+
+build/equiv/equiv: $(TOOLS_DIR)/src/equiv.c port/tests/r3000.c port/tests/r3000.h port/gte/gte.c port/gte/gte.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -Wextra -o $@ $(filter %.c,$^) -I port/tests -I port/gte
+
+# (one of its own: build/tools/ may be shared by worktrees, with an older one)
+build/equiv/psx_run: $(TOOLS_DIR)/src/psx_run.c | $(PSX_CORE)
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -o $@ $< -I build/tools/pcsx_rearmed -ldl -lm
+
 # the original's disc with its files grown, and so moved, played against the
 # original in the shift check's emulator (tools/move_check.py)
 move-check: assets/disc/layout.yaml $(PSX_RUN)
@@ -443,6 +443,17 @@ port-record: disc $(PSX_RUN)
 		PSX_RUN_SPULOG=build/port-rec/$(VERSION)/$(i).spulog \
 		$(PSX_RUN) $(PSX_CORE) build/$(VERSION)/n2o.$(VERSION).cue build/port-rec/$(VERSION)/$(i) \
 			$(PORT_REC_LAST_$(i)_$(VERSION)) $(TOOLS_DIR)/inputs/$(i).$(VERSION).txt;)
+
+# the port against the original in the shift check's emulator, picture by
+# picture (port/tools/port_check.py; docs/PORT.md, "Against the emulator"):
+# PROG=boot or new.  The port is built once more, with the emulator's MDEC
+port-check: disc $(PSX_RUN)
+	cmake -S port -B build/port-check-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) \
+		-DPORT_MDEC_PCSX=$(realpath $(dir $(PSX_CORE)))/src/libpcsxcore
+	cmake --build build/port-check-$(VERSION)
+	$(PYTHON) port/tools/port_check.py --version $(VERSION) --prog $(PROG) --port build/port-check-$(VERSION)/c20h25n3o \
+		--pictures build/port-check-$(VERSION)/gpu_pictures --runner $(PSX_RUN) --core $(PSX_CORE) \
+		--disc build/$(VERSION)/n2o.$(VERSION).cue --work build/port-check-$(VERSION)/runs $(PORT_CHECK_FLAGS)
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)

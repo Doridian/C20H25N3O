@@ -97,6 +97,7 @@ struct DIRENTRY {
 #define close port_bios_close
 #define read port_bios_read
 #define write port_bios_write
+#define lseek port_bios_lseek
 #define erase port_bios_erase
 #define firstfile2 port_bios_firstfile2
 #define nextfile port_bios_nextfile
@@ -108,7 +109,8 @@ s32 write(s32 fd, void *buf, s32 n);
 s32 erase(char *name);
 struct DIRENTRY *firstfile2(char *name, struct DIRENTRY *dir);
 struct DIRENTRY *nextfile(struct DIRENTRY *dir);
-s32 lseek(s32 fd, s32 offset, s32 whence); /* whence 0: from the start */
+/* whence 0: from the start, 1: from where it is; the new position, -1: no such file */
+s32 lseek(s32 fd, s32 offset, s32 whence);
 s32 format(char *fs);
 
 /* the controllers (LIBAPI's pad functions) */
