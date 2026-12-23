@@ -17,8 +17,8 @@ typedef struct TextItem {
 SIZE_CHECK(TextItem, 8);
 
 void func_80027C04(GameState *state, Score *score);
-void func_80027C84(GameState *state, u8 player, s32 points);
-void func_80027DF4(GameState *state, u8 player, s32 credits);
+void func_80027C84(GameState *state, s32 player, s32 points);
+void func_80027DF4(GameState *state, s32 player, s32 credits);
 s32 func_800280A0(char *text);
 u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 code, s32 width);
 u32 *func_80029694(u32 *prim, DisplayBuffer *buffer, s32 x, s32 y, s32 y2);

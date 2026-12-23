@@ -986,14 +986,14 @@ s32 D_80090480;
 u32 D_80090B5C;
 s32 D_80091254;
 
-/* titles of the options, each with its choices */
+/* titles of the options, each with its choices, some in one array */
 extern char *D_80084210;
-extern char *D_80084214[];
+extern char *D_80084214[3];
 extern char *D_80084220;
-extern char *D_80084224[];
-extern char *D_80084230[];
-extern char *D_8008424C[];
-extern char *D_80084258[];
+extern char *D_80084224[3];
+extern char *D_80084230[4];
+extern char *D_8008424C[3];
+extern char *D_80084258[3];
 extern struct {
     s32 unk0;
     s32 unk4;
@@ -1021,8 +1021,8 @@ void func_800666C8(GameState *state) {
         player->unk6F = 0;
         state->scores[i].unk16 = 0;
         state->scores[i].credits = 0;
-        func_80027C84(state, i, 0);
-        func_80027DF4(state, i, 0);
+        func_80027C84(state, (u8) i, 0);
+        func_80027DF4(state, (u8) i, 0);
         player++;
     }
     if (state->gameMode != MODE_ONE_PLAYER && state->scores[1].lives != 0) {
@@ -1038,136 +1038,7 @@ void func_800666C8(GameState *state) {
 
 /* the options' second screen: five settings, up and down choose one, left and
    right change it */
-u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, u32 pressed) {
-    u32 row = D_80090B5C;
-    s32 y = 0x5F;
-    u32 last = 0; /* of a setting's choices; before: not 0 when the row has changed */
-    u32 tag = fade >> 3;
-    u32 i;
-    u32 choice;
-    char **texts; /* the choices' */
-    char **all;   /* with the title in front of them */
-    char *title;
-    char *text;
-    TextStyle style;
-    u32 flags;
-
-    if (pressed & 0x40) {
-        last = 1;
-        if (row == 4) {
-            row = 0;
-        } else {
-            row++;
-        }
-    }
-    if (pressed & 0x10) {
-        last = 1;
-        if (row == 0) {
-            row = 4;
-        } else {
-            row--;
-        }
-    }
-    if (last) {
-        func_8004C4E0(0x2C);
-        D_80090B5C = row;
-    }
-    for (i = 0;; i++) {
-        if (i >= 5) {
-            goto done;
-        }
-        switch (i) {
-        case 0:
-            texts = D_80084214;
-            choice = D_8008FF7C;
-            title = D_80084210;
-            last = 2;
-            goto apart;
-        case 1:
-            texts = D_80084224;
-            choice = state->lens;
-            title = D_80084220;
-            last = 2;
-        apart:
-            text = texts[choice];
-            break;
-        case 2:
-            all = D_80084230;
-            choice = state->cameraLocked;
-            last = 1;
-            goto together;
-        case 3:
-            all = D_8008424C;
-            choice = state->randomHatching;
-            last = 1;
-            goto together;
-        default:
-            all = D_80084258;
-            choice = state->weaponsSelectable;
-            last = 1;
-        together:
-            title = *all++;
-            text = all[choice];
-            break;
-        }
-        style.y = y;
-        style.x = -0x28 - ((u32) func_800280A0(title) >> 1);
-        flags = 0;
-        if (i == D_80090B5C) {
-            if (pressed & 0x80) {
-                if (choice == 0) {
-                    choice = last;
-                } else {
-                    choice--;
-                }
-                last = 0;
-            }
-            if (pressed & 0x20) {
-                if (choice == last) {
-                    choice = 0;
-                } else {
-                    choice++;
-                }
-                last = 0;
-            }
-            if (last == 0) {
-                switch (i) {
-                case 0:
-                    D_8008FF7C = choice;
-                    break;
-                case 1:
-                    state->lens = choice;
-                    break;
-                case 2:
-                    state->cameraLocked = choice;
-                    break;
-                case 3:
-                    state->randomHatching = choice;
-                    break;
-                case 4:
-                    state->weaponsSelectable = choice;
-                    break;
-                }
-                func_8004C4E0(0x1B);
-            }
-            flags = 0x8000;
-            style.shadow = 0x202030;
-            style.color = 0xE0E0FF;
-        } else {
-            style.shadow = 0x101010;
-            style.color = 0x606060;
-        }
-        prim = func_80062A28(title, prim, &buffer->ot[2], tag | flags, &style);
-        y += 0x14;
-        style.shadow = 0x101030;
-        style.color = 0x4040FF;
-        style.x = ((u32) func_800280A0(text) >> 1) + 0x28;
-        prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &style);
-    }
-done:
-    prim = func_800527B4(&buffer->ot[2], prim, 0xD1, 0x5F - fade * 2, 0x80);
-    return func_80029694(prim, buffer, 0x7C - fade, 0x4F, 0xC2);
-}
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
 
@@ -1227,75 +1098,7 @@ void func_80067574(GameState *state, s32 shift) {
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006761C);
 
 /* the title's screen, with the demo behind it */
-void func_8006C30C(GameState *state) {
-    s32 i;
-    s32 angle;
-
-    state->demo = 0;
-    state->scores[2].score = D_80090528[0].score;
-    func_80027C84(state, 2, 0);
-    state->unk2FC = 0;
-    state->players[0].zooming = 0;
-    state->players[1].zooming = 0;
-    state->players[0].zoomTo = 0x500;
-    state->players[1].zoomTo = 0x500;
-    state->unk2F8 = 0;
-    func_800603B8(state, 0);
-    state->screenWidth = 0x170;
-    state->splitScreen = 0;
-    state->projectionTo = 0x140;
-    state->projection = 0x140;
-    SetGeomScreen(0x140);
-    D_800901EC = 0x80;
-    state->unk360 = 0;
-    if (state->bonusPlayer != 0) {
-        SetFarColor(0, 0, 0);
-        state->bonusPlayer = 0;
-        func_800608F4(state, state->level);
-    }
-    state->hud[0].hidden = 0x3A;
-    state->hud[1].hidden = 0x3A;
-    state->gameMode = 0;
-    state->hintObject = NULL;
-    D_80090624.shown = 0;
-    state->gameMode = 0;
-    D_80090624.unkC = 0;
-    state->objects[0].screenY = 0xB4;
-    state->screenOffsetY = 0x82;
-    state->cameraDistanceTo[0] = 0x500;
-    state->cameraDistanceTo[1] = 0x500;
-    state->gameState = STATE_PAUSED;
-    state->flags = 4;
-    state->unk1BC = 0;
-    state->unk364 = 1;
-    state->letterbox = 0;
-    state->letterboxTo = 0;
-    state->unk19E = 0;
-    state->unk1A6 = 0;
-    if (state->hint != -1) {
-        state->hint = -2;
-    }
-    state->unk258[0].unk0 = 0;
-    state->unk258[0].unk1 = 0;
-    state->viewMode = 0;
-    state->unk1C4 = 0;
-    state->objects[1].flags = 0;
-    D_8009045C = 1;
-    D_8009046C = 0xED8;
-    D_80090480 = 0;
-    angle = 0;
-    for (i = 0; i < 4; i++) {
-        D_800912BC[i].unk4 = angle;
-        D_800912BC[i].unk0 = 0;
-        angle += 0x186;
-    }
-    state->demo = 1;
-    func_8004D1C0(1);
-    if (!(D_8008EC88 & 0xA)) {
-        D_8008EC88 <<= 1;
-    }
-    func_800607C4(state, 0x80);
-}
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006C30C);
 
 /* A ring of the menus' tunnel on the screen: its points' xy to out, and its
    place in the ordering table returned. */
