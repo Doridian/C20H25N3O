@@ -1,4 +1,5 @@
-/* The models: the PlayStation's TMD format (docs/STATE.md, "Models"). */
+/* The models: the PlayStation's TMD format (docs/STATE.md, "Models";
+   the faces: docs/ASSETS.md, "Models"). */
 #ifndef GAME_MODEL_H
 #define GAME_MODEL_H
 

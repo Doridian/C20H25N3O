@@ -65,10 +65,10 @@ SIZE_CHECK(Player, 0x80);
    score (func_80027C84 counts up the score and splits it). */
 typedef struct Score {
     u32 score;       /* 9,999,999 at most */
-    u32 unk4;        /* 999 at most (func_80027DF4) */
+    u32 credits;     /* 999 at most (func_80027DF4); text 149, "Convert %d credits to" (func_80063218) */
     u8 unk8;
     u8 digits[7];    /* score's, the highest first */
-    u8 digits4[3];   /* unk4's */
+    u8 creditDigits[3];
     u8 unk13;
     u8 lives;        /* 3 in a new game */
     u8 unk15;

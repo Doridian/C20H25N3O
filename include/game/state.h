@@ -130,7 +130,7 @@ typedef struct GameState {
     u16 unk230[2];          /* 0x230: by player: the last kill's kind */
     u16 unk234[2];          /* how many of it in a row */
     u8 unk238[2][2];        /* 0x238: [0] 1: to be drawn; [1] unk234 */
-    u16 flags;              /* 0x23C: & 0x2DB: the game stands still (docs/STATE.md) */
+    u16 flags;              /* 0x23C: & 0x2DB: the game stands still */
     u8 unk_23E[0xC];
     s16 unk24A;
     s16 unk24C;
@@ -182,7 +182,7 @@ typedef struct GameState {
     s32 unk2DC[2];
     s32 unk2E4;             /* SharedMemory's unk380 (main), saved with the options */
     s32 unk2E8;
-    s32 unk2EC[2];
+    s32 levelBonus[2];      /* 0x2EC: by player: text 144, "Level bonus %d" (func_80063218) */
     s32 difficulty;         /* 0x2F4: & 3 */
     s32 unk2F8;             /* not 0: the tunnel is drawn behind the menus (func_80021C9C) */
     s32 unk2FC;             /* not 0: func_8005F5E4's picture is */
@@ -190,15 +190,16 @@ typedef struct GameState {
     s32 unk304;
     s32 gameMode;           /* 0x308: MODE_* */
     s32 startAngle;         /* 0x30C: player 1's; player 2 starts opposite (func_800608D4) */
-    u8 unk310;
-    u8 unk311;
-    u8 unk312;
-    u8 unk313;
+    u8 weaponsSelectable;   /* 0x310: option "Bonus weapons": 0 "Fixed", 1 "Selectable" (func_800667E0) */
+    /* the cheats: func_8006761C toggles them by the code entered and shows the text quoted */
+    u8 keepBonus;           /* "no bonus reset on death" */
+    u8 waterEffect;         /* "Water affect on." */
+    u8 bonusLevelAccess;    /* "Bonus level access." */
     u8 infiniteFirewalls;   /* 0x314 */
     u8 infiniteWeapons;
     u8 infiniteLives;
-    u8 unk317;
-    u8 unk318;
+    u8 fullLevelAccess;     /* "Full level access." */
+    u8 cheatsDisabled;      /* "Disable cheats.": no code works any more */
     u8 cardOperation;       /* 0x319: what the memory card is doing, 0 nothing (func_8006F508) */
     u8 unk31A;
     u8 unk31B;
@@ -221,8 +222,8 @@ typedef struct GameState {
     u8 unk356[2];
     u8 padType[2];          /* 0x358: the controller's: 4 digital, 7 analog, 2 */
     Rumble rumble[2];       /* 0x35A */
-    u8 unk35E;              /* option: 1: viewMode 1 is used */
-    u8 lens;                /* 0x35F: option: 1 and 2 set other projections (func_80060484) */
+    u8 cameraLocked;        /* option "Camera roll": 0 "follow player", 1 "locked": viewMode 1 is used, but not in a bonus stage (func_8003F87C) */
+    u8 lens;                /* 0x35F: option "Lens type": 0 "Normal", 1 "Narrow", 2 "Wide" (func_80060484) */
     s32 unk360;
     s32 unk364;
     u16 bonusPlayer;        /* 0x368: the player whose bonus stage it is, 1 or 2; 0: a normal level */
@@ -235,7 +236,7 @@ typedef struct GameState {
     s32 unk380;
     u16 unk384;
     u16 unk386;             /* func_8004C528: fades the music */
-    s32 unk388[2];
+    s32 killBonus[2];       /* 0x388: by player: text 180, "Kill bonus %d" (func_80063218) */
     s32 unk390;
     s32 unk394;
     u16 quit;               /* 0x398: main's loop ends */
@@ -246,7 +247,7 @@ typedef struct GameState {
     u16 unk3A8;
     s16 unk3AA;
     u8 unk3AC;              /* eu's alone */
-    u8 unk3AD;              /* option: 1: layoutSeed isn't reset for a level (func_80021980) */
+    u8 randomHatching;      /* 0x3AD: option "Hatching order": 0 "Preset", 1 "Random": layoutSeed isn't reset for a level (func_80021980) */
     u8 unk_3AE[6];
     s32 unk3B4;
     s32 moved[2];           /* 0x3B8: how far each ship went in the last frame of a bonus stage */
@@ -300,8 +301,8 @@ typedef struct GameState {
     Object objects[OBJECT_COUNT]; /* 0x252C: [0] and [1] are the players' ships */
     RingPoint ringPoints[16][RING_POINTS]; /* 0x37EC: [15] is the one that moves (func_80033258) */
     WallTexture textures[0x100];  /* 0x3BEC: by Face's texture */
-    WallTexture textures2[0x100]; /* 0x43EC */
-    u32 unk4BEC[0x100];           /* 0x4BEC: the same index */
+    WallTexture textures2[0x100]; /* 0x43EC: further away */
+    u32 texturesFar[0x100];       /* 0x4BEC */
     Segment segments[SEGMENT_COUNT]; /* 0x4FEC */
     Face faces[SEGMENT_COUNT][RING_POINTS]; /* 0x5FEC */
     DisplayBuffer buffers[2];     /* 0x15FEC */

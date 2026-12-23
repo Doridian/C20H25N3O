@@ -35,7 +35,7 @@ typedef struct Segment {
     s8 turnX;   /* the turn from this segment to the next */
     s8 turnY;
     s8 turnZ;
-    u8 scale;   /* the ring's size: 0x80 = 1.0; 0: 1.0 too */
+    u8 scale;   /* the ring's size, in 128ths; 0: not scaled (func_800407E8) */
     u8 shapes;  /* & 0xF: the shape of its ring; >> 4: the next one's */
     u8 unk5[3];
 } Segment;
@@ -43,36 +43,37 @@ SIZE_CHECK(Segment, 8);
 
 /* A face of a segment. */
 typedef struct Face {
-    u32 color;  /* a primitive's: 0xCCBBGGRR; 0x01000000 in it: not shaded with the distance (func_8003996C) */
+    u32 color;  /* a primitive's: 0xCCBBGGRR; the top byte 1: not shaded with the distance (func_8003996C), 0x80: not drawn (func_8003E4FC) */
     union {
         u32 word;
         struct {
             u8 texture;  /* index to the state's `textures` (func_80040D44) */
-            u8 flags;
+            u8 flags;    /* & 3: 1 mirrored in u, 2 in v (func_8003E4FC) */
             u8 unk2[2];
         } b;
     } u;
 } Face;
 SIZE_CHECK(Face, 8);
 
-/* A texture of the walls: two words of a primitive's (UV with CLUT, UV
-   with texture page). */
+/* A texture of the walls, as two words of a primitive's: func_8003E4FC puts
+   `clut` with the first corner and `page` with the second, and adds the
+   corners' distances to both. */
 typedef struct WallTexture {
-    u32 unk0;
-    u32 unk4;
+    u32 page;   /* u, v and the texture page */
+    u32 clut;   /* u, v and the CLUT */
 } WallTexture;
 SIZE_CHECK(WallTexture, 8);
 
 /* A level's tunnel, in one of PSXMAP.TRM's 30 packed files (docs/STATE.md):
    func_80022E68 finds it at the offset in the file's third word and copies
-   it into the state. */
+   it into the state.  The file as a whole: docs/ASSETS.md, "Levels". */
 typedef struct LevelMap {
     s32 segmentCount;
     s8 shapes[16][RING_POINTS][2]; /* x and y, an eighth of RingPoint's */
-    WallTexture textures[0x100];
-    WallTexture textures2[0x100];
-    u32 unk1204[0x100];
-    u32 unk1604;
+    WallTexture textures[0x100];   /* near, */
+    WallTexture textures2[0x100];  /* further away, */
+    u32 texturesFar[0x100];        /* and far: a WallTexture's `page` alone */
+    u32 unk1604;                   /* 0 or 0x640; nothing found that reads it */
     Segment segments[1];           /* segmentCount of them, then segmentCount * 16 Faces */
 } LevelMap;
 SIZE_CHECK(LevelMap, 0x1610);

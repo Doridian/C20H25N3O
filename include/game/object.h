@@ -42,6 +42,8 @@ SIZE_CHECK(Object, 0x20);
 enum {
     KIND_SHIP1 = 0x01,
     KIND_SHIP2 = 0x02,
+    KIND_PLAYER1_SHOT = 0x03,    /* func_8002F968 */
+    KIND_PLAYER2_SHOT = 0x04,    /* func_8002F9F4 */
     KIND_YELLOW_BEETLE = 0x09,   /* 0xA and 0xB after it has passed the player once and twice (func_80039E50) */
     KIND_SCORPION = 0x0C,
     KIND_COCOON = 0x0D,          /* 0x0E too */

@@ -47,7 +47,7 @@ typedef struct SavedOptions {
     u8 unk29[5];        /* D_8008E886 to D_8008E88E */
     u8 hintsOff;        /* 1: the state's `hint` is -1 */
     u8 unk2F;           /* the state's unk37C */
-    u8 unk30;           /* bits: D_8008FF7C, the state's lens << 2, unk35E << 4, eggs << 5, unk310 << 6 */
+    u8 unk30;           /* bits: D_8008FF7C, the state's lens << 2, cameraLocked << 4, eggs << 5, weaponsSelectable << 6 */
     u8 unk31;           /* D_800903C0 */
     u8 unk32[2];
     s32 highScores[8];  /* D_80090528 */

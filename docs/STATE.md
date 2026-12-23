@@ -37,7 +37,7 @@ Offsets are the same in us and eu ("Versions", below).
 | `250A`-`2529` | `lights[8]` | lights that run along the walls |
 | `252C`-`37EB` | `objects[150]` | ships, enemies, shots, effects; 0x20 bytes each |
 | `37EC`-`3BEB` | `ringPoints[16][16]` | the outlines |
-| `3BEC`-`4FEB` | `textures`, `textures2`, `unk4BEC` | 256 each: the walls' textures |
+| `3BEC`-`4FEB` | `textures`, `textures2`, `texturesFar` | 256 each: the walls' textures near, further away and far |
 | `4FEC`-`5FEB` | `segments[512]` | 8 bytes each |
 | `5FEC`-`15FEB` | `faces[512][16]` | 8 bytes each |
 | `15FEC`-`17C63` | `buffers[2]` | DRAWENV, DISPENV, two ordering tables: 0xE3C bytes each |
@@ -57,9 +57,9 @@ main's loop: `func_8002153C` (pads), `ClearOTagR`, `func_80021C9C` (the
 frame: moves and draws, by `gameState`), `VSync`, `DrawSync`, `PutDispEnv`,
 `func_80060930`, `PutDrawEnv`, `DrawOTag`. It ends when `quit` isn't 0.
 
-main puts the stack in the scratchpad for some calls (`sp` = 0x1F8003F4, the
-old one kept at 0x1F8003F8), as do some of the drawing functions. In C that
-can only be inline assembly, and the port leaves it out.
+main puts the stack in the scratchpad for three calls (`sp` = 0x1F8003F4, the
+old one kept at 0x1F8003F8); no other function touches the scratchpad. In C
+that can only be inline assembly, and the port has to leave it out.
 
 ### Objects
 
@@ -69,8 +69,10 @@ The callers start at different elements:
 | from | count | for |
 | --- | --- | --- |
 | `objects[0]`, `[1]` | | the players' ships |
-| `[22]` (`27EC`) | 0x72, 0x3A or 0xA | shots and effects |
-| `[32]` (`292C`) | 0x68, 0x62 or 0x30 | enemies |
+| `[2]`, `[12]` | 0xA | shots of player 1, of player 2 (`func_8002F968`, `func_8002F9F4`) |
+| `[22]` (`27EC`) | 0x72 | the special weapons' shots, effects |
+| `[32]` (`292C`) | 0x68 or 0x62 | enemies |
+| `[80]` (`2F2C`) | 0x32 | `func_8002E84C` |
 
 The ranges overlap, so they are not arrays of their own. A frame goes through
 them so:
@@ -108,12 +110,11 @@ and element 0 or 1 of the arrays of two (`unk230`, `hud`, `rumble`,
 
 ### The tunnel
 
-PSXMAP.TRM starts with 30 pairs of offset and size: a packed file for each of
-15 tunnels, then for 15 bonus stages. After level 15 the tunnels come again,
-the other way round (`func_800234E8`). It stays in memory at `D_8008E880`
-and `func_8008DAEC` unpacks a level into a primitive buffer. In the unpacked
-file, the third word is the offset of a `LevelMap`, the fourth and fifth
-belong to its textures (`func_800554C4` reads TIMs).
+The file formats are in docs/ASSETS.md, "Levels"; the structs in `tunnel.h`
+are the same ones in memory. PSXMAP.TRM has 15 levels and 15 more that
+`func_800234E8` takes when `bonusPlayer` is set. After the 15th they come
+again, with 0x40 set in the number. The file stays in memory at `D_8008E880`
+and `func_8008DAEC` unpacks a level into a primitive buffer.
 
 `func_80022E68` copies the LevelMap into `ringPoints`, `textures`,
 `segments` and `faces`. `func_8003996C` copies the 25 segments ahead of the
@@ -122,7 +123,7 @@ then added there.
 
 ### Models
 
-`models` is SHIP.TMD, the PlayStation's TMD format, 147 objects.
+`models` is SHIP.TMD (docs/ASSETS.md, "Models"), 147 objects in us, 149 in eu.
 `func_80055C2C` makes its offsets pointers and sorts each object's primitives
 by kind; the drawing functions switch on that kind.
 
@@ -153,17 +154,17 @@ What an online mode needs from this:
 - **Random numbers:** all of them come from two generators in the state,
   each `x = x * 0x5E5 + 0x29` in 16 bits. `layoutSeed` decides which enemies
   come (`func_8002D534`, called by `func_800321F0` alone) and starts from
-  0x1345 and the level, unless the option `unk3AD` is set. `seed` is used for
+  0x1345 and the level, unless the option `randomHatching` is set. `seed` is used for
   all else, by 26 functions; `func_80060930` uses it for drawing. It moves in
   the menus too, so both machines need the same one at the start of a level.
   `rand()` is called twice, in main, before anything else (`seed`, `unk198`),
   and `srand()` never: the numbers are the same at each start of the program.
-- **Time:** what a frame moves depends on how long the last one took. main
-  gives `func_80021C9C` 1 instead of 0 when VSync(0) returned 0x103 or more
-  lines, and always in the split game (30 frames a second); most speeds then
-  double (`<< arg`). Two machines have to use the same value in each frame.
+- **Time:** what a frame moves depends on how long the last one took. Bit 0
+  of `func_80021C9C`'s last argument, the only one it uses, is 1 when
+  VSync(0) returned 0x103 or more lines, and always in the split game (30
+  frames a second); speeds then double (`<< arg`). Two machines have to use the same value in each frame.
 - **State outside the struct** that the game's rules use: at least
-  `D_8008EEC0` (each player's laser), `D_8008EEC4`, `D_80091198`
+  `D_8008EEC0` (a counter for each player, `func_80030108`), `D_8008EEC4`, `D_80091198`
   (`func_8002FA80`), `D_8008EED4`, `D_8008EFB8`, `D_800911A0` (the moving
   ring). The list isn't complete.
 
@@ -185,9 +186,9 @@ The first word of `D_8008E5AC` in the file is `800969E0`, just past the bss.
 | --- | --- | --- |
 | `func_80023948` | 13,032 | draws a TMD object with a colour added or faded: a loop over the primitives, a switch on their kind; each case builds the packet for one kind |
 | `func_8004532C` | 20,800 | the same with lights, called by `func_80045214` with the object's number |
-| `func_8005AF88` | 16,756 | draws one object: places it in the ring, then a switch on `kind` with 80 cases, most of them a call to a drawing function of `2D274` |
+| `func_8005AF88` | 16,756 | draws one object: places it in the ring, then switches on `kind`, most cases a call to a drawing function of `2D274` |
 | `func_8006761C` | 19,696 | the menus: a switch on `D_80090624`, the screen shown (`0x1D`, `0x1E`: fading out and in; next one `D_80090628`, last one `D_8009062C`); the memory card's screens have a switch of their own on `D_80091338` |
-| `func_80033690` | 5,936 | moves the objects: a switch on `kind` with 100 cases, before it the tunnel's own movement (`unk278`), after it the arrival of new enemies |
+| `func_80033690` | 5,828 | moves the objects: a switch on `kind`, before it the tunnel's own movement (`unk278`), after it the arrival of new enemies |
 
 ## Versions
 
@@ -213,7 +214,8 @@ code eu changed.
   (a colour's bytes, a flag's low byte), 112 of several at once (structs and
   points copied by the word). 4 are in a gap: `func_8003573C`, where the tool
   takes its index for free though the code keeps it below 0x18.
-- **Named fields** have the reason in their comment, or are named for what the
+- **Named fields** have the reason in their comment (for options and cheats
+  the text on the screen, by `D_8008CE10`), or are named for what the
   code does with them. `unkXXX` has no meaning yet; `unk_XXX` is a gap
   that nothing is known to use.
 - **Guesses:** that `shownFaces` starts at `1534` and not at `15B4`
@@ -242,11 +244,11 @@ each whole objects of `config/n2o/objects.us.txt`. Only `3EA70` is cut in
 two, at `func_800666C8`. The boundaries of most objects are known only to a
 range (that file has it), so a function at a package's edge may move.
 
-`models`, `effects` and `tunnel` call little outside themselves and are good
-to start with; `menus2` and `frame` call the most. No function looks
+`models` calls no other package and `effects` one function: good to start
+with. `menus2` and `frame` call the most. No function looks
 handwritten: each saves the registers it must, and none uses the trapping
 `add`. GTE instructions are in the functions that a compiler with Psy-Q's
 inline macros gives them to.
 
-16 functions have no caller: `func_80070B1C` is the vertical blank's
+17 functions have no caller: `__SN_ENTRY_POINT` starts the program, `func_80070B1C` is the vertical blank's
 callback, the others are unused.
