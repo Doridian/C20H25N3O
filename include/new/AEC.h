@@ -20,7 +20,7 @@ extern u32 D_new_8002F0AC[]; /* packed pictures, as TIMs */
 extern u32 D_new_800400AC[];
 extern NewState *D_new_8005EB70;
 
-/* 800 (handwritten): the unpacker */
+/* 800 (handwritten): the unpacker (the port: port/host/program_data.c) */
 void func_new_800215F4(u32 *packed, u32 *out);
 
 #endif /* NEW_AEC_H */

@@ -385,7 +385,7 @@ static void environments(void) {
     for (i = 0; i < 2000; i++) {
         /* (the drawing environment up to its packet, the library's own) */
         struct { DRAWENV draw; DISPENV disp; } e;
-        size_t n = 0x1C; /* (dr_env is there on the PlayStation; its tag is wider here) */
+        size_t n = 0x1C; /* (dr_env is there on the PlayStation;) */
         s32 x = (s32) (rnd() % 1024), y = (s32) (rnd() % 512), w = (s32) (rnd() % 1025), h = (s32) (rnd() % 513);
 
         memset(&e, 0xA5, sizeof(e));
@@ -406,7 +406,7 @@ static void packet(const char *what, const void *mine, u32 at) {
     u32 n = r3000_lw(&cpu, at) >> 24;
 
     memcpy(&tag, mine, sizeof(tag));
-    is(what, (u32) tag.len, n);
+    is(what, tag >> 24, n);
     bytes(what, (const u8 *) mine + sizeof(tag), at + 4, 4 * n);
 }
 
@@ -423,7 +423,7 @@ static void packets(void) {
     addr_queue = r3000_lw(&cpu, r3000_lw(&cpu, data(0x8005ECEC)) + 8);
     r3000_sw(&cpu, data(0x8005ECF8), 512 << 16 | 1024); /* (ResetGraph's: the frame buffer's size) */
     for (i = 0; i < 4000; i++) {
-        size_t n = 0x1C; /* (dr_env is there on the PlayStation; its tag is wider here) */
+        size_t n = 0x1C; /* (dr_env is there on the PlayStation;) */
         DRAWENV env;
         DR_ENV packed;
         DR_AREA area;

@@ -6,9 +6,9 @@
  * asm/libgpu/), but at once: the GPU draws as it is fed, so nothing is ever
  * queued, DrawSync() has nothing to wait for and the DrawSyncCallback()
  * runs as each queued operation (DrawOTag, PutDrawEnv, the image
- * transfers) ends.  Ordering tables and primitives have the port's tag
- * (include/psyq/libgpu.h): a host pointer and a length, the GPU words
- * after it.
+ * transfers) ends.  Ordering tables and primitives have the PlayStation's
+ * tag, a length and an address's low 24 bits; the rest of the address is
+ * kept here (port_prim_addr).
  *
  * The standard GPU only (GetGraphType() 0): Psy-Q's paths for the newer
  * 2 MB GPUs and its debug printing are left out.
@@ -43,8 +43,50 @@ typedef struct OtEnd {
     OTTag tag;
     u32 words[4];
 } OtEnd;
-static OtEnd ot_nops = {{NULL, 4}, {0, 0, 0, 0}};
-static OtEnd ot_end = {{&ot_nops.tag, 4}, {0x80000000, 0, 0, 2}};
+#define OT_LAST 0xFFFFFFu /* a list's end */
+#define OT_END  0xFFFFFEu /* these two's addresses in a tag: no primitive's, which are multiples of 4 */
+#define OT_NOPS 0xFFFFFDu
+static const OtEnd ot_nops = {4u << 24 | OT_LAST, {0, 0, 0, 0}};
+static const OtEnd ot_end = {4u << 24 | OT_NOPS, {0x80000000, 0, 0, 2}};
+
+/* Addresses in tags.  A tag has an address's low 24 bits, as on the
+   PlayStation; what they leave out is kept for each of the 4096 pages of
+   4 KB that these can name, from the last address of such a page that was
+   made a tag's.  The primitives of a list are near each other (one buffer
+   of a program's), so no two of them want the same page with another rest.
+   The next page is noted as well: the game adds a primitive's size to a tag
+   to link the one after. */
+#define PAGE_SHIFT 12
+#define PAGES (1u << (24 - PAGE_SHIFT))
+static uintptr_t page_rest[PAGES];
+
+u32 port_prim_addr(const void *p) {
+    uintptr_t at = (uintptr_t) p, next = at + (1u << PAGE_SHIFT);
+
+    if (p == NULL)
+        return OT_LAST;
+    if (p == &ot_end)
+        return OT_END;
+    if (p == &ot_nops)
+        return OT_NOPS;
+    page_rest[at >> PAGE_SHIFT & (PAGES - 1)] = at & ~(uintptr_t) 0xFFFFFF;
+    page_rest[next >> PAGE_SHIFT & (PAGES - 1)] = next & ~(uintptr_t) 0xFFFFFF;
+    return (u32) at & 0xFFFFFF;
+}
+
+void *port_prim_at(u32 tag) {
+    tag &= 0xFFFFFF;
+    switch (tag) {
+    case OT_LAST:
+        return NULL;
+    case OT_END:
+        return (void *) &ot_end;
+    case OT_NOPS:
+        return (void *) &ot_nops;
+    default:
+        return (void *) (page_rest[tag >> PAGE_SHIFT] | tag);
+    }
+}
 
 void libgpu_port_init(const PsxRenderer *r) {
     PsxRenderer rr;
@@ -92,8 +134,8 @@ void libgpu_port_send_direct(const void *prim) {
     const OTTag *p = prim;
     if (prim_watch)
         prim_watch(prim);
-    if (p->len)
-        prim_words(p, (size_t) p->len, gp0_direct);
+    if (getlen(p))
+        prim_words(p, getlen(p), gp0_direct);
 }
 
 /* ------------------------------------------------------------------ */
@@ -371,7 +413,7 @@ static void prim_words(const OTTag *p, size_t len, void (*to)(const u32 *w, size
 
 /* a primitive's words, after its tag */
 static void send_prim(const OTTag *p) {
-    u32 len = (u32) p->len;
+    u32 len = getlen(p);
     if (!len)
         return;
     PsxGpu *gp = g();
@@ -400,16 +442,29 @@ s32 SetVideoMode(s32 mode) {
 
 s32 GetVideoMode(void) { return video_mode; }
 
-/* 0: everything reset (GP1(00)); 1: the drawing cancelled, the command
-   buffer flushed; 3: as 1, the display kept */
+/* 0 (and 5): everything reset (GP1(00)); 1: the drawing cancelled, the
+   command buffer flushed; 3: as 1, the library's state reset too, the display
+   kept */
 s32 ResetGraph(s32 mode) {
     switch (mode & 7) {
     case 0:
-        gp1(0x00000000);
-        memset(&draw_env, 0, sizeof draw_env);
+    case 3:
+    case 5:
+        /* (the library as it starts, and environments no other equals: the
+           next PutDispEnv() programs everything; the callbacks, which the
+           original resets here too, are LIBETC's) */
+        graph_debug = 0;
+        drawsync_cb = NULL;
+        memset(&draw_env, 0xFF, sizeof draw_env);
+        memset(&disp_env, 0xFF, sizeof disp_env);
+        if ((mode & 7) != 3) {
+            gp1(0x00000000);
+            break;
+        }
+        gp1(0x02000000);
+        gp1(0x01000000);
         break;
     case 1:
-    case 3:
         gp1(0x02000000);
         gp1(0x01000000);
         break;
@@ -564,24 +619,18 @@ s32 MoveImage(RECT *rect, s32 x, s32 y) {
 
 /* each entry linked to the next, the last to the end; returns the last */
 OTTag *ClearOTag(OTTag *ot, s32 n) {
-    for (; n > 1; n--, ot++) {
-        ot->len = 0;
-        ot->addr = ot + 1;
-    }
-    ot->len = 0;
-    ot->addr = &ot_end.tag;
+    for (; n > 1; n--, ot++)
+        *ot = port_prim_addr(ot + 1);
+    *ot = OT_END;
     return ot;
 }
 
 /* each entry linked to the one before (the order DMA channel 6 writes),
    the first to the end: drawn from ot[n-1] */
 OTTag *ClearOTagR(OTTag *ot, s32 n) {
-    for (s32 i = n - 1; i > 0; i--) {
-        ot[i].len = 0;
-        ot[i].addr = &ot[i - 1];
-    }
-    ot[0].len = 0;
-    ot[0].addr = &ot_end.tag;
+    for (s32 i = n - 1; i > 0; i--)
+        ot[i] = port_prim_addr(&ot[i - 1]);
+    ot[0] = OT_END;
     return ot;
 }
 
@@ -601,9 +650,10 @@ static void draw_otag(OTTag *p) {
     const OTTag *t = ot_walk ? ot_walk(p) : p;
     for (;;) {
         send_prim(t);
-        if (!t->addr)
+        const OTTag *next = port_prim_at(*t);
+        if (!next)
             break;
-        t = (const OTTag *) t->addr;
+        t = next;
         if (ot_walk)
             t = ot_walk(t);
     }
@@ -632,9 +682,10 @@ void libgpu_port_draw_alt(const void *ot, const PsxRenderer *r, LibgpuOtWalk wal
     const OTTag *t = ot_walk ? ot_walk(ot) : ot;
     for (;;) {
         send_prim(t);
-        if (!t->addr)
+        const OTTag *next = port_prim_at(*t);
+        if (!next)
             break;
-        t = (const OTTag *) t->addr;
+        t = next;
         if (ot_walk)
             t = ot_walk(t);
     }

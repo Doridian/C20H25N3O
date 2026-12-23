@@ -21,7 +21,12 @@ s32 func_new_800233EC(NewState *state, s32 ntsc, s32 runCount);
 s32 func_new_80023918_eu(NewState *state);
 
 /* libgte's: sine | cosine << 16 of 0 to 0xFFF, 0x1000 being 1 */
+#ifdef TARGET_PC
+const s16 (*port_libgte_rcossin_tbl(void))[2];
+#define D_new_800349F8_eu ((const s32 *) port_libgte_rcossin_tbl())
+#else
 extern s32 D_new_800349F8_eu[0x1000];
+#endif
 #endif
 
 #endif /* NEW_1E54_H */

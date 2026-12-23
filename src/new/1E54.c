@@ -251,7 +251,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
     glint &= 0xF;
     glint <<= 6;
     p[0] = last | 0x01000000;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 2;
     x = D_new_80034778_eu;
     if (x != MENU_TITLE_GONE) {
@@ -270,12 +270,12 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[1] = shade | 0x66000000;
             p[3] = 0x1E19104C;
             p[4] = (80 << 16) | 180;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             y -= 140;
             p[2] = (((u32) y >> 1) << 16) | (x & 0xFFFF);
             p += 5;
             p[0] = last | 0x01000000;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p[1] = D_new_8005EBA4 | 0x26;
             p += 2;
         }
@@ -380,7 +380,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             xy3 = x1 | (y1 + (40 << 16));
             p[8] = xy3;
             p[9] = 0xFF3F;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 10;
             p[0] = last | 0x0C000000;
             p[1] = shade1 | 0x3C000000;
@@ -399,7 +399,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[11] = xy3;
             uv3 = v2 + 0x1F3F;
             p[12] = uv3;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 13;
             x0 += 2;
             x1 += 2;
@@ -415,7 +415,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[7] = uv2;
             p[8] = x1 | (y1 + (40 << 16));
             p[9] = uv3;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 10;
             language++;
             if (language >= LANGUAGES) {
@@ -448,7 +448,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
                 p[7] = j * 32 + 0x7F80;
                 p[8] = D_new_8004C5A0_eu[next][j].word;
                 p[9] = 0x7F9F + j * 32;
-                last = (u32) p & 0xFFFFFF;
+                last = PRIM_ADDR(p);
                 p += 10;
                 i++;
             }
@@ -480,7 +480,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[7] = 0xC108;
             p[8] = side1;
             p[9] = 0xC163;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 10;
             p[0] = last | 0x09000000;
             p[1] = grey | 0x2C000000;
@@ -492,7 +492,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[7] = 0xC108;
             p[8] = side0;
             p[9] = 0xC163;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 10;
         } else {
             u32 uv0, uv1, uv2, tag, word, mask;
@@ -506,7 +506,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             uv1 = -0x960163;
             mask = 0xFFFFFF;
             word = last | 0x09000000;
-            last = (u32) p & mask;
+            last = PRIM_ADDR_MASK(p, mask);
             /* fake: the loop only weighs tag's uses, for its register */
             do {
                 tag = 0x2C000000;
@@ -543,7 +543,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[7] = uv2;
             p[8] = side0;
             p[9] = word;
-            last = (u32) p & mask;
+            last = PRIM_ADDR_MASK(p, mask);
             p += 10;
         }
     }
@@ -613,7 +613,7 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
     last = 0xFFFFFF;
     p[0] = last | 0x01000000;
     p[1] = 0;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 2;
     p[1] = grey | 0x64000000;
     p[3] = 0x53A00000;
@@ -621,10 +621,10 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
     D_new_8005EC98++;
     p[0] = last | 0x04000000;
     p[2] = D_new_8005EC94 + (85 << 16);
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 5;
     p[0] = last | 0x01000000;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     page = ((D_new_8005EC98 >> 2) & 7) | 0x98;
     p[1] = D_new_8005EBA4 | page;
     p += 2;
@@ -646,11 +646,11 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
             p[2] = (100 << 16) | 60;
             p[3] = ((frame & 3) * 51 << 8) | 0x33580000;
             p[4] = (51 << 16) | w;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 5;
             p[0] = last | 0x01000000;
             p[1] = D_new_8005EBA4 | ((frame >> 2) + 6);
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 2;
             w = x - 190;
             xy = (170 << 16) | 48;
@@ -663,13 +663,13 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
                 p[2] = xy;
                 p[3] = 0x359800C8;
                 p[4] = (13 << 16) | 12;
-                last = (u32) p & 0xFFFFFF;
+                last = PRIM_ADDR(p);
                 p += 5;
                 xy += 7;
             }
             p[0] = last | 0x01000000;
             p[1] = D_new_8005EBA4 | 6;
-            last = (u32) p & 0xFFFFFF;
+            last = PRIM_ADDR(p);
             p += 2;
         }
     }
@@ -678,29 +678,29 @@ u32 *func_new_80022EC8(u32 *p, u32 brightness) {
     p[2] = 0;
     p[3] = 0x355800C0;
     p[4] = (240 << 16) | 64;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 5;
     p[0] = last | 0x01000000;
     p[1] = D_new_8005EBA4 | 8;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 2;
     p[0] = last | 0x04000000;
     p[1] = grey | 0x64000000;
     p[2] = 64;
     p[3] = 0x35580000;
     p[4] = (240 << 16) | 128;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 5;
     p[0] = last | 0x04000000;
     p[1] = grey | 0x64000000;
     p[2] = 192;
     p[3] = 0x35580080;
     p[4] = (240 << 16) | 128;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 5;
     p[0] = last | 0x01000000;
     p[1] = D_new_8005EBA4 | 9;
-    last = (u32) p & 0xFFFFFF;
+    last = PRIM_ADDR(p);
     p += 2;
     D_new_8005EC8C[D_new_8005EBA0] = last;
     return p;

@@ -44,6 +44,6 @@ typedef struct Shared {
 SIZE_CHECK(Shared, 0x430);
 
 /* where it is: placed by number, below the programs */
-#define SHARED_MEM ((Shared *) 0x80010000)
+#define SHARED_MEM RAM_PTR(Shared, 0x80010000)
 
 #endif /* GAME_SHARED_H */

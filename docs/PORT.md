@@ -4,9 +4,11 @@
 WebAssembly. What is there is everything under the game: the PlayStation's
 hardware in software, Psy-Q's libraries over it, the host (window, sound,
 pads, disc, memory cards) and the frame the game's three programs run in.
-**None of the game's C is linked in yet**: small stand-ins of our own
-(`port/standin/`) are in the three programs' places, so what runs today is a
-test picture, not N2O.
+**`boot` and `new` run the game's own C**: the introduction's films with their
+sound (START or CROSS ends one after three seconds), the copyright screen, the
+logo, and the ending. **`n2o`, the game itself, isn't linked in yet**: a page
+of text is in its place (`port/standin/game/`), where START goes on to the
+ending and SELECT back to the introduction.
 
 Most of it is adapted from FutureTankSR's and MechaJudgeLA's ports
 (NOTICES.md). Where a comment names a README of FutureTankSR's, that file has
@@ -17,6 +19,7 @@ the model and its sources at length.
 ```
 make VERSION=us port          # build/port-us/c20h25n3o (no disc needed)
 make VERSION=us port-test     # and its tests
+make VERSION=us PROG=new port-check   # boot or new against the original in the emulator
 make VERSION=us port-record   # the original's GPU and SPU streams recorded, for the test `replay`
 make VERSION=us web           # build/web-us/site: the page
 make VERSION=us web-test      # node's build tested, and the page in Chromium
@@ -68,13 +71,35 @@ N2O is `boot`, `new` and `n2o`, run one after the other in the same memory
 - **`Exec()`** (`host/programs.c`) tells which program is meant by the header
   boot has read from the disc, runs its `main` with the arguments given, and
   returns when that returns, as on the console.
-- **Shared memory.** What the programs leave each other at 0x80010000 isn't a
-  variable. `port_ram(address)` (`include/programs.h`) gives the host's
-  memory for a PlayStation address.
+- **Memory with an address.** What the programs leave each other at 0x80010000,
+  and where boot reads a file to, isn't a variable. `RAM_PTR(type, address)`
+  (`include/common.h`) is the address on the PlayStation, and on the port the
+  place in its 2 MB (`port_memory`; `port_ram()` for the host's own code).
+- **Data that is no C.** The packed pictures in `boot` and `new` are read from
+  the player's disc at the start (`host/program_data.c`);
+  `tools/program_data.py` takes only their addresses and sizes from
+  `config/`.
 
 A program is added with `port_program(name file sources...)` in
-`port/CMakeLists.txt`. The stand-ins check all of this: two rounds of the
-three programs, each failing if it wasn't started afresh.
+`port/CMakeLists.txt`. `--standins` runs three small programs of our own
+instead (`port/standin/`), for the tests that have only a made-up disc: two
+rounds, each failing if a program wasn't started afresh.
+
+## Primitives and tags
+
+A tag is one word, as on the PlayStation: an address's low 24 bits and a
+length. The game's C puts tags together as numbers, and its primitives keep
+their sizes. A host address has more bits, so:
+
+- `PRIM_ADDR(p)` (`include/psyq/libgpu.h`) gives the 24 bits and notes the
+  rest for that 4 KB page of the 16 MB; `port_prim_at(tag)` gives the address
+  back, NULL at the list's end. `setaddr`, `addPrim` and the others use them.
+- An address must go through `PRIM_ADDR()`: `(u32) p & 0xFFFFFF` compiles to
+  nothing useful on the port.
+- Adding to a tag (`tag += sizeof(...)`) is right as long as the sum stays in
+  the same 16 MB; `PRIM_ALIGN(n)` places a small array so. Two buffers in use
+  at once must not have the same bits 12 to 23. n2o's two display buffers need
+  a place chosen for both.
 
 ## The library functions the game calls
 
@@ -115,8 +140,13 @@ the streams (movies, XA, CD audio) keep their pace, with the frames.
 `--drive-timing` and `--card-timing` give the console's times. The game's
 speed is the display's, 59.94 frames a second in us and 50 in eu.
 
+boot's screen is so soon gone, where the console shows it for as long as `new`
+loads: black in us, in eu a picture that opens.
+
 A loop that waits for an interrupt must let the host in, as `VSync()` and the
-libraries' own waits do: `port_idle()` (`include/port.h`).
+libraries' own waits do: `port_idle()` (`include/common.h`; nothing on the
+PlayStation). A loop that counts its turns to give up takes a vertical blank's
+worth off for each (`SPINS_A_BLANK`, `src/new/1420.c`).
 
 ## Controls
 
@@ -148,9 +178,10 @@ the next line (`-` for none, `2:` before a button for pad 2);
 | `program_names`, `programs` | the three programs: no name twice; two runs give the same pictures, sound and card, those in `tests/standin.<v>.txt` |
 | `discs` | images taken and refused: .cue, zip, one .bin, changed, incomplete, the other version's |
 | `psyq_asm` | Sony's own code, from the player's NEW.EXE and N2O.EXE, run in a small R3000 beside the port's functions (LIBGTE, LIBSPU, LIBGPU's packets, LIBCD's positions, `DecDCTvlc` on every movie frame). Needs `make extract` |
+| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, the placeholder, the ending; and all of it with START tapped. Each twice, with the same pictures and sound frame by frame, and the programs in their order |
 | `replay` | N2O's own GPU and SPU streams through both renderers and the SPU. Needs `make port-record` |
 
-The last two hold or read the game's data, and are skipped without it.
+The last three hold or read the game's data, and are skipped without it.
 
 On Mesa's software driver (llvmpipe) up to 13 pixels in a frame differ, and
 `replay` allows 32 there; on a graphics card none.
@@ -164,6 +195,47 @@ sample memory equals the emulator's at every checkpoint. Its output isn't
 compared for a pass: the difference is only 6 to 13 dB below the signal. In us's
 one-player run, stretches that line up at 10 to 13 samples agree to 38-54 dB; the rest, where
 voices overlap or the reverb sounds, isn't explained voice by voice.
+
+## Against the emulator
+
+`make VERSION=us PROG=new port-check` (or `PROG=boot`) plays the original in
+the shift check's emulator and the port, both from power-on with nothing
+pressed, and compares the sequence of pictures on show
+(`port/tools/port_check.py`). Every picture of the port's has to be there in
+the original's order, equal to the last bit, none of the original's may be
+left out between, and after the program's last the original has to be loading
+the next one. For `new` a second pair of runs plays the ending. How long each
+picture is on show and the sound are printed too; a picture whose place in its
+film is more than 3 vertical blanks off fails.
+
+The port runs with `--drive-timing` there, and is built once more with the
+emulator's own MDEC decoder (`PORT_MDEC_PCSX`, `mdec/tests/mdec_pcsx.c`):
+PCSX-ReARMed's IDCT and colours round otherwise than the console's, which the
+port follows. With the port's own decoder every film picture of us's introduction
+differs, by 0.15 to 0.28 of 255 a colour on average and by at most 28 at one
+dot, but for one picture with 255; with the emulator's, none.
+
+| | Pictures of the port's, all equal | |
+| --- | --- | --- |
+| boot | us 0, eu 40 | us draws only a black rectangle, eu's picture opens |
+| the introduction | us 839, eu 3400 | eu's with the language menu, which is new's |
+| the ending | us 694, eu 510 | in eu only the menu's background comes after the films |
+
+What does differ:
+
+- **Black between the films**: how long the drive takes is a model on both
+  sides. us's first film begins at the port's frame 224 and the emulator's 207,
+  the third at 1423 and 1268.
+- **A film's picture** comes up to 2 vertical blanks earlier or later than the
+  emulator's: the drive's sectors fall otherwise between the blanks.
+- **Without `--drive-timing`** a film's last picture is cut short, or in The
+  Crystal Method's not seen at all: on the console it stays while the drive
+  pauses.
+- **The sound** (from 1 to 17 places of each longer film, low frequencies only)
+  has a correlation of 0.90 to 1.00 with the emulator's, 10 to 39 ms later, at
+  0.91 of its level: the console's XA filter, which the port has and the
+  emulator doesn't, takes 0.85 dB. The delay isn't explained, nor one place in
+  eu's film with a level of 1.00.
 
 ## In the browser
 
@@ -184,11 +256,39 @@ tests that need no disc. Nothing is published.
 
 ## What waits for the game's C
 
-- The programs themselves: `port_program()`'s sources, in the stand-ins'
-  places. boot's and new's C keeps addresses in `u32`s (primitives written as
-  words, `PROGRAM_MEM`, `SHARED_MEM`), which a 64-bit host needs written
-  otherwise under `#ifdef TARGET_PC`.
-- The comparison with the emulator frame by frame, following its timing
+- **n2o.** All 16 of its files compile for the port with clang and GCC, us and
+  eu (`-DTARGET_PC -DNON_MATCHING`, not linked). What is in the way, by kind:
+
+  | Kind | Where |
+  | --- | --- |
+  | A primitive's address cut to 24 bits by hand, where `PRIM_ADDR()` belongs | `4E944.c`: `(u32) prims & 0xFFFFFF` and the like, 18 lines, 6 more in eu, and the 12 with `ACCENT`; `2D274.c`: `tag = (u32) p & mask` in `func_8005119C` (`PRIM_ADDR_MASK`) |
+  | A tag made a pointer again, where `port_prim_at()` belongs | `656C.c`: `prim = (u32 *) (next & addrMask)` and `(next & 0xFFFFFF)` |
+  | Pointer arithmetic in 32 bits | `24454.c`: `(otz << 2) + (u32) ot`, twice, and `c = (u32) &ot[...]` with `LINE_ENTRY` in `func_8004A46C`; `3EA70.c`: `SIN()` and `COS()` |
+  | Pointers through an `s32` | `1AE4C.c`: `D_8008F56C = D_8008F568`; `4E944.c` in eu: `fade`, a fake; `3EA70.c`: `func_8006302C`'s `tag`, an entry of the ordering table; and `size` and `what`, the size of a model's faces from two pointers |
+  | The arguments of a `...` function read as an array of words | `34690.c`: `func_800567AC` and `func_800567DC`, the game's `sprintf` (`%s` takes a pointer from it): `va_list` |
+  | Addresses compared as `s32` | `146A4.c`, twice: right only while both have the same high bits |
+  | **Pointers in a struct that lies over a file from the disc** | `TmdObject` (`include/game/model.h`), 0x1C bytes in the file: `vertices`, `normals` and `primitives` are offsets there, which `func_80055C2C` makes pointers in place. With 8-byte pointers every field after the first is elsewhere. The same function's lists step by `words + 1`, a pointer counted as one word. No compiler says so |
+  | Fixed addresses | `83C.c`: `FREE_END`, where the file that starts the next program goes: `RAM_PTR` |
+  | A value read before it is set | `2D274.c`: `across` (both arms are the same, a fake). `656C.c`: `D_80091194[2]` of two, which is the next variable on the PlayStation: the port's array needs three |
+  | A prototype missing | `83C.c`: `SetLightMatrix` (its declaration is in `psyq_more.h`); `3EA70.c`: `func_80033608`; `4C7E8.c` calls `func_8006DC34` without its argument, as the original |
+
+  The casts among these are errors in `port_program()`
+  (`-Wpointer-to-int-cast`, `-Wint-to-pointer-cast`), so the build finds them;
+  `TmdObject` and `FREE_END` compile, and have to be remembered. There are no `static`s in
+  functions.
+- **n2o's data and functions that are still asm** come as C or, where it is
+  no C, from the disc as boot's and new's: 58 variables without a definition, 21 of them
+  `C7F0`'s, 16 `146A4`'s, 9 `1AE4C`'s, with `INCLUDE_BIN_GP`'s `D_80090DF8`,
+  `D_80090E18` and `D_8008454C` and `INCLUDE_RODATA`'s `D_8008CE10` and
+  `D_8008D8A8`. 13 functions, all in `2D274.c`, have no C at all yet.
+  `func_8008DAEC`, the unpacker, is `host/program_data.c`'s.
+- **n2o's memory.** `main` has the whole state, some 0xE5000 bytes, among its
+  locals, with both frames' primitives: 24 bits of an address tell them apart
+  only as long as they are in one piece, and `tag += sizeof(PrimLineG2)`
+  (`2D274.c`) must not cross a 16 MB boundary, so the state needs a place
+  with a known alignment.
+- **Every function of Psy-Q's that n2o calls** is in the port's libraries.
+- `port-check` for n2o, following the emulator's timing
   (MechaJudgeLA's `port_check.c`, `timing.c`, `digest.c`); widescreen,
   pictures between the frames, the memory limits lifted, one player's view
   alone. The renderer's side of the first two is in `gpu/gl_wide.c`.
