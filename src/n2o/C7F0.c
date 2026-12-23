@@ -2548,7 +2548,316 @@ void func_80032194(Object *object, GameState *state, s32 shift) {
     object->unk8 = timer;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800321F0);
+void func_800321F0(GameState *state, s32 wave, Object *object) {
+    s32 hard = state->level >= 15;
+    s32 hits;
+    s32 left;
+    s32 timer1;
+    s32 timer2;
+    s32 i;
+    s32 number;
+    s32 position;
+    s32 angle;
+    s32 partHits;
+    s32 random;
+    s32 offset;
+    u8 *kinds;
+    u8 what;
+
+    while ((u32) wave >= 30) {
+        wave -= 15;
+    }
+    kinds = D_8008EEF8[wave];
+    what = kinds[((u32) func_8002D534(state) >> 10) & 0xF];
+    if (what == 1 && state->unk1A8 >= 0x30) {
+        what = 0;
+    }
+    timer1 = state->unk31C;
+    timer2 = state->unk184;
+    left = state->unk39C;
+    state->unk31C = timer1 - 1;
+    state->unk184 = timer2 - 1;
+    state->unk39C = left - 1;
+    if (timer1 == 0 || timer2 == 0) {
+        what = 15;
+    }
+    hits = 0;
+    if (left == 0 && state->unk3CC != 0) {
+        what = kinds[0];
+        object->unkE = 1;
+        if (what == 11) {
+            what = 20;
+        }
+        hits = 10 << hard;
+        state->unk41C = 1;
+        object->unkF = hits;
+        state->unk418 = 0;
+        func_800357E4(state, 2, 0x1A);
+        func_800357E4(state, 6, 0x1A);
+        func_800357E4(state, 10, 0x1A);
+        func_800357E4(state, 14, 0x1A);
+    } else {
+        object->unkE = 0;
+    }
+    object->unk5 = 0;
+    switch (what) {
+    case 0:
+        object->kind = KIND_YELLOW_BEETLE;
+        object->model = 4;
+        object->flags = OBJECT_USED | 0x82A;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        break;
+    case 1:
+        if (state->seed & 0x14) {
+            object->model = 0x17;
+            object->kind = KIND_COCOON;
+            object->flags = OBJECT_USED | 0x822;
+        } else {
+            object->model = 0x37;
+            object->kind = 0xE;
+            object->flags = OBJECT_USED | 0x820;
+        }
+        if (hits != 0) {
+            hits = 5 << hard;
+        }
+        state->unk1A8++;
+        object->unkF = hits;
+        object->unk8 = state->seed;
+        break;
+    case 2:
+        object->kind = KIND_SCORPION;
+        object->model = 0xB;
+        if (hits != 0) {
+            hits = 20 << hard;
+        }
+        object->unk8 = 0;
+        object->flags = OBJECT_USED | 0x829;
+        object->unkA = 0;
+        object->unkF = hits;
+        break;
+    case 3:
+        object->kind = KIND(0x37);
+        object->model = 0x32;
+        object->flags = OBJECT_USED | 0x4B;
+        object->unkA = 0;
+        object->unk5 = state->seed;
+        object->unk12 = state->seed;
+        object->unk8 = 0;
+        if (hits != 0) {
+            hits += 2;
+        }
+        break;
+    case 4:
+        offset = OBJECT_OFFSET(state->objects, object);
+        i = 1;
+        hard = 10 << hard;
+        number = state->unk27E;
+        object->kind = KIND_ANT;
+        number &= 0xFF;
+        state->unk27E = number + 1;
+        angle = object->angle;
+        position = object->position;
+        object->model = 0x75;
+        object->flags = OBJECT_USED | 0x82B;
+        object->unkA = 0;
+        object->unk8 = number;
+        object->unk1A = 0;
+        do {
+            object = func_8002D4F0(&state->objects[32], 0x68);
+            if (object == NULL) {
+                goto done;
+            }
+            if (hits != 0) {
+                object->unkE = 1;
+                hits += hard;
+                object->unkF = hard;
+            }
+            object->kind = KIND_ANT;
+            object->model = 0x46;
+            object->flags = OBJECT_USED | 0x82B;
+            object->position = position;
+            object->unk1A = offset;
+            wave = offset; /* fake: these two: the loop is too long to have the 1 moved out of it */
+            wave = hard;
+            object->unk8 = number | (i << 8);
+            object->unk5 = 0;
+            object->angle = angle;
+            object->unkA = 0;
+            i++;
+        } while (i < 5);
+        break;
+    case 5:
+        object->kind = KIND_MOSQUITO;
+        object->model = 0x49;
+        object->flags = OBJECT_USED | 0x820;
+        random = state->seed * 1509 + 41;
+        state->seed = random;
+        random &= 0xFFFF;
+        object->unk8 = random;
+        object->unkA = random;
+        break;
+    case 6:
+        object->kind = KIND_BLACK_WIDOW;
+        if (hits != 0) {
+            hits = 25 << hard;
+            object->unkF = hits;
+        }
+        object->model = 0;
+        object->flags = OBJECT_USED | 0x82A;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        break;
+    case 20:
+        object->unk12 = 0x19;
+        object->kind = 0x20;
+        if (hits != 0) {
+            hits = 25 << hard;
+        }
+        object->model = 0;
+        object->unkF = hits;
+        object->flags = OBJECT_USED | 0x8820;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        object->unk8 = 0;
+        object->unk5 = 0;
+        object->unk10 = 0;
+        break;
+    case 19:
+        object->kind = KIND_FIREFLY;
+        if (hits != 0) {
+            hits = 5 << hard;
+        }
+        object->model = 0;
+        object->unkF = hits;
+        object->flags = OBJECT_USED | 0x82B;
+        state->seed = state->seed * 1509 + 41;
+        object->unk8 = state->seed & 0x1F;
+        object->unkA = 0;
+        break;
+    case 7:
+        object->kind = KIND_WASP;
+        object->model = 0x4C;
+        object->flags = OBJECT_USED | 0x40;
+        state->seed = state->seed * 1509 + 41;
+        object->unk8 = state->seed & 0x1F;
+        break;
+    case 8:
+        object->kind = KIND_TARANTULA;
+        object->model = 0x4B;
+        object->flags = OBJECT_USED | 0x82A;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        break;
+    case 9:
+        object->kind = KIND_FLY;
+        object->model = 0x48;
+        object->flags = OBJECT_USED | 0x820;
+        random = state->seed * 1509 + 41;
+        state->seed = random;
+        random &= 0xFFFF;
+        object->unk8 = random;
+        object->unkA = random;
+        break;
+    case 17:
+        if (hits != 0) {
+            hits = 15 << hard;
+            object->unkF = hits;
+        }
+        object->kind = KIND_WOOD_LOUSE;
+        object->model = 0x69;
+        object->flags = OBJECT_USED | 0x820;
+        random = state->seed * 1509 + 41;
+        state->seed = random;
+        random &= 0xFFFF;
+        object->unk8 = random;
+        random &= 0xF;
+        random += 7;
+        object->unkA = random;
+        break;
+    case 16:
+        object->model = 0x1B;
+        object->flags = OBJECT_USED | 0x820;
+        object->unk8 = 0x1000;
+        object->unk10 = 0;
+        D_8009119C++;
+        object->kind = KIND_CATERPILLAR;
+        object->unkA = D_8009119C;
+        object->unk5 = 0x40;
+        if (hits != 0) {
+            hits = 15 << hard;
+        }
+        number = 10;
+        i = 0;
+        partHits = 2 << hard;
+        angle = object->angle;
+        position = object->position;
+        object->unkF = 5 << hard;
+        do {
+            object = func_8002D4F0(&state->objects[32], 0x68);
+            if (object == NULL) {
+                goto done;
+            }
+            if (left == 0) {
+                object->unkE = 1;
+            }
+            object->kind = KIND(0x2C);
+            wave = left; /* fake: as above */
+            wave = hits;
+            random = D_8009119C;
+            object->unk5 = number;
+            number += 10;
+            object->model = 0x1C;
+            object->flags = OBJECT_USED | 0x820;
+            object->position = position;
+            object->unk10 = 0;
+            object->unk8 = 0x4000;
+            object->unkF = partHits;
+            object->angle = angle;
+            object->unkA = random;
+            i++;
+        } while ((u32) i < 5);
+        object->model = 0x6D;
+        break;
+    case 11:
+        object->kind = KIND_COLORADO_BEETLE;
+        object->model = 0x54;
+        object->flags = OBJECT_USED | 0x820;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        object->unk8 = 0x32;
+        break;
+    case 12:
+        object->kind = KIND_TERMITE;
+        object->model = 0;
+        object->flags = OBJECT_USED | 0x820;
+        object->unkA = 0;
+        state->seed = state->seed * 1509 + 41;
+        object->unk8 = state->seed;
+        break;
+    case 13:
+        object->kind = 0x14;
+        object->model = 0x56;
+        object->flags = OBJECT_USED | 0x82B;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        break;
+    case 15:
+        object->kind = KIND_MUSHROOM;
+        object->model = 0x52;
+        object->flags = OBJECT_USED | 0x820;
+        state->seed = state->seed * 1509 + 41;
+        object->unkA = state->seed & 0x1F;
+        object->unk8 = 0;
+        state->unk1A8--;
+        break;
+    }
+done:
+    state->unk330--;
+    if (hits != 0) {
+        state->unk414 = hits;
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800329F4);
 
