@@ -13,6 +13,7 @@ extern UnkStruct_8008ED64 D_8008ED64[8];
 extern s16 D_8008ED94[0x10];
 extern Object *D_8008EEE8[4];
 extern u8 *D_8008EEF8[30];
+extern RingPointWord D_8008EF70[RING_POINTS]; /* the outline that moves, before it does */
 extern Object D_8007ED1C[4 * 16];
 extern u16 D_8008EEB8[4];
 s32 D_8008EED8;
@@ -21,6 +22,9 @@ u16 D_8008EEDE;
 u16 D_8008EEE0;
 s32 D_8008EEE4;
 s32 D_8009119C;
+s32 D_8008EED4;
+s32 D_8008EFB8;
+s32 D_800911A0;
 
 /* the first free one of count objects, or 0 */
 Object *func_8002D4F0(Object *object, u32 count) {
@@ -2407,6 +2411,8 @@ void func_80031BF8(Object *object, GameState *state, s32 shift) {
     object->position = position;
 }
 
+#ifdef NON_MATCHING
+/* 14 differing words (us 14, eu 14): speed in a3, as if v1 were in use */
 void func_80031F48(Object *object, GameState *state, s32 shift) {
     s32 speed = object->unkA;
     s32 tunnelLength = state->tunnelLength;
@@ -2436,6 +2442,9 @@ void func_80031F48(Object *object, GameState *state, s32 shift) {
     }
     object->unk8 = timer;
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031F48);
+#endif
 
 void func_80031FA8(Object *object, GameState *state, s32 shift) {
     s32 speed = object->unkA;
@@ -2859,19 +2868,352 @@ done:
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800329F4);
+/* A ring from its next point on: [0] of its arrays is that one's. */
+#define RING_FROM_NEXT(ring) ((Ring *) &(ring)->radius[1])
 
+s32 func_800329F4(RingPoint *points) {
+    s32 total = 0;
+    s32 i = 0;
+    s32 skipped = 9;
+    RingPoint *point = points;
+    s32 x = point[15].x;
+    s32 y = point[15].y;
+    s32 nextX;
+    s32 nextY;
+
+    do {
+        nextX = point->x;
+        nextY = point->y;
+        if (i != skipped) {
+            x -= nextX;
+            y -= nextY;
+            total += SquareRoot0(x * x + y * y) >> 1;
+        }
+        x = nextX;
+        y = nextY;
+        i++;
+        point++;
+    } while ((u32) i < RING_POINTS);
+    return total;
+}
+
+#ifdef NON_MATCHING
+/* 55 differing words (us 55, eu 55): the variables of from and points in s7 and s6 (mine the other way) */
+s32 func_80032AA8(RingPoint *points, Ring *ring) {
+    s32 total = 0;
+    Ring *from = ring;
+    u32 i;
+    s32 x = points[15].x;
+    s32 y = points[15].y;
+    s32 nextX;
+    s32 nextY;
+    s32 length;
+    s16 step;
+    s16 wrapped;
+
+    for (i = 0; i < RING_POINTS; i++) {
+        nextX = points->x;
+        nextY = points->y;
+        points++;
+        x -= nextX;
+        y -= nextY;
+        from->radius[0] = SquareRoot0(nextX * nextX + nextY * nextY);
+        from->normal[0] = func_8005670C(nextX, nextY) & 0xFFF;
+        from->angle[0] = (0x400 - func_8005670C(x, y)) & 0xFFF;
+        length = SquareRoot0(x * x + y * y) >> 1;
+        x = nextX;
+        y = nextY;
+        total += length;
+        from->half[0] = length;
+        from = RING_FROM_NEXT(from);
+    }
+    from = ring;
+    length = 0;
+    for (i = 0; i < RING_POINTS; i++) {
+        length += ring->half[i & 0xF];
+        from->unkC0[0] = (u32) (length << 12) / (u32) total;
+        from = RING_FROM_NEXT(from);
+    }
+    length = (s16) ring->half[0];
+    length += 0x1000;
+    from->unkC0[0] = length;
+    from = ring;
+    for (i = 0; i < RING_POINTS - 1; i++) {
+        step = from->unkC0[i + 1] - from->unkC0[i];
+        wrapped = step;
+        if (step < -0x800) {
+            wrapped = step + 0x1000;
+        } else if (step > 0x800) {
+            wrapped = step - 0x1000;
+        }
+        from->unkA0[i + 1] = wrapped;
+        step = from->normal[i + 1] - from->normal[i];
+        wrapped = step;
+        if (step < -0x800) {
+            wrapped = step + 0x1000;
+        } else if (step > 0x800) {
+            wrapped = step - 0x1000;
+        }
+        from->unk80[i + 1] = -wrapped;
+    }
+    step = from->unkC0[0] - from->unkC0[15];
+    wrapped = step;
+    if (step < -0x800) {
+        wrapped = step + 0x1000;
+    } else if (step > 0x800) {
+        wrapped = step - 0x1000;
+    }
+    from->unkA0[0] = wrapped;
+    step = from->normal[0] - from->normal[15];
+    wrapped = step;
+    if (step < -0x800) {
+        wrapped = step + 0x1000;
+    } else if (step > 0x800) {
+        wrapped = step - 0x1000;
+    }
+    from->unk80[0] = -wrapped;
+    return total << 1;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80032AA8);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80032D54);
+s32 func_80032D54(RingPoint *points, Ring *ring, Ring *like) {
+    Ring *from = ring;
+    u8 i;
+    s32 x = points[15].x;
+    s32 y = points[15].y;
+    s32 nextX;
+    s32 nextY;
+    s16 step;
+    s16 wrapped;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80032FDC);
+    for (i = 0; i < RING_POINTS; i++) {
+        nextX = points[i].x;
+        nextY = points[i].y;
+        from->radius[0] = SquareRoot0(nextX * nextX + nextY * nextY);
+        from->normal[0] = func_8005670C(nextX, nextY) & 0xFFF;
+        x -= nextX;
+        y -= nextY;
+        from->angle[0] = (0x400 - func_8005670C(x, y)) & 0xFFF;
+        x = nextX;
+        y = nextY;
+        from = RING_FROM_NEXT(from);
+    }
+    from = ring;
+    for (i = 0; i < RING_POINTS; i++) {
+        s32 place;
 
+        wrapped = like->half[i];
+        place = (s16) like->unkC0[i];
+        from->unkC0[0] = place;
+        from->half[0] = wrapped;
+        from = RING_FROM_NEXT(from);
+    }
+    from = ring;
+    for (i = 0; i < RING_POINTS - 1; i++) {
+        step = RING_FROM_NEXT(from)->unkC0[i] - from->unkC0[i];
+        wrapped = step;
+        if (step < -0x800) {
+            wrapped = step + 0x1000;
+        } else if (step > 0x800) {
+            wrapped = step - 0x1000;
+        }
+        RING_FROM_NEXT(from)->unkA0[i] = wrapped;
+        step = RING_FROM_NEXT(from)->normal[i] - from->normal[i];
+        wrapped = step;
+        if (step < -0x800) {
+            wrapped = step + 0x1000;
+        } else if (step > 0x800) {
+            wrapped = step - 0x1000;
+        }
+        RING_FROM_NEXT(from)->unk80[i] = -wrapped;
+    }
+    step = from->unkC0[0] - from->unkC0[15];
+    wrapped = step;
+    if (step < -0x800) {
+        wrapped = step + 0x1000;
+    } else if (step > 0x800) {
+        wrapped = step - 0x1000;
+    }
+    from->unkA0[0] = wrapped;
+    step = from->normal[0] - from->normal[15];
+    wrapped = step;
+    if (step < -0x800) {
+        wrapped = step + 0x1000;
+    } else if (step > 0x800) {
+        wrapped = step - 0x1000;
+    }
+    from->unk80[0] = -wrapped;
+    return 0;
+}
+
+s32 func_80032FDC(s32 angle, Ring *ring) {
+    u16 *place = ring->unkC0;
+    s32 i;
+    u32 x;
+
+    angle &= 0xFFF;
+    i = 0;
+    while (1) {
+        if (i >= RING_POINTS + 1) {
+            goto none;
+        }
+        x = *place;
+        i++;
+        place++;
+        if (x >= (u32) angle) {
+            break;
+        }
+    }
+    i--;
+    i &= 0xF;
+    place = &ring->radius[i]; /* the other arrays follow, RING_POINTS each */
+    x -= angle;
+    return -(s16) (place[2 * RING_POINTS] + (s16) place[4 * RING_POINTS] * (s16) x / (s16) place[5 * RING_POINTS]);
+none:
+    return 0;
+}
+
+#ifdef NON_MATCHING
+/* 7 differing words (us 7, eu 7): i and the product in a2 and a3 (mine the other way) */
+void func_80033060(GameState *state) {
+    s32 count = RING_POINTS;
+    s32 pad[2];
+    RingPointWord *to = (RingPointWord *) state->ringPoints[0];
+    s32 phase = D_8008EFB8;
+    RingPointWord *from = D_8008EF70;
+    s32 word;
+    s32 x;
+    s32 y;
+    u8 i;
+
+    do {
+        *to++ = *from++;
+        count--;
+    } while (count != 0);
+    phase += PER_FRAME(0x19);
+    D_8008EFB8 = phase;
+    phase = func_800566D4(phase) + 0x1000;
+    for (i = 0; i < RING_POINTS; i++) {
+        word = ((RingPointWord *) state->ringPoints[15])[i].word;
+        y = word >> 16;
+        x = (s16) word;
+        word += (state->ringPoints[0][i].x - x) * phase >> 13;
+        word &= 0xFFFF;
+        y += (state->ringPoints[0][i].y - y) * phase >> 13;
+        word |= y << 16;
+        ((RingPointWord *) state->ringPoints[0])[i].word = word;
+    }
+    func_80032D54(state->ringPoints[0], &state->rings[0], &state->rings[0]);
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033060);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033144);
+void func_80033144(GameState *state, s32 ring) {
+    RingPointWord *points = (RingPointWord *) state->ringPoints[ring];
+    s32 count = RING_POINTS;
+    RingPointWord *to = points;
+    s32 phase = D_8008EFB8;
+    RingPointWord *from = D_8008EF70;
+    RingPointWord *outline;
+    s32 word;
+    RingPointWord *target;
+    s32 x;
+    s32 y;
+    s32 pad[2];
+    u8 i;
 
+    do {
+        *to++ = *from++;
+        count--;
+    } while (count != 0);
+    phase += PER_FRAME(0x55);
+    D_8008EFB8 = phase;
+    phase = func_800566D4(phase) + 0x1000;
+    outline = points;
+    for (i = 0; i < RING_POINTS; i++) {
+        target = (RingPointWord *) state->ringPoints[15];
+        target += i;
+        word = target->word;
+        y = word >> 16;
+        x = (s16) word;
+        word += (points->point.x - x) * phase >> 13;
+        word &= 0xFFFF;
+        y += (points->point.y - y) * phase >> 13;
+        word |= y << 16;
+        points->word = word;
+        points++;
+    }
+    func_80032D54((RingPoint *) outline, &state->rings[ring], &state->rings[0]);
+}
+
+#ifdef NON_MATCHING
+/* 12 differing words (us 12, eu 12): registers of the loop's pointers */
+void func_80033258(GameState *state, s32 ring) {
+    RingPointWord *points = (RingPointWord *) state->ringPoints[ring];
+    s32 count = RING_POINTS;
+    RingPointWord *to = points;
+    s32 phase = D_8008EFB8;
+    RingPointWord *from = D_8008EF70;
+    RingPointWord *outline;
+    RingPointWord *first;
+    RingPointWord *second;
+    s32 shape;
+    s32 next;
+    s32 word;
+    s32 x;
+    s32 y;
+    s32 pad[2];
+    u8 i;
+
+    do {
+        *to++ = *from++;
+        count--;
+    } while (count != 0);
+    phase += PER_FRAME(0x4B);
+    D_8008EFB8 = phase;
+    if (phase & 0x20000) {
+        phase = ~phase;
+    }
+    shape = phase >> 13;
+    shape &= 0xF;
+    next = shape;
+    if (shape != 15) {
+        next = shape + 1;
+    }
+    if (shape == 0) {
+        shape = 1;
+    }
+    phase &= 0x1FFF;
+    D_8008EED4 = shape;
+    outline = points;
+    second = (RingPointWord *) state->ringPoints[next];
+    first = (RingPointWord *) state->ringPoints[shape];
+    for (i = 0; i < RING_POINTS; i++) {
+        word = first->word;
+        y = word >> 16;
+        x = (s16) word;
+        word += (second->point.x - x) * phase >> 13;
+        word &= 0xFFFF;
+        y += (second->point.y - y) * phase >> 13;
+        word |= y << 16;
+        points->word = word;
+        first++;
+        second++;
+        points++;
+    }
+    func_80032D54((RingPoint *) outline, &state->rings[ring], &state->rings[0]);
+    D_800911A0++;
+    if (!(phase & 0xF)) {
+        state->circumference = func_800329F4((RingPoint *) outline) << 1;
+        func_8003BB4C(state);
+    }
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033258);
+#endif
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800333E4);
 

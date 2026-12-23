@@ -15,6 +15,14 @@ typedef struct RingPoint {
 } RingPoint;
 SIZE_CHECK(RingPoint, 4);
 
+/* The same as one word, as the functions that move an outline copy it
+   (func_80033060). */
+typedef union RingPointWord {
+    RingPoint point;
+    s32 word;
+} RingPointWord;
+SIZE_CHECK(RingPointWord, 4);
+
 /* What func_80032D54 works out of an outline, for placing things on the
    wall at any angle (func_8003F1BC, and func_8003F3A0 between two rings). */
 typedef struct Ring {
