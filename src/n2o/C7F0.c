@@ -25,6 +25,18 @@ s32 D_8009119C;
 s32 D_8008EED4;
 s32 D_8008EFB8;
 s32 D_800911A0;
+s32 D_800911A4;
+s32 D_8008EFBC;
+s16 D_8008EE08[6];
+s16 D_8008EE7C[8];
+extern s32 D_8008EDB4[3]; /* models */
+extern s16 D_8008EE6C[8];
+extern u8 D_8008EDC0[24];
+extern u8 D_8008EDD8[24];
+extern u8 D_8008EDF0[24];
+extern u8 D_8008EE14[24];
+extern u8 D_8008EE2C[64];
+extern s32 D_8007EC1C[64]; /* a vertex's number, and then its z and y */
 
 /* the first free one of count objects, or 0 */
 Object *func_8002D4F0(Object *object, u32 count) {
@@ -3215,25 +3227,270 @@ void func_80033258(GameState *state, s32 ring) {
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033258);
 #endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800333E4);
+void func_800333E4(Tmd *models) {
+    TmdObject *objects = models->objects;
+    TmdObject *object;
+    SVECTOR *vertices;
+    s32 wave;
+    s32 i;
+    s32 low;
+    s32 middle;
+    s32 high;
+    s32 low2;
+    s32 middle2;
+    s32 high2;
+    s32 low3;
+    s32 middle3;
+    s32 high3;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033518);
+    high = func_800566D4(D_8008EFBC) >> 7;
+    high2 = func_800566D4(D_8008EFBC + 0x555) >> 7;
+    wave = func_800566D4(D_8008EFBC + 0xAAA) >> 7;
+    i = 0;
+    low = high - 2;
+    middle = high + 0x12;
+    high += 0x4C;
+    low2 = high2 - 2;
+    middle2 = high2 + 0x12;
+    high2 += 0x4C;
+    low3 = wave - 2;
+    middle3 = wave + 0x12;
+    high3 = wave + 0x4C;
+    D_8008EFBC += 0x155;
+    do {
+        object = objects;
+        object += D_8008EDB4[i];
+        vertices = object->vertices;
+        if (i == 0) {
+            vertices -= 2;
+        }
+        i++;
+        vertices[71].vy = low;
+        vertices[59].vy = low;
+        vertices[72].vy = middle;
+        vertices[60].vy = middle;
+        vertices[73].vy = high;
+        vertices[74].vy = high;
+        vertices[61].vy = high;
+        vertices[62].vy = high;
+        vertices[67].vy = low2;
+        vertices[79].vy = low2;
+        vertices[68].vy = middle2;
+        vertices[80].vy = middle2;
+        vertices[69].vy = high2;
+        vertices[81].vy = high2;
+        vertices[70].vy = high2;
+        vertices[82].vy = high2;
+        vertices[63].vy = low3;
+        vertices[75].vy = low3;
+        vertices[64].vy = middle3;
+        vertices[76].vy = middle3;
+        vertices[65].vy = high3;
+        vertices[77].vy = high3;
+        vertices[66].vy = high3;
+        vertices[78].vy = high3;
+    } while (i < 3);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033580);
+void func_80033518(GameState *state, Object *object) {
+    Object *new = func_8002D4F0(&state->objects[32], 0x62);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033608);
+    if (new != NULL) {
+        new->kind = KIND(0x6F);
+        new->model = 0;
+        new->flags = OBJECT_USED;
+        new->unkA = 0;
+        new->position = object->position;
+        new->angle = object->angle;
+    }
+}
+
+void func_80033580(GameState *state) {
+    s32 turn;
+    s32 back;
+    u16 i;
+
+    D_800911A4 += 0x40;
+    turn = (u32) D_80085D9C[D_800911A4 & 0xFFF] >> 7;
+    back = -turn;
+    for (i = 0x73; i < 0x7B; i++) {
+        state->segments[i].turnY = turn;
+        state->segments[i + 8].turnY = back;
+        state->segments[i + 16].turnY = back;
+        state->segments[i + 24].turnY = turn;
+    }
+}
+
+void func_80033608(GameState *state) {
+    D_8008EFB8 = 0;
+    switch (state->unk278) {
+    case 1:
+        func_80033258(state, 0);
+        break;
+    case 5:
+        func_80033580(state);
+    case 2:
+        func_80033144(state, 14);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033690);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80034D54);
+void func_80034D54(Tmd *models, u32 number) {
+    TmdObject *objects;
+    SVECTOR *vertices;
+    s32 *vertex;
+    s32 i;
+    s32 index;
+    SVECTOR *from;
+    s32 z;
+    s32 y;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80034DD4);
+    if (models != NULL) {
+        objects = models->objects;
+        if (number < (u32) models->objectCount) {
+            objects += number;
+            vertices = objects->vertices;
+            for (vertex = D_8007EC1C, i = 0; i < 64; i++, vertex++) {
+                index = *(u8 *) vertex;
+                from = vertices;
+                from += index;
+                z = from->vz;
+                y = from->vy;
+                index = (index | ((z & 0xFFF) << 8)) | (y << 20);
+                *vertex = index;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80034E70);
+void func_80034DD4(TmdObject *objects, s32 number, u8 *vertices) {
+    TexturedVertex *model;
+    TexturedVertex *vertex;
+    s16 *place;
+    s32 left;
+    s32 top = -0x24;
+    s32 count = 0;
+    s32 i = 0;
+    s32 flip = -0x6D;
+    s32 u;
+    s32 v;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80034F08);
+    place = D_8008EE08;
+    objects += number;
+    model = (TexturedVertex *) objects->vertices;
+    left = D_8008EE08[0];
+    do {
+        vertex = &model[*vertices];
+        u = vertex->y - top;
+        v = vertex->z - left;
+        vertex->u = u;
+        vertex->v = v;
+        if (i & 1) {
+            count++;
+            place++;
+            if ((u32) count >= 6) {
+                place -= 6;
+                count -= 6;
+            }
+            top ^= flip;
+            left = *place;
+        }
+        i++;
+        vertices++;
+    } while (i < 24);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80034FC4);
+void func_80034E70(TmdObject *objects, s32 number, u8 *vertices) {
+    TexturedVertex *model;
+    TexturedVertex *vertex;
+    s32 left;
+    s32 top = -0x38;
+    s32 count = 0;
+    s16 *places = D_8008EE7C;
+    s32 i = 0;
+    s32 u;
+    s32 v;
+
+    objects += number;
+    model = (TexturedVertex *) objects->vertices;
+    left = D_8008EE7C[0];
+    do {
+        vertex = &model[*vertices];
+        u = vertex->y - top;
+        v = vertex->z - left;
+        vertex->u = u;
+        vertex->v = v;
+        if ((i & 3) == 3) {
+            count++;
+            top ^= -0x68;
+            left = places[count & 7];
+        }
+        i++;
+        vertices++;
+    } while (i < 64);
+}
+
+void func_80034F08(TmdObject *objects, s32 number, u8 *vertices) {
+    TexturedVertex *model;
+    s16 *place;
+    s32 left;
+    s32 top;
+    s32 half;
+    s32 side;
+    s32 i;
+    s32 u;
+
+    objects += number;
+    model = (TexturedVertex *) objects->vertices;
+    half = 0;
+    while (1) {
+        if (half >= 2) {
+            break;
+        }
+        place = D_8008EE6C;
+        for (side = 0; side < 4; side++) {
+            TexturedVertex *vertex;
+
+            top = -0x2C;
+            left = *place;
+            for (i = 0; i < 2; i++) {
+                TexturedVertex *vertex;
+
+                vertex = &model[*vertices];
+                u = vertex->y - top;
+                number = vertex->z;
+                number -= left;
+                vertex->u = u;
+                vertex->v = number;
+                vertices++;
+            }
+            place++;
+            left = *place;
+            vertex = &model[*vertices];
+            vertices++;
+            top = 0x50;
+            u = vertex->y - top;
+            number = vertex->z;
+            number -= left;
+            vertex->u = u;
+            vertex->v = number;
+            place++;
+        }
+        half++;
+    }
+}
+
+void func_80034FC4(GameState *state) {
+    TmdObject *objects = state->models->objects;
+
+    func_80034DD4(objects, 0x46, D_8008EDC0);
+    func_80034DD4(objects, 0x75, D_8008EDD8);
+    func_80034DD4(objects, 0x55, D_8008EDF0);
+    func_80034F08(objects, 0x4A, D_8008EE14);
+    func_80034E70(objects, 0x4B, D_8008EE2C);
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80035050);
 

@@ -12,6 +12,17 @@ typedef struct UnkStruct_8008ED64 {
 } UnkStruct_8008ED64;
 SIZE_CHECK(UnkStruct_8008ED64, 4);
 
+/* A vertex of the models that func_80034FC4 gives texture coordinates: they
+   are in the SVECTOR's pad. */
+typedef struct TexturedVertex {
+    s16 x;
+    s16 y;
+    s16 z;
+    u8 u;
+    u8 v;
+} TexturedVertex;
+SIZE_CHECK(TexturedVertex, 8);
+
 Object *func_8002D4F0(Object *object, u32 count);
 s32 func_8002D534(GameState *state);
 void func_8002D568(GameState *state, Object *object, s32 tunnelLength);
@@ -74,6 +85,12 @@ void func_80033258(GameState *state, s32 ring);
 void func_800333E4(Tmd *models);
 void func_80033518(GameState *state, Object *object);
 void func_80033580(GameState *state);
+void func_80033608(GameState *state);
 void func_80033690(GameState *state, s32 shift);
+void func_80034D54(Tmd *models, u32 number);
+void func_80034DD4(TmdObject *objects, s32 number, u8 *vertices);
+void func_80034E70(TmdObject *objects, s32 number, u8 *vertices);
+void func_80034F08(TmdObject *objects, s32 number, u8 *vertices);
+void func_80034FC4(GameState *state);
 
 #endif /* N2O_C7F0_H */
