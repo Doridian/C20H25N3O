@@ -1,8 +1,8 @@
 # Decompiling
 
 How the C is written and checked (docs/ROADMAP.md, phase 4). `boot` (2F1C)
-and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 34594, 34690,
-4C7E8 and 4E944 of `n2o`, and `make progress` says where the others are.
+and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 2C48, 24454,
+34594, 34690, 4C7E8 and 4E944 of `n2o`, and `make progress` says where the others are.
 
 `PROG=boot|new|n2o` in front of a tool chooses the program; without it, it is
 `n2o`. `make` does all three.
@@ -242,9 +242,14 @@ Read the sequence off the asm and look for it in the header; splat's
   through one pointer at the asm's offsets; `gte_stsxy3(&a, &b, &c)` takes
   three registers.
 - `gte_ldrgb(&color)` is `lwc2`, `gte_ldrgb_v(color)` `mtc2`.
-- The macros for all sequences found in `n2o` are there, but only those of
-  `func_80056CAC` and `func_8005AEA8` have been matched so far. If one is
-  wrong, `fdiff.py` shows it. A new one goes in three lists: the asm, the
+- **How many `asm` statements a macro is** changes the registers of every loop
+  that uses it. rtps, rtpt, avsz3, avsz4, rtv0tr, dpcs and dpct are three each
+  (`GTE_COMMAND_3`: `func_8004532C` and `func_8004A46C` match only so); nclip,
+  nccs and ncct are one. After a change to one, build everything.
+- `include/game/model_draw.h` has the steps that the drawing functions share,
+  `include/game/display.h` the primitives' structs.
+- The `_at` macros add the port's wider tag: for primitives only. A plain
+  array takes the `c` forms. A new one goes in three lists: the asm, the
   port's, and the empty ones for m2c.
 
 m2c's draft has an `M2C_ERROR(/* unknown instruction: rtps */)` for each such
@@ -378,6 +383,16 @@ Found in this game's functions:
   stores: try the permutations.
 - **Two equal `case`s in the wrong order** differ only in the function they
   call, which `fdiff.py` masks: build both versions whole before a commit.
+- **`if (a > 0) if (a < N)`** stays two tests; with `&&` GCC makes one range
+  check of them.
+- **`if (p == NULL) return x;`** as a statement of its own isn't the same as the
+  test in the `&&` that follows.
+- **A register that is the first free one in several `case`s**: one variable of
+  the whole function, used by all of them (`link`, `func_8004A46C`).
+- **The same shape in other registers**: exchange which variable holds the sum
+  and which the values read (2C48's corner functions).
+- **A tag and a page** (`func_80023948`): the order of loading the global,
+  writing the tag and making the page decides each textured primitive.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
