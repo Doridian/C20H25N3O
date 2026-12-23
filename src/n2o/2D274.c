@@ -299,7 +299,7 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
                         p->xy0 = WORD(v.vx) + 0xFFF7FFF8;
                         mask = 0xFFFFFF;
                         SET_TAG(p, tag, 4);
-                        mask = (u32) p & mask;
+                        mask = PRIM_ADDR_MASK(p, mask);
                         tag = mask;
                         depth++;
                         p++;
@@ -2472,7 +2472,7 @@ u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth) {
                     p->xy0 = (y & 0xFFFF0000) | ((u32) x >> 16);
                     p->clut = 0x202C;
                     p->size = 0x30003;
-                    tag = (u32) p & mask;
+                    tag = PRIM_ADDR_MASK(p, mask);
                     p++;
                 }
                 x += step;

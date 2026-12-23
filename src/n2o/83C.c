@@ -32,8 +32,7 @@ Checksum D_8007E94C[CHECKSUM_COUNT] = { { 0 } };
 
 s32 D_8008E5A4[2] = { 0x200000, 0x80 + sizeof(GameState) }; /* for the start-up code: the memory's size and the stack's */
 #ifdef TARGET_PC
-static u8 freeMemory[0x81000];
-u8 *D_8008E5AC = freeMemory;
+u8 *D_8008E5AC = RAM_PTR(u8, FREE_START);
 #else
 extern u8 main_BSS_END[];
 u8 *D_8008E5AC = main_BSS_END + 4;
@@ -603,7 +602,11 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 }
 
 int main(void) {
+#ifdef TARGET_PC
+#define state (*MAIN_STATE)
+#else
     GameState state;
+#endif
     RECT rect;
     s32 *word;
     s32 i;
@@ -621,7 +624,7 @@ int main(void) {
 
     ResetCallback();
     oldFree = D_8008E5AC;
-    D_8008E5AC = (u8 *) FREE_END;
+    D_8008E5AC = RAM_PTR(u8, FREE_END);
     D_8008E880 = oldFree;
     func_80045154();
     SetGraphDebug(0);
@@ -873,6 +876,7 @@ int main(void) {
     VSync(2);
     EnterCriticalSection();
     return 0;
+#undef state
 }
 
 static inline void copyWords(u32 count, u32 *to, u32 *from) {

@@ -3,6 +3,7 @@
 #include "game/files.h"
 #include "game/shared.h"
 #include "game/state.h"
+#include "game/timing.h"
 #include "n2o/2AE10.h"
 #include "n2o/2D274.h"
 #include "n2o/34594.h"
@@ -293,11 +294,11 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
         TmdObject *object = tmd->objects;
 
         object += index;
-        next = object->primitives;
+        next = TMD_AT(TmdFace, object->primitives);
         kinds = object->primitiveCount;
-        vertices = object->vertices;
+        vertices = TMD_AT(SVECTOR, object->vertices);
         do { /* fake: the block keeps the load after the points' */
-            tmd = (Tmd *) object->normals; /* the normals, in the parameter's register */
+            tmd = (Tmd *) TMD_AT(SVECTOR, object->normals); /* the normals, in the parameter's register */
         } while (0);
         for (; kinds != 0; kinds--) {
             count = next->head.word;
@@ -365,7 +366,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                     a = face->words[3];
                     b = *at1;
                     prims[9] = a + clut;
-                    *at1 = (u32) prims & 0xFFFFFF;
+                    *at1 = PRIM_ADDR(prims);
                     prims[0] = b | 0x9000000;
                     gte_strgb3c(shade);
                     prims[1] = 0xFFFFFF - shade[0];
@@ -436,7 +437,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                                 DEPTH >>= 3;
                                 a = ot[DEPTH];
                                 prims[12] = b + clut;
-                                ot[DEPTH] = (u32) prims & 0xFFFFFF;
+                                ot[DEPTH] = PRIM_ADDR(prims);
                                 a |= 0xC000000;
                             } else {
                                 gte_ldv3(n, NORMAL(face->gt4.corner[1].n), NORMAL(face->gt4.corner[2].n));
@@ -452,7 +453,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                                 prims[1] = 0xFFFFFF - shade[0];
                                 prims[4] = 0xFFFFFF - shade[1];
                                 prims[7] = 0xFFFFFF - shade[2];
-                                ot[DEPTH] = (u32) prims & 0xFFFFFF;
+                                ot[DEPTH] = PRIM_ADDR(prims);
                                 a |= 0xC000000;
                                 gte_ldv0(NORMAL(face->gt4.corner[3].n));
                                 gte_nccs();
@@ -492,7 +493,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                         DEPTH >>= 3;
                         at2 = (u32 *) &ot[DEPTH];
                         a = *at2;
-                        *at2 = (u32) prims & 0xFFFFFF;
+                        *at2 = PRIM_ADDR(prims);
                         gte_strgb3c(shade);
                         prims[1] = 0xFFFFFF - shade[0];
                         prims[4] = 0xFFFFFF - shade[1];
@@ -576,7 +577,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                     at3 = (u32 *) &ot[DEPTH];
                     a = *at3;
                     prims[7] = b + clut;
-                    *at3 = (u32) prims & 0xFFFFFF;
+                    *at3 = PRIM_ADDR(prims);
                     gte_strgb(&TURNED_COLOR);
                     COLOR = 0xFFFFFF - TURNED_COLOR;
                     prims[0] = a | 0x7000000;
@@ -660,7 +661,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                     a = *at4;
                     gte_strgb(&TURNED_COLOR);
                     COLOR = 0xFFFFFF - TURNED_COLOR;
-                    *at4 = (u32) prims & 0xFFFFFF;
+                    *at4 = PRIM_ADDR(prims);
                     prims[0] = a | 0x9000000;
                     a = COLOR;
                     if (flags & 0x80) {
@@ -793,7 +794,11 @@ lists:
         }
         tag = 0xFFFFFF;
         prims[0] = 0x1FFFFFF;
+#ifdef TARGET_PC
+        tag = PRIM_ADDR(prims);
+#else
         tag &= (u32) prims;
+#endif
         prims[1] = 0;
         prims += 2;
         D_800910AC[list & 1] = (SpriteWords *) prims;
@@ -803,18 +808,18 @@ lists:
             prims[2] = 0;
             prims[3] = 0x47DC0000;
             prims[4] = 0;
-            tag = (u32) prims & 0xFFFFFF;
+            tag = PRIM_ADDR(prims);
             prims += 5;
         }
         prims[0] = tag | 0x1000000;
         prims[1] = D_8008F6AC | 0x17;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 2;
         prims[0] = tag | 0x3000000;
         prims[1] = 0x60080000;
         prims[2] = 0x140014;
         prims[3] = 0x140118;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 4;
         D_800910B4[list & 1] = (SpriteWords *) prims;
         prims[0] = tag | 0x4000000;
@@ -822,11 +827,11 @@ lists:
         prims[2] = 0x64003C;
         prims[3] = 0x33580000;
         prims[4] = 0x3300C8;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 5;
         prims[0] = tag | 0x1000000;
         prims[1] = D_8008F6AC | 6;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 2;
         D_800910BC[list & 1] = (SpriteWords *) prims;
         xy = 0xAA0030;
@@ -836,13 +841,13 @@ lists:
             prims[2] = xy;
             prims[3] = 0x359800C8;
             prims[4] = 0xD000C;
-            tag = (u32) prims & 0xFFFFFF;
+            tag = PRIM_ADDR(prims);
             prims += 5;
             xy += 7;
         }
         prims[0] = tag | 0x1000000;
         prims[1] = D_8008F6AC | 6;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 2;
         D_800910EC[list & 1] = tag;
     }
@@ -949,7 +954,11 @@ lists:
         }
         tag = 0xFFFFFF;
         prims[0] = 0x1FFFFFF;
+#ifdef TARGET_PC
+        tag = PRIM_ADDR(prims);
+#else
         tag &= (u32) prims;
+#endif
         prims[1] = 0;
         prims += 2;
         D_800910AC[list & 1] = (SpriteWords *) prims;
@@ -959,12 +968,12 @@ lists:
             prims[2] = 0;
             prims[3] = 0x47DC0000;
             prims[4] = 0;
-            tag = (u32) prims & 0xFFFFFF;
+            tag = PRIM_ADDR(prims);
             prims += 5;
         }
         prims[0] = tag | 0x1000000;
         prims[1] = D_8008F6AC | 0x17;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 2;
         angle = 0x800;
         for (j = 0;; j++) {
@@ -994,7 +1003,7 @@ lists:
                 prims[1] = 0x2E000000;
                 prims[2] = points[j][k + 1].word;
                 prims[3] = 0x1F196080 + (k << 5) + (k << 22);
-                tag = (u32) prims & 0xFFFFFF;
+                tag = PRIM_ADDR(prims);
                 prims[4] = points[(j + 1) & 15][k + 1].word;
                 prims[5] = 0x26609F + k * 0x20;
                 prims[6] = points[j][k].word;
@@ -1015,7 +1024,7 @@ lists:
         prims[7] = 0xC800;
         prims[8] = 0;
         prims[9] = 0xC863;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 10;
         prims[0] = tag | 0x9000000;
         prims[1] = 0x2C000000;
@@ -1027,7 +1036,7 @@ lists:
         prims[7] = 0xC800;
         prims[8] = 0;
         prims[9] = 0xC863;
-        tag = (u32) prims & 0xFFFFFF;
+        tag = PRIM_ADDR(prims);
         prims += 10;
         D_800910EC[list & 1] = tag;
     }
@@ -1369,7 +1378,7 @@ const u8 D_8008D8A8[0x100] = {
         prims[2] = xy + at + (across); \
         prims[3] = (texture); \
         prims[4] = (size); \
-        tag = (u32) prims & 0xFFFFFF; \
+        tag = PRIM_ADDR(prims); \
         prims += 5; \
     }
 
@@ -1552,7 +1561,7 @@ u32 *func_80070D7C(GameState *state, u32 *prims, DisplayBuffer *display) {
                 uv = at + 0x8000;
                 prims[3] = row + uv | 0x472D0000;
                 prims[4] = (h + 1) << 16 | w;
-                tag = (u32) prims & 0xFFFFFF;
+                tag = PRIM_ADDR(prims);
                 prims += 5;
                 uv = 1;
                 xy = xy + uv + w;
@@ -1563,7 +1572,7 @@ u32 *func_80070D7C(GameState *state, u32 *prims, DisplayBuffer *display) {
     }
 end:
     prims[0] = tag | 0x1000000;
-    tag = (u32) prims & 0xFFFFFF;
+    tag = PRIM_ADDR(prims);
     prims[1] = D_8008F6AC | 0x1E;
     prims += 2;
     D_8009116C = flags;
@@ -1794,7 +1803,7 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
                 bright = bright | bright << 8 | bright << 16;
                 if (before == new) {
                     prims[0] = tag | 0x2000000;
-                    tag = (u32) prims & 0xFFFFFF;
+                    tag = PRIM_ADDR(prims);
                     prims[1] = bright | 0x68000000;
                     prims[2] = new;
                     prims += 3;
@@ -1818,7 +1827,7 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
                             prims[5] = 0x202020;
                             prims[6] = before;
                             prims[7] = 0x55555555;
-                            tag = (u32) prims & 0xFFFFFF;
+                            tag = PRIM_ADDR(prims);
                             prims += 8;
                         }
                     }

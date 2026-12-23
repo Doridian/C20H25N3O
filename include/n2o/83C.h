@@ -2,6 +2,9 @@
 #ifndef N2O_83C_H
 #define N2O_83C_H
 
+#ifdef TARGET_PC
+#include <stddef.h>
+#endif
 #include "game/display.h"
 #include "game/files.h"
 #include "game/state.h"
@@ -71,6 +74,21 @@ SIZE_CHECK(RumblePatterns, 0x4C);
 #define FREE_END 0x80110994
 #else
 #define FREE_END 0x80111194
+#endif
+
+#ifdef TARGET_PC
+/* The port's variables aren't in the PlayStation's memory, but these are, at
+   the places they have there: where the bss ends, and main's state, in the
+   middle of which the pointers end, longer here (docs/PORT.md, "Memory with an
+   address"). */
+#if VERSION_EU
+#define FREE_START 0x80098980
+#define STATE_BUFFERS 0x8013094C
+#else
+#define FREE_START 0x800969E0
+#define STATE_BUFFERS 0x8013114C
+#endif
+#define MAIN_STATE ((GameState *) (RAM_PTR(u8, STATE_BUFFERS) - offsetof(GameState, buffers)))
 #endif
 
 /* 6CCF8 (handwritten, in .rdata): the unpacker, as boot's and new's */

@@ -41,13 +41,13 @@ def main():
     runs += [(args.bin / 'spu_replay', ['--window', '0', p]) for p in spu]
     for exe, options in runs:
         r = subprocess.run([str(exe), *map(str, options)], capture_output=True, text=True)
-        text = [x for x in r.stdout.splitlines() if not x.startswith('frame ')]
+        text = [x for x in r.stdout.splitlines() if not x.startswith(('frame ', 'records:', 'CD input:'))]
         state = 'ok' if r.returncode == 0 else 'exit code %d' % r.returncode
         if r.returncode == 1 and exe.name == 'gl_replay' and llvmpipe_ok(r.stdout):
             state = 'ok (llvmpipe: at most %d pixels in a frame)' % LLVMPIPE_PIXELS
             text = [x for x in text if 'frames compared' in x]
         print('%s %s: %s\n    %s' % (exe.name, options[-1].name, state,
-                                   '\n    '.join(text[-4:] or [r.stderr.strip()[-300:]])))
+                                   '\n    '.join(text[-6:] or [r.stderr.strip()[-300:]])))
         bad += not state.startswith('ok')
     sys.exit(bad != 0)
 
