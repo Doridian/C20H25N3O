@@ -17,7 +17,8 @@ sectors begin with or always have.
 The first check: each FILE (every file under a directory) is searched whole
 for runs of the bytes of every file of the disc's data track.  A run counts
 at 32 bytes or more with 6 or more different values in it, and not a
-counting table.  Any run of a file but the three programs fails.
+counting table.  Any run of a file but the three programs fails, unless the
+game's C has it whole (eu's language files repeat a line of its credits).
 
 The programs' are told apart by where the port has them from:
 
@@ -184,7 +185,8 @@ def main():
         ours = 0
         for name, src in sources:
             for at, where, n in runs(data, index, src):
-                if name in programs and pieces(src[at:at + n], compiled):
+                # (whole in them: a text of the C's that a language's file has too)
+                if src[at:at + n] in compiled or name in programs and pieces(src[at:at + n], compiled):
                     ours += n
                     continue
                 bad += 1

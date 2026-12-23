@@ -392,13 +392,15 @@ if (only.includes('card')) {
   mine.fill('C20H25N3O', 0x1E000, 0x1F000);
   fs.writeFileSync(path.join(work, 'card.mcd'), mine);
   await page.setInputFiles('#cardimport', path.join(work, 'card.mcd'));
-  await page.waitForTimeout(2000);
+  await until(() => log.some(l => /card 1 put in/.test(l)), 30000);
   check('card', log.some(l => /card 1 put in/.test(l)), 'one loaded while playing, put in');
+  /* (n2o's stand-in goes on, and counts once more in its file, at 0x2000) */
+  mine[0x2000]++;
+  for (let n = 0; n < 60 && !mine.equals(Buffer.from(await readCard() || [])); n++) await page.waitForTimeout(500);
+  await page.waitForTimeout(1500);
   page = await browser();
   await open(ANY);
-  /* (n2o's stand-in went on, and counted once more in its file, at 0x2000) */
   const kept = Buffer.from(await readCard() || []);
-  mine[0x2000]++;
   check('card', kept.equals(mine), 'written to by the program, and kept');
   await page.click('#opensettings');
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#cardexport')]);
