@@ -3637,6 +3637,9 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         end.model = 0;
         end.kind = KIND(0x73);
         end.flags = OBJECT_USED;
+#ifdef TARGET_PC
+        end.unkE = 0; /* (the original leaves what the stack had) */
+#endif
         prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &state->segments[segment], state);
         prim = func_800624FC(prim, &buffer->ot[OT_LENGTH - 2], -(state->cameraAngle * 2) | 0x2000, state,
                              state->unk380 & 0xF,
@@ -4377,6 +4380,9 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         end.model = 0;
         end.kind = KIND(0x73);
         end.flags = OBJECT_USED;
+#ifdef TARGET_PC
+        end.unkE = 0; /* (the original leaves what the stack had) */
+#endif
         prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &state->segments[segment], state);
         prim = func_800624FC(prim, &buffer->ot[OT_LENGTH - 2], -(state->cameraAngle * 2) | 0x2000, state,
                              state->unk380 & 0xF,
@@ -4734,6 +4740,9 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
         end.model = 0;
         end.kind = KIND(0x73);
         end.flags = OBJECT_USED;
+#ifdef TARGET_PC
+        end.unkE = 0; /* (the original leaves what the stack had) */
+#endif
         prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &state->segments[segment], state);
         prim = func_800624FC(prim, &buffer->ot[OT_LENGTH - 2], -(state->cameraAngle * 2) | 0x2000, state,
                              state->unk380 & 0xF,
