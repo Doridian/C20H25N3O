@@ -38,6 +38,8 @@ void func_8002F4F8(Object *object, GameState *state, s32 shift);
 void func_8002F678(Object *object, GameState *state, s32 shift);
 void func_8002F800(Object *object);
 void func_8002F844(Object *object, GameState *state);
+void func_8002F968(Object *objects, s32 arg1, s32 model);
+void func_8002F9F4(Object *objects, s32 arg1, s32 model);
 void func_80030D00(Object *object, GameState *state, s32 shift);
 void func_80030D20(Object *object, GameState *state, s32 shift);
 void func_80030D40(Object *object, s32 tunnelLength);
