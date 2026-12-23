@@ -62,6 +62,7 @@ static struct {
     /* buttons to press by themselves, a frame each */
     u16 queue[QUEUE];
     s32 queued;
+    s32 holding;        /* frames that the first has been held */
     s32 release;        /* a frame without, before the next */
     s32 leave;          /* paused with Escape: "continue", "quit" at once */
     /* the ring of names */
@@ -272,6 +273,7 @@ static void press(u32 bits) {
 
 static void forget(void) {
     c.queued = 0;
+    c.holding = 0;
     c.release = 1;
     c.name = -1;
     c.click = 0;
@@ -306,10 +308,14 @@ static u32 pressed(void) {
         }
         return (c.name & PORT_AREA_DOWN) ? DOWN : UP;
     }
-    if (c.queued == 0 || (c.ring && c.turning)) {
+    if (c.queued == 0 || (c.ring && c.turning && c.holding == 0)) {
         return 0;
     }
     bits = c.queue[0];
+    if (c.ring && ++c.holding < 3) { /* (the ring stops at the same name again after a frame alone) */
+        return bits;
+    }
+    c.holding = 0;
     c.queued--;
     for (i = 0; i < c.queued; i++) {
         c.queue[i] = c.queue[i + 1];

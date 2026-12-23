@@ -245,7 +245,9 @@ if (only.includes('pace')) {
 }
 
 if (only.includes('keys')) {
-  const pressed = () => pads.map(l => l.replace(/^\d+ /, '')).filter(l => !/^-?$/.test(l) && l !== '- 2:-');
+  /* (without what isn't pressed: where the mouse points, and that keys were used last) */
+  const pressed = () => pads.map(l => l.split(' ').slice(1).filter(w => !/^(-|2:-|KEYS|POINT=.*)$/.test(w)).join(' '))
+    .filter((l, i, all) => l !== '' && l !== all[i - 1]);
   /* (the stand-ins are over in some seconds: each part a run of its own) */
   async function playing(): Promise<void> {
     await open(`${ANY} --record-input /dev/stdout`);
@@ -254,13 +256,25 @@ if (only.includes('keys')) {
     await page.waitForTimeout(1200);
   }
   await playing();
-  for (const k of ['Enter', 'x', 'ArrowUp', 'q', 'ShiftRight']) {
+  for (const k of ['Enter', 'a', 'ArrowUp', 'q', 'ShiftRight']) {
     await page.keyboard.down(k);
     await page.waitForTimeout(120);
     await page.keyboard.up(k);
     await page.waitForTimeout(120);
   }
-  check('keys', pressed().join(' ') === 'START CROSS UP L1 SELECT', 'the keyboard: ' + pressed().join(' '));
+  check('keys', pressed().join(' ') === 'KEY=CONFIRM KEY=LEFT KEY=UP KEY=SWITCH KEY=WEAPON', 'the keyboard: ' + pressed().join(' '));
+  await playing();
+  const canvas = there(await page.locator('#canvas').boundingBox(), 'the picture');
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+  check('keys', pressed().join(' ') === 'KEY=LASER KEY=CLICK' && pads.some(l => {
+    const at = /POINT=(\d+),(\d+)/.exec(l);
+    return at !== null && Math.abs(+at[1] - 2048) < 40 && Math.abs(+at[2] - 2048) < 40;
+  }), 'the mouse, in the picture\'s middle: ' + pressed().join(' '));
   await playing();
   for (const b of ['TRIANGLE', 'START']) {
     const box = there(await page.locator(`#touch [data-b="${b}"]`).boundingBox(), 'on-screen ' + b);

@@ -730,8 +730,12 @@ static uint16_t keys_as_pad(const PortInput *in) {
     if (in->wheel) {
         b |= in->wheel > 0 ? PAD_LEFT : PAD_RIGHT;
     }
-    if (in->keys & PORT_KEY_CLICK) { /* (the choice between languages is made left and right) */
+    if (in->keys & PORT_KEY_CLICK) {
+#if VERSION_EU /* (new chooses between languages left and right) */
         b |= in->x < PORT_POINT_ONE / 4 ? PAD_LEFT : in->x > PORT_POINT_ONE * 3 / 4 ? PAD_RIGHT : PAD_CROSS;
+#else
+        b |= PAD_CROSS;
+#endif
     }
     return b;
 }

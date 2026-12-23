@@ -2267,6 +2267,11 @@ u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style
     s32 c;
 #endif
 
+#ifdef TARGET_PC
+    if (text == NULL) {
+        text = ""; /* (no code entered yet: the PlayStation reads its kernel's memory at 0) */
+    }
+#endif
 #if VERSION_EU
     c = *text;
     if (c == '}') {
@@ -7758,7 +7763,18 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     case 0x18: /* and at the game's end, with the way to save them */
         state->unk394 = 0;
         prim = func_800619B8(prim, &buffer->ot[4], state);
+#ifdef TARGET_PC
+        {
+            TextStyle style = D_80090638;
+
+            if (port_keys_shown()) {
+                style.x -= 44; /* ("[Enter] next" is wider than the button's picture) */
+            }
+            prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &style);
+        }
+#else
         prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &D_80090638);
+#endif
         prim = func_80029744(prim, state, buffer, (fade << 16) | 2, 7);
         if (pressed & 0x8000) {
             func_8004C4E0(0x3C);
