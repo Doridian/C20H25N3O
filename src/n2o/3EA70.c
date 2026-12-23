@@ -1394,13 +1394,12 @@ u32 *func_80060F50(u32 *prim, u32 *ot, RECT *rect, s32 time) {
 }
 
 #ifdef NON_MATCHING
-/* 304 differing words (us 304, eu 304): registers and the order of the corners' sums */
+/* 58 differing words (us 58, eu 58): `prim` and `u2` in each other's registers, `swap` in t2 and not `xy0` */
 /* The ground behind a menu's window: a tunnel of tiles that move, in six rings above, below and at each side of
  * `rect`'s height.  It comes in while `time` goes down and is gone from 0xFF on. */
 u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     s32 ys[6];
-    u32 *entries = ot + 0x1B5;
-    u32 clock = state->frames;
+    u32 clock;
     u32 *entry;
     u32 last;
     u32 glow;
@@ -1414,31 +1413,28 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     s32 dx2;
     u32 u;
     u32 u2;
-    u32 firstU;
     u32 v;
+    u32 firstU;
     u32 v2;
-    u32 swap;
+    u32 xy0;
     s32 side;
     s32 i;
-    u32 xy0;
-    u32 xy2;
-    u32 uv0;
-    u32 uv1;
-    u32 uv2;
-    u32 uv3;
-    u32 xy1;
-    u32 xy3;
 
-    if (time == 0 || time >= 0xFF) {
+    ot += 0x1B5;
+    clock = state->frames;
+    if (time == 0) {
+        return prim;
+    }
+    if (time >= 0xFF) {
         return prim;
     }
     time >>= 1;
     time = 0x80 - time;
     glow = clock;
+    time >>= 1;
     if (glow & 0x80) {
         glow = ~glow;
     }
-    time >>= 1;
     glow &= 0x7F;
     glow = glow * time >> 8;
     if (clock & 0x100) {
@@ -1448,6 +1444,11 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     }
     time = time | (time << 8) | (time << 16) | 0x2C000000;
     time += glow;
+    y = rect->y;
+    x = y >> 1;
+    ys[0] = x << 16;
+    ys[3] = (SCREEN_HEIGHT - x) << 16;
+    x = y * 42 / 50;
     x2 = 0x140;
     dx = 0x170;
     dx2 = 0x120;
@@ -1455,16 +1456,11 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     u = glow & 0x7F;
     glow += 0x40;
     glow >>= 7;
-    y = rect->y;
-    x = y >> 1;
-    ys[0] = x << 16;
-    ys[3] = (SCREEN_HEIGHT - x) << 16;
+    ys[1] = x << 16;
     ys[2] = y << 16;
     ys[5] = (SCREEN_HEIGHT - y) << 16;
-    x = y * 42 / 50;
-    ys[1] = x << 16;
-    ys[4] = (SCREEN_HEIGHT - x) << 16;
     y = 0;
+    ys[4] = (SCREEN_HEIGHT - x) << 16;
     y2 = ys[0];
     x = 0;
     if (glow & 0x80) {
@@ -1475,40 +1471,44 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     v2 = (glow << 8) + 0x7700;
     u2 = u + 0x20;
     firstU = u;
-    entry = entries;
+    entry = ot;
     for (side = 0; side < 6; side++) {
-        next = x2;
+        glow = x2;
         nextY = y2;
         last = *entry;
         for (i = 0; i < 8;) {
-            xy0 = y | (x >> 3);
-            xy2 = y2 | (x2 >> 3);
+            u32 xy2, uv0, uv1, uv2, swap, uv3;
 
+            xy0 = x >> 3;
             x += dx;
+            xy2 = x2 >> 3;
             x2 += dx2;
             swap = v2;
             uv1 = swap + u;
             uv3 = swap + u2;
-            v2 = v;
-            v = swap;
-            uv0 = v2 + u;
-            uv2 = v2 + u2;
-            i++;
             prim[0] = last | 0x09000000;
+            v2 = v;
+            uv0 = v2 + u;
+            xy0 = y | xy0;
+            uv2 = v2 + u2;
+            prim[4] = y | (x >> 3);
             last = PRIM_ADDR(prim);
+            v = swap;
+            xy2 = y2 | xy2;
             prim[1] = time;
             prim[2] = xy0;
-            prim[3] = uv0 | 0x3FE00000;
-            prim[4] = y | (x >> 3);
+            uv0 |= 0x3FE00000;
+            prim[3] = uv0;
             prim[5] = uv1 + 0x9A0000;
             prim[6] = xy2;
             prim[7] = uv2;
             prim[8] = y2 | (x2 >> 3);
             prim[9] = uv3;
             prim += 10;
+            i++;
         }
         dx = dx2;
-        x = next;
+        x = glow;
         u += 0x20;
         y = nextY;
         u &= 0x7F;
@@ -1528,7 +1528,7 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             y = SCREEN_HEIGHT << 16;
             y2 = ys[3];
             u = firstU;
-            entry = entries;
+            entry = ot;
             dx = 0x170;
             break;
         case 3:
@@ -1548,45 +1548,49 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     y = 0;
     dx = SCREEN_HEIGHT << 13;
     u = firstU;
-    entry = entries;
+    entry = ot;
     y2 = ys[0];
     u2 = u + 0x20;
     dx2 = (SCREEN_HEIGHT - (y2 >> 15)) << 13;
     for (side = 0; side < 6; side++) {
-        next = x2;
-        nextY = y2;
+        glow = x2;
         last = *entry;
+        nextY = y2;
         for (i = 0; i < 8;) {
-            xy0 = (y & 0xFFFF0000) | x;
-            xy2 = (y2 & 0xFFFF0000) | x2;
+            u32 xy2, uv0, uv1, uv2, swap, uv3;
 
+            xy0 = y & 0xFFFF0000;
             y += dx;
-            y2 += dx2;
+            xy2 = y2 & 0xFFFF0000;
             swap = v2;
             uv1 = swap + u;
             uv3 = swap + u2;
+            prim[0] = last | 0x09000000;
+            xy0 = xy0 | x;
             v2 = v;
-            v = swap;
             uv0 = v2 + u;
             uv2 = v2 + u2;
-            i++;
-            prim[0] = last | 0x09000000;
+            y2 += dx2;
             last = PRIM_ADDR(prim);
             prim[1] = time;
             prim[2] = xy0;
-            prim[3] = uv0 | 0x3FE00000;
+            v = swap;
+            uv0 |= 0x3FE00000;
+            prim[3] = uv0;
             prim[4] = (y & 0xFFFF0000) | x;
+            xy2 = xy2 | x2;
             prim[5] = uv1 + 0x9A0000;
             prim[6] = xy2;
             prim[7] = uv2;
             prim[8] = (y2 & 0xFFFF0000) | x2;
             prim[9] = uv3;
             prim += 10;
+            i++;
         }
         dx = dx2;
-        x = next;
-        y = nextY;
+        x = glow;
         *entry-- = last;
+        y = nextY;
         switch (side) {
         case 0:
             y2 = ys[1];
@@ -1602,7 +1606,7 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             y = 0;
             dx = SCREEN_HEIGHT << 13;
             y2 = ys[0];
-            entry = entries;
+            entry = ot;
             u += 0x20;
             break;
         case 3:
