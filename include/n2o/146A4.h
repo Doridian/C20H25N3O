@@ -78,7 +78,7 @@ void func_80039258(Object *object, GameState *state);
 void func_80039408(Object *object, GameState *state, s32 a2);
 void func_800395A8(Object *object, GameState *state, s32 a2);
 void func_800397EC(GameState *state, Object *object, s32 player);
-void func_8003996C(s32 segment, s32 toRing, GameState *state);
+void func_8003996C(u16 segment, u16 toRing, GameState *state);
 s32 func_80039BC0(GameState *state, Object *object, s32 angle);
 void func_80039D94(Object *object, Player *player);
 void func_80039E50(GameState *state);

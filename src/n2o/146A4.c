@@ -3,6 +3,7 @@
 #include "game/player.h"
 #include "game/state.h"
 #include "game/timing.h"
+#include "psyq/gte.h"
 #include "n2o/146A4.h"
 #include "n2o/1AE4C.h"
 #include "n2o/2AE10.h"
@@ -30,11 +31,13 @@ extern u8 D_8008F4AC[8]; /* the shots a weapon to pick up gives */
 extern u8 D_8008F4B4[]; /* twice: count, (face, row)... */
 
 s16 D_8008F4CE; /* the turn from a ship to what it last hit (func_80039BC0) */
+extern KindLight *D_8007F664[KIND_COUNT]; /* what func_80039E50 calls for each kind */
+extern u16 D_8007F83C[KIND_COUNT]; /* the number of the hint for each kind */
 extern u16 D_8007F9B6; /* in the sounds' table */
 
 /* Which of the first ring's sides an angle is on: `unkC0` says where on the
    circumference each starts. */
-static inline s32 findSide(GameState *state, u32 angle) {
+static inline u8 findSide(GameState *state, u32 angle) {
     u16 *starts = state->rings[0].unkC0;
     s32 i;
 
@@ -408,7 +411,103 @@ again:
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035978);
+void func_80035978(GameState *state, s32 flags) {
+    FaceRow *rows = state->shownFaces;
+    UnkStruct_800357E4 *light = state->lights;
+    s32 sides = flags & 0x30;
+    u8 i;
+    s32 side;
+    s16 distance;
+    u32 color;
+
+    flags &= 1;
+    for (i = 0;; light++, i++) {
+        if (i >= 8) {
+            return;
+        }
+        if (light->kind == 0) {
+            continue;
+        }
+        side = light->unk1;
+        distance = light->distance;
+        if (!(sides & side)) {
+            switch (light->kind) {
+            case 0xD:
+            case 0xE:
+                color = 0x9B5528;
+                break;
+            case KIND(0x3C):
+                color = 0x9B9B9B;
+                break;
+            case 0xA:
+                color = 0x9B1414;
+                break;
+            case 9:
+#if VERSION_EU
+            case 0x22:
+#endif
+                color = 0x787800;
+                break;
+            case 0xB:
+                color = 0x149B14;
+                break;
+            case 0xC:
+                color = 0x50A000;
+                break;
+            case 0xF:
+            case KIND(0x37):
+                color = 0x640A00;
+                break;
+            case 0x1A:
+                color = 0xFFFFFF;
+                break;
+            case 0x10:
+                color = 0x9B7300;
+                break;
+            case 0x11:
+                color = 0x2B2B9B;
+                break;
+            case 0x16:
+                color = 0x502814;
+                break;
+            case 0x14:
+                color = 0x8A0000;
+                break;
+            case 0x19:
+                color = 0x0A8C0A;
+                break;
+            case 0x13:
+                color = 0x690000;
+                break;
+            case 0x1B:
+            case 0x1C:
+                color = 0x7C380C;
+                break;
+            case KIND_CATERPILLAR:
+                color = 0x644646;
+                break;
+            case 0x17:
+                color = 0xB40000;
+                break;
+            case KIND(0x2C):
+            case KIND(0x2D):
+                color = 0x466446;
+                break;
+            default:
+                goto move;
+            }
+            func_80035870(rows, side & 0xF, distance, color);
+        }
+    move:
+        if (!flags) {
+            distance += SEGMENT_LENGTH;
+            if (distance > 0x5000) {
+                light->kind = 0;
+            }
+            light->distance = distance;
+        }
+    }
+}
 
 #ifdef NON_MATCHING
 /* 6 differing words (us 6, eu 6): two registers exchanged */
@@ -452,7 +551,119 @@ void func_80035B50(GameState *state, Object *object, s32 row, s32 side) {
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035B50);
 #endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035C00);
+void func_80035C00(GameState *state, Object *object, s32 row, s32 side) {
+    Object *new = D_800911AC;
+    Object *end;
+    Object **at;
+    Face *faces;
+    Face *face1, *face2, *face3;
+    u32 time, count, most;
+    s32 behind, length;
+    s32 position;
+    u32 n;
+    s32 to;
+    u32 i;
+
+    count = object->unkA;
+    if (row < 0) {
+        return;
+    }
+    if (row < 6 || row >= 0x15) {
+        object->unk5 &= 0xFC;
+    } else {
+        object->unk5 |= 1;
+    }
+    if ((u32) row >= 3) {
+        object->unk5 &= 0x3F;
+    } else if (!(object->unk5 & 0x40)) {
+        object->unk5 |= 0xC0;
+        func_8004DB58(state, 0x27, object, 2);
+    }
+    time = count;
+    end = &D_80091640[72];
+    count = time >> 4;
+    behind = row - 2;
+    most = 0x9C;
+    faces = state->shownFaces[behind];
+    position = object->position;
+    position -= time * 8;
+    length = state->tunnelLength;
+    for (i = 0;; i++) {
+        if (i >= 0x18) {
+            goto done;
+        }
+        if (count == 0) {
+            goto done;
+        }
+        count--;
+        if (new >= end) {
+            goto done;
+        }
+        behind--;
+        faces -= RING_POINTS;
+        if (behind < 0) {
+            goto done;
+        }
+        position -= SEGMENT_LENGTH;
+        if (position < 0) {
+            position += length;
+        } else if ((u32) position >= (u32) length) {
+            position -= length;
+        }
+        at = &state->objectsAt[behind + 1];
+        new->next = *at;
+        *at = new;
+        new->position = position;
+        new->angle = object->angle;
+        new->kind = 0x1E;
+        new->model = 0;
+        new->unk8 = time;
+        if (most < time) {
+            new->unkA = most;
+        } else {
+            new->unkA = time;
+        }
+        new->flags = OBJECT_USED;
+        if (time >= 0xD) {
+            time -= 0xC;
+        }
+        n = time >> 3;
+        n &= 3;
+        if (n == 3) {
+            n = 1;
+        }
+        to = side + n - 2;
+        to &= 0xF;
+        face1 = faces + to;
+        n = face1->color.c.b;
+        n += 0x32;
+        if (n > 0xFF) {
+            n = 0xFF;
+        }
+        face1->color.c.b = n;
+        to++;
+        to &= 0xF;
+        face2 = faces + to;
+        n = face2->color.word;
+        n &= 0xFF000000;
+        n += 0xFF8080;
+        face2->color.word = n;
+        to++;
+        to &= 0xF;
+        face3 = faces + to;
+        n = face3->color.c.b;
+        n += 0x32;
+        if (n > 0xFF) {
+            n = 0xFF;
+        }
+        face3->color.c.b = n;
+        most += 0x18;
+        new++;
+    }
+done:
+    D_800911AC = new;
+    func_8003855C(state, object, row, side);
+}
 
 void func_80035EA0(GameState *state, Object *object, s32 row, s32 side) {
     Object *new = D_800911AC;
@@ -506,7 +717,89 @@ void func_80035EA0(GameState *state, Object *object, s32 row, s32 side) {
     D_800911AC = new;
 }
 
+#ifdef NON_MATCHING
+/* 55 differing words (us 55, eu 55): registers; the same instructions but for one order */
+void func_80035F64(GameState *state, Object *object, s32 row, s32 side) {
+    s32 amount = 0xF0;
+    s32 step = 0;
+    Object *new = D_800911AC;
+    Object *end = &D_80091640[72];
+    s32 position = object->position;
+    s32 count = object->unk8 >> 2;
+    s32 at, distance;
+
+    if (count >= 0xB) {
+        count = 0xA;
+    }
+    row -= 2;
+    if (row <= 0) {
+        return;
+    }
+    at = position - 0x100;
+    if (at < 0) {
+        at += state->tunnelLength;
+    }
+    if (state->view == 2) {
+        distance = at - state->cameraNextRing2;
+    } else {
+        distance = at - state->cameraNextRing;
+    }
+    if (distance < 0) {
+        distance += state->tunnelLength;
+    }
+    distance += 0x200;
+    distance >>= 9;
+    new->next = state->objectsAt[distance + 1];
+    state->objectsAt[distance + 1] = new;
+    new->position = at;
+    new->flags = OBJECT_USED;
+    new->model = 0;
+    new->angle = object->angle;
+    new->kind = KIND_SHOT_3;
+    new->unkA = step;
+    new->unk8 = object->unk8;
+    new++;
+    for (;;) {
+        Face *face = state->shownFaces[row] + side;
+        s32 n = face->color.c.g;
+
+        n += amount;
+        count--;
+        position -= SEGMENT_LENGTH;
+        if (n > 0xFF) {
+            n = 0xFF;
+        }
+        face->color.c.g = n;
+        if (new > end) {
+            break;
+        }
+        if (row <= 0) {
+            break;
+        }
+        if (count <= 0) {
+            break;
+        }
+        row--;
+        if (position < 0) {
+            position += state->tunnelLength;
+        }
+        new->next = state->objectsAt[row + 1];
+        state->objectsAt[row + 1] = new;
+        new->position = position;
+        amount -= 0x15;
+        new->flags = OBJECT_USED;
+        new->model = 0;
+        new->angle = object->angle;
+        new->kind = KIND_SHOT_3;
+        new->unk8 = object->unk8;
+        new->unkA = step++;
+        new++;
+    }
+    D_800911AC = new;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80035F64);
+#endif
 
 void func_80036124(GameState *state, Object *object, s32 row, s32 side) {
     s32 time = object->unkA;
@@ -2280,8 +2573,6 @@ void func_80038E8C(GameState *state, Object *object, s32 row, s32 side) {
     face->color.c.b = r;
 }
 
-#ifdef NON_MATCHING
-/* 16 differing words (us 16, eu 16): registers */
 void func_80038EF8(Object *object, GameState *state) {
     s32 used = 0;
     s32 at, bit;
@@ -2317,9 +2608,6 @@ void func_80038EF8(Object *object, GameState *state) {
         object->position -= state->tunnelLength;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80038EF8);
-#endif
 
 s32 func_8003908C(GameState *state, s32 a1) {
     s32 first = state->cameraPosition;
@@ -2432,8 +2720,6 @@ again:
     goto again;
 }
 
-#ifdef NON_MATCHING
-/* 21 differing words (us 21, eu 21): registers */
 void func_80039258(Object *object, GameState *state) {
     s32 position;
     s32 used;
@@ -2481,12 +2767,7 @@ void func_80039258(Object *object, GameState *state) {
     side = findSide(state, n);
     func_800357E4(state, (side & 0xF) | both, object->kind);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039258);
-#endif
 
-#ifdef NON_MATCHING
-/* 15 differing words (us 14, eu 15): registers */
 void func_80039408(Object *object, GameState *state, s32 a2) {
     s32 side;
     Object *new;
@@ -2515,11 +2796,62 @@ void func_80039408(Object *object, GameState *state, s32 a2) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039408);
-#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800395A8);
+void func_800395A8(Object *object, GameState *state, s32 a2) {
+    s32 position, length;
+    s32 moved;
+    s32 model;
+    Object *other;
+    Object *new;
+    s32 side;
+    u32 i;
+
+    position = func_80039150(state, (object->unk13 >> 2) & 3);
+    length = state->tunnelLength;
+    moved = position - object->position;
+    if (moved < 0) {
+        moved += length;
+    }
+    model = object->unkA;
+    other = &state->objects[32];
+    for (i = 0;; other++, i++) {
+        if (i >= 0x68) {
+            goto done;
+        }
+        if ((other->kind == KIND_CATERPILLAR || other->kind == KIND(0x2C)) && (u16) other->unkA == model) {
+            side = findSide(state, other->angle);
+            func_800357E4(state, side & 0xF, other->kind);
+            position = other->position;
+            position += moved;
+            if (position >= length) {
+                position -= length;
+            }
+            other->position = position;
+            other->unk13 = 0;
+        }
+    }
+done:
+    if (a2 != 0 && (u32) state->unk324 < 0x11) {
+        object->unk10 = 0;
+        new = findFree(&state->objects[32], 0x68);
+        if (new != NULL) {
+            new->unk13 = 3;
+            new->unk10 = 0;
+            *new = *object;
+            new->kind = KIND(0x2C);
+            new->model = 0x1C;
+            new->unkF = 2;
+            a2 = 0xA;
+            if ((s32) object < (s32) new) {
+                a2 = 9;
+            }
+            func_8002EB50(object, state, a2);
+            if (object->unkE != 0) {
+                state->unk414 += 2;
+            }
+        }
+    }
+}
 
 void func_800397EC(GameState *state, Object *object, s32 player) {
     Rumble *rumble;
@@ -2574,9 +2906,205 @@ void func_800397EC(GameState *state, Object *object, s32 player) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003996C);
+void func_8003996C(u16 segment, u16 toRing, GameState *state) {
+    u32 near;
+    s32 *timer;
+    u32 count;
+    Face *rows;
+    Face *to;
+    Face *from;
+    Face *faces;
+    u32 shield;
+    u8 i, j;
+    u32 color, top;
+    u32 shaded;
+    u32 sum, texture;
+    s32 left;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_80039BC0);
+    near = ((u32) (toRing * 85) >> 8) + 0x1F4;
+    timer = &state->unk284;
+    count = state->segmentCount;
+    rows = state->shownFaces[1];
+    if (state->view == 2) {
+        timer = &state->unk32C;
+    }
+    near += state->shakeTimer << 4;
+    left = *timer;
+    if (left != 0) {
+        near -= left << 7;
+        left--;
+        *timer = left;
+    }
+    shield = 0;
+    faces = state->faces[0];
+    if (state->viewMode == 2) {
+        shield = state->players[0].shieldTime;
+        if (shield != 0) {
+            if (shield >= 0x100) {
+                shield = 0xFF;
+            }
+            shield <<= 16;
+        }
+    }
+    if (segment >= count) {
+        segment = 0;
+    }
+    to = rows;
+    near += 0x668;
+    for (i = 0; i < SHOWN_SEGMENTS; i++) {
+        from = faces + segment * RING_POINTS;
+        segment++;
+        gte_lddp(near);
+        if (segment >= count) {
+            segment = 0;
+        }
+        if (i < 3) {
+            near -= 0x29E;
+        } else {
+            near += 0xDC;
+        }
+        if (shield != 0) {
+            j = 0;
+            do {
+                color = from->color.word;
+                j++;
+                if (color & 0x1000000) {
+                    texture = from->u.word;
+                    to->color.word = color;
+                    to->u.word = texture;
+                } else {
+                    gte_ldrgb_v(color);
+                    gte_dpcs();
+                    color &= 0xFF000000;
+                    to->u.word = from->u.word;
+                    gte_strgb(&shaded);
+                    top = shaded;
+                    sum = top + shield;
+                    if (sum > 0xFFFFFF) {
+                        to->color.word = top | color | 0xFF0000;
+                    } else {
+                        to->color.word = sum | color;
+                    }
+                }
+                from++;
+                to++;
+            } while (j < 16);
+        } else {
+            j = 0;
+            do {
+                color = from->color.word;
+                j++;
+                if (color & 0x1000000) {
+                    texture = from->u.word;
+                    to->color.word = color;
+                    to->u.word = texture;
+                } else {
+                    gte_ldrgb_v(color);
+                    gte_dpcs();
+                    color &= 0xFF000000;
+                    to->u.word = from->u.word;
+                    gte_strgb(&shaded);
+                    to->color.word = shaded | color;
+                }
+                from++;
+                to++;
+            } while (j < 16);
+        }
+    }
+}
+
+s32 func_80039BC0(GameState *state, Object *object, s32 angle) {
+    Object *ship;
+    u32 kind = object->kind;
+    u32 before, range;
+    s32 half;
+    s32 distance;
+    u32 turn, part;
+    s32 bit;
+    u16 i;
+
+    ship = state->objects;
+    if (kind == KIND_TERMITE) {
+        before = 0x80;
+        range = object->unkA * 32 + 0x100;
+    } else {
+        before = 0x80;
+        range = 0x100;
+        if (kind == 8) {
+            range = 0x400;
+            before = 0x200;
+        }
+    }
+    half = state->tunnelLength >> 1;
+    for (i = 0;; i++, ship++) {
+        if (i >= 2) {
+            return 0;
+        }
+        if (ship->flags & 0x2000) {
+            continue;
+        }
+        if (!(ship->flags & OBJECT_USED)) {
+            continue;
+        }
+        distance = ship->position;
+        distance += 0xC8;
+        distance -= object->position;
+        if (distance > half) {
+            distance -= half * 2;
+        }
+        distance = -distance;
+        if (distance > half) {
+            distance -= half * 2;
+        }
+        distance += before;
+        if ((u32) distance >= range) {
+            continue;
+        }
+        turn = object->angle - ship->angle + angle;
+        if (kind == KIND(0x32)) {
+            part = turn >> 9;
+            bit = 1 << ((8 - part) & 7);
+            turn &= 0x1FF;
+            if (object->unk5 & bit) {
+                turn = angle * 2;
+            } else {
+                state->unk2CC = bit | (part << 16);
+            }
+        }
+        turn &= 0xFFF;
+        if (turn >= angle * 2) {
+            continue;
+        }
+        turn *= 2;
+        turn -= angle;
+        if (turn < angle * 2) {
+            if (state->players[i].jump != 0) {
+                switch (kind) {
+                case 5:
+                case 6:
+                case 7:
+                case 9:
+                case 0xA:
+                case 0xB:
+                case 0x13:
+                case 0x16:
+                case 0x18:
+                case 0x1B:
+                case 0x21:
+                case KIND(0x27):
+                case KIND_CATERPILLAR:
+                case KIND(0x2C):
+                case KIND(0x2D):
+                    goto hit;
+                }
+            }
+            return i + 1;
+        }
+        D_8008F4CE = turn;
+    hit:
+        return i + 9;
+    }
+}
 
 void func_80039D94(Object *object, Player *player) {
     object->flags = OBJECT_USED;
@@ -2881,7 +3409,117 @@ void func_8003B0C8(GameState *state, Object *object, s32 row, s32 side) {
     face5->color.c.r = r;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_8003B210);
+void func_8003B210(void) {
+    D_8007F664[KIND_SHIP1] = func_8003B0C8;
+    D_8007F664[KIND_SHIP2] = func_8003B0C8;
+    D_8007F664[KIND_PLAYER1_SHOT] = func_8003AEE8;
+    D_8007F664[KIND_PLAYER2_SHOT] = func_8003AFD8;
+    D_8007F664[0x5] = func_800375A0;
+    D_8007F664[0x6] = func_800375A0;
+    D_8007F664[KIND(0x34)] = func_800375A0;
+    D_8007F664[0x7] = func_80035B50;
+    D_8007F664[KIND_YELLOW_BEETLE] = func_8003861C;
+    D_8007F664[KIND(0x22)] = func_8003855C;
+    D_8007F664[KIND(0x6D)] = func_8003855C;
+    D_8007F664[KIND_TERMITE] = func_80035C00;
+    D_8007F664[KIND_COCOON] = func_80038DAC;
+    D_8007F664[0xA] = func_8003861C;
+    D_8007F664[0xE] = func_80038E20;
+    D_8007F664[KIND_SCORPION] = func_8003855C;
+    D_8007F664[0xB] = func_80038334;
+    D_8007F664[KIND_BUTTERFLY] = func_80038288;
+    D_8007F664[KIND(0x23)] = func_80037388;
+    D_8007F664[KIND_COIN] = func_8003745C;
+    D_8007F664[KIND(0x36)] = func_80036EA4;
+    D_8007F664[KIND(0x37)] = func_800386C0;
+    D_8007F664[KIND_WASP] = func_80038B44;
+    D_8007F664[KIND(0x58)] = func_80038CC8;
+    D_8007F664[KIND(0x3A)] = func_8003AD58;
+    D_8007F664[KIND(0x3F)] = func_800376E8;
+    D_8007F664[KIND(0x41)] = func_80038E8C;
+    D_8007F664[KIND(0x3D)] = func_800386C0;
+    D_8007F664[KIND_FIREWALL] = func_80038010;
+    D_8007F664[KIND_SHOT_0] = func_800377F8;
+    D_8007F664[KIND_SHOT_1] = func_80037E34;
+    D_8007F664[KIND_SHOT_2] = func_80037AD8;
+    D_8007F664[KIND(0x52)] = func_80037BF8;
+    D_8007F664[KIND(0x4B)] = func_80036760;
+    D_8007F664[KIND(0x47)] = func_80036A04;
+    D_8007F664[KIND(0x46)] = func_80036A7C;
+    D_8007F664[KIND(0x49)] = func_80036C30;
+    D_8007F664[KIND_SHOT_3] = func_80035F64;
+    D_8007F664[KIND(0x53)] = func_80036D0C;
+    D_8007F664[KIND(0x54)] = func_80036D0C;
+    D_8007F664[KIND_MOSQUITO] = func_8003851C;
+    D_8007F664[KIND_FLY] = func_8003851C;
+    D_8007F664[KIND(0x55)] = func_80036D74;
+    D_8007F664[KIND_COLORADO_BEETLE] = func_80036E18;
+    D_8007F664[KIND_TARANTULA] = func_800387A8;
+    D_8007F664[KIND(0x59)] = func_80036B54;
+    D_8007F664[KIND_SHOT_4] = func_80036584;
+    D_8007F664[KIND(0x5B)] = func_80036204;
+    D_8007F664[KIND(0x63)] = func_8003642C;
+    D_8007F664[KIND_WEAPON] = func_80036FF0;
+    D_8007F664[KIND(0x4E)] = func_80036204;
+    D_8007F664[KIND_BLACK_WIDOW] = func_800387A8;
+    D_8007F664[0x14] = func_8003861C;
+    D_8007F664[KIND_SHOT_5] = func_800370EC;
+    D_8007F664[KIND(0x66)] = func_800370EC;
+    D_8007F664[KIND(0x32)] = func_80035EA0;
+    D_8007F664[KIND(0x26)] = func_8003855C;
+    D_8007F664[KIND_SHOT_6] = func_80037230;
+    D_8007F664[0x21] = func_80037250;
+    D_8007F664[KIND_SHOT_7] = func_80037270;
+    D_8007F664[KIND(0x27)] = func_8003732C;
+    D_8007F664[KIND_FIREFLY] = func_80038924;
+    D_8007F664[KIND(0x2F)] = func_80038A54;
+    D_8007F664[KIND(0x30)] = func_80038B0C;
+    D_8007F664[KIND_WOOD_LOUSE] = func_800379C4;
+    D_8007F664[0x1C] = func_800386C0;
+    D_8007F664[KIND(0x70)] = func_80037A08;
+    D_8007F664[KIND_CATERPILLAR] = func_800386C0;
+    D_8007F664[0x20] = func_80038850;
+    D_8007F664[KIND(0x2C)] = func_800386C0;
+    D_8007F664[KIND(0x6E)] = func_80036348;
+    D_8007F664[KIND(0x75)] = func_80036348;
+    D_8007F664[KIND_DRILL] = func_80036124;
+    D_8007F664[KIND(0x2D)] = func_800386C0;
+    D_8007F664[KIND_ANT] = func_8003841C;
+    D_8007F83C[KIND_YELLOW_BEETLE] = 2;
+    D_8007F83C[0xA] = 2;
+    D_8007F83C[0xB] = 2;
+    D_8007F83C[KIND_COCOON] = 4;
+    D_8007F83C[0xE] = 4;
+    D_8007F83C[KIND_COIN] = 6;
+    D_8007F83C[KIND_SCORPION] = 5;
+    D_8007F83C[KIND(0x3A)] = 1;
+    D_8007F83C[KIND_WEAPON] = 12;
+    D_8007F664[KIND(0x5C)] = func_80036204;
+#if VERSION_EU
+    D_8007F664[0x22] = func_800386C0;
+#endif
+    D_8007F83C[KIND_MOSQUITO] = 15;
+    D_8007F83C[KIND_WASP] = 13;
+    D_8007F664[KIND(0x4D)] = func_80036204;
+    D_8007F664[KIND(0x28)] = func_800386C0;
+    D_8007F83C[KIND_BLACK_WIDOW] = 16;
+    D_8007F83C[KIND_BUTTERFLY] = 14;
+    D_8007F83C[KIND_CATERPILLAR] = 20;
+    D_8007F83C[KIND_WOOD_LOUSE] = 19;
+    D_8007F83C[KIND_FLY] = 18;
+    D_8007F83C[KIND_MUSHROOM] = 21;
+    D_8007F83C[KIND_DRILL] = 22;
+    D_8007F664[KIND_BONUS_EGG] = func_800386C0;
+    D_8007F83C[KIND_ANT] = 40;
+    D_8007F83C[KIND_TERMITE] = 37;
+    D_8007F664[KIND(0x72)] = func_80036204;
+    D_8007F83C[KIND_TARANTULA] = 38;
+    D_8007F83C[KIND_FIREFLY] = 41;
+    D_8007F83C[KIND_BONUS_EGG] = 42;
+    D_8007F83C[KIND_COLORADO_BEETLE] = 39;
+    D_8007F83C[0x14] = 36;
+    D_8007F83C[0x20] = 43;
+}
 
 void func_8003B784(GameState *state, Object *object, s32 player) {
     Player *ship;
