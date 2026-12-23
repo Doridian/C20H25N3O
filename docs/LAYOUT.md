@@ -3,26 +3,42 @@
 ## The disc
 
 `tools/disc.py extract <v>` cuts the data track into `assets/disc/files/`
-(every file: plain ones as their data, the movies' and XA audio's as raw
-2336-byte Mode 2 sectors), `assets/disc/meta/` (the sectors no file owns) and
-`layout.yaml`, and `disc.py build` puts them together again. Sync, headers,
-EDC and ECC are recomputed for all 13,799 (us) and 27,297 (eu) sectors; no
-sector needs a fix-up.
+(plain files as their data, the streams as raw 2336-byte Mode 2 sectors),
+`assets/disc/meta/` (the system area) and `layout.yaml`: the volume
+descriptor's fields and the files and directories in their order on the disc,
+with their dates. `disc.py build` makes the track from them. The volume
+descriptors, the path tables, the directories' records and the sectors'
+sync, headers, EDC and ECC are all made; none of the 13,799 (us) and 27,297
+(eu) sectors needs a fix-up.
 
 | file | what |
 | --- | --- |
 | `SLUS_006.37` / `SLES_008.09` | `boot`. us's disc has a `SLES_008.09` as well: another eu build ("us's leftover `SLES_008.09`", below), which SYSTEM.CNF doesn't name |
 | `NEW.EXE`, `N2O.EXE` | `new` and `n2o` |
 | `*.SXA`, us's `N2O.STR` | streams (raw sectors) |
-| `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`, `SHIP.TIM`, eu's `WARNING.TIM` | the game's data; formats in phase 5 |
+| `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`, `SHIP.TIM`, eu's `WARNING.TIM` | the game's data (docs/ASSETS.md) |
 | `LANG/?LANG.TXT` | the texts, one file a language (us: English) |
-| `CHECKSUM.BIN` | pairs of words, a size and a sum by the look of it, checked by the programs |
+| `CHECKSUM.BIN` | 12 pairs of words: a file's words and their sum, which `n2o` checks the files it loads against |
 | `VERSION.TXT` (us) | `B1.9` |
-| `DA/N2O01.RAW`-`N2O10.RAW` | the CD audio tracks by name: their directory records point past the data track, into tracks 2-11. `disc.py` keeps the records (they are in the directory's sector) and has no file for them |
+| `DA/N2O01.RAW`-`N2O10.RAW` | the CD audio tracks by name: records that point past the data track, to where the sound of tracks 2-11 starts (150 sectors into each). `layout.yaml` has them as `audio`, and their places follow from the data track's length |
 
 The ten audio tracks are the same on both discs.
 
-**Not yet:** files can't move or grow past their sectors (phase 5).
+**Files can grow and move.** The programs look files up by name: `new`'s
+`func_new_800218F0` fills a table at `80010000` with `CdSearchFile` and the
+disc's table of contents, and `n2o`'s `func_80055294` and `new`'s
+`func_new_800217EC` look there first and ask `CdSearchFile` for the rest. No
+sector number in the programs was found.
+
+`make move-check` shows it: the original's disc with its plain files (not the
+programs, SYSTEM.CNF and CHECKSUM.BIN) 8 sectors longer each, played with
+nobody at the pads against the original. In us 26 of 27 files move, by up to
+48 sectors; in eu 23 of 30, by up to 88. Over 11,000 frames, every picture of
+the original's (8,606 different ones in us, 6,160 in eu) is shown within 120
+frames of when it was, but for some of `n2o`'s loading screen (44 frames in
+us, 324 in eu): its meter goes as far as the files have come. It doesn't show
+that a longer file's new contents are used, or that files may grow without
+end: each is loaded into memory of some size.
 
 ## The programs
 
