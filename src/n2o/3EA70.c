@@ -1000,6 +1000,37 @@ extern struct {
     s32 unk8[2];
 } D_800912BC[4];
 
+extern TextItem D_8007EA4C[14]; /* the pause menu's texts */
+extern char *D_8008EBC4[4];     /* the sound's modes */
+extern char *D_8008EC18;        /* "Track %d" */
+extern char *D_8008EC1C;        /* "Play random" */
+extern char *D_8008EC20;        /* "Play in order" */
+extern s32 D_8008FA7C;          /* the CD's track */
+extern u32 D_80083F20[64];      /* the colours a ship can have */
+extern s32 D_8008F608[RING_POINTS]; /* two rings' points on the screen */
+extern s32 D_8008F648[RING_POINTS];
+extern TextStyle D_80090B3C;
+DEFINED_IN_ASM(D_80090B3C, 16)
+extern TextStyle D_80090B4C;
+DEFINED_IN_ASM(D_80090B4C, 16)
+u32 D_80090B60;
+extern u8 D_80090B64[4]; /* by the sound's mode: which loudspeakers are on, a bit each */
+extern u16 D_80090B90[0x24]; /* by a face's kind: & 0x3F its bytes, >> 8 what func_8006CF4C changes in it */
+extern char *D_80090D98[12]; /* by track: who made it, and */
+extern char *D_80090DC8[12]; /* what it is called */
+s32 D_80091238;
+extern s32 D_800913AC;
+
+/* a part of the texture page, of any size (0x64) */
+typedef struct PrimSpriteSized {
+    OTTag tag;
+    u32 color;
+    u32 xy0;
+    u32 clut;
+    u32 size; /* the height in the upper half */
+} PrimSpriteSized;
+SIZE_CHECK(PrimSpriteSized, 0x14);
+
 /* the menus set `gameState` with the three bytes behind it, as a word */
 #define GAME_STATE(state) (*(s32 *) &(state)->gameState)
 
@@ -1040,7 +1071,332 @@ void func_800666C8(GameState *state) {
    right change it */
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800667E0);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
+/* a loudspeaker of the sound's mode */
+#define SPEAKER(up, uv, w, h)                          \
+    SET_TAG(prim, entry, 4);                           \
+    ((PrimSpriteSized *) prim)->color = color | 0x64000000;   \
+    ((PrimSpriteSized *) prim)->xy0 = xy - ((up) << 16);    \
+    ((PrimSpriteSized *) prim)->clut = (uv);                \
+    ((PrimSpriteSized *) prim)->size = ((h) << 16) | (w);   \
+    entry = PRIM_ADDR(prim);                           \
+    prim += 5;                                         \
+    xy += (w) + 2;
+
+/* the sound's screen: its mode, three volumes, the track */
+u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade) {
+    TextStyle style;
+    CdlATV mix;
+    s32 y = 0x5A;
+    u32 tag = fade >> 3;
+    s32 skip = 2000;
+    s32 step = 0;
+    s32 repeat = 1;
+    u32 pressed;
+    s32 setting;
+    s32 count;
+    u32 entry;
+    u32 row;
+    s32 value;
+    char *text;
+    u32 flags;
+
+    D_800901EC = 0x20;
+    pressed = state->pads & ~state->padsBefore;
+    switch (D_80090B60) {
+    case 0:
+        setting = SETTING_MODE;
+        repeat = 0;
+        count = 3;
+        break;
+    case 1:
+        setting = SETTING_SFX;
+        count = 32;
+        break;
+    case 2:
+        setting = SETTING_AMBIENT;
+        count = 32;
+        break;
+    case 3:
+        setting = SETTING_MUSIC;
+        count = 32;
+        break;
+    default:
+        setting = SETTING_TRACK;
+        count = D_8008FF80->trackCount + 2;
+        if (D_800903BC) {
+            skip = 2;
+        }
+        break;
+    }
+    if (pressed & 0x10) {
+        if (D_80090B60 != 0) {
+            D_80090B60--;
+        } else {
+            D_80090B60 = 4;
+        }
+        func_8004C4E0(0x2C);
+    } else if (pressed & 0x40) {
+        if (D_80090B60 != 4) {
+            D_80090B60++;
+        } else {
+            D_80090B60 = 0;
+        }
+        func_8004C4E0(0x2C);
+    } else {
+        if (pressed & 0x80) {
+            step--;
+            D_80091238 = 15;
+        } else if (repeat && (state->pads & 0x80)) {
+            if (--D_80091238 == 0) {
+                step--;
+                D_80091238 = 2;
+            }
+        }
+        if (pressed & 0x20) {
+            step++;
+            D_80091238 = 15;
+        } else if (repeat && (state->pads & 0x20)) {
+            if (--D_80091238 == 0) {
+                step++;
+                D_80091238 = 2;
+            }
+        }
+    }
+    if (step != 0) {
+        s32 before;
+
+        value = D_8008E884.values[setting];
+        before = value;
+        if (step < 0) {
+            if (value == 0) {
+                if (count != 32) {
+                    value = count - 1;
+                }
+            } else {
+                value--;
+                if (value == skip) {
+                    value--;
+                }
+            }
+        } else {
+            if ((u32) value >= (u32) (count - 1)) {
+                if (count != 32) {
+                    value = 0;
+                }
+            } else {
+                value++;
+                if (value == skip) {
+                    value++;
+                }
+            }
+        }
+        if (before != value) {
+            D_8008E884.values[setting] = value;
+            switch (D_80090B60) {
+            case 1:
+                func_8004C914();
+                break;
+            case 0:
+                D_8007EA4C[9].width = 0;
+                /* fallthrough */
+            case 3: {
+                u32 volume = D_8008E884.values[SETTING_MUSIC] * 0x83C / 0x100;
+                s32 mode;
+
+                if (volume > 0xFF) {
+                    volume = 0xFF;
+                }
+                mix.val0 = volume;
+                mix.val1 = 0;
+                mix.val2 = volume;
+                mix.val3 = 0;
+                mode = D_8008E884.values[SETTING_MODE];
+                if (mode == 2) {
+                    volume >>= 1;
+                    mix.val0 = volume;
+                    mix.val1 = volume;
+                    mix.val2 = volume;
+                    mix.val3 = volume;
+                }
+                if (mode == 3) {
+                    mode = 0;
+                }
+                D_8008F6B0 = mode;
+                func_8004C9A0(&mix);
+                break;
+            }
+            case 4:
+                func_8004CEDC(D_8008E884.values[SETTING_TRACK], 0);
+                break;
+            }
+            func_8004C4E0(count == 32 ? 0x2C : 0x1B);
+        }
+    }
+    prim = func_80029694(prim, buffer, 0x7C - fade, 0x46, 0xC2);
+    entry = buffer->ot[3];
+    for (row = 0;; row++) {
+        if (row >= 5) {
+            goto done;
+        }
+        switch (row) {
+        case 0: {
+            u32 xy = ((y + 0x12) << 16) + (fade * 2 + 0x98);
+            u32 first = xy;
+            u8 on;
+            u32 i, j;
+
+            value = D_8008E884.values[SETTING_MODE];
+            on = D_80090B64[value];
+            for (i = 0;; i++) {
+                if (i >= 2) {
+                    goto drawn;
+                }
+                for (j = 0;; j++) {
+                    u32 color;
+                    s32 page;
+
+                    if (j >= 5) {
+                        goto next;
+                    }
+                    if (on & 1) {
+                        color = 0x26060FF;
+                        page = 0x3B;
+                    } else {
+                        color = 0x2383838;
+                        page = 0x5B;
+                        if (i == 0) {
+                            page = 0x3B;
+                        }
+                    }
+                    if (j != 2) {
+                        if (j != (j < 3 ? 1 : 3)) {
+                            SPEAKER(20, 0x486D80D8, 30, 20);
+                        } else {
+                            SPEAKER(48, 0x47ED628C, 32, 48);
+                        }
+                    } else {
+                        SPEAKER(28, 0x482D70AC, 38, 28);
+                    }
+                    on >>= 1;
+                    SET_TAG(prim, entry, 1);
+                    ((PrimPage *) prim)->page = D_8008F6AC | page;
+                    entry = PRIM_ADDR(prim);
+                    prim += 2;
+                }
+            next:
+                xy = first + 0x20002;
+            }
+        drawn:
+            text = D_8008EBC4[value];
+            break;
+        }
+        case 1:
+            value = D_8008E884.values[SETTING_SFX];
+            text = D_8007EA4C[3].u.text;
+            goto bar;
+        case 2:
+            value = D_8008E884.values[SETTING_AMBIENT];
+            text = D_8007EA4C[5].u.text;
+            goto bar;
+        case 3:
+            value = D_8008E884.values[SETTING_MUSIC];
+            text = D_8007EA4C[7].u.text;
+        bar: {
+            u32 xy = ((y + 2) << 16) + (fade * 2 + 0x98);
+            u32 at = xy;
+            u32 i;
+
+            for (i = 0; i < 32; i++) {
+                SET_TAG(prim, entry, 4);
+                ((PrimSpriteSized *) prim)->color = 0x66805C44;
+                ((PrimSpriteSized *) prim)->xy0 = at;
+                ((PrimSpriteSized *) prim)->clut = 0x47ADF0F8;
+                ((PrimSpriteSized *) prim)->size = (12 << 16) | 5;
+                entry = PRIM_ADDR(prim);
+                prim += 5;
+                at += 6;
+            }
+            xy += 0x60002;
+            SET_TAG(prim, entry, 8);
+            ((PrimG4 *) prim)->color0 = 0x3A404040;
+            ((PrimG4 *) prim)->xy0 = xy;
+            ((PrimG4 *) prim)->color1 = 0xFFFFFF;
+            ((PrimG4 *) prim)->xy1 = xy + value * 6;
+            ((PrimG4 *) prim)->color2 = 0;
+            ((PrimG4 *) prim)->xy2 = xy - 0x50000;
+            ((PrimG4 *) prim)->color3 = 0;
+            ((PrimG4 *) prim)->xy3 = xy + (value * 6 - 0x50000);
+            entry = PRIM_ADDR(prim);
+            prim += 9;
+            SET_TAG(prim, entry, 8);
+            ((PrimG4 *) prim)->color0 = 0x3A404040;
+            ((PrimG4 *) prim)->xy0 = xy;
+            ((PrimG4 *) prim)->color1 = 0xFFFFFF;
+            ((PrimG4 *) prim)->xy1 = xy + value * 6;
+            ((PrimG4 *) prim)->color2 = 0x890000;
+            ((PrimG4 *) prim)->xy2 = xy + 0x50000;
+            ((PrimG4 *) prim)->color3 = 0;
+            ((PrimG4 *) prim)->xy3 = xy + (value * 6 + 0x50000);
+            entry = PRIM_ADDR(prim);
+            prim += 9;
+            SET_TAG(prim, entry, 1);
+            ((PrimPage *) prim)->page = D_8008F6AC | 0x3B;
+            entry = PRIM_ADDR(prim);
+            prim += 2;
+            break;
+        }
+        case 4: {
+            char *name = NULL;
+            u32 track;
+
+            value = D_8008E884.values[SETTING_TRACK];
+            track = D_8008FA7C - 2;
+            text = D_80090D98[0];
+            if (D_800903BC == 1 && track < 12) {
+                text = D_80090D98[track];
+                name = D_80090DC8[track];
+            }
+            D_80090B3C.x = ((u32) func_800280A0(text) >> 1) - 0x1C;
+            prim = func_80062A28(text, prim, &buffer->ot[2], tag, &D_80090B3C);
+            if (name != NULL) {
+                D_80090B4C.x = ((u32) func_800280A0(name) >> 1) - 0x1C;
+                prim = func_80062A28(name, prim, &buffer->ot[2], tag, &D_80090B4C);
+            }
+            if (value == 0) {
+                text = D_8008EC20;
+            } else if (value == 1) {
+                text = D_8008EC1C;
+            } else {
+                text = (char *) state->text;
+                func_800567AC(text, D_8008EC18, value - 1);
+            }
+            break;
+        }
+        }
+        style.y = y;
+        style.x = -0x28 - ((u32) func_800280A0(text) >> 1);
+        flags = 0;
+        if (row == D_80090B60) {
+            flags = 0x8000;
+            style.shadow = 0x202030;
+            style.color = 0xE0E0FF;
+        } else {
+            style.shadow = 0x101010;
+            style.color = 0x606060;
+        }
+        prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &style);
+        y += 0x14;
+        if (fade != 0) {
+            fade -= 0x10;
+            if ((s32) fade < 0) {
+                fade = 0;
+            }
+        }
+    }
+done:
+    buffer->ot[3] = entry;
+    return prim;
+}
 
 /* starts the menus over: the title's screen fades in */
 void func_800674CC(GameState *state) {
@@ -1204,9 +1560,343 @@ void func_8006C8FC(s16 turnZ, s16 turnY, s16 turnX, MATRIX *m) {
     m->t[2] += v.vz;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CAB0);
+#define LINE(p) ((PrimLineG3 *) (p))
+#define FACE(p) ((PrimF4 *) (p))
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CF4C);
+/* The tunnel behind the menus, as lines over see-through faces: from
+   `distance` on, `speed` further along than in the last frame. */
+u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 distance, u32 a4, s32 speed) {
+    SVECTOR v[3];
+    MATRIX m;
+    u32 rgb;
+    u32 tint;
+    u8 count;
+    u16 part;
+    s32 segments;
+    s32 depth;
+    u32 bright;
+    u32 *entryAt;
+    u32 before;
+    u32 entry;
+    u32 length;
+    u32 segment;
+    s32 marked;
+    u32 *words; /* prim's */
+    s32 *near;
+    s32 *far;
+    s32 *other;
+    u32 first, others;
+    u8 i;
+
+    func_80033608(state);
+    tint = 0x700000;
+    if (a4 >= 15) {
+        tint = 0x70;
+    }
+    v[0].vx = 0;
+    v[0].vy = 0;
+    v[0].vz = 0;
+    RotMatrix_gte(&v[0], &m);
+    m.t[0] = 0;
+    m.t[1] = 0;
+    m.t[2] = distance;
+    segments = state->segmentCount;
+    length = state->tunnelLength;
+    segment = state->unk304;
+    segment += speed;
+    while (segment >= length) {
+        segment -= length;
+    }
+    state->unk304 = segment;
+    state->objects[0].position = segment;
+    state->objects[1].position = segment;
+    state->players[0].position = segment;
+    state->players[1].position = segment;
+    speed = ~segment & (SEGMENT_LENGTH - 1);
+    segment /= SEGMENT_LENGTH;
+    near = D_8008F608;
+    far = D_8008F648;
+    count = 0;
+    part = speed;
+    gte_SetRotTransMatrix(&m);
+    func_8006C4D0(near, state, v, segment);
+    segment++;
+    if ((s32) segment >= segments) {
+        segment = 0;
+    }
+    func_8006C708(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX, &m, speed);
+    other = near;
+    near = far;
+    far = other;
+    depth = (((u32) distance >> 4) - 0x100) * 4;
+    gte_lddp(depth);
+    gte_ldrgb_v(0x404040);
+    gte_dpcs();
+    gte_strgb(&rgb);
+    entryAt = &buffer->ot[0x1B1];
+    bright = rgb;
+    entry = *entryAt;
+    do {
+        before = bright;
+        depth += 200;
+        gte_lddp(depth);
+        gte_ldrgb_v(0x404040);
+        gte_dpcs();
+        gte_strgb(&rgb);
+        bright = rgb;
+        gte_ldrgb_v(tint);
+        gte_dpcs();
+        gte_strgb(&rgb);
+        others = rgb;
+        gte_ldrgb_v(0x7070);
+        gte_dpcs();
+        gte_strgb(&rgb);
+        first = rgb;
+        gte_SetTransMatrix(&m);
+        func_8006C4D0(near, state, v, segment);
+        marked = segment & 0xF;
+        words = prim;
+        for (i = 0; i < RING_POINTS; i++) {
+            u32 xy;
+u32 next;
+next = i + 1;
+ do {
+ if (next >= RING_POINTS) {
+ next = 0;
+ }
+ } while (0);
+            words[1] = (before & 0xFFFFFF) | 0x5A000000;
+            if ((s32) state->faces[segment][i].color.word >= 0) {
+                words[3] = before;
+                xy = far[i];
+                words[10] = xy;
+                words[2] = xy;
+                words[5] = bright;
+                xy = far[next];
+                words[11] = xy;
+                words[4] = xy;
+                xy = near[next];
+                words[12] = near[i];
+                words[13] = xy;
+                words[6] = xy;
+                words[7] = 0x55555555;
+                words += 8;
+                SET_TAG(prim, entry, 7);
+                entry = PRIM_ADDR(prim);
+                prim += 8;
+                SET_TAG(prim, entry, 5);
+                if (i == marked) {
+                    words[1] = first | 0x2A000000;
+                } else {
+                    words[1] = others | 0x2A000000;
+                }
+                entry = PRIM_ADDR(prim);
+                words += 6;
+                prim += 6;
+            }
+        }
+        count++;
+        segment++;
+        if ((s32) segment >= segments) {
+            segment = 0;
+        }
+        func_8006C8FC(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX, &m);
+        other = near;
+        near = far;
+        far = other;
+    } while (count < 20);
+    *entryAt = entry;
+    v[0].vx = 0;
+    v[0].vy = 0;
+    v[0].vz = SEGMENT_LENGTH - 1 - part;
+    gte_ldv0(&v[0]);
+    gte_rtps();
+    gte_stsxy(&D_800913AC);
+    return prim;
+}
+
+/* A copy of a ship's model in front of `end`, in the colours chosen: look[0]
+   to [2] the colours, [3] which of the pictures on it. */
+Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
+    u32 colors[3];
+    u32 rgb;
+    u32 picture = look[3] & 0xF;
+    s32 large;
+    u32 row, column, page;
+    TmdObject *object;
+    TmdFace *face;
+    Tmd *tmd;
+    s32 size;
+    u32 what;
+    s32 groups;
+    s32 *from, *to;
+    s32 left;
+    u32 i;
+
+    for (i = 0; i < 3; i++) {
+        colors[i] = D_80083F20[(0x3F - *look++) & 0x3F];
+    }
+    object = state->models->objects;
+    object += model;
+    /* the faces lie in front of the next object's points */
+    size = (s32) object[0].primitives;
+    what = (s32) object[1].vertices - size;
+    size = what;
+    what += sizeof(Tmd) + sizeof(TmdObject);
+    end -= what;
+    tmd = (Tmd *) end;
+    tmd->id = 0x41;
+    tmd->flags = 0;
+    tmd->objectCount = 1;
+    groups = object->primitiveCount;
+    from = (s32 *) object;
+    face = (TmdFace *) &tmd->objects[0];
+    to = (s32 *) face;
+    i = sizeof(TmdObject) / 4;
+    do {
+        *to++ = *from++;
+    } while (--i != 0);
+    face = (TmdFace *) ((TmdObject *) face + 1);
+    tmd->objects[0].primitives = face;
+    left = size / 4;
+    from = (s32 *) object->primitives;
+    to = (s32 *) face;
+    while (left != 0) {
+        *to++ = *from++;
+        left--;
+    }
+    large = D_800903C4;
+    row = (picture >> 3) + 9;
+    column = (picture & 3) << 6;
+    page = picture & 4;
+nextKind: {
+        s32 colorCount = 1;
+        u32 uvCount = 0;
+        u32 faces = face->words[0];
+        s32 colorAt = 0;
+
+        what = D_80090B90[(faces >> 16) & 0x3F];
+        faces &= 0xFFFF;
+        switch (what >> 8) {
+        case 1:
+            colorAt = 1;
+            break;
+        case 2:
+            colorAt = 4;
+            uvCount = 3;
+            break;
+        case 3:
+            colorAt = 5;
+            uvCount = 4;
+            break;
+        case 4:
+            colorAt = 1;
+            colorCount = 2;
+            break;
+        case 5:
+            colorAt = 1;
+            colorCount = 3;
+            break;
+        case 6:
+            colorAt = 1;
+            colorCount = 4;
+            break;
+        case 7:
+            colorAt = 4;
+            uvCount = 3;
+            colorCount = 3;
+            break;
+        case 8:
+            colorAt = 5;
+            uvCount = 4;
+            colorCount = 4;
+            break;
+        default:
+            colorCount = 0;
+            break;
+        }
+        what &= 0x3F;
+        do {
+            u32 *color = face->words;
+
+            if (uvCount != 0) {
+                u32 uv0 = face->words[1];
+
+                if (uv0 >> 16 == 0x102C) {
+                    if (large) {
+                        u32 pageBits = page << 12;
+                        u32 rowBits = row << 16;
+                        u32 low = uv0 & 0xFFFF;
+                        u32 uv1 = face->words[2];
+                        u32 add;
+
+                        uv0 &= 0xFFFF0000;
+                        uv0 += ((picture << 6) + 1) << 16;
+                        low = uv0 + low * 2;
+                        add = column + pageBits;
+                        low += add;
+                        uv1 = (uv1 & 0xFFFF) * 2 + add + rowBits;
+                        face->words[1] = low;
+                        face->words[2] = uv1;
+                        for (i = 2; i < uvCount; i++) {
+                            face->words[1 + i] = face->words[1 + i] * 2 + add;
+                        }
+                    } else {
+                        face->words[1] = uv0 + (picture << 22) + (picture << 5);
+                        face->words[2] += picture << 5;
+                        for (i = 2; i < uvCount; i++) {
+                            face->words[1 + i] += picture << 5;
+                        }
+                    }
+                }
+            }
+            if (colorCount != 0) {
+                u32 was;
+                s32 count = colorCount;
+                s32 which = 0;
+                s32 byGreen = 0;
+                s32 red, green, blue;
+
+                color += colorAt;
+                was = *color;
+                red = was & 0xFF;
+                green = (was >> 8) & 0xFF;
+                blue = (was >> 16) & 0xFF;
+                if (red == 0) {
+                    if (blue == green) {
+                        byGreen = 1;
+                        which = 1;
+                    }
+                } else if (blue == 0) {
+                    if (green == 0) {
+                        which = 2;
+                    } else if (red == green) {
+                        which = 3;
+                    }
+                }
+                if (which != 0) {
+                    do {
+                        was = *color;
+                        gte_ldrgb_v(colors[which - 1]);
+                        if (byGreen) {
+                            gte_lddp(0x1000 - ((was >> 8) & 0xFF) * 32);
+                        } else {
+                            gte_lddp(0x1000 - (was & 0xFF) * 32);
+                        }
+                        gte_dpcs();
+                        gte_strgb(&rgb);
+                        *color++ = (rgb & 0xFFFFFF) | (was & 0xFF000000);
+                    } while (--count != 0);
+                }
+            }
+            face = (TmdFace *) ((u8 *) face + what);
+        } while (--faces != 0);
+        if (--groups != 0) {
+            goto nextKind;
+        }
+    }
+    return (Tmd *) end;
+}
 
 /* the players' ships in their colours, if they aren't there already: player
    2's at the end of loadBuffer, player 1's in front of it */
