@@ -1849,38 +1849,38 @@ u32 *func_80061E34(u32 *tag, u32 *prim, s32 angle) {
 }
 
 #ifdef NON_MATCHING
-/* 343 differing words (us 343, eu 343): registers and the order of the corners */
+/* 2 differing words (us 2, eu 2): the `move` of row2 = row and the `addu` of x before it change places */
 /* A tunnel of five rings behind the menu's wheel, turned by `angle`; with & 0x2000 without the wheel's marks. */
 u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page) {
-    s32 v;
-    s32 v2;
-    s32 v3;
-    s32 brightV;
-    s32 brightV2;
-    s32 brightV3;
-    u32 clut = 0x3FE00000 - (page << 22);
-    u32 bright;
-    u32 turn;
-    u32 fade;
-    u32 ring;
-    u32 page2 = D_8008F6AC;
-    u32 last;
-    u32 color;
-    u32 clock;
-    u32 a;
-    u32 u2;
-    s32 shift;
-    u32 i;
-    u32 dark;
-    s32 vA;
-    s32 vB;
-    s32 vC;
-    u32 at;
-    s32 x;
+    s32 rows[2][3]; /* the three rows of the texture: at the start, and from `bright` on */
+    s32 clut;
+    s32 bright;
+    s32 start;
+    s32 fade;
+    s32 ring;       /* the clock's turns first */
+    s32 row;
+    s32 row2;
+    s32 row3;
+    s32 a;          /* also the sine's word, and its row down */
     s32 xy;
     s32 inner;
-    s32 y;
+    s32 clock;
+    s32 step;
+    s32 color;
+    s32 i;
+    s32 last;
+    s32 dark;
+    s32 shift;
+    s32 x;
+    s32 turn;
+    s32 uv;
+    s32 sum;
+    s32 next;       /* the inner corner to come; also a corner of the texture */
+    s32 page2;
 
+    page2 = D_8008F6AC;
+    clut = 0x3FE00000;
+    clut -= page << 22;
     state->unk36A = 0;
     if (!(angle & 0x2000)) {
         prim = func_80061C50(D_80083DA0, 0x20, entry, prim, angle, 0xB8, SCREEN_HEIGHT / 2);
@@ -1913,7 +1913,7 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
         clock = ~clock;
     }
     clock &= 0x7F;
-    clock >>= 1;
+    clock = (u32) clock >> 1;
     if (a & 0x100) {
         clock <<= 8;
     } else if (a & 0x200) {
@@ -1923,136 +1923,168 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     color = color | (color << 8) | (color << 16) | 0x2C000000;
     color += clock;
     clock = a;
-    ring = clock >> 7;
+    ring = (u32) clock >> 7;
     a = ring + 1;
-    bright = ~(clock >> 3) & 0xF;
+    bright = ~((u32) clock >> 3) & 0xF;
     if (a & 0x40) {
         a = ~a;
     }
     a &= 0x3F;
     a <<= 8;
-    vA = a + 0x6000;
-    vB = vA + 0x1F00;
-    vC = vA + 0xF00;
-    brightV = vA;
-    brightV2 = vB;
-    brightV3 = vC;
+    a += 0x6000;
+    row = a;
+    row2 = row + 0x1F00;
+    row3 = row + 0xF00;
+    rows[1][0] = row;
+    rows[1][1] = row2;
+    rows[1][2] = row3;
     a = ring;
     if (ring & 0x40) {
-        a = ~ring;
+        a = ~a;
     }
     a &= 0x3F;
     a <<= 8;
-    vA = a + 0x6000;
-    vB = vA + 0x1F00;
-    vC = vA + 0xF00;
-    turn = angle >> 1;
-    fade = (color & 0xFF) >> 4;
-    v = vA;
-    v2 = vB;
-    v3 = vC;
-    for (ring = 0; ring < 5; ring++) {
+    a += 0x6000;
+    row = a;
+    row2 = row + 0x1F00;
+    row3 = row + 0xF00;
+    angle >>= 1;
+    start = angle;
+    fade = color & 0xFF;
+    fade = (u32) fade >> 4;
+    rows[0][0] = row;
+    rows[0][1] = row2;
+    rows[0][2] = row3;
+    for (ring = 0; (u32) ring < 5; ring++) {
+        turn = start;
         dark = 0;
         i = 0;
-        at = turn;
-        vA = v;
-        vB = v2;
-        vC = v3;
-        y = D_80085D9C[at & 0xFFF];
-        at += 0x80;
-        x = (y << 16) >> (shift + 16);
-        y >>= shift;
-        xy = ((y + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | ((x + 0xB8) & 0xFFFF);
-        inner = (((y >> 1) + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | (((x + 0x170) >> 1) & 0xFFFF);
+        row = rows[0][0];
+        row2 = rows[0][1];
+        row3 = rows[0][2];
+        a = D_80085D9C[turn & 0xFFF];
+        turn += 0x80;
+        x = a << 16;
+        x >>= shift + 16;
+        a >>= shift;
+        xy = ((a + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | ((x + 0xB8) & 0xFFFF);
+        inner = (((a >> 1) + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | (((x + 0x170) >> 1) & 0xFFFF);
         do {
             if (i == bright) {
-                vC = brightV3;
+                row3 = rows[1][2];
                 if (i & 1) {
-                    vB = brightV;
-                    vA = brightV2;
+                    row2 = rows[1][0];
+                    row = rows[1][1];
                 } else {
-                    vA = brightV;
-                    vB = brightV2;
+                    row = rows[1][0];
+                    row2 = rows[1][1];
                 }
             }
-            if (i >= 8) {
+            if ((u32) i >= 8) {
                 clock++;
             } else {
                 clock--;
             }
             clock &= 0x7F;
-            u2 = clock + 0x20;
-            y = D_80085D9C[at & 0xFFF];
+            step = clock + 0x20;
+            a = D_80085D9C[turn & 0xFFF];
             prim[0] = last | 0x09000000;
-            last = PRIM_ADDR(prim);
             prim[1] = color - dark;
             prim[2] = xy;
+            prim[3] = (row + clock) | clut;
             prim[6] = inner;
-            prim[3] = (vA + clock) | clut;
-            prim[5] = (vC + clock) | 0x9A0000;
-            prim[7] = vA + u2;
-            x = (y << 16) >> (shift + 16);
-            y >>= shift;
-            prim[9] = vC + u2;
-            xy = ((y + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | ((x + 0xB8) & 0xFFFF);
-            inner = (((y >> 1) + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | (((x + 0x170) >> 1) & 0xFFFF);
-            prim[4] = xy;
-            prim[8] = inner;
+            prim[5] = (row3 + clock) | 0x9A0000;
+            last = PRIM_ADDR(prim);
+            prim[7] = row + step;
+            x = a << 16;
+            x >>= shift + 16;
+            a >>= shift;
+            inner = ((a + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | ((x + 0xB8) & 0xFFFF);
+            next = (((a >> 1) + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | (((x + 0x170) >> 1) & 0xFFFF);
+            prim[4] = inner;
+            prim[8] = next;
+            prim[9] = row3 + step;
             prim += 10;
-            if (i >= 8) {
+            if ((u32) i >= 8) {
                 clock++;
             } else {
                 clock--;
             }
             clock &= 0x7F;
-            u2 = clock + 0x20;
-            at += 0x80;
-            a = vB;
-            vB = vA;
-            vA = a;
-            y = D_80085D9C[at & 0xFFF];
+            step = clock + 0x20;
+            xy = inner;
+            inner = next;
+            turn += 0x80;
+            a = row2;
+            sum = a + clock;
+            row2 = row;
+            x = a + step;
+            row = a;
+            a = D_80085D9C[turn & 0xFFF];
             prim[0] = last | 0x09000000;
             last = PRIM_ADDR(prim);
-            at += 0x80;
-            i++;
             prim[1] = color;
-            dark += fade;
-            prim[7] = a + u2;
-            x = (y << 16) >> (shift + 16);
-            y >>= shift;
+            next = sum;
+            prim[3] = next | clut;
             prim[4] = xy;
+            prim[7] = x;
             prim[8] = inner;
-            prim[5] = vC + clock + 0x9A0000;
-            prim[3] = (a + clock) | clut;
-            prim[9] = vC + u2;
-            xy = ((y + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | ((x + 0xB8) & 0xFFFF);
-            inner = (((y >> 1) + (SCREEN_HEIGHT / 2 << 16)) & 0xFFFF0000) | (((x + 0x170) >> 1) & 0xFFFF);
-            prim[2] = xy;
-            prim[6] = inner;
+            prim[5] = row3 + clock + 0x9A0000;
+            x = a << 16;
+            x >>= shift + 16;
+            a >>= shift;
+            next = a + (SCREEN_HEIGHT / 2 << 16);
+            next &= 0xFFFF0000;
+            inner = next | ((x + 0xB8) & 0xFFFF);
+            next = a >> 1;
+            next += (SCREEN_HEIGHT / 2 << 16);
+            next &= 0xFFFF0000;
+            next |= ((x + 0x170) >> 1) & 0xFFFF;
+            prim[2] = inner;
+            prim[6] = next;
+            prim[9] = row3 + step;
             prim += 10;
-        } while (i < 16);
-        clock = u2;
+            xy = inner;
+            inner = next;
+            turn += 0x80;
+            dark += fade;
+            i++;
+        } while ((u32) i < 16);
+        clock = step;
         shift++;
     }
-    clock = u2 & 0x7F;
-    u2 = clock + 0x20;
-    prim[2] = prim[12] = (SCREEN_HEIGHT / 2 - 8) << 16 | 0xC0;
-    prim[5] = prim[15] = (vA + clock) | 0x9A0000;
-    prim[7] = prim[17] = vB + u2;
-    prim[8] = prim[18] = (SCREEN_HEIGHT / 2 + 8) << 16 | 0xB0;
-    a = vB + clock;
+    clock = step & 0x7F;
+    step = clock + 0x20;
+    uv = row2 + clock;
+    inner = (SCREEN_HEIGHT / 2 - 8) << 16 | 0xC0;
+    prim[2] = inner;
+    prim[12] = inner;
+    dark = (SCREEN_HEIGHT / 2 - 8) << 16 | 0xB0;
+    inner = (row + clock) | 0x9A0000;
+    xy = SCREEN_HEIGHT / 2 << 16 | 0xB8;
+    prim[5] = inner;
+    prim[15] = inner;
+    inner = row2 + step;
+    prim[7] = inner;
+    prim[17] = inner;
+    inner = (SCREEN_HEIGHT / 2 + 8) << 16 | 0xB0;
+    prim[8] = inner;
+    prim[18] = inner;
     prim[0] = last | 0x09000000;
-    last = PRIM_ADDR(prim);
     prim[1] = color;
-    prim[3] = a + clut;
-    prim[4] = (SCREEN_HEIGHT / 2 - 8) << 16 | 0xB0;
-    prim[6] = prim[16] = SCREEN_HEIGHT / 2 << 16 | 0xB8;
-    prim[9] = prim[19] = a;
+    prim[3] = uv + clut;
+    prim[4] = dark;
+    prim[6] = xy;
+    prim[16] = xy;
+    inner = uv;
+    prim[9] = inner;
+    prim[19] = inner;
+    last = PRIM_ADDR(prim);
     prim[10] = last | 0x09000000;
-    last += 0x28;
     prim[11] = color;
-    prim[13] = a + clut;
+    prim[13] = inner + clut;
     prim[14] = (SCREEN_HEIGHT / 2 + 8) << 16 | 0xC0;
+    last += 0x28;
     *entry = last;
     return prim + 20;
 }
