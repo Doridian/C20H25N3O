@@ -41,6 +41,10 @@ SIGDIR = os.path.join(ROOT, "tools", "psyq_sigs")
 ANCHOR = 0x100
 STAMP = 8  # the stamp's bytes: masked, and reported
 GENERIC = re.compile(r"^(loc|text)_[0-9A-F]+$")
+# Matches that aren't: VM_VIB.OBJ's two empty functions (4.0's, in no 4.1)
+# are the end of boot's main, which spimdisasm would leave without its `jr
+# ra`, and the game's empty puts.
+NOT_LIBRARY = {("LIBSND.LIB", "VM_VIB.OBJ")}
 
 
 def release(d):
@@ -64,7 +68,7 @@ def load_sigs():
             lib = os.path.basename(f)[:-len(".json")]
             with open(f) as fh:
                 for o in json.load(fh):
-                    if not o.get("sig"):
+                    if not o.get("sig") or (lib, o["name"]) in NOT_LIBRARY:
                         continue
                     names = tuple((l["name"], l["offset"]) for l in o["labels"]
                                   if not GENERIC.match(l["name"]))

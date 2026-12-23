@@ -11,7 +11,7 @@ sector needs a fix-up.
 
 | file | what |
 | --- | --- |
-| `SLUS_006.37` / `SLES_008.09` | `boot`. us's disc has a `SLES_008.09` as well: an eu build older than eu's own disc's, which nothing on us's disc names in SYSTEM.CNF |
+| `SLUS_006.37` / `SLES_008.09` | `boot`. us's disc has a `SLES_008.09` as well: another eu build ("us's leftover `SLES_008.09`", below), which SYSTEM.CNF doesn't name |
 | `NEW.EXE`, `N2O.EXE` | `new` and `n2o` |
 | `*.SXA`, us's `N2O.STR` | streams (raw sectors) |
 | `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`, `SHIP.TIM`, eu's `WARNING.TIM` | the game's data; formats in phase 5 |
@@ -48,7 +48,8 @@ What of `.text` isn't code:
 
 - `boot` and `new` start with a handwritten unpacker: its jump table (61
   words), then its code. It loads addresses in a way of its own (`lui r,hi;
-  lui t,lo; srl t,t,16; add r,r,t`).
+  lui t,lo; srl t,t,16; add r,r,t`). `n2o` has the same one in `.rdata`
+  (us `8008D9F8`-`8008DCE4`), and `func_800234E8` calls it there.
 - `boot`'s is followed by a packed picture (`80010B6C`-`80012E24`), which it
   unpacks and shows.
 - the libraries' stamps (docs/LIBRARIES.md).
@@ -56,6 +57,107 @@ What of `.text` isn't code:
 `n2o`'s `main` (`func_800223B0`) has a frame of `0xE4EA8` bytes: the game's
 state is one structure on its stack, passed by pointer to nearly
 everything.
+
+## Objects
+
+`tools/objects.py` cuts each program into its translation units from the
+evidence in us's code, and maps the cuts to eu through the functions both
+have ("Versions", below). It writes `config/<prog>/objects.<v>.txt`, with
+each cut's evidence on its line; `tools/layout.py` turns that into splat's
+subsegments. An object is named after the image offset of its text in us, in
+hex, in both versions; a library's is `<library>/<object>`. `make configs`
+writes the lists, `make layout-check` checks them, and `objects.py --explain`
+prints the evidence.
+
+| program | the game's objects | functions |
+| --- | --- | --- |
+| `boot` | `800` (the unpacker and the packed picture), `2F1C` | 13 in `2F1C` |
+| `new` | `800` (the unpacker), `AEC`, `1420`, `1E54` | 9, 11 and 11 |
+| `n2o` | 15 in `.text`, `83C` to `4E944`, and `6CCF8` (the unpacker, in `.rdata`) | 493; the largest object, `146A4`, has 80 |
+
+The evidence:
+
+- **`.rdata`**: an object's strings come before its jump tables, and GCC
+  aligns jump tables to 8 while the linker aligns objects to 4. A string
+  after a jump table, or two tables that differ mod 8, is a boundary.
+- **`$gp`** (`n2o` only; `boot` and `new` have no `$gp`-relative data): a
+  small datum is `$gp`-relative in the file that defines it, and by `lui`
+  where it is `extern`. A datum reached both ways has a boundary between.
+  `.sbss` commons are `$gp`-relative everywhere, so they show nothing.
+- **The order of `.data` and `.sdata`**: each object's part is in link order.
+- **Calls and shared data** choose the place where the rest leaves a range.
+- **Code the programs share** (below): what starts or ends a file in one
+  does in the others.
+- **Handwritten code**: only the unpacker. It has `add`, `sub` and `addi`
+  where GCC writes `addu`, `subu` and `addiu`. Nothing in `n2o`'s `.text`
+  looks handwritten: its GTE code sits in compiled functions, as inline asm.
+
+The game's `.text` has no padding between objects, so alignment shows
+nothing there.
+
+How sure they are: that a boundary exists is proven where the line names a
+string, a jump table or a `$gp` datum. Where exactly it is mostly isn't:
+"can be A-B" is the range the evidence leaves (`n2o`). Exact are `24454` and
+`3EA70`. `new`'s `1E54` and `n2o`'s `34594`, `35FAC` and `38494` rest on
+weaker evidence: data order and the likeness to the other programs. A
+boundary can still move when an object's C is written. `2F1C` and `4E944`
+may be more than one file; nothing found proves it.
+
+### Code the programs share
+
+Same code but for addresses, in us:
+
+| what | `boot` | `new` | `n2o` |
+| --- | --- | --- | --- |
+| the unpacker | `80010974` | `800215F4` | `8008DAEC` (`.rdata`) |
+| loads a picture | `8001312C` | `80021A8C` | |
+| empty `printf` | `8001389C` | `80022100` | `80056C8C` |
+| empty `puts` | `80013894` | `80022118` | `80056CA4` |
+| | | `80022B54` | `8005663C` |
+| | | `80022BA8` | `80056690` |
+| | | `80022CCC` | `800554C4` |
+
+Alike but not the same: the `CdSearchFile` wrapper (`80012F9C`, `800217EC`,
+`80055294`), `boot`'s `8001322C` and `new`'s `80021B8C`, and `new`'s
+`80022BEC` and `80022BFC` with `n2o`'s `800553F0` and `800553FC`. The wrapper
+is the first function of its file in all three, and that file's first datum
+is a pointer to `80010000`, the memory the programs share (`8001B208`,
+`8002F07C`, `8008FF80`).
+
+## Versions
+
+The C is written once, with us's names, and builds both versions.
+`tools/vermap.py` writes `config/<prog>/vermap.eu.txt`, a splat symbol file
+with us's names at eu's addresses. Functions are aligned on their bodies with
+the addresses masked; data is what the same instruction of two aligned
+functions refers to. What only eu has keeps eu's address, with `_eu` after
+it. `vermap.py --functions [OBJECT]` lists every function with both
+addresses.
+
+| functions, with the libraries' | identical | numbers only | changed | only us | only eu |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `boot` | 220 | 0 | 4 | 0 | 0 |
+| `new` | 315 | 0 | 11 | 1 | 1 |
+| `n2o` | 622 | 16 | 156 | 2 | 10 |
+
+"Changed" pairs are the best match in order, or by who calls them, not
+proven: a much changed function may be paired wrongly.
+
+### us's leftover `SLES_008.09`
+
+us's disc has a `SLES_008.09` that isn't eu's. Next to `SLUS_006.37`:
+
+- the code is the same functions but for addresses, except
+  `func_boot_800132F8`, which shows the picture: 167 instructions for us's
+  129. It draws in a loop of 240 steps with a colour that changes with each
+  step (a fade, by the look of it), where us draws once;
+- the packed picture, `.data` and `.rdata` are the same but for addresses;
+- the header says "for Europe area".
+
+eu's own `SLES_008.09` differs from it in four functions
+(`func_boot_8001322C`, `800132F8`, `800134FC` and `800136F8`, us's names) and
+has 16 bytes more `.data`. The leftover's `main` calls `SetVideoMode(0)`,
+NTSC, as us's does; eu's calls `SetVideoMode(1)`, PAL.
 
 ## The disassembly's fix-ups
 
