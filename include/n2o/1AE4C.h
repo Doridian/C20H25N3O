@@ -14,4 +14,7 @@ void func_8003C8B8(GameState *state, s32 player, s32 kind);
 void func_8003CE00(GameState *state, s32 arg1);
 void func_8003CF7C(GameState *state, Object *object, u16 player);
 
+extern RingPoint *D_8008F568; /* the outline of the ring drawn (func_800407E8), */
+extern RingPoint *D_8008F56C; /* and of the one before it */
+
 #endif /* N2O_1AE4C_H */
