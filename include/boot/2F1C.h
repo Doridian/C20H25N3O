@@ -21,7 +21,8 @@ void func_boot_80013610(void);
 void func_boot_80013680(void);
 void func_boot_800136AC(void);
 
-/* 800 (handwritten): the unpacker, and the picture it unpacks */
+/* 800 (handwritten): the unpacker, and the picture it unpacks (the port:
+   port/host/program_data.c) */
 void func_boot_80010974(u32 *packed, u32 *out);
 extern u32 D_boot_80010B6C[];
 

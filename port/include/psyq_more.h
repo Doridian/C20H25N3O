@@ -10,11 +10,6 @@
 #include "psyq/libsnd.h"
 
 /* ---- LIBAPI ---- */
-/* (the BIOS's, not the host's of the same name) */
-#define lseek port_bios_lseek
-/* the file's position; whence 0: from its start, 1: from where it is.  The
-   new position, -1 when there is no such file */
-s32 lseek(s32 fd, s32 offset, s32 whence);
 /* "bu00:" or "bu10:": the memory card formatted; 1 when it is */
 s32 format(char *device);
 /* what OpenEvent()'s handler is: the kernel leaves the event's class in the

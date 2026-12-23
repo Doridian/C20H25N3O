@@ -68,7 +68,7 @@ const nativeProgram = path.resolve(given('native')), site = path.resolve(given('
 // ---- the native build's run: its pictures, and its memory card
 const WALK = '60 CROSS\n90\n', theirs = path.join(work, 'native.mcd');
 fs.writeFileSync(path.join(work, 'walk.txt'), WALK);
-const ran = spawnSync(nativeProgram, ['--headless', '--hash', '--input', path.join(work, 'walk.txt'), '--card1', theirs, disc],
+const ran = spawnSync(nativeProgram, ['--standins', '--headless', '--hash', '--input', path.join(work, 'walk.txt'), '--card1', theirs, disc],
                       { encoding: 'utf8', maxBuffer: 1 << 28 });
 const pictures = ran.stdout, FRAMES = pictures.split('\n').length - 1;
 check('native', ran.status === 0 && FRAMES > 100, `${FRAMES} frames, ${new Set(pictures.split('\n').map(l => l.split(' ')[1])).size} different pictures`);
@@ -186,7 +186,7 @@ if (only.includes('disc')) {
   check('disc', /Ready/.test(await give([path.join(discs, 'test.zip')])), 'the zip (--any-disc): ' + await text('#disc'));
 }
 /* (the made-up disc isn't the original's: --any-disc from here on) */
-const ANY = '--any-disc';
+const ANY = '--any-disc --standins';
 await open(ANY);
 check('disc', /Ready/.test(await give(made)), 'the .cue and .bin files: ' + await text('#disc'));
 page = await browser();

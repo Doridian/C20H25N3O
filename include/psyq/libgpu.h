@@ -13,38 +13,42 @@ typedef struct RECT {
 } RECT;
 
 /* An ordering table's entry, and every primitive's first word: the next
-   primitive's address and the primitive's length in words.
-
-   TARGET_PC (the port): a host pointer can't fit 24
-   bits, so the tag is two host words, the next primitive's address (NULL
-   ends a list, where the PlayStation has 0xFFFFFF) and the length; the
-   primitive's GPU words follow the tag as they do on the PlayStation, so
-   its fields keep their order and libgpu's DrawOTag sends the `len` words
-   after the tag. */
-#ifdef TARGET_PC
-#include <stdint.h>
-typedef struct OTTag {
-    void *addr;
-    uintptr_t len;
-} OTTag;
-#else
+   primitive's address (24 bits; 0xFFFFFF ends the list) and the primitive's
+   length in words (8 bits). */
 typedef u32 OTTag;
-#endif
 
 /* a primitive's tag, then its first colour and its GPU code */
-#ifdef TARGET_PC
-/* (packed: no padding after its code, where a primitive's first corner is) */
-typedef struct __attribute__((packed, aligned(4))) P_TAG {
-    void *addr;
-    uintptr_t len;
-    u8 r0, g0, b0, code;
-} P_TAG;
-#else
 typedef struct P_TAG {
     u32 addr : 24;
     u32 len : 8;
     u8 r0, g0, b0, code;
 } P_TAG;
+
+/* A primitive's address as a tag has it.  PRIM_ADDR_MASK is the same where
+   the game keeps the mask 0xFFFFFF in a variable.
+
+   TARGET_PC (the port): a tag stays one word, so that primitives have the
+   PlayStation's sizes and the game's C may put tags together as it does.
+   port_prim_addr() gives a host address's low 24 bits and remembers the
+   rest for that page; port_prim_at() gives the address back (NULL for the
+   list's end), as libgpu does when it draws (port/gpu/libgpu.c). */
+#ifdef TARGET_PC
+u32 port_prim_addr(const void *p);
+void *port_prim_at(u32 tag);
+#define PRIM_ADDR(p) port_prim_addr(p)
+#define PRIM_ADDR_MASK(p, mask) port_prim_addr(p)
+#else
+#define PRIM_ADDR(p) ((u32) (p) & 0xFFFFFF)
+#define PRIM_ADDR_MASK(p, mask) ((u32) (p) & (mask))
+#endif
+
+/* An array of words (n bytes, a power of two or less) that holds primitives
+   linked by adding to the first one's PRIM_ADDR(): the sum mustn't leave the
+   24 bits, which the PlayStation's stack doesn't come near. */
+#ifdef TARGET_PC
+#define PRIM_ALIGN(n) __attribute__((aligned(n)))
+#else
+#define PRIM_ALIGN(n)
 #endif
 
 typedef struct DR_ENV {
@@ -359,19 +363,17 @@ TIM_IMAGE *ReadTIM(TIM_IMAGE *timimg);
 /* The documented primitive macros.  addPrim links p in at the head of the
    ordering table entry ot (the library's AddPrim() as a macro). */
 #ifdef TARGET_PC
-/* through OTTag: an ordering table's entries are no more than that. */
-#define setaddr(p, _addr) (((OTTag *) (p))->addr = (void *) (uintptr_t) (_addr))
-#define getaddr(p) (((OTTag *) (p))->addr)
-#define nextPrim(p) (((OTTag *) (p))->addr)
-#define isendprim(p) (((OTTag *) (p))->addr == NULL)
-#define getlen(p) (u8) (((OTTag *) (p))->len)
+/* (addresses are the host's here: NULL where the list ends) */
+#define setaddr(p, _addr) (((P_TAG *) (p))->addr = port_prim_addr(_addr))
+#define getaddr(p) port_prim_at(*(u32 *) (p))
+#define nextPrim(p) port_prim_at(*(u32 *) (p))
 #else
 #define setaddr(p, _addr) (((P_TAG *) (p))->addr = (u32) (_addr))
 #define getaddr(p) (u32) (((P_TAG *) (p))->addr)
 #define nextPrim(p) (void *) ((*(u32 *) (p) & 0x00FFFFFF) | 0x80000000)
+#endif
 #define isendprim(p) ((*(u32 *) (p) & 0x00FFFFFF) == 0x00FFFFFF)
 #define getlen(p) (u8) (((P_TAG *) (p))->len)
-#endif
 #define getcode(p) (u8) (((P_TAG *) (p))->code)
 #define addPrim(ot, p) setaddr(p, getaddr(ot)), setaddr(ot, p)
 #define setRGB0(p, r, g, b) ((p)->r0 = (r), (p)->g0 = (g), (p)->b0 = (b))
@@ -395,11 +397,7 @@ typedef struct BLK_FILL {
 
 void SetDrawEnv(DR_ENV *dr_env, DRAWENV *env);
 
-#ifdef TARGET_PC
-#define setlen(p, _len) (((OTTag *) (p))->len = (u8) (_len))
-#else
 #define setlen(p, _len) (((P_TAG *) (p))->len = (u8) (_len))
-#endif
 #define setcode(p, _code) ((p)->code = (_code))
 #define setBlockFill(p) setlen(p, 3), setcode(p, 0x02)
 

@@ -14,13 +14,14 @@
 void *port_ram(u32 addr);
 
 typedef struct PortProgram {
+    s32 standins;                    /* one of the tests' three (port/standin/), not of the game's */
     const char *name;                /* "boot", "new", "n2o" */
     const char *file;                /* its executable on the disc ("\\NEW.EXE;1"); NULL: SYSTEM.CNF's */
     s32 (*start)(s32 argc, char **argv);
     const PortGameVar *const *vars;  /* its files' tables, NULL at the end */
 } PortProgram;
 
-/* (gen/programs.c) the first is boot */
+/* (gen/programs.c) */
 extern const PortProgram port_programs[];
 extern const int port_programs_count;
 

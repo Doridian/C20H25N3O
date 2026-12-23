@@ -31,6 +31,25 @@ typedef double f64;
 typedef u32 uintptr_t;
 #endif
 
+/* What the game names by its address rather than by a variable, below the
+   programs or where one is loaded (docs/LAYOUT.md, "Memory outside the
+   programs").  The port keeps the PlayStation's 2 MB for it, which the
+   programs' own variables aren't in (port/host/programs.c). */
+#ifdef TARGET_PC
+extern u64 port_memory[0x200000 / 8];
+#define RAM_PTR(type, addr) ((type *) ((u8 *) port_memory + ((addr) & 0x1FFFFF)))
+#else
+#define RAM_PTR(type, addr) ((type *) (addr))
+#endif
+
+/* In a loop that waits for what an interrupt changes: the port has none, and
+   lets the next vertical blank come there (docs/PORT.md, "Loading"). */
+#ifdef TARGET_PC
+void port_idle(void);
+#else
+#define port_idle()
+#endif
+
 /* The version being built: exactly one is 1.  The C is us's; eu's
    differences are `#if VERSION_EU` (docs/DECOMPILING.md). */
 #ifndef VERSION_US
@@ -100,9 +119,8 @@ typedef u32 uintptr_t;
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 /* After every struct of the game's: fails to compile if a field moved.
-   The sizes are the PlayStation's, with 4-byte pointers and 4-byte
-   ordering-table tags: the port (TARGET_PC: other pointers, and OTTag a
-   pointer and a length) doesn't check them. */
+   The sizes are the PlayStation's, with 4-byte pointers: the port
+   (TARGET_PC) doesn't check them. */
 #if defined(TARGET_PC)
 #define SIZE_CHECK(type, size) typedef char SIZE_CHECK_##type[1]
 #else

@@ -22,7 +22,7 @@ def run(program, disc, work):
         shutil.rmtree(work)
     work.mkdir(parents=True)
     card = work / 'card1.mcd'
-    p = subprocess.run(program + ['--headless', '--hash', '--card1', str(card), '--wav', str(work / 'sound.wav'),
+    p = subprocess.run(program + ['--standins', '--headless', '--hash', '--card1', str(card), '--wav', str(work / 'sound.wav'),
                                   '--input', str(work.parent / 'pads.txt'), disc],
                        capture_output=True, text=True, timeout=600)
     (work / 'log.txt').write_text(p.stderr)

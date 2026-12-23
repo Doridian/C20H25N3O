@@ -23,7 +23,7 @@ static const char D_boot_8001CAC4[] = "\\N2O.EXE;1";
 char *D_boot_8001B20C[2] = { (char *) D_boot_8001CAB8, (char *) D_boot_8001CAC4 };
 /* the startup code's: the stack's top (just below PROGRAM_MEM) and its size */
 u32 _ramsize = PROGRAM_MEM - 8;
-u32 *D_boot_8001B218 = (u32 *) PROGRAM_MEM;
+u32 *D_boot_8001B218 = RAM_PTR(u32, PROGRAM_MEM);
 u32 _stacksize = 0x300;
 #if VERSION_EU
 /* the lines above and below the picture */
@@ -157,7 +157,7 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s3
 #endif
     RECT clut = { 0, 0, 0, 0 };
     RECT area;
-    u32 prims[16];
+    u32 prims[16] PRIM_ALIGN(64);
     u32 color, base, next;
     s32 pageLeft = 0x8A, pageRight = 0x8C;
 #if PICTURE_OPENS
@@ -189,7 +189,7 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s3
 #endif
     PutDrawEnv(&draw);
     color = mode == 2 ? 0 : 0x808080;
-    base = (u32) prims & 0xFFFFFF;
+    base = PRIM_ADDR(prims);
     next = base + 2 * 4;
     prims[0] = next | 0x01000000;
     prims[1] = pageLeft | 0xE1000000;
@@ -268,7 +268,7 @@ s32 func_boot_800134FC(void) {
 #endif
         return 0;
     }
-    return CdRead((D_boot_8001B33C.exec.t_size + 2047) / 2048, (u32 *) D_boot_8001B33C.exec.t_addr, CdlModeSpeed);
+    return CdRead((D_boot_8001B33C.exec.t_size + 2047) / 2048, RAM_PTR(u32, D_boot_8001B33C.exec.t_addr), CdlModeSpeed);
 }
 
 /* runs the program just read */
