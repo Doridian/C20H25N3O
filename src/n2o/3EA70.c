@@ -303,7 +303,7 @@ u32 *func_8005F770(char *text, u32 *prim, u32 *entry, s32 spacing, s32 *y, s32 w
 }
 
 #ifdef NON_MATCHING
-/* 251 differing words (us 251, eu 251): registers, from one variable (`top`) allocated too early */
+/* 4 differing words (us 4, eu 4): `top` and `w` of the first loop in each other's place */
 u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s32 spacing, s32 y, GameState *state) {
     char *s;
     s32 at;
@@ -374,13 +374,13 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
             while (c < BY_VERSION(0x30, 0x35)) {
                 c = D_80083CE0[c];
                 prim[0] = last | 0x04000000;
+                u = c & 0x7F;
                 last = PRIM_ADDR(prim);
                 prim[1] = color | 0x64000000;
-                u = c & 0x7F;
                 v = c << 1;
-                w = (c >> 14) & 0x1F;
-                h = (c >> 19) & 0x1F;
                 top = (c >> 24) & 0xF;
+                h = (c >> 19) & 0x1F;
+                w = (c >> 14) & 0x1F;
                 prim[2] = at + (top << 16);
                 prim[3] = numberClut + u + (v & 0x7F00);
                 prim[4] = (h << 16) | w;
@@ -407,7 +407,6 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
             }
             c = D_800902B8[c];
             prim[0] = last | 0x04000000;
-            last = PRIM_ADDR(prim);
             prim[1] = color | 0x64000000;
             u = c & 0x7F;
             v = c << 1;
@@ -418,6 +417,7 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
             x = flags & 1;
             prim[2] = at + x + (top << 16);
             prim[3] = clut + u + (v & 0x7F00);
+            last = PRIM_ADDR(prim);
             prim[4] = (h << 16) | w;
             prim += 5;
             w -= 2;
@@ -469,16 +469,19 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
                 } else {
                     c = D_80090324[c];
                     prim[0] = last | 0x04000000;
-                    last = PRIM_ADDR(prim);
-                    prim[1] = color | 0x64000000;
                     u = c & 0x7F;
                     v = c << 1;
                     w = (c >> 14) & 0x1F;
                     h = (c >> 19) & 0x1F;
                     h += 2;
                     c = c >> 26;
-                    c = at + 2 - c;
-                    at = c;
+                    {
+                        u32 left = at + 2;
+
+                        at = left - c;
+                    }
+                    prim[1] = color | 0x64000000;
+                    last = PRIM_ADDR(prim);
                     prim[2] = at + 0x30000;
                     prim[3] = digitClut + u + (v & 0x7F00);
                     prim[4] = (h << 16) | w;
@@ -555,21 +558,22 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
         u <<= 3;
         for (pass = 0; pass < 3; pass++) {
             x = D_80085D9C[u & 0xFFF];
+            prim[0] = last | 0x04000000;
             dy = x >> 16;
             dy *= w;
+            prim[1] = color | 0x66000000;
             u += 0x555;
             x = (s16) x;
             x *= w;
             dy >>= 16;
             dy <<= 16;
-            prim[0] = last | 0x04000000;
-            last = PRIM_ADDR(prim);
-            prim[1] = color | 0x66000000;
-            color <<= 8;
-            prim[2] = at + (x >> 16) + dy;
             prim[3] = picture | 0x5F370000;
+            x >>= 16;
+            prim[2] = at + x + dy;
             prim[4] = 0x300030;
+            last = PRIM_ADDR(prim);
             prim += 5;
+            color <<= 8;
         }
         prim[0] = last | 0x01000000;
         last = PRIM_ADDR(prim);
