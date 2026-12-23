@@ -4,6 +4,7 @@
 #define GAME_TUNNEL_H
 
 #include "common.h"
+#include "psyq/libgte.h"
 
 #define RING_POINTS 16
 #define SEGMENT_LENGTH 0x200
@@ -41,9 +42,16 @@ typedef struct Segment {
 } Segment;
 SIZE_CHECK(Segment, 8);
 
+/* A primitive's color, as the word or by its parts. */
+typedef union FaceColor {
+    u32 word;
+    CVECTOR c;
+} FaceColor;
+SIZE_CHECK(FaceColor, 4);
+
 /* A face of a segment. */
 typedef struct Face {
-    u32 color;  /* a primitive's: 0xCCBBGGRR; the top byte 1: not shaded with the distance (func_8003996C), 0x80: not drawn (func_8003E4FC) */
+    FaceColor color; /* a primitive's: 0xCCBBGGRR; the top byte 1: not shaded with the distance (func_8003996C), 0x80: not drawn (func_8003E4FC) */
     union {
         u32 word;
         struct {
@@ -54,6 +62,9 @@ typedef struct Face {
     } u;
 } Face;
 SIZE_CHECK(Face, 8);
+
+/* The faces round one segment. */
+typedef Face FaceRow[RING_POINTS];
 
 /* A texture of the walls, as two words of a primitive's: func_8003E4FC puts
    `clut` with the first corner and `page` with the second, and adds the
