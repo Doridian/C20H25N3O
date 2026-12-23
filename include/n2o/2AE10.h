@@ -15,6 +15,7 @@ void func_8004C504(s32 sound);
 void func_8004C6AC(GameState *state, s32 sound, s32 position);
 void func_8004D010(void);
 void func_8004D038(void);
+void func_8004D1C0(s32 a0, s32 a1);
 void func_8004D2EC(Object *object);
 void func_8004D384(GameState *state);
 void func_8004D72C(GameState *state, s32 sound, Object *object);
