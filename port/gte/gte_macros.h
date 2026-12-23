@@ -53,6 +53,7 @@ void port_gte_ldv2(const void *r0);
 void port_gte_ldvxy0(const void *r0);   /* two halfwords */
 void port_gte_ldvxy1(const void *r0);
 void port_gte_ldvxy2(const void *r0);
+void port_gte_ldvxy3c(const void *r0);  /* V0-V2's x and y from three words in a row */
 void port_gte_ldvz0(int32_t r0);        /* a value */
 void port_gte_ldvz1(int32_t r0);
 void port_gte_ldvz2(int32_t r0);
