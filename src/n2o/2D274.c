@@ -55,6 +55,27 @@ Flare D_8008FE44[10];
    and first corner */
 u32 D_8008FF0C[8];
 
+/* func_80051430's colours, by a clock: its lines', and from 8 on its squares' */
+u32 D_8008FC24[16];
+
+/* func_80051D88's fire: how far each quad's inner corner is from the middle
+   (of 0x100), what that starts from, and how bright each quad is */
+u8 D_8008FC64[12];
+u8 D_8008FC70[12];
+u8 D_8008FF74[8];
+
+/* the outline that func_80051904 and func_80051D88 draw */
+RingPoint D_8008FF34[RING_POINTS];
+
+/* when func_80051D88's fire starts to fade, and when it is out */
+#if VERSION_EU
+#define FIRE_FADES 0x59
+#define FIRE_ENDS 0x78
+#else
+#define FIRE_FADES 0x45
+#define FIRE_ENDS 0x64
+#endif
+
 /* the kind of lens, from the options */
 s32 D_8008FF7C;
 
@@ -2338,9 +2359,261 @@ u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth) {
     return (u32 *) ((PrimPage *) p + 1);
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051430);
+/* a burst: eight to fourteen squares that fly out in a ring with the object's
+   time and shrink with the distance, and round each three lines through its
+   middle, that turn.  turn: a clock, for the colours */
+#ifdef NON_MATCHING
+/* 308 differing words (us 308, eu 308): registers and the frame */
+u32 *func_80051430(u32 *ot, u32 *prim, Object *object, s32 depth, s32 turn) {
+    DVECTOR spokes[3];
+    DVECTOR center;
+    PrimFT4 *p = (PrimFT4 *) prim;
+    PrimLineG3 *line;
+    DVECTOR *sine;
+    u16 count;
+    u16 step;
+    u16 time;
+    u16 size;
+    u16 radius;
+    s16 x;
+    s16 y;
+    s32 place;
+    s32 spin;
+    s32 angle;
+    s32 dx;
+    s32 dy;
+    u32 color;
+    u32 tag;
+    u32 *entry;
+    u8 i;
+    u8 j;
 
+    count = (object->unk5 & 6) | 8;
+    step = 0x1000 / count;
+    depth >>= 2;
+    if (depth > 0) {
+        if (depth < 0xDC0) {
+            time = object->unk8;
+            size = time << 1;
+            size = (size + 0x28) * 320 / depth;
+            place = time << 3;
+            spin = time << 5;
+            x = object->screenX;
+            y = object->screenY;
+            depth >>= 3;
+            radius = size >> 4;
+            if (radius > 0x20) {
+                radius = 0x20;
+            }
+            entry = &ot[depth];
+            turn >>= 1;
+            tag = *entry;
+            for (i = 0; i < count; i++) {
+                angle = spin;
+                j = 0;
+                do {
+                    sine = (DVECTOR *) &D_80085D9C[angle & 0xFFF];
+                    dx = sine->vx * radius;
+                    dy = sine->vy * radius;
+                    spokes[j].vx = dx >> 12;
+                    spokes[j].vy = dy >> 12;
+                    j++;
+                    angle += 0x2AA;
+                } while (j < 3);
+                turn &= 7;
+                sine = (DVECTOR *) &D_80085D9C[place & 0xFFF];
+                dx = sine->vx * size;
+                dy = sine->vy * size;
+                center.vx = (dx >> 14) + x;
+                center.vy = (dy >> 14) + y;
+
+                SET_TAG(p, tag, 9);
+                tag = PRIM_ADDR(p);
+                p->color = D_8008FC24[turn | 8] | 0x2E000000;
+                p->xy0 = (center.vy << 16) | ((center.vx - radius) & 0xFFFF);
+                p->clut = 0x48332BB0;
+                p->xy1 = ((center.vy - radius) << 16) | (center.vx & 0xFFFF);
+                p->page = 0x3C25B0;
+                p->xy2 = ((center.vy + radius) << 16) | (center.vx & 0xFFFF);
+                p->uv2 = 0x2BB6;
+                p->xy3 = (center.vy << 16) | ((center.vx + radius) & 0xFFFF);
+                p->uv3 = 0x2BB0;
+                p++;
+                color = D_8008FC24[turn++];
+                spin += step;
+
+                line = (PrimLineG3 *) p;
+                SET_TAG(line, tag, 7);
+                tag = PRIM_ADDR(line);
+                line->color0 = 0x58352E00;
+                line->xy0 = ((center.vy + spokes[0].vy) << 16) | ((center.vx + spokes[0].vx) & 0xFFFF);
+                line->color1 = color;
+                line->xy1 = (center.vy << 16) | (center.vx & 0xFFFF);
+                line->color2 = 0x400073;
+                line->xy2 = ((center.vy + spokes[1].vy) << 16) | ((center.vx + spokes[1].vx) & 0xFFFF);
+                line->end = 0x55555555;
+                line++;
+                place += step;
+
+                SET_TAG(line, tag, 7);
+                tag = PRIM_ADDR(line);
+                line->color0 = 0x58691C09;
+                line->xy0 = ((center.vy + spokes[2].vy) << 16) | ((center.vx + spokes[2].vx) & 0xFFFF);
+                line->color1 = color;
+                line->xy1 = (center.vy << 16) | (center.vx & 0xFFFF);
+                line->color2 = 0x4040;
+                line->xy2 = ((center.vy - spokes[2].vy) << 16) | ((center.vx - spokes[2].vx) & 0xFFFF);
+                line->end = 0x55555555;
+                line++;
+
+                SET_TAG(line, tag, 7);
+                tag = PRIM_ADDR(line);
+                line->color0 = 0x580C4419;
+                line->xy0 = ((center.vy - spokes[0].vy) << 16) | ((center.vx - spokes[0].vx) & 0xFFFF);
+                line->color1 = color;
+                line->xy1 = (center.vy << 16) | (center.vx & 0xFFFF);
+                line->color2 = 0x401240;
+                line->xy2 = ((center.vy - spokes[1].vy) << 16) | ((center.vx - spokes[1].vx) & 0xFFFF);
+                line->end = 0x55555555;
+                line++;
+                p = (PrimFT4 *) line;
+            }
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051430);
+#endif
+
+/* a wall of fire across the tunnel: sixteen quads between the ring's outline
+   and half way to the object's place.  points: the ring before the object,
+   nextPoints: the one after it, for the outline between them when distance
+   (within the segment) says so; for its first 0x80 frames it grows out of
+   its place */
+#ifdef NON_MATCHING
+/* 229 differing words (us 229, eu 229): registers and the frame */
+u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 depth, u16 distance, RingPoint *nextPoints) {
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s16 time;
+    s16 x;
+    s16 y;
+    s32 dx;
+    s32 dy;
+    s32 bright;
+    s32 u;
+    u32 last;
+    u32 tag;
+    u32 *entry;
+    u16 cornerX;
+    u16 cornerY;
+    u16 middleX;
+    u16 middleY;
+    u8 i;
+    u8 v;
+    u8 nextV;
+    u8 swap;
+
+    depth >>= 2;
+    if (depth > 0) {
+        if (depth < 0xDC0) {
+            time = object->unk8;
+            x = object->screenX;
+            y = object->screenY;
+            if (time < 0x80) {
+                time += 8;
+                if (!(distance & 0x100)) {
+                    i = 0;
+                    do {
+                        dx = points[i].x + nextPoints[i].x;
+                        dx = ((dx >> 1) - x) * time;
+                        dy = points[i].y + nextPoints[i].y;
+                        dy = ((dy >> 1) - y) * time;
+                        D_8008FF34[i].x = (dx >> 7) + x;
+                        D_8008FF34[i].y = (dy >> 7) + y;
+                        i++;
+                    } while (i < RING_POINTS);
+                } else {
+                    i = 0;
+                    do {
+                        dx = (points[i].x - x) * time;
+                        dy = (points[i].y - y) * time;
+                        D_8008FF34[i].x = (dx >> 7) + x;
+                        D_8008FF34[i].y = (dy >> 7) + y;
+                        i++;
+                    } while (i < RING_POINTS);
+                }
+                points = D_8008FF34;
+            } else if (!(distance & 0x100)) {
+                i = 0;
+                do {
+                    dx = points[i].x + nextPoints[i].x;
+                    dy = points[i].y + nextPoints[i].y;
+                    D_8008FF34[i].x = dx >> 1;
+                    D_8008FF34[i].y = dy >> 1;
+                    i++;
+                } while (i < RING_POINTS);
+                points = D_8008FF34;
+            }
+            depth >>= 3;
+            bright = (depth >> 2) - 0x14;
+            if (bright < 0) {
+                bright = 0;
+            }
+            if (bright > 0x80) {
+                bright = 0x80;
+            }
+            bright = 0x80 - bright;
+            bright = bright + (bright << 8) + (bright << 16) + 0x202000;
+            bright += 0x2E000000;
+            entry = &ot[depth];
+            tag = *entry;
+            u = object->unk8 >> 2;
+            cornerX = points[RING_POINTS - 1].x;
+            cornerY = points[RING_POINTS - 1].y;
+            middleX = (u32) (points[RING_POINTS - 1].x + x) >> 1;
+            middleY = (u32) (points[RING_POINTS - 1].y + y) >> 1;
+            if (u & 0x40) {
+                u = ~u;
+            }
+            u &= 0x3F;
+            v = 0;
+            nextV = 0x20;
+            i = 0;
+            do {
+                last = cornerX | (cornerY << 16);
+                SET_TAG(p, tag, 9);
+                tag = PRIM_ADDR(p);
+                p->color = bright;
+                p->clut = (u + (v | 0xA000)) | 0x7A710000;
+                p->uv2 = u + (v + 0xDF00);
+                swap = v;
+                v = nextV;
+                nextV = swap;
+                cornerX = points[i].x;
+                cornerY = points[i].y;
+                p->xy1 = (middleY << 16) | middleX;
+                p->page = u + (v + 0x3CA000);
+                p->xy3 = last;
+                p->uv3 = u + (v + 0xDF00);
+                dx = (points[i].x + x) >> 1;
+                middleX = dx;
+                dy = (points[i].y + y) >> 1;
+                middleY = dy;
+                p->xy0 = (dy << 16) | (dx & 0xFFFF);
+                p->xy2 = (points[i].y << 16) | (points[i].x & 0xFFFF);
+                p++;
+                i++;
+            } while (i < RING_POINTS);
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051904);
+#endif
 
 /* the side of ring that an angle is on: the first whose place is behind it */
 s32 func_80051D3C(s32 angle, Ring *ring) {
@@ -2361,7 +2634,213 @@ found:
     return i - 1;
 }
 
+/* half a wall of fire: eight quads along the ring's outline, from the side
+   four before the object's on, and a square on each of the seven points
+   between them.  nextPoints and points: the rings behind and ahead of the
+   object, distance: where it is between them (of 0x200) */
+#ifdef NON_MATCHING
+/* 419 differing words (us 419, eu 419): registers and the frame */
+u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s16 distance) {
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s32 side;
+    s32 time;
+    s32 clock;
+    s32 bright;
+    s32 value;
+    s32 x;
+    s32 y;
+    s32 u;
+    s32 size;
+    s32 color;
+    s32 flicker;
+    s32 scale;
+    u32 last;
+    u32 tag;
+    u32 *entry;
+    s16 centerX;
+    s16 centerY;
+    u16 cornerX;
+    u16 cornerY;
+    u8 i;
+    u8 v;
+    u8 nextV;
+    u8 swap;
+    u8 shade;
+    u8 largest;
+    u8 square;
+
+    side = (s16) func_80051D3C(object->angle, state->rings);
+    depth >>= 2;
+    if (depth > 0) {
+        if (depth < 0xDC0) {
+            side -= 5;
+            time = object->unk8;
+            centerX = object->screenX;
+            centerY = object->screenY;
+            if (time < 0x20) {
+                bright = time << 2;
+            } else {
+                bright = 0x80;
+                if (time >= FIRE_FADES) {
+                    bright = FIRE_ENDS - time;
+                    if (bright < 0) {
+                        bright = 0;
+                    }
+                    bright <<= 2;
+                }
+            }
+            clock = time;
+            if (time < 0x20) {
+                bright = 0x80;
+            }
+            i = 0;
+            do {
+                if (clock < 0x20) {
+                    value = clock * bright >> 7;
+                    D_8008FF74[i] = value;
+                    D_8008FF74[7 - i] = value;
+                } else {
+                    D_8008FF74[i] = bright;
+                    D_8008FF74[7 - i] = bright;
+                }
+                clock += 12;
+                i++;
+            } while (i < 4);
+            i = 0;
+            time += 13;
+            do {
+                value = D_8008FC70[i];
+                flicker = time;
+                if (time & 0x10) {
+                    flicker = ~time;
+                }
+                flicker &= 0xF;
+                value = (value + flicker * 4) * bright >> 7;
+                if (value > 0xFF) {
+                    value = 0xFF;
+                }
+                D_8008FC64[i] = ~value;
+                i++;
+                time += 13;
+            } while (i < 9);
+            i = 0;
+            do {
+                side &= 0xF;
+                x = (points[side].x - nextPoints[side].x) * distance;
+                y = (points[side].y - nextPoints[side].y) * distance;
+                D_8008FF34[i].x = (x >> 9) + nextPoints[side].x;
+                D_8008FF34[i].y = (y >> 9) + nextPoints[side].y;
+                i++;
+                side++;
+            } while (i < 9);
+            points = D_8008FF34;
+            depth >>= 3;
+            x = (D_8008FF34[0].x - centerX) * D_8008FC64[0];
+            y = (D_8008FF34[0].y - centerY) * D_8008FC64[0];
+            cornerX = D_8008FF34[0].x;
+            cornerY = D_8008FF34[0].y;
+            x = (x >> 8) + centerX;
+            y = (y >> 8) + centerY;
+            entry = &ot[depth];
+            tag = *entry;
+            u = (u8) object->unk8;
+            if (u & 0x40) {
+                u = ~u;
+            }
+            u &= 0x3F;
+            v = 0;
+            nextV = 0x20;
+            i = 1;
+            do {
+                last = cornerX | (cornerY << 16);
+                SET_TAG(p, tag, 9);
+                tag = PRIM_ADDR(p);
+                swap = v;
+                v = nextV;
+                nextV = swap;
+                shade = D_8008FF74[i - 1];
+                scale = D_8008FC64[i];
+                cornerX = points[i].x;
+                cornerY = points[i].y;
+                p->clut = (u + (nextV | 0xA000)) | 0x7A710000;
+                p->color = shade | (shade << 8) | (shade << 16) | 0x2E000000;
+                p->page = u + (v + 0x3CA000);
+                p->xy3 = last;
+                p->uv2 = u + (nextV + 0xDF00);
+                p->uv3 = u + (v + 0xDF00);
+                p->xy1 = (y << 16) | (x & 0xFFFF);
+                x = (points[i].x - centerX) * scale;
+                y = (points[i].y - centerY) * scale;
+                p->xy2 = (points[i].y << 16) | (points[i].x & 0xFFFF);
+                x = (x >> 8) + centerX;
+                y = (y >> 8) + centerY;
+                p->xy0 = (y << 16) | (x & 0xFFFF);
+                p++;
+                i++;
+            } while (i < 9);
+            largest = 4000 / depth;
+            if (largest > 0x20) {
+                largest = 0x20;
+            }
+            time = object->unk8;
+            clock = time;
+            if (time >= FIRE_FADES) {
+                value = FIRE_ENDS - time;
+                if (value < 0) {
+                    value = 0;
+                }
+                value <<= 3;
+                color = (value * 0xFF >> 8) | (value * 0x5C & 0xFF00) | ((value * 0x4D & 0xFF00) << 8) | 0x2E000000;
+            } else {
+                color = 0x2E4D5CFF;
+            }
+            flicker = (u32) time >> 1;
+            i = 1;
+            while (1) {
+                if (i >= 8) {
+                    break;
+                }
+                square = largest;
+                if (flicker & 0x20) {
+                    if (flicker & 0x10) {
+                        flicker = ~flicker;
+                    }
+                    flicker = (flicker & 0xF) + 4;
+                    square = (u32) (flicker * square) >> 4;
+                }
+                y = (points[i].y - centerY) * ((D_8008FC64[i] >> 1) + 0x80);
+                flicker += 10;
+                x = points[i].x;
+                y = (y * 6 >> 11) + centerY;
+                if (clock < 0x10) {
+                    x = ((x - points[4].x) * clock >> 4) + points[4].x;
+                    y = ((y - points[4].y) * clock >> 4) + points[4].y;
+                }
+                size = square;
+                y -= square >> 1;
+                x -= square >> 1;
+                SET_TAG(p, tag, 9);
+                tag = PRIM_ADDR(p);
+                p->color = color;
+                p->xy0 = (y << 16) | (x & 0xFFFF);
+                p->clut = 0x54E355E0;
+                p->xy1 = (y << 16) | ((x + size) & 0xFFFF);
+                p->page = 0x3855FF;
+                p->xy2 = ((y + size) << 16) | (x & 0xFFFF);
+                p->uv2 = 0x74E0;
+                p->xy3 = ((y + size) << 16) | ((x + size) & 0xFFFF);
+                p->uv3 = 0x54E355E0;
+                p++;
+                i++;
+            }
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051D88);
+#endif
 
 /* the sparks of a shot: two ahead and behind, and up to twelve around it, as
    the bits of D_8008FC7C say */
