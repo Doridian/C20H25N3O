@@ -327,10 +327,10 @@
 #define GTE_COMMAND(word) __asm__ volatile("nop\n\tnop\n\t.word\t" #word)
 /* The same words as three statements.  GCC counts each when it decides what to
    move out of a loop and which register a variable gets: func_8004532C comes
-   out right only with gte_rtpt and gte_avsz3 as three and gte_nclip, gte_nccs
-   and gte_ncct as one, func_8004A46C only with gte_dpcs as three.  The other
-   three-statement ones are like their neighbours; nothing shows it yet.  Not
-   the body of an if without braces. */
+   out right only with gte_rtps, gte_rtpt, gte_avsz3 and gte_avsz4 as three and
+   gte_nclip, gte_nccs and gte_ncct as one, func_8004A46C only with gte_dpcs as
+   three.  gte_dpct and gte_rtv0tr are like their neighbours: either way
+   matches.  Not the body of an if without braces. */
 #define GTE_COMMAND_3(word)                                                         \
     __asm__ volatile("nop");                                                        \
     __asm__ volatile("nop");                                                        \
@@ -338,17 +338,17 @@
 
 #define gte_rtps() GTE_COMMAND_3(0x4A180001)   /* perspective transform of V0 */
 #define gte_rtpt() GTE_COMMAND_3(0x4A280030)   /* ... of V0-V2 */
-#define gte_nclip() GTE_COMMAND(0x4B400006)  /* normal clip of SXY0-SXY2 */
+#define gte_nclip() GTE_COMMAND(0x4B400006)    /* normal clip of SXY0-SXY2 */
 #define gte_avsz3() GTE_COMMAND_3(0x4B58002D)  /* average of SZ1-SZ3 */
 #define gte_avsz4() GTE_COMMAND_3(0x4B68002E)  /* average of SZ0-SZ3 */
-#define gte_intpl() GTE_COMMAND(0x4A980011)  /* IR towards the far colour by IR0 */
-#define gte_rtv0() GTE_COMMAND(0x4A486012)   /* rotation * V0 */
+#define gte_intpl() GTE_COMMAND(0x4A980011)    /* IR towards the far colour by IR0 */
+#define gte_rtv0() GTE_COMMAND(0x4A486012)     /* rotation * V0 */
 #define gte_rtv0tr() GTE_COMMAND_3(0x4A480012) /* rotation * V0 + translation */
-#define gte_rtir() GTE_COMMAND(0x4A49E012)   /* rotation * IR */
-#define gte_llv0() GTE_COMMAND(0x4A4A6012)   /* light matrix * V0 */
-#define gte_llv0tr() GTE_COMMAND(0x4A4A0012) /* light matrix * V0 + translation */
-#define gte_nccs() GTE_COMMAND(0x4B08041B)   /* normal colour of V0 with RGB */
-#define gte_ncct() GTE_COMMAND(0x4B18043F)   /* ... of V0-V2 */
+#define gte_rtir() GTE_COMMAND(0x4A49E012)     /* rotation * IR */
+#define gte_llv0() GTE_COMMAND(0x4A4A6012)     /* light matrix * V0 */
+#define gte_llv0tr() GTE_COMMAND(0x4A4A0012)   /* light matrix * V0 + translation */
+#define gte_nccs() GTE_COMMAND(0x4B08041B)     /* normal colour of V0 with RGB */
+#define gte_ncct() GTE_COMMAND(0x4B18043F)     /* ... of V0-V2 */
 #define gte_dpcs() GTE_COMMAND_3(0x4A780010)   /* RGB towards the far colour by IR0 */
 #define gte_dpct() GTE_COMMAND_3(0x4AF8002A)   /* ... RGB0-RGB2 */
 
@@ -438,6 +438,9 @@
 #define gte_stsxy1_at(r0, a) __asm__ volatile("swc2\t$13, " #a "(%0)" : : "r"(r0) : "memory")
 #define gte_stsxy01_at(r0, a, b)                                                    \
     __asm__ volatile("swc2\t$12, " #a "(%0)\n\tswc2\t$13, " #b "(%0)" : : "r"(r0) : "memory")
+/* SXY0 and SXY1 into two words in a row, not a primitive's */
+#define gte_stsxy01c(r0) \
+    __asm__ volatile("swc2\t$12, 0(%0)\n\tswc2\t$13, 4(%0)" : : "r"(r0) : "memory")
 
 /* SXY0-SXY2 into a primitive's corners, by the byte offsets in the asm
    (numbers: they go into the instructions).  From the second corner on: 12,
@@ -570,6 +573,7 @@
 #define gte_stsxy0_at(...) port_gte_stsxy0_at(__VA_ARGS__)
 #define gte_stsxy1_at(...) port_gte_stsxy1_at(__VA_ARGS__)
 #define gte_stsxy01_at(...) port_gte_stsxy01_at(__VA_ARGS__)
+#define gte_stsxy01c(...) port_gte_stsxy01c(__VA_ARGS__)
 #define gte_stsxy3_at(...) port_gte_stsxy3_at(__VA_ARGS__)
 #define gte_stsxy3c(...) port_gte_stsxy3c(__VA_ARGS__)
 #define gte_strgb3_at(...) port_gte_strgb3_at(__VA_ARGS__)
@@ -648,6 +652,7 @@
 #define gte_stsxy0_at(...)
 #define gte_stsxy1_at(...)
 #define gte_stsxy01_at(...)
+#define gte_stsxy01c(...)
 #define gte_stsxy3_at(...)
 #define gte_stsxy3c(...)
 #define gte_strgb3_at(...)
