@@ -3,13 +3,19 @@
 #include "game/state.h"
 #include "game/timing.h"
 #include "n2o/83C.h"
+#include "n2o/146A4.h"
 #include "n2o/1AE4C.h"
 #include "n2o/2AE10.h"
 #include "n2o/C7F0.h"
 
 extern UnkStruct_8008ED64 D_8008ED64[8];
+extern s16 D_8008ED94[0x10];
 extern u16 D_8008EEB8[4];
 s32 D_8008EED8;
+u16 D_8008EEDC;
+u16 D_8008EEDE;
+u16 D_8008EEE0;
+s32 D_8008EEE4;
 
 /* the first free one of count objects, or 0 */
 Object *func_8002D4F0(Object *object, u32 count) {
@@ -1898,17 +1904,320 @@ void func_80031118(Object *object, GameState *state, s32 size) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800311E4);
+void func_800311E4(Object *object, GameState *state, s32 shift, s32 player) {
+    u32 i;
+    Object *hit;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8003130C);
+    for (i = 0; i <= (u32) shift; i++) {
+        object->unk8--;
+        if (object->unk8 < 0) {
+            object->flags &= ~OBJECT_USED;
+            return;
+        }
+        object->position += PER_FRAME(0x7D) + state->unk78;
+        if (object->position >= state->tunnelLength) {
+            object->position -= state->tunnelLength;
+        }
+        hit = func_80030E94(object, &state->objects[32], 0x68, D_8008EEDC, 0x20);
+        if (hit != NULL) {
+            func_8003CF7C(state, hit, player);
+            object->position = hit->position;
+            func_8002E664(object, &state->objects[148 + player]);
+            return;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8003145C);
+void func_8003130C(Object *object, GameState *state, s32 shift) {
+    u16 timer = object->unk8;
+    s32 position = object->position;
+    s32 count;
+    Object *hit;
+    s32 unkE;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031744);
+    timer += 1 << shift;
+    if (timer >= 6) {
+        position += 0x7D0;
+        count = D_8008EEE4;
+        timer = 0;
+        if (!(count & 3)) {
+            func_8004DB58(state, 0xD, object, 0);
+        }
+        D_8008EEE4 = count + 1;
+        if (position >= state->tunnelLength) {
+            position -= state->tunnelLength;
+        }
+        object->position = position;
+        object->unkA = -object->unkA;
+    }
+    object->unk8 = timer;
+    hit = func_80030FB0(object, &state->objects[32], 0x68, D_8008EEDE | (0x320 << 16), 0x60, 0);
+    if (hit != NULL) {
+        timer = hit->kind;
+        unkE = hit->unkE;
+        func_8003CF7C(state, hit, (object->unk5 & 1) | 4);
+        if (timer == KIND_COIN) {
+            func_800355AC(state, hit, object->unk5);
+        } else {
+            if (unkE != 0) {
+                object->flags = 0;
+            }
+            if (timer == KIND(0x23)) {
+                object->flags = 0;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800318D0);
+void func_8003145C(Object *object, GameState *state, s32 shift) {
+    s16 height = object->unkA; /* then the hit's kind and angle */
+    s32 position = object->position;
+    s32 i;
+    s32 kind;
+    s32 step;
+    s32 timer;
+    s32 unkE;
+    u32 sides;
+    Object *hit;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031A04);
+    timer = (u16) object->unk8 + (1 << shift);
+    kind = timer & 0xF;
+    step = D_8008ED94[kind];
+    object->unk8 = timer;
+    if (step == 0) {
+        func_8004DB58(state, 0xF, object, 0);
+    }
+    object->unkA = height + (0x20 << shift);
+    position += step << shift;
+    if (position >= state->tunnelLength) {
+        position -= state->tunnelLength;
+    }
+    object->position = position;
+    hit = func_80030FB0(object, &state->objects[32], 0x68, D_8008EEDC, 0x60, 1);
+    if (hit != NULL) {
+        height = hit->kind;
+        object->position = hit->position;
+        object->angle = hit->angle;
+        unkE = hit->unkE;
+        func_8003CF7C(state, hit, (object->unk5 & 1) | 4);
+        kind = height;
+        if (kind == KIND(0x32)) {
+            height = hit->angle;
+            sides = hit->unk5;
+            i = 0;
+            while (1) {
+                if ((u32) i >= 8) {
+                    break;
+                }
+                if (!(sides & 1)) {
+                    Object *new;
+
+                    new = func_8002D4F0(&state->objects[22], 0x72);
+                    if (new != NULL) {
+                        new->angle = height;
+                        new->position = hit->position;
+                        new->kind = KIND(0x52);
+                        new->unk8 = 0;
+                        new->unkA = 0;
+                        new->model = 0;
+                        new->flags = OBJECT_USED;
+                    }
+                }
+                height += 0x200;
+                sides >>= 1;
+                i++;
+            }
+            hit->unk5 = 0xFF;
+        }
+        do {
+            Object *new;
+
+            if (unkE != 0) {
+                break;
+            }
+            hit = func_80030FB0(object, &state->objects[32], 0x68, (D_8008EEDC << 4) | (0xC80 << 16), 0x60, 1);
+            if (hit == NULL) {
+                break;
+            }
+            kind = hit->kind;
+            unkE = hit->unkE;
+            if (kind == KIND(0x32)) {
+                hit->unk5 = 0xFF;
+            }
+            if (kind == KIND_COIN) {
+                hit->flags = 0;
+            }
+            if (kind == 0x1C) {
+                hit->kind = 0x1B;
+#if VERSION_EU
+                hit->model = 0x69;
+                hit->flags = OBJECT_USED | 0x820;
+                state->seed = state->seed * 1509 + 41;
+                hit->unk8 = state->seed;
+                hit->unkA = (object->unk8 & 0xF) + 7;
+#endif
+            }
+            if (kind == KIND(0x2C) && unkE == 0) {
+                func_8003CE00(state, hit->unkA);
+            }
+            new = func_8002D4F0(&state->objects[22], 0x72);
+            if (new != NULL) {
+                new->angle = hit->angle;
+                new->position = hit->position;
+                new->kind = KIND(0x52);
+                new->unk8 = 0;
+                new->unkA = 0;
+                new->model = 0;
+                new->flags = OBJECT_USED;
+            }
+            func_8003CF7C(state, hit, (object->unk5 & 1) | 4);
+        } while (hit != NULL);
+        func_8004C6AC(state, 0xA, object->position);
+        object->kind = KIND(0x52);
+        object->unk8 = 0;
+        object->unkA = 0;
+        object->model = 0;
+        object->flags = OBJECT_USED;
+    }
+}
+
+void func_80031744(Object *object, GameState *state, s32 shift) {
+    s32 timer = object->unk8;
+    s32 next = timer + 1;
+    s32 unk5;
+    s32 count;
+    s32 from;
+    s32 player;
+    Object *hit;
+
+    timer = next + shift;
+    if (timer >= BY_VERSION(6, 5)) {
+        object->model++;
+        if (object->model >= 0x42) {
+            unk5 = object->unk5;
+            count = object->unkA;
+            unk5 += 2;
+            if (unk5 >= 6) {
+                object->flags = 0;
+                return;
+            }
+            object->unk5 = unk5;
+            func_8004DB58(state, 0xB, object, 0);
+            count++;
+            object->model = 0x3C;
+            if ((count & 3) < 2) {
+                object->angle += 0x78;
+            } else {
+                object->angle -= 0x78;
+            }
+            unk5 = object->position;
+            object->unkA = count;
+            from = unk5 + PER_FRAME(0x7D0);
+            unk5 = from + state->unk78 * PER_FRAME(30);
+            if (unk5 >= state->tunnelLength) {
+                unk5 -= state->tunnelLength;
+            }
+            object->position = unk5;
+        }
+        timer = 0;
+    }
+    object->unk8 = timer;
+    hit = func_80030E94(object, &state->objects[32], 0x68, D_8008EEE0, 0x60);
+    if (hit != NULL) {
+        if (hit->kind != KIND_COIN) {
+            func_800355AC(state, hit, object->unk5 & 1);
+        }
+        player = object->unk5 & 1;
+        if (hit->unkE != 0) {
+            object->flags = 0;
+        }
+        func_8003CF7C(state, hit, player | 4);
+    }
+}
+
+void func_800318D0(Object *object, GameState *state, s32 shift) {
+    u16 timer = object->unk8;
+    s32 speed = state->unk78;
+    s32 position = object->position;
+    s32 tunnelLength = state->tunnelLength;
+    u16 next;
+    Object *hit; /* then the new object */
+
+    next = timer + 1;
+    timer = next;
+    speed += PER_FRAME(0x78);
+    position += speed;
+    if (shift != 0) {
+        position += speed;
+        timer = next + 1;
+    }
+    if (position >= tunnelLength) {
+        position -= tunnelLength;
+    }
+    object->unk8 = timer;
+    object->position = position;
+    if (!(object->unk5 & 2)) {
+        hit = func_80030FB0(object, &state->objects[32], 0x68, D_8008EEDC | (0x4B0 << 16), 0x20, 1);
+        if (hit != NULL) {
+            if (hit->unkE != 0) {
+                object->unk5 |= 2;
+            }
+            func_8003CF7C(state, hit, (object->unk5 & 1) | 4);
+            hit = func_8002D4F0(&state->objects[22], 0x72);
+            if (hit != NULL) {
+                hit->position = object->position;
+                hit->angle = object->angle;
+                hit->kind = KIND(0x68);
+                hit->unk8 = 0;
+                hit->unkA = 0;
+                hit->model = 0;
+                hit->flags = OBJECT_USED;
+            }
+        }
+    }
+}
+
+void func_80031A04(Object *object, GameState *state, s32 shift) {
+    s32 height = object->unk8;
+    s32 speed = state->unk78;
+    s32 position = object->position;
+    s32 tunnelLength = state->tunnelLength;
+    s32 player;
+    Object *hit; /* then the new object */
+
+    height += 0x163;
+    speed += PER_FRAME(0x78);
+    position += speed;
+    if (shift != 0) {
+        position += speed;
+        height += 0x163;
+    }
+    if (position >= tunnelLength) {
+        position -= tunnelLength;
+    }
+    object->unk8 = height;
+    object->position = position;
+    hit = func_80030FB0(object, &state->objects[32], 0x68, D_8008EEDE | (0x320 << 16), 0x20, 1);
+    if (hit != NULL) {
+        player = hit->unk5 & 1;
+        if (hit->kind != KIND_DRILL && hit->kind != KIND(0x28)) {
+            player |= 4;
+        }
+        func_8003CF7C(state, hit, player);
+        object->kind = KIND(0x66);
+        object->flags |= 0x800;
+        hit = func_8002D4F0(&state->objects[22], 0x72);
+        if (hit != NULL) {
+            hit->position = object->position;
+            hit->angle = object->angle;
+            hit->unk8 = 5;
+            hit->kind = KIND(0x69);
+            hit->unkA = 0;
+            hit->model = 0;
+            hit->flags = OBJECT_USED;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031B38);
 
