@@ -51,11 +51,24 @@ CUTS = {
                      "each part in an order of its own that starts again with the text"),
         (0x80055294, ".sdata: 8008FF80, the pointer to the memory the programs share, is the first datum of a "
                      "file and this its first function in boot and new too"),
+        (0x80055390, "eu: the jump tables of func_80055D88_eu (8008DAE8), which stands before this, and of "
+                     "80055C2C (8008DAFC) differ mod 8; .sdata: 800553F0's 8008FFF0 lies after 800555C8's 8008FFDC, "
+                     "both by $gp, so they are one file"),
         (0x80056CAC, "the empty printf and puts end the object before, as in boot and new"),
         (0x80059194, ".sdata starts here; the jump tables of 80056CEC and 80057E90 aren't aligned with 8005AF88's: "
                      "a cut in 80058718-8005AF88"),
     ),
 }[PROG]
+# Where the other version has data at the start of an object's section that us
+# doesn't have, which the mapping (map_objects) can't show:
+# {(version, object): {section: start}}.
+STARTS = {
+    "new": {
+        # eu's language menu (docs/LAYOUT.md, "Versions"): what these hold is
+        # only used from 1E54's functions
+        ("eu", "1E54"): {"data": 0x80034770, "rdata": 0x8004BB60, "bss": 0x8004C59C},
+    },
+}.get(PROG, {})
 # Objects of handwritten code, by their first function in us: why.
 HANDWRITTEN = {
     "boot": {0x80010880: "the unpacker: add, sub and addi for addu, subu and addiu, its table in .text, "
@@ -1073,6 +1086,25 @@ def map_objects(us, objs, other):
             if not users or not all(t0 <= other.funcs[u] < t1 for u in users) or end < m.starts["rdata"] - 4:
                 break
             m.starts["rdata"] = at
+    # and at the start of its .sbss (4C7E8's 80093358 in eu): what only the
+    # object uses there and us has nothing for
+    known = set(amap.values())
+    used = collections.defaultdict(set)
+    for k, x in enumerate(other.funcs):
+        for _, t, how in other.refs(k):
+            if how != "call":
+                used[t].add(x)
+    for m in out:
+        if m.text is None or "sbss" not in m.starts:
+            continue
+        k = bisect.bisect_right(texts, m.text)
+        t0, t1 = m.text, texts[k] if k < len(texts) else other.text_end
+        for at in sorted((x for x in used if x < m.starts["sbss"] and m.starts["sbss"] - x < 0x40), reverse=True):
+            if at in known or not all(t0 <= x < t1 for x in used[at]):
+                break
+            m.starts["sbss"] = at
+    for m in out:
+        m.starts.update(STARTS.get((other.v, m.name), {}))
     return out
 
 

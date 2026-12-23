@@ -2958,6 +2958,8 @@ void func_8003996C(u16 segment, u16 toRing, GameState *state) {
         if (shield != 0) {
             j = 0;
             do {
+                u32 code;
+
                 color = from->color.word;
                 j++;
                 if (color & 0x1000000) {
@@ -2967,15 +2969,15 @@ void func_8003996C(u16 segment, u16 toRing, GameState *state) {
                 } else {
                     gte_ldrgb_v(color);
                     gte_dpcs();
-                    color &= 0xFF000000;
+                    code = color & 0xFF000000;
                     to->u.word = from->u.word;
                     gte_strgb(&shaded);
                     top = shaded;
                     sum = top + shield;
                     if (sum > 0xFFFFFF) {
-                        to->color.word = top | color | 0xFF0000;
+                        to->color.word = top | code | 0xFF0000;
                     } else {
-                        to->color.word = sum | color;
+                        to->color.word = sum | code;
                     }
                 }
                 from++;
@@ -2984,6 +2986,8 @@ void func_8003996C(u16 segment, u16 toRing, GameState *state) {
         } else {
             j = 0;
             do {
+                u32 code;
+
                 color = from->color.word;
                 j++;
                 if (color & 0x1000000) {
@@ -2993,10 +2997,10 @@ void func_8003996C(u16 segment, u16 toRing, GameState *state) {
                 } else {
                     gte_ldrgb_v(color);
                     gte_dpcs();
-                    color &= 0xFF000000;
+                    code = color & 0xFF000000;
                     to->u.word = from->u.word;
                     gte_strgb(&shaded);
-                    to->color.word = shaded | color;
+                    to->color.word = shaded | code;
                 }
                 from++;
                 to++;
@@ -4250,7 +4254,7 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
             state->scores[player].unk16++;
         }
     }
-    other = object;
+    other = object; /* fake: `other` set again below, so that it keeps a register of its own */
     model = other->model;
     if (model == 0x74) {
         state->players[player].shields++;

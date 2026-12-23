@@ -10,6 +10,7 @@
 #include "game/tunnel.h"
 
 extern s32 D_8008F6AC; /* the texture page to go back to */
+extern s32 D_8008FF7C;
 
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind);
 u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player);

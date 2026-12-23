@@ -10,4 +10,11 @@ void func_80027DF4(GameState *state, u8 player, s32 credits);
 
 extern s16 D_8008E890[];
 
+extern u16 D_8008E884;
+extern u16 D_8008E886;
+extern u16 D_8008E888;
+extern u16 D_8008E88A;
+extern u16 D_8008E88C;
+extern u16 D_8008E88E;
+
 #endif /* N2O_656C_H */

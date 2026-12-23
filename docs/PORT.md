@@ -152,6 +152,9 @@ the next line (`-` for none, `2:` before a button for pad 2);
 
 The last two hold or read the game's data, and are skipped without it.
 
+On Mesa's software driver (llvmpipe) up to 13 pixels in a frame differ, and
+`replay` allows 32 there; on a graphics card none.
+
 What `replay` shows (732 frames of each version: the attract loop, one player
 and two): the OpenGL renderer's VRAM equals the software renderer's at every
 frame. Against the emulator (PCSX-ReARMed) 1379 pixels differ in us and 397

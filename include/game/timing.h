@@ -21,4 +21,12 @@
 #define UNPER_FRAME(n) (n)
 #endif
 
+/* a number that is each version's own: also distances for each frame, but
+   not 6/5 of the other exactly */
+#if VERSION_EU
+#define BY_VERSION(us, eu) (eu)
+#else
+#define BY_VERSION(us, eu) (us)
+#endif
+
 #endif /* GAME_TIMING_H */

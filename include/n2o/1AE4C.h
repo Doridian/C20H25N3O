@@ -16,20 +16,6 @@ typedef struct PrimTile {
 } PrimTile;
 SIZE_CHECK(PrimTile, 0x10);
 
-typedef struct PrimGT3 {
-    OTTag tag;
-    u32 color0;
-    u32 xy0;
-    u32 clut;
-    u32 color1;
-    u32 xy1;
-    u32 page;
-    u32 color2;
-    u32 xy2;
-    u32 uv2;
-} PrimGT3;
-SIZE_CHECK(PrimGT3, 0x28);
-
 /* The game's flags with which it stands still */
 #if VERSION_EU
 #define FLAGS_STILL 0x6DB

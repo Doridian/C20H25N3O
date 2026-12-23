@@ -84,6 +84,7 @@ s32 CdSetDebug(s32 level);
 char *CdComstr(u8 com);
 char *CdIntstr(u8 intr);
 s32 CdStatus(void);
+s32 CdDiskReady(s32 mode); /* CdlComplete: ready, CdlStatShellOpen: the lid is open */
 s32 CdMode(void);
 s32 CdLastCom(void);
 CdlLOC *CdLastPos(void);

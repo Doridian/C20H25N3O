@@ -14,8 +14,14 @@ s32 func_new_80022CCC(u32 *tims, s32 count);
 void func_new_80022D8C(NewState *state);
 void func_new_80022E6C(NewState *state);
 u32 *func_new_80022EC8(u32 *prims, u32 brightness);
-void func_new_800231F0(NewState *state, s32 pal);
+void func_new_800231F0(NewState *state, s32 ntsc);
 void func_new_800232E0(NewState *state, u32 brightness);
-s32 func_new_800233EC(NewState *state, s32 pal, s32 runCount);
+s32 func_new_800233EC(NewState *state, s32 ntsc, s32 runCount);
+#if VERSION_EU
+s32 func_new_80023918_eu(NewState *state);
+
+/* libgte's: sine | cosine << 16 of 0 to 0xFFF, 0x1000 being 1 */
+extern s32 D_new_800349F8_eu[0x1000];
+#endif
 
 #endif /* NEW_1E54_H */

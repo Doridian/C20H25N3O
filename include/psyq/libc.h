@@ -27,7 +27,9 @@ void srand(u32 seed);
 #define sprintf port_sprintf
 s32 sprintf(char *buf, const char *fmt, ...);
 #else
-void *memcpy(void *dst, void *src, s32 n);
+/* (ANSI's prototype, as strcpy's below: a copy of a constant size is then
+   loads and stores) */
+void *memcpy(void *dst, const void *src, u32 n);
 void *memset(void *dst, s32 c, s32 n);
 void bzero(void *p, s32 n);
 char *strcat(char *dst, char *src);

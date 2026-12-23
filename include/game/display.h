@@ -95,6 +95,20 @@ typedef struct PrimG4 {
 } PrimG4;
 SIZE_CHECK(PrimG4, 0x24);
 
+typedef struct PrimGT3 {
+    OTTag tag;
+    u32 color0;
+    u32 xy0;
+    u32 clut;
+    u32 color1;
+    u32 xy1;
+    u32 page;
+    u32 color2;
+    u32 xy2;
+    u32 uv2;
+} PrimGT3;
+SIZE_CHECK(PrimGT3, 0x28);
+
 typedef struct PrimGT4 {
     OTTag tag;
     u32 color0;
@@ -151,20 +165,65 @@ typedef struct PrimLineG3 {
 } PrimLineG3;
 SIZE_CHECK(PrimLineG3, 0x20);
 
+typedef struct PrimLineF4 {
+    OTTag tag;
+    u32 color;
+    u32 xy0;
+    u32 xy1;
+    u32 xy2;
+    u32 xy3;
+    u32 end;
+} PrimLineF4;
+SIZE_CHECK(PrimLineF4, 0x1C);
+
+typedef struct PrimLineG4 {
+    OTTag tag;
+    u32 color0;
+    u32 xy0;
+    u32 color1;
+    u32 xy1;
+    u32 color2;
+    u32 xy2;
+    u32 color3;
+    u32 xy3;
+    u32 end;
+} PrimLineG4;
+SIZE_CHECK(PrimLineG4, 0x28);
+
 typedef struct PrimSprite {
     OTTag tag;
     u32 color;
     u32 xy0;
     u32 clut;
-    u32 size;
 } PrimSprite;
-SIZE_CHECK(PrimSprite, 0x14);
+SIZE_CHECK(PrimSprite, 0x10);
 
 typedef struct PrimPage {
     OTTag tag;
     u32 page;
 } PrimPage;
 SIZE_CHECK(PrimPage, 0x8);
+
+/* Any of them: what a model's faces become (24454, 2C48). */
+typedef union Prim {
+    u32 words[1];
+    OTTag tag;
+    PrimF3 f3;
+    PrimF4 f4;
+    PrimFT3 ft3;
+    PrimFT4 ft4;
+    PrimG3 g3;
+    PrimG4 g4;
+    PrimGT3 gt3;
+    PrimGT4 gt4;
+    PrimLineF2 lineF2;
+    PrimLineF3 lineF3;
+    PrimLineF4 lineF4;
+    PrimLineG2 lineG2;
+    PrimLineG3 lineG3;
+    PrimLineG4 lineG4;
+    PrimPage page;
+} Prim;
 
 /* Linking such a primitive in: its tag gets what the ordering table's entry
    (or, for several in a row, the primitive before it) holds and its own

@@ -10,6 +10,26 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 
+#if VERSION_EU
+static const char D_new_8004BA08_eu[] = "\\N2O.EXE;1";
+static const char D_new_8004BA14_eu[] = "\\NEW.EXE;1";
+static const char D_new_8004BA20_eu[] = "\\SHIP.TMD;1";
+static const char D_new_8004BA2C_eu[] = "\\SHIP.TIM;1";
+static const char D_new_8004BA38_eu[] = "\\PSXSND.SND;1";
+static const char D_new_8004BA48_eu[] = "\\FOX.SXA;1";
+static const char D_new_8004BA54_eu[] = "\\N2O.SXA;1";
+static const char D_new_8004BA60_eu[] = "\\N2OEND.SXA;1";
+static const char D_new_8004BA70_eu[] = "\\LANG\\ELANG.TXT;1";
+static const char D_new_8004BA84_eu[] = "\\LANG\\FLANG.TXT;1";
+static const char D_new_8004BA98_eu[] = "\\LANG\\GLANG.TXT;1";
+static const char D_new_8004BAAC_eu[] = "\\LANG\\SLANG.TXT;1";
+static const char D_new_8004BAC0_eu[] = "\\LANG\\PLANG.TXT;1";
+static const char D_new_8004BAD4_eu[] = "\\LANG\\ILANG.TXT;1";
+static const char D_new_8004BAE8_eu[] = "\\LANG\\YLANG.TXT;1";
+static const char D_new_8004BAFC_eu[] = "\\PSXMAP.TRM;1";
+static const char D_new_8004BB0C_eu[] = "\\CHECKSUM.BIN;1";
+static const char D_new_8004BB1C_eu[] = "";
+#else
 static const char D_new_80071E34[] = "\\N2O.EXE;1";
 static const char D_new_80071E40[] = "\\NEW.EXE;1";
 static const char D_new_80071E4C[] = "\\SHIP.TMD;1";
@@ -21,13 +41,25 @@ static const char D_new_80071E90[] = "\\LANG\\ELANG.TXT;1";
 static const char D_new_80071EA4[] = "\\PSXMAP.TRM;1";
 static const char D_new_80071EB4[] = "\\CHECKSUM.BIN;1";
 static const char D_new_80071EC4[] = "";
+#endif
 Shared *D_new_8002F07C = SHARED_MEM;
 /* the files whose places are kept in the memory the programs share */
+#if VERSION_EU
+char *D_new_8002F080[] = {
+    (char *) D_new_8004BA08_eu, (char *) D_new_8004BA14_eu, (char *) D_new_8004BA20_eu,
+    (char *) D_new_8004BA2C_eu, (char *) D_new_8004BA38_eu, (char *) D_new_8004BA48_eu,
+    (char *) D_new_8004BA54_eu, (char *) D_new_8004BA60_eu, (char *) D_new_8004BA70_eu,
+    (char *) D_new_8004BA84_eu, (char *) D_new_8004BA98_eu, (char *) D_new_8004BAAC_eu,
+    (char *) D_new_8004BAC0_eu, (char *) D_new_8004BAD4_eu, (char *) D_new_8004BAE8_eu,
+    (char *) D_new_8004BAFC_eu, (char *) D_new_8004BB0C_eu, (char *) D_new_8004BB1C_eu,
+};
+#else
 char *D_new_8002F080[] = {
     (char *) D_new_80071E34, (char *) D_new_80071E40, (char *) D_new_80071E4C, (char *) D_new_80071E58,
     (char *) D_new_80071E64, (char *) D_new_80071E74, (char *) D_new_80071E80, (char *) D_new_80071E90,
     (char *) D_new_80071EA4, (char *) D_new_80071EB4, (char *) D_new_80071EC4,
 };
+#endif
 INCLUDE_BIN("assets/exe/new/D_new_8002F0AC.bin", D_new_8002F0AC)
 #if VERSION_US
 INCLUDE_BIN("assets/exe/new/D_new_800400AC.bin", D_new_800400AC)
@@ -171,7 +203,11 @@ void func_new_80021B8C(DRAWENV *draw, DISPENV *disp, s32 w, s32 y, s32 screenX, 
     SetDefDispEnv(disp, 0, y, w, h);
     disp->screen.x = screenX;
     disp->screen.y = screenY;
+#if VERSION_EU
+    disp->screen.h = 256;
+#else
     disp->screen.h = 240;
+#endif
     disp->screen.w = 256;
     draw->clip.y = y;
     draw->clip.h = y + 255;
@@ -286,7 +322,11 @@ int main(void) {
     ResetCallback();
     SetGraphDebug(0);
     ResetGraph(3);
+#if VERSION_EU
+    SetVideoMode(MODE_PAL);
+#else
     SetVideoMode(MODE_NTSC);
+#endif
     CdInit();
     CdSetDebug(0);
     SetGraphDebug(0);
@@ -295,8 +335,11 @@ int main(void) {
     func_new_80022E6C(statePtr);
     if (runCount == 0) {
         func_new_800218F0();
+#if VERSION_EU
+        VSync(150);
+#endif
     }
-    func_new_8002291C(0, 0, statePtr, 1);
+    func_new_8002291C(0, 0, statePtr, VERSION_US);
     VSyncCallback(func_new_80021A6C);
     if (runCount == 0) {
         func_new_80022224(0, 0, 16);
@@ -307,7 +350,7 @@ int main(void) {
     }
     VSyncCallback(0);
     VSync(0);
-    func_new_800233EC(statePtr, 1, runCount);
+    func_new_800233EC(statePtr, VERSION_US, runCount);
     D_new_8002F07C->runCount = runCount + 1;
     EnterCriticalSection();
     FlushCache();
