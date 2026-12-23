@@ -3472,8 +3472,6 @@ u32 *func_80052DB4(u32 *ot, u32 *prim, Object *object) {
 /* a square at the object's place, and around it three groups of four and
    four of five smaller ones that turn, each group dimmer and smaller than
    the one before */
-#ifdef NON_MATCHING
-/* 28 differing words (us 28, eu 28): registers of x, y and half where the squares are drawn */
 u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
     SVECTOR v[3];
     PrimFT4 *p = (PrimFT4 *) prim;
@@ -3483,6 +3481,7 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
     s32 half;
     s32 dist;
     s32 angle;
+    s32 xy;
     u32 i;
     u32 j;
     s16 z;
@@ -3575,7 +3574,7 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
                     p->uv2 = 0x5F631FD0;
                     tag = PRIM_ADDR(p);
                     {
-                        s32 xy;
+                        s32 x, y;
                         x = v[0].vx;
                         y = v[0].vy;
                         p->color = color;
@@ -3641,10 +3640,10 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
                 if (z < 0x3700) {
                     gte_stsxy(v);
                     size = (u32) dist / z;
+                    x = z >> 5;
+                    entry = &ot[x];
                     {
                         s32 half, x, y;
-                        half = z >> 5;
-                        entry = &ot[half];
                         p->clut = 0x5F6310D0;
                         p->uv3 = 0x5F6310D0;
                         x = v[0].vx;
@@ -3655,8 +3654,8 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
                         x &= 0xFFFF;
                         y -= half;
                         y <<= 16;
-                        x |= y;
-                        SET_SQUARE(p, x, size);
+                        xy = x | y;
+                        SET_SQUARE(p, xy, size);
                         tag = *entry;
                         SET_TAG(p, tag, 9);
                         *entry = PRIM_ADDR(p);
@@ -3671,9 +3670,6 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
     } while (i < 4);
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80052F38);
-#endif
 
 /* three lines from the object's place on the screen to where it is going:
    ahead, and to both sides */
@@ -3840,8 +3836,6 @@ INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053538);
 
 /* rings of eight quads along the object's x, 100 apart, that widen with time
    and fade at the end */
-#ifdef NON_MATCHING
-/* 62 differing words (us 62, eu 62): the original has j + 1 in a register of its own before j, one word more, and its two constants earlier */
 u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 ring[8];
     SVECTOR v;
@@ -3855,7 +3849,6 @@ u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 scale;
     s32 height;
     s32 time;
-    s32 next;
     u32 i;
     u32 j;
     u32 tag;
@@ -3912,9 +3905,7 @@ u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
                 if (j >= 8) {
                     break;
                 }
-                next = j + 1;
                 y = ring[j];
-                j = next;
                 x = y << 16;
                 x >>= 16;
                 y >>= 16;
@@ -3928,7 +3919,7 @@ u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
                 y >>= 1;
                 HALF(p->xy2)->vx = sx + x;
                 HALF(p->xy2)->vy = sy + y;
-                y = ring[j & 7];
+                y = ring[(j + 1) & 7];
                 x = y << 16;
                 x >>= 16;
                 y >>= 16;
@@ -3941,6 +3932,7 @@ u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
                 p->uv2 = 0xA9C6;
                 p->uv3 = 0xA9CD;
                 tag = PRIM_ADDR(p++);
+                j++;
             }
             i++;
         }
@@ -3948,9 +3940,6 @@ u32 *func_80053748(u32 *ot, u32 *prim, Object *object, s32 depth) {
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80053748);
-#endif
 
 /* a spiral of up to 8 squares, each further along it than the one before */
 u32 *func_800539A8(u32 *ot, u32 *prim, Object *object, s32 depth) {
