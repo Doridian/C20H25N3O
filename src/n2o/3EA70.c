@@ -1712,7 +1712,7 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
                     mask = 0xFF0000;
                     prim[0] = last | 0x09000000;
                     mask |= 0xFFFF;
-                    last = (u32) prim & mask;
+                    last = PRIM_ADDR_MASK(prim, mask);
                     prim[1] = color | 0x2E000000;
                     prim[2] = xy;
                     prim[3] = uv0;
@@ -5185,14 +5185,6 @@ typedef struct UnsignedPoint {
     u16 x;
     u16 y;
 } UnsignedPoint;
-
-/* A name in the ring of names. */
-typedef struct MenuName {
-    u16 angle;  /* & 0xFFF where in the ring; 0x4000: not to be chosen, 0x8000: not without a second pad */
-    u16 width;  /* TextItem's */
-    char *text;
-} MenuName;
-SIZE_CHECK(MenuName, 8);
 
 extern s32 D_800903BC;
 extern s32 D_800908D8;
