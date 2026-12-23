@@ -3,7 +3,9 @@
 #define N2O_3EA70_H
 
 #include "game/model.h"
+#include "game/display.h"
 #include "game/state.h"
+#include "psyq/libgpu.h"
 
 typedef struct HighScore {
     s32 score;
@@ -34,6 +36,7 @@ typedef struct UnkStruct_80090568 {
     u32 score; /* from it on */
     char *name;
 } UnkStruct_80090568;
+SIZE_CHECK(UnkStruct_80090568, 8);
 
 /* Where a player's new high score stands and the name being entered for it
    (func_80064590); boot and new keep both for the next run (Shared's
@@ -52,8 +55,10 @@ typedef struct UnkStruct_80090624 {
     s32 next;
     s32 last;
     s32 unkC;
+    u16 players;  /* 1: player 1 has lives left, 2: player 2 */
+    u16 unk12;
 } UnkStruct_80090624;
-SIZE_CHECK(UnkStruct_80090624, 0x10);
+SIZE_CHECK(UnkStruct_80090624, 0x14);
 
 /* A player's control layout as the menus show it. */
 typedef struct UnkStruct_80090C1C {
@@ -69,7 +74,7 @@ SIZE_CHECK(UnkStruct_80090C1C, 0x10);
 #define NAME_WORD(name) (*(s32 *) (name))
 
 u32 *func_8005F770(char *text, u32 *prim, u32 *entry, s32 spacing, s32 *y, s32 which);
-u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *number, s32 place, u32 fade, s32 y, GameState *state);
+u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s32 spacing, s32 y, GameState *state);
 void func_800600E4(GameState *state);
 void func_8006011C(GameState *state);
 void func_80060208(GameState *state);
@@ -78,35 +83,39 @@ void func_80060484(GameState *state);
 void func_800607C4(GameState *state, s32 player);
 void func_800608D4(GameState *state);
 void func_800608F4(GameState *state, s32 level);
+void func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift);
+u32 *func_80060F50(u32 *prim, u32 *ot, RECT *rect, s32 time);
+u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time);
 void func_800618BC(GameState *state);
-u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state, u32 before);
+u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state);
 u32 *func_80061C50(UnkStruct_80061C50 *arcs, s32 count, u32 *entry, u32 *prim, s32 angle, s32 x, s32 y);
 u32 *func_80061E34(u32 *tag, u32 *prim, s32 angle);
-u32 *func_80061EC0(u32 *prim, u32 *entry, s32 angle, GameState *state, s32 which);
-u32 *func_800624FC(u32 *prim, u32 *entry, s32 angle, GameState *state, s32 which, s32 xy);
+u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page);
+u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page, s32 to);
 u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style);
 u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink);
 u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player);
-u32 *func_8006302C(u32 time, u32 *prim, u32 *entry);
+u32 *func_8006302C(u32 time, u32 *prim, u32 tag);
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text);
 u32 *func_80063114(u32 time, u32 *prim, u32 *entry, GameState *state);
 u32 *func_80063188(u32 *prim, u32 *entry);
 s32 func_800631C4(u32 button, u32 pads, u32 padsBefore);
-u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, u32 which);
+u32 *func_80063218(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s32 which);
 void func_80063C14(GameState *state, u32 level);
-void func_80063C98(void);
+void func_80063C98(GameState *state);
 void func_80063CD8(GameState *state);
 void func_80063D58(GameState *state);
-void func_80063DF8(void);
-u32 *func_80063E58(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 fade, s32 which);
+void func_80063DF8(GameState *state);
+u32 *func_80063E58(GameState *state, u32 *ot, u32 *prim, u32 fade, u32 which);
 void func_80064528(GameState *state, s32 player);
 s32 func_80064590(s32 player, u32 score);
 s32 func_8006464C(GameState *state);
 void func_80064710(GameState *state);
 void func_800647E8(GameState *state);
 void func_8006487C(GameState *state);
-u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pressed);
-u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, u32 which);
+u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads);
+void func_80065090(GameState *state);
+u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s32 which);
 u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text);
 void func_8006665C(GameState *state);
 void func_800666C8(GameState *state);
@@ -131,16 +140,16 @@ extern char *D_800840D4;
 extern char *D_8008410C;
 extern char *D_80084114;
 extern char *D_8008414C;
-extern char *D_80084170[4];
-extern char *D_80084180;
-extern char *D_8008418C;
-extern char *D_80084190;
-extern char *D_800841E4;
 extern char *D_80084150;
 extern char *D_80084154;
 extern char *D_80084158;
 extern char *D_8008415C;
 extern char *D_80084160;
+extern char *D_80084170[4];
+extern char *D_80084180;
+extern char *D_8008418C;
+extern char *D_80084190;
+extern char *D_800841E4;
 extern char *D_800841E8;
 extern s32 D_800903C0;
 extern u8 D_80090404[0x18];
@@ -149,6 +158,6 @@ extern s32 D_800908D8;
 extern s32 D_800908DC;
 extern u8 D_800909EC[8];
 extern s32 D_80090BD8; /* added to where func_800630A4's texts are */
-extern UnkStruct_80090C1C D_80090C1C[4];
+extern UnkStruct_80090C1C D_80090C1C[];
 
 #endif /* N2O_3EA70_H */

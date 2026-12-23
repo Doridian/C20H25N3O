@@ -14,7 +14,11 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 
-extern s32 D_8008EB6C;
+#ifdef TARGET_PC
+extern u16 D_8008EB6C;
+#else
+extern s32 D_8008EB6C; /* 656C's u16: the original stores a word to it here */
+#endif
 extern TextSlot D_8008CE10[];
 extern u8 D_8008D8A8[0x100];
 

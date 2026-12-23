@@ -21,10 +21,10 @@ void func_8004C9A0(CdlATV *volume);
 void func_8004CEDC(s32 track, s32 a1);
 void func_8004D010(void);
 void func_8004D038(void);
-void func_8004D1C0(s32 a0);
 #if VERSION_EU
 void func_8004D12C(void);
 #endif
+void func_8004D1C0(s32 a0);
 void func_8004D2EC(Object *object);
 void func_8004D384(GameState *state);
 void func_8004D72C(GameState *state, s32 sound, Object *object);

@@ -46,7 +46,7 @@ HighScore D_80090528[8];
 extern UnkStruct_80090568 D_80090568[14];
 extern char D_800905D8[]; /* "%d:%s;%s" */
 extern UnkStruct_80090624 D_80090624;
-DEFINED_IN_ASM(D_80090624, 16)
+DEFINED_IN_ASM(D_80090624, 20)
 extern TextItem D_800907F8[2];
 DEFINED_IN_ASM(D_800907F8, 16)
 extern TextStyle D_80090808;
@@ -54,6 +54,12 @@ DEFINED_IN_ASM(D_80090808, 16)
 extern TextStyle D_80090828;
 extern TextStyle D_80090868;
 DEFINED_IN_ASM(D_80090868, 16)
+#if VERSION_EU
+extern TextStyle D_800931CC_eu; /* the style of a text in two lines' first or second */
+DEFINED_IN_ASM(D_800931CC_eu, 16)
+extern char D_800931DC_eu[0x80]; /* a text in two lines: the first */
+extern char D_8009325C_eu[];     /* and the second */
+#endif
 extern TextStyle D_80090878;
 DEFINED_IN_ASM(D_80090878, 16)
 extern TextStyle D_80090888;
@@ -84,12 +90,334 @@ DEFINED_IN_ASM(D_80091340, 8)
 extern s16 D_80091350[2][8];
 extern s32 D_80091370[2];
 DEFINED_IN_ASM(D_80091370, 8)
+extern u32 D_8009138C[2];
+DEFINED_IN_ASM(D_8009138C, 8)
 s32 D_80091378;
 extern UnkStruct_8009137C D_8009137C[2];
 
+#ifdef NON_MATCHING
+/* 10 differing words (us 10, eu 10): the order around the glyph's flags */
+u32 *func_8005F770(char *text, u32 *prim, u32 *entry, s32 spacing, s32 *y, s32 which) {
+u32 color = 0x02808080;
+u32 page = 0x58770080;
+u32 last;
+s32 xy;
+s32 width; u32 pass; char *s; u32 c; s32 at; s32 w; u32 flags; u32 mode; s32 x; s32 step; u32 one;
+last = *entry; xy = (*y << 16) + D_80090BD8;
+if (which != 0) { page = 0x59F70080; }
+width = 0; pass = 0;
+do {
+        s = text;
+        c = *s++;
+        at = xy + D_80091274[which];
+        while (c != 0) {
+            if (c - 'a' < 26) {
+                c -= 'a';
+            } else if (c - 'A' < 27) {
+                c -= 'A';
+            } else {
+                at += 8;
+                goto next;
+            }
+            c = D_800902B8[c];
+            prim[0] = last | 0x04000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = color | 0x64000000;
+            mode = c & 0x7F;
+w = (c >> 14) & 0x1F;
+            flags = c >> 26;
+            prim[2] = at + (flags & 1) + (((c >> 24) & 3) << 16);
+            prim[3] = page + mode + ((c << 1) & 0x7F00);
+            prim[4] = (((c >> 19) & 0x1F) << 16) | w;
+            prim += 5;
+            w -= 2;
+            if (flags & 1) {
+                w += 1;
+            }
+            if (flags & 2) {
+                w -= 1;
+            }
+            if (flags & 4) {
+                w -= 3;
+            }
+            if (flags & 8) {
+                w += 1;
+            }
+            w += spacing;
+            at += w;
+            width += w;
+        next:
+            c = *s++;
+        }
+        mode = 0x20;
+        width += spacing;
+        if (pass != 0) {
+            mode = 0x40;
+        }
+        prim[0] = last | 0x01000000;
+        last = PRIM_ADDR(prim);
+        xy += 0x30004;
+        color = 0x02404040;
+        page = 0x58370080;
+        {step = D_8008F6AC | 0x1E; prim[1] = step | mode;}
+        prim += 2;
+        pass++;
+    } while (pass < 2);
+    pass = D_80091274[which];
+    at = 0xB8 - ((u32) width >> 2);
+    step = at - pass;
+    if (step != 0) {
+        step >>= 3;
+        if (step == 0) {
+            step = 1;
+        }
+    }
+    D_80091274[which] = pass + step;
+    *entry = last;
+    return prim;
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005F770);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005FA04);
+u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s32 spacing, s32 y, GameState *state) {
+    u32 last = *entry;
+    s32 xy = D_80090BD8 + 0x9E0000;
+    s32 xy2 = D_80090BD8 * 2 + 0x480018;
+    u32 color;
+    u32 clut;
+    u32 numberClut;
+    u32 digitClut;
+    s32 width;
+    s32 numberWidth;
+    u32 pass;
+    char *s;
+    u32 c;
+    s32 at;
+    u32 u;
+    u32 v;
+    s32 w;
+    u32 h;
+    u32 top;
+    u32 flags;
+    u32 mode;
+    s32 step;
+
+    if (state->splitScreen != 0) {
+        xy += 0x90;
+    }
+    color = 0x02808080;
+    digitClut = 0x58F79E00;
+    numberClut = 0x59776C80;
+    width = 0;
+    numberWidth = 0;
+    pass = 0;
+    xy += y << 16;
+    clut = (((number << 6) + 0x59F7) << 16) + 0x80;
+    do {
+        s = D_8009027C[number];
+        if (s != NULL) {
+            c = *s++;
+            at = xy + D_80091270 + 0x100000;
+            while (c < 0x30) {
+                c = D_80083CE0[c];
+                prim[0] = last | 0x04000000;
+                last = PRIM_ADDR(prim);
+                prim[1] = color | 0x64000000;
+                u = c & 0x7F;
+                v = c << 1;
+                w = (c >> 14) & 0x1F;
+                h = (c >> 19) & 0x1F;
+                top = (c >> 24) & 0xF;
+                prim[2] = at + (top << 16);
+                prim[3] = numberClut + u + (v & 0x7F00);
+                prim[4] = (h << 16) | w;
+                prim += 5;
+                w += 1;
+                w += spacing;
+                at += w;
+                numberWidth += w;
+                c = *s++;
+            }
+        }
+        s = text;
+        c = *s++;
+        at = xy + D_8009126C;
+        while (c != 0) {
+            if (c - 'a' < 26) {
+                c -= 'a';
+            } else if (c - 'A' < 27) {
+                c -= 'A';
+            } else {
+                at += 8;
+                goto next;
+            }
+            c = D_800902B8[c];
+            prim[0] = last | 0x04000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = color | 0x64000000;
+            u = c & 0x7F;
+            v = c << 1;
+            w = (c >> 14) & 0x1F;
+            h = (c >> 19) & 0x1F;
+            top = (c >> 24) & 3;
+            flags = c >> 26;
+            prim[2] = at + (flags & 1) + (top << 16);
+            prim[3] = clut + u + (v & 0x7F00);
+            prim[4] = (h << 16) | w;
+            prim += 5;
+            w -= 2;
+            if (flags & 1) {
+                w += 1;
+            }
+            if (flags & 2) {
+                w -= 1;
+            }
+            if (flags & 4) {
+                w -= 3;
+            }
+            if (flags & 8) {
+                w += 1;
+            }
+            w += spacing;
+            at += w;
+            width += w;
+        next:
+            c = *s++;
+        }
+        s = text2;
+        width += spacing;
+        if (s != NULL) {
+            at = xy2;
+            prim[0] = last | 0x04000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = color | 0x64000000;
+            prim[4] = 0x2B002A;
+            prim[2] = at - 0x40000;
+            prim[3] = clut + 0x3056;
+            prim += 5;
+            mode = 0x20;
+            if (pass != 0) {
+                mode = 0x40;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            at += 0x2B;
+            prim[1] = D_8008F6AC | 0x1E | mode;
+            prim += 2;
+            c = *s++;
+            while (c != 0) {
+                c -= '0';
+                if (c < 10) {
+                    c = D_80090324[c];
+                    prim[0] = last | 0x04000000;
+                    last = PRIM_ADDR(prim);
+                    prim[1] = color | 0x64000000;
+                    u = c & 0x7F;
+                    v = c << 1;
+                    w = (c >> 14) & 0x1F;
+                    h = (c >> 19) & 0x1F;
+                    h += 2;
+                    at = at + 2 - (c >> 26);
+                    prim[2] = at + 0x30000;
+                    prim[3] = digitClut + u + (v & 0x7F00);
+                    prim[4] = (h << 16) | w;
+                    prim += 5;
+                    at = at - 1 + w;
+                } else {
+                    at += 8;
+                }
+                c = *s++;
+            }
+            mode = 0x20;
+            if (pass != 0) {
+                mode = 0x40;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = D_8008F6AC | 0x1F | mode;
+            prim += 2;
+        } else {
+            mode = 0x20;
+            if (pass != 0) {
+                mode = 0x40;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = D_8008F6AC | 0x1E | mode;
+            prim += 2;
+        }
+        xy += 0x30004;
+        color = 0x02404040;
+        clut = 0x58370080;
+        digitClut = 0x58B79E00;
+        numberClut = 0x59376C80;
+        xy2 += 0x30004;
+        pass++;
+    } while (pass < 2);
+    at = 0x140 - ((u32) width >> 1);
+    step = at - D_8009126C;
+    if (step != 0) {
+        step >>= 3;
+        if (step == 0) {
+            step = 1;
+        }
+    }
+    D_8009126C += step;
+    at = 0x140 - ((u32) numberWidth >> 1);
+    step = at - D_80091270;
+    if (step != 0) {
+        step >>= 3;
+        if (step == 0) {
+            step = 1;
+        }
+    }
+    D_80091270 += step;
+    {
+        u32 angle = D_8008E87C->unk2C0;
+        s32 light = 0x80 - spacing * 4;
+        u32 radius = angle >> 2;
+
+        if (radius & 0x80) {
+            radius = ~radius;
+        }
+        radius &= 0x7F;
+        radius += 0x20;
+        if (light > 0) {
+            u32 picture = (number & 3) * 0x30 + (number >> 2) * 0x3000;
+            u32 i;
+
+            if ((u32) light > 0x80) {
+                light = 0x80;
+            }
+            angle <<= 3;
+            at = D_80090BD8 + 0x880124 + (y << 16);
+            for (i = 0; i < 3; i++) {
+                s32 x;
+                s32 dy;
+                s32 turn = D_80085D9C[angle & 0xFFF];
+
+                dy = (turn >> 16) * radius;
+                angle += 0x555;
+                x = (s16) turn * radius;
+                prim[0] = last | 0x04000000;
+                last = PRIM_ADDR(prim);
+                prim[1] = light | 0x66000000;
+                light <<= 8;
+                prim[3] = picture | 0x5F370000;
+                prim[4] = 0x300030;
+                prim[2] = at + (x >> 16) + ((dy >> 16) << 16);
+                prim += 5;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = D_8008F6AC | 0x2C;
+            prim += 2;
+        }
+    }
+    *entry = last;
+    return prim;
+}
 
 /* rsin() and rcos() without the call: 4096 is 1.0, and a whole turn.  Each
    from an address of its own, as the sums of numbers make GCC do it. */
@@ -376,7 +704,52 @@ void func_80060484(GameState *state) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800607C4);
+void func_800607C4(GameState *state, s32 player) {
+    UnkStruct_80090C1C *control = D_80090C1C;
+    Player *p = &state->players[0];
+    s32 *buttons;
+    u8 *layout;
+    u16 *button;
+    s32 number;
+    s32 i;
+
+    if (player & 1) {
+        p = &state->players[1];
+        control += 1;
+    }
+    if (player & 0x80) {
+        control += 2;
+    }
+    p->brakeMax = D_80090448[p->ship];
+    number = control->layout;
+    if (number == 5) {
+        if (p->unk30 != 0) {
+            number = 6;
+        }
+    }
+    layout = D_800903C8[number];
+    buttons = &p->buttonBrake;
+    for (i = 10; i >= 0; i--) {
+        buttons[i] = 0;
+    }
+    i = 0;
+    button = D_80090428;
+    for (;; i++) {
+        s32 action;
+
+        if (i >= 12) {
+            break;
+        }
+        action = *layout++ & 0xF;
+        if (action != 0) {
+            action--;
+            if ((u8) action < 11) {
+                buttons[(u8) action] |= *button;
+            }
+        }
+        button++;
+    }
+}
 
 /* Puts the ships where they start: player 2 opposite player 1. */
 void func_800608D4(GameState *state) {
@@ -402,7 +775,230 @@ void func_800608F4(GameState *state, s32 level) {
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060930);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060F50);
+/* A menu window's frame around `rect`: four edges fading inwards and the darker outline around them; from time
+ * 0x101 on only a plain rectangle. While it opens (time other than 1) a shade that lightens with `time` lies over
+ * it. */
+u32 *func_80060F50(u32 *prim, u32 *ot, RECT *rect, s32 time) {
+    u32 last = ot[3];
+    s32 left = rect->x;
+    s32 width = rect->w;
+    s32 y = (rect->y + 1) << 16;
+    s32 w = width - 2;
+    s32 h = (rect->h - 2) << 16;
+    s32 x = left + 1;
+    s32 edge = 0x90000;
+    u32 *entry = ot + 3;
+    u32 page = D_8008F6AC;
+    s32 xy;
+    s32 right;
+    s32 below;
+    s32 innerRight;
+    s32 lineRight;
+    s32 lineBelow;
+    s32 lineInnerRight;
+    s32 corner;
+    s32 inner;
+    s32 cut;
+    s32 cut2;
+    s32 cut3;
+    s32 cut4;
+    u32 uvA;
+    u32 uvB;
+    u32 uvC;
+    u32 uvD;
+    u32 code;
+    u32 lineCode;
+    u32 color;
+
+    if ((u32) time > 0x100) {
+        y -= 0x10000;
+        w = width;
+        h += 0x20000;
+        xy = left | y;
+        color = 0xFFFFFF;
+        prim[1] = color | 0x28000000;
+        prim[0] = last | 0x05000000;
+        last = PRIM_ADDR(prim);
+        prim[2] = xy;
+        prim[3] = xy + h;
+        prim[4] = xy + w;
+        prim[5] = xy + h + w;
+        ot[3] = last;
+        return prim + 6;
+    }
+    xy = y | x;
+    color = 0x02808080;
+    code = color | 0x3C000000;
+    uvA = 0x476D76D4;
+    uvB = 0x3B76F2;
+    prim[0] = last | 0x0C000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = code;
+    prim[2] = xy;
+    prim[3] = uvA;
+    prim[4] = color;
+    right = xy + w;
+    cut = right - 9;
+    prim[5] = right;
+    prim[6] = uvB;
+    prim[7] = 0;
+    prim[8] = xy + edge + 9;
+    prim[9] = 0x7FD4;
+    prim[10] = 0;
+    innerRight = cut + edge;
+    prim[11] = innerRight;
+    prim[12] = 0x7FF2;
+    prim += 13;
+    uvC = 0x476D75D4;
+    uvD = 0x3B75F2;
+    prim[0] = last | 0x0C000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = code;
+    prim[2] = right;
+    prim[3] = uvC;
+    prim[4] = color;
+    right += h;
+    prim[5] = right;
+    prim[6] = uvD;
+    prim[7] = 0;
+    prim[8] = innerRight;
+    prim[9] = 0x7ED4;
+    prim[10] = 0;
+    prim[11] = right - edge - 9;
+    prim[12] = 0x7EF2;
+    prim += 13;
+    prim[0] = last | 0x0C000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = code;
+    prim[2] = right;
+    prim[3] = uvC;
+    prim[4] = color;
+    below = xy + h;
+    prim[5] = below;
+    prim[6] = uvD;
+    prim[7] = 0;
+    right -= 9;
+    right -= edge;
+    prim[8] = right;
+    prim[9] = 0x7ED4;
+    prim[10] = 0;
+    prim[11] = below - edge + 9;
+    prim[12] = 0x7EF2;
+    prim += 13;
+    prim[0] = last | 0x0C000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = code;
+    prim[2] = below;
+    prim[3] = uvA;
+    prim[4] = color;
+    prim[5] = xy;
+    prim[6] = uvB;
+    prim[7] = 0;
+    below += 9;
+    below -= edge;
+    prim[8] = below;
+    prim[9] = 0x7FD4;
+    prim[10] = 0;
+    prim[11] = xy + edge + 9;
+    prim[12] = 0x7FF2;
+    prim += 13;
+    color = 0x02A0A0A0;
+    y -= 0x10000;
+    w = width;
+    h += 0x20000;
+    edge = 0xA0000;
+    xy = y | left;
+    lineCode = color | 0x38000000;
+    prim[0] = last | 0x08000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = lineCode;
+    prim[2] = xy;
+    prim[3] = color;
+    lineRight = xy + w;
+    cut2 = lineRight - 10;
+    prim[4] = lineRight;
+    prim[5] = 0;
+    inner = xy + edge + 10;
+    prim[6] = inner;
+    prim[7] = 0;
+    lineInnerRight = cut2 + edge;
+    prim[8] = lineInnerRight;
+    prim += 9;
+    prim[0] = last | 0x08000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = lineCode;
+    prim[2] = lineRight;
+    prim[3] = color;
+    corner = lineRight + h;
+    prim[4] = corner;
+    prim[5] = 0;
+    prim[6] = lineInnerRight;
+    prim[7] = 0;
+    prim[8] = corner - edge - 10;
+    prim += 9;
+    prim[0] = last | 0x08000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = lineCode;
+    prim[2] = corner;
+    prim[3] = color;
+    lineBelow = xy + h;
+    prim[4] = lineBelow;
+    prim[5] = 0;
+    cut3 = corner - 10;
+    prim[6] = cut3 - edge;
+    prim[7] = 0;
+    prim[8] = lineBelow - edge + 10;
+    prim += 9;
+    prim[0] = last | 0x08000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = lineCode;
+    prim[2] = lineBelow;
+    prim[3] = color;
+    prim[4] = xy;
+    prim[5] = 0;
+    cut4 = lineBelow + 10;
+    prim[6] = cut4 - edge;
+    prim[7] = 0;
+    prim[8] = inner;
+    prim += 9;
+    prim[0] = last | 0x01000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = page | 0x140;
+    prim += 2;
+    if (time != 1) {
+        s32 dark;
+
+        color = time * 2;
+        dark = color - 0x80;
+        if (color >= 0x100) {
+            color = 0xFF;
+        }
+        color = color + (color << 8) + (color << 16);
+        if (dark < 0) {
+            dark = 0;
+        }
+        if ((u32) dark >= 0x100) {
+            dark = 0xFF;
+        }
+        dark = dark + (dark << 8) + (dark << 16);
+        prim[0] = last | 0x08000000;
+        last = PRIM_ADDR(prim);
+        prim[1] = color | 0x3A000000;
+        prim[2] = xy;
+        prim[3] = dark;
+        prim[4] = lineBelow;
+        prim[5] = dark;
+        prim[6] = lineRight;
+        prim[7] = color;
+        prim[8] = lineBelow + w;
+        prim[9] = last | 0x01000000;
+        last += 0x24;
+        prim[10] = page | 0x120;
+        prim += 11;
+    }
+    *entry = last;
+    return prim;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800613EC);
 
@@ -436,9 +1032,172 @@ void func_800618BC(GameState *state) {
     D_80090CEC = state->frames;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800619B8);
+#ifdef NON_MATCHING
+/* 117 differing words (us 117, eu 117): the original keeps constants in the loop and sets the colour before the tag */
+u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
+    s32 x = 0x5C;
+    s32 y = BY_VERSION(0x2C0000, 0x340000);
+    u32 code = 0x66606060;
+    char **lines = D_80090CCC;
+    s32 i = 0;
+    u32 last = *entry;
+    u32 time = state->frames - D_80090CEC;
+    s32 phase = time & 0xF;
+    s32 size = (phase + 8) * 2;
+    u32 count = time >> 4;
+    s32 next = count - 2;
+    s32 light = 16 - phase;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80061C50);
+    for (;; i++) {
+        s32 xy;
+        s32 corner;
+        u32 half;
+        u32 color;
+        char *text;
+        char c;
+
+        if (i >= 8) {
+            break;
+        }
+        xy = x | y;
+        text = *lines++;
+        half = (u32) size >> 1;
+        corner = (half - 6) << 16;
+        corner -= 4;
+        corner = half + corner;
+        do {
+            s32 n;
+
+            c = *text++;
+            n = c;
+            if (n == 0) {
+                break;
+            }
+            if (n == ' ') {
+                xy += 8;
+            } else if (n == ':') {
+                xy = (x + 0x48) | y;
+            } else if (n == ';') {
+                xy = (x + 0x78) | y;
+            } else {
+                if (count < 2) {
+                    xy -= corner;
+                    prim[0] = last | 0x09000000;
+                    last = PRIM_ADDR(prim);
+                    color = light << 3;
+                    color = color | (light << 11) | (light << 19);
+                    prim[1] = color | 0x2E000000;
+                    prim[2] = xy;
+                    prim[3] = 0x6B337BE0;
+                    prim[4] = xy + size;
+                    prim[5] = 0x5C7BFF;
+                    prim[6] = xy + (size << 16);
+                    prim[7] = 0x9AE0;
+                    prim[8] = xy + (size << 16) + size;
+                    prim[9] = 0x9AFF;
+                    prim += 10;
+                }
+                count--;
+                if ((s32) count > 0) {
+                    s32 w = func_80027E90((PrimSprt *) prim, n);
+
+                    prim[0] = last | 0x04000000;
+                    last = PRIM_ADDR(prim);
+                    prim[1] = code;
+                    prim[2] = xy;
+                    xy += w;
+                    prim += 5;
+                }
+            }
+        } while (c != 0);
+        count = next;
+        next = count - 2;
+        y += 0x130000;
+    }
+    if (count != 0) {
+        D_80090CF0 = 0;
+    }
+    prim[0] = last | 0x01000000;
+    last = PRIM_ADDR(prim);
+    prim[1] = D_8008F6AC | 0x5C;
+    *entry = last;
+    return prim + 2;
+}
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800619B8);
+#endif
+
+u32 *func_80061C50(UnkStruct_80061C50 *arcs, s32 count, u32 *entry, u32 *prim, s32 angle, s32 x, s32 y) {
+    u32 uv = 0x2C2C;
+    u32 size = 0x40004;
+    s32 i = 0;
+    u32 last = *entry;
+    u32 frames = D_8008E87C->frames;
+
+    x -= 2;
+    y -= 2;
+    for (;; i++) {
+        u32 radius;
+        u32 from;
+        u32 to;
+        u32 color;
+        u32 code;
+        u32 step;
+        u32 dx;
+        u32 dy;
+
+        if (i >= count) {
+            break;
+        }
+        radius = arcs->radius;
+        from = arcs->from;
+        to = arcs->to;
+        color = arcs->color;
+
+        if (radius != 100) {
+            if (count < 4) {
+                radius = ((radius + frames) & 0x1F) + 6;
+                color = 40 - radius;
+                color = color | (color << 8) | (color << 16);
+            } else {
+                u32 phase = frames - 0x20;
+
+                radius = ((radius + phase) & 0x3F) + 0x20;
+            }
+        }
+        arcs++;
+        step = 0x400 / radius;
+        code = color | 0x66000000;
+        if ((s32) from < 0) {
+            from += 0x1000;
+        }
+        if ((s32) to < 0) {
+            to += 0x1000;
+        }
+        if (to < from) {
+            dx = from;
+            from = to;
+            to = dx;
+        }
+        do {
+            RSinCos *turn = (RSinCos *) &D_80085D9C[(from - angle) & 0xFFF];
+
+            dx = turn->sin * radius;
+            dy = turn->cos * radius;
+
+            from += step;
+            prim[0] = last | 0x04000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = code;
+            prim[2] = ((x + (dx >> 12)) & 0xFFFF) | ((y - (dy >> 12)) << 16);
+            prim[3] = uv;
+            prim[4] = size;
+            prim += 5;
+        } while (from < to);
+    }
+    *entry = last;
+    return prim;
+}
 
 /* A line from the clock's middle to where `angle` points. */
 u32 *func_80061E34(u32 *tag, u32 *prim, s32 angle) {
@@ -464,7 +1223,152 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80061EC0);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800624FC);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062A28);
+#if VERSION_EU
+/* A text in two lines is `mark`, the first line, `mark` and the second: copies the lines to their buffers and the
+ * style. */
+#define SPLIT_TEXT(mark)                    \
+    {                                       \
+        char *to;                           \
+                                            \
+        D_800931CC_eu = *style;             \
+        to = D_800931DC_eu;                 \
+        do {                                \
+            c = *++text;                    \
+            if (c == mark) {                \
+                *to = 0;                    \
+                to = D_8009325C_eu;         \
+            } else {                        \
+                *to++ = c;                  \
+            }                               \
+        } while (c != 0);                   \
+    }
+#endif
+
+u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style) {
+    s32 far;
+    u32 page = D_8008F6AC;
+    u32 last;
+    s32 y;
+    s32 width;
+    s32 i;
+    u32 color;
+#if VERSION_EU
+    s32 c;
+#endif
+
+#if VERSION_EU
+    c = *text;
+    if (c == '}') {
+        SPLIT_TEXT('}')
+        prim = func_80062A28(D_800931DC_eu, prim, entry, fade, &D_800931CC_eu);
+        text = D_8009325C_eu;
+        style = &D_800931CC_eu;
+        D_800931CC_eu.y += 16;
+    } else if (c == '{') {
+        SPLIT_TEXT('{')
+        prim = func_80062A28(D_8009325C_eu, prim, entry, fade, style);
+        style = &D_800931CC_eu;
+        text = D_800931DC_eu;
+        D_800931CC_eu.y -= 16;
+    }
+    y = style->y;
+#endif
+    D_800907F8[0].u.text = text;
+    far = fade & 0x7FFF;
+    D_800907F8[0].width = 0;
+    last = *entry;
+#if !VERSION_EU
+    y = style->y;
+#endif
+    width = (style->x + D_80090BD8) * 2 + 0x170;
+    if (far != 0) {
+        if (far < 0xFF) {
+            s32 at;
+
+            color = style->shadow;
+            at = y - far * 2;
+            color &= 0xFEFEFE;
+            color >>= 1;
+            for (i = 0; i < 5; i++) {
+                prim = func_800282E8(D_800907F8, at, color, prim, last, 0x02000000, width);
+                last = D_8008EB68;
+                at += far;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = page | 0x3C;
+            prim += 2;
+        }
+    } else {
+        u32 xy;
+        u32 w;
+
+        color = style->color;
+        D_8008EC7C = 1;
+        color &= 0xFEFEFE;
+        prim = func_800282E8(D_800907F8, y, color >> 1, prim, last, 0x02000000, width);
+        last = D_8008EB68;
+        D_8008EC7C = 0;
+        prim[0] = last | 0x01000000;
+        last = PRIM_ADDR(prim);
+        prim[1] = page | 0x3C;
+        prim += 2;
+        w = D_800907F8[0].width;
+        xy = (y << 16) + ((width - w) >> 1);
+        if (fade & 0x8000) {
+            u32 below;
+            u32 corner;
+            u32 gray;
+
+            xy += 0x10000;
+            gray = 0x707070;
+            below = xy + 0x70000;
+            corner = w + 0x70000;
+            prim[0] = last | 0x08000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = 0x3A000000;
+            prim[2] = xy;
+            prim[3] = 0;
+            prim[4] = xy + w;
+            prim[5] = gray;
+            prim[6] = below;
+            prim[7] = gray;
+            prim[8] = xy + corner;
+            prim += 9;
+            prim[1] = 0x3A707070;
+            prim[0] = last | 0x08000000;
+            last = PRIM_ADDR(prim);
+            prim[2] = below;
+            prim[3] = gray;
+            prim[4] = below + w;
+            prim[5] = 0;
+            prim[6] = below + 0x70000;
+            prim[7] = 0;
+            prim[8] = below + corner;
+            prim += 9;
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = page | 0x5C;
+            prim += 2;
+        }
+    }
+    {
+        s32 light = 0x40 - fade * 8;
+
+        if (light >= 2) {
+            light = (u32) light >> 1;
+            prim = func_800282E8(D_800907F8, y + 2, light | (light << 8) | (light << 16), prim, last, 0x02000000, width + 4);
+            last = D_8008EB68;
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = page | 0x5C;
+            prim += 2;
+        }
+    }
+    D_8008EB68 = last;
+    *entry = last;
+    return prim;
+}
 
 #if VERSION_EU
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063A00_eu);
@@ -585,8 +1489,9 @@ u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player) {
     return func_80062A28(text, prim, ot + 0x1E, ((u32) time >> 3) | 0x8000, &D_80090808);
 }
 
-/* One of four texts, fading in. */
-u32 *func_8006302C(u32 time, u32 *prim, u32 *entry) {
+/* One of four texts, fading in.  Its caller gives a tag, the address of the
+   last primitive without its high byte, where func_80062A28 takes an entry. */
+u32 *func_8006302C(u32 time, u32 *prim, u32 tag) {
     u32 fade = time >> 3;
 
     if (fade > 0x80) {
@@ -594,7 +1499,7 @@ u32 *func_8006302C(u32 time, u32 *prim, u32 *entry) {
     }
     fade = 0x80 - fade;
     D_80090878.x = (u32) (D_8008E87C->screenWidth - 0x170) >> 1;
-    return func_80062A28(D_80084170[(time + 1) & 7], prim, entry, (fade >> 3) | 0x8000, &D_80090878);
+    return func_80062A28(D_80084170[(time + 1) & 7], prim, (u32 *) tag, (fade >> 3) | 0x8000, &D_80090878);
 }
 
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text) {
@@ -680,7 +1585,7 @@ void func_80063C14(GameState *state, u32 level) {
     }
 }
 
-void func_80063C98(void) {
+void func_80063C98(GameState *state) {
     u32 i;
     s32 x;
     s16 *at = D_80091350[0];
@@ -748,7 +1653,7 @@ void func_80063D58(GameState *state) {
 }
 
 /* How many kinds of enemies the players have killed. */
-void func_80063DF8(void) {
+void func_80063DF8(GameState *state) {
     s32 count = 0;
     KillCount *kills = &D_8008F5A0[0][1];
     KillCount *kills2 = &D_8008F5A0[1][1];
@@ -943,12 +1848,128 @@ void func_8006487C(GameState *state) {
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064A50);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80065090);
+void func_80065090(GameState *state) {
+    UnkStruct_80090624 *menu;
+    s32 distance;
+    u32 lives;
+
+    switch (state->gameMode) {
+    case MODE_SPLIT_TWO_PLAYER:
+        distance = state->cameraDistanceTo[1];
+        if (state->bonusPlayer == 0) {
+            state->players[1].zoomTo = distance;
+        }
+        /* fallthrough */
+    case MODE_ONE_PLAYER:
+        distance = state->cameraDistanceTo[0];
+        if (state->bonusPlayer == 0) {
+            state->players[0].zoomTo = distance;
+        }
+        break;
+    }
+    state->splitScreen = 0;
+    state->screenWidth = 0x170;
+    func_800603B8(state, 0);
+    state->projectionTo = 0x140;
+    state->projection = 0x140;
+    state->flags &= 0xFFFD;
+    SetGeomScreen(0x140);
+    if (state->unk394 != 0) {
+        state->unk1BC = 0;
+        D_80090624.unkC = 0xFF;
+        D_80090624.shown = 0x1E;
+        D_80090624.last = 0;
+        D_80090624.next = 0x17;
+        D_8009138C[0] = 0;
+        D_8009138C[1] = 0;
+        return;
+    }
+    if (state->unk34C != 0) {
+        func_80063D58(state);
+        return;
+    }
+    D_80090624.unkC = 0xFF;
+    D_80090624.shown = 0x1E;
+    D_80090624.last = 0;
+    menu = &D_80090624;
+    if (state->gameMode != MODE_ONE_PLAYER) {
+        D_80090624.players = 0;
+        if (state->scores[0].lives != 0) {
+            D_80090624.players = 1;
+        }
+        if (state->scores[1].lives != 0) {
+            D_80090624.players |= 2;
+        }
+    } else {
+        D_80090624.players = 1;
+    }
+    menu->unk12 = menu->players;
+    lives = state->scores[0].unk16;
+    if (state->scores[0].lives == 0) {
+        lives = 0;
+    }
+    if (state->bonusLevelAccess != 0 && lives != 0 && lives < 5) {
+        lives = 5;
+        state->scores[0].unk16 = lives;
+    }
+    if (lives >= 5) {
+        func_80064528(state, 1);
+    } else {
+        lives = state->scores[1].unk16;
+        if (state->scores[1].lives == 0) {
+            lives = 0;
+        }
+        if (lives >= 5) {
+            func_80064528(state, 2);
+        } else {
+            menu->next = 0x15;
+            SetFarColor(0, 0, 0);
+            state->bonusPlayer = 0;
+#if VERSION_EU
+            if (state->unk430 != 0) {
+                menu->next = 0xB;
+            }
+            state->unk2B4 = 0;
+#endif
+        }
+    }
+    if (state->gameMode != MODE_ONE_PLAYER) {
+        switch (state->bonusPlayer) {
+        case 0:
+            if (state->scores[0].lives != 0) {
+                state->hud[0].hidden = 0;
+                state->objects[0].flags |= OBJECT_USED;
+            } else {
+                state->hud[0].hidden = 0x3A;
+            }
+            if (state->scores[1].lives != 0) {
+                state->hud[1].hidden = 0;
+                state->objects[1].flags |= OBJECT_USED;
+            } else {
+                state->hud[1].hidden = 0x3A;
+            }
+            break;
+        case 1:
+            state->hud[0].hidden = 0;
+            state->hud[1].hidden = 0x3A;
+            state->objects[1].flags &= ~OBJECT_USED;
+            break;
+        case 2:
+            state->hud[0].hidden = 0x3A;
+            state->hud[1].hidden = 0;
+            state->objects[0].flags &= ~OBJECT_USED;
+            break;
+        }
+    }
+    func_8004D1C0(0);
+    func_80063DF8(state);
+    D_800912FC = 0;
+    D_8008EC88 *= 2;
+    func_80063C98(state);
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80065394);
 
-#ifdef NON_MATCHING
-/* 16 differing words (us 16, eu 16): registers */
 /* A text with the model of something turning above it. */
 u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text) {
     SetGeomOffset(0xB8, SCREEN_HEIGHT / 2);
@@ -961,12 +1982,9 @@ u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text) {
     RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
     func_80059DBC(&D_8009127C, &D_8008E7A0);
     gte_SetRotTransMatrix(&D_8009127C);
-    prim = (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x31);
-    return func_80062A28(text, prim, ot + 0x1E, (fade >> 3) | 0x8000, &D_80090828);
+    return func_80062A28(text, (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x31), ot + 0x1E,
+        (fade >> 3) | 0x8000, &D_80090828);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066520);
-#endif
 
 /* The models of the players' ships. */
 void func_8006665C(GameState *state) {
@@ -2007,9 +3025,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 player |= 2;
             }
         }
-        prim = func_80063E58(state, buffer, prim, fade | (shift << 16), player);
+        prim = func_80063E58(state, buffer->ot, prim, fade | (shift << 16), player);
         if (both) {
-            prim = func_80063E58(state, buffer, prim, fade | (shift << 16), player + 1);
+            prim = func_80063E58(state, buffer->ot, prim, fade | (shift << 16), player + 1);
         }
         flags = (state->hud[1].hidden != 0) * 2;
         if ((u32) D_80090D94 >= 2) {
@@ -2065,9 +3083,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             which = 2;
         }
         prim = func_80062A28(D_80084198, prim, &buffer->ot[2], fade >> 3, &D_800908E0[which >> 1]);
-        prim = func_80063218(state, prim, buffer, fade, shift, which);
+        prim = func_80063218(state, prim, buffer->ot, fade, shift, which);
         if (which & 2) {
-            prim = func_80063218(state, prim, buffer, fade, shift, which + 1);
+            prim = func_80063218(state, prim, buffer->ot, fade, shift, which + 1);
         } else if (state->gameMode == MODE_ONE_PLAYER && !(D_80091340[0] & 0x400)) {
             prim = func_80029744(prim, state, buffer, (fade << 16) | 0x102, 0);
         }
@@ -3910,9 +4928,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 which = 2;
             }
         }
-        prim = func_80065394(state, prim, buffer, fade, shift, which);
+        prim = func_80065394(state, prim, buffer->ot, fade, shift, which);
         if (which & 2) {
-            prim = func_80065394(state, prim, buffer, fade, shift, which + 1);
+            prim = func_80065394(state, prim, buffer->ot, fade, shift, which + 1);
         }
         count = 0;
         break;
@@ -3936,7 +4954,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         count = 0;
         break;
     case 2: /* the high scores */
-        prim = func_800619B8(prim, &buffer->ot[4], state, before);
+        prim = func_800619B8(prim, &buffer->ot[4], state);
         prim = func_80029744(prim, state, buffer, (fade << 16) | 1, 7);
         count = 0;
         turn = D_800901F0;
@@ -3948,7 +4966,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         break;
     case 0x18: /* and at the game's end, with the way to save them */
         state->unk394 = 0;
-        prim = func_800619B8(prim, &buffer->ot[4], state, before);
+        prim = func_800619B8(prim, &buffer->ot[4], state);
         prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &D_80090638);
         prim = func_80029744(prim, state, buffer, (fade << 16) | 2, 7);
         if (pressed & 0x8000) {
