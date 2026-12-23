@@ -1,8 +1,8 @@
 # Decompiling
 
 How the C is written and checked (docs/ROADMAP.md, phase 4). `boot` (2F1C)
-and us's `new` (AEC, 1420, 1E54) are C whole, with their data, and show every
-step; `n2o` has its first functions in C7F0, 35FAC, 38494 and 4C7E8.
+and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 34594, 34690,
+4C7E8 and 4E944 of `n2o`, and `make progress` says where the others are.
 
 `PROG=boot|new|n2o` in front of a tool chooses the program; without it, it is
 `n2o`. `make` does all three.
@@ -73,7 +73,7 @@ The libraries are Psy-Q's (docs/LIBRARIES.md) and stay asm.
 - **`src/<prog>/<object>.c`** is an object of `config/<prog>/objects.us.txt`,
   with its functions in address order. A function that isn't C yet is
   `INCLUDE_ASM("asm/n2o/nonmatchings/<object>", <function>);`, and splat
-  writes `asm/n2o/nonmatchings/<object>/<function>.s` for it. All 15 objects
+  writes `asm/n2o/nonmatchings/<object>/<function>.s` for it. All 16 objects
   of `n2o` have their file, so C goes in function by function and the build
   matches at each step. For an object without a file, write one with an
   `INCLUDE_ASM` for each function, in the order of `asm/<prog>/<object>.s`,
@@ -164,8 +164,7 @@ So the asm says which an object needs: `%gp_rel(D_...)` means that the
 original's file defined it, `%hi(D_...)` that it was `extern` there, or
 larger than 128 bytes, or an array indexed by a variable.
 
-When all of an object's functions are C, its data becomes C (done for `boot`
-and `new`; no object of `n2o` has got there):
+When all of an object's functions are C, its data becomes C:
 
 1. Define each piece in the C file, in address order, with its type.
    `tools/data_c.py D_...` prints a first initializer. A global needs an
@@ -178,6 +177,18 @@ and `new`; no object of `n2o` has got there):
    everything moves with the program.
 
 `.sbss` and `.bss` are an object's own only for `static` variables.
+
+Where the compiler puts what, under `n2o`'s -G128:
+
+- `T x[] = { ... };` without a size goes to `.data`; with a size of 128 bytes
+  or less to `.sdata`, and so does `char x[] = "...";`.
+- `static T x;` goes to `.sbss` in the order of the declarations, an array of
+  more than 128 bytes to `.bss`. Unused ones are emitted too, so a gap can be
+  declared.
+- A string literal goes to `.sdata` at the function that uses it first, in the
+  source's order with the definitions; equal ones are one.
+- GCC writes all functions after all data, so a bitmap in `.data` or `.sdata`
+  needs `INCLUDE_BIN_GP(".sdata", "assets/exe/n2o/<name>.bin", <name>)`.
 
 A packed picture or the like, which can't be in git, is
 `INCLUDE_BIN("assets/exe/new/<name>.bin", <name>)` in its place among the
@@ -249,7 +260,7 @@ instruction: put the macros in their place.
     #endif
 
 `make nonmatching-check` compiles these with `-DNON_MATCHING` and fails when a
-function differs in more words than the comment says. There is none yet.
+function differs in more words than the comment says.
 
 ## Fakes
 
@@ -260,8 +271,7 @@ move a register) may go in when nothing else matches, marked where it is:
 
 `make progress` counts them, so that they can be removed later. A fake never
 changes what the program does; if it would on a PC, the correct code stands
-beside it under `#ifdef TARGET_PC`. There is one: `do { tag = ...; } while (0);`
-in eu's `func_new_80022EC8`.
+beside it under `#ifdef TARGET_PC`.
 
 ## Pitfalls
 
@@ -342,6 +352,32 @@ Found in this game's functions:
 - **A branch's delay slot** takes the last statement before the `if` that
   doesn't matter to it: move one there (`func_80035F64`'s `row -= 2`).
 - **`b -= (n & 0x3F) + 1`** isn't `b--; b -= n & 0x3F;`.
+- **A parameter used again**: a late value in a parameter's register, and the
+  other variables one register off, means that the original did so
+  (`tmd = (Tmd *) object->normals`).
+- **Two stores to one address** with nothing read between: GCC drops the
+  first, unless it is `volatile` (the stars' seed, 4E944).
+- **What may pass a store**: `*(s32 *) &x` isn't a struct's access, `x.field`
+  and `p[n]` are; the scheduler treats them differently.
+- **`do { } while (0)`** stops the scheduler and makes the variables inside
+  weigh more. GCC's priority for a register is `log2(refs) * refs / length`:
+  `cc1 -dl -dg` prints both for each variable, and shows how many references
+  are missing.
+- **Equal ends of two branches are joined**, but never `asm` (GTE macros). An
+  end that the target has once may have been written twice, and the second
+  copy's references decide a register (`clock -= 3; break;` in several cases).
+  A block needs two equal instructions before its jump to be joined to
+  another, one if a label is right before them: which copy survives shows
+  where the source had a `goto`.
+- **A `move` that stays** can mean a 16-bit variable: `u16 flags`, or an `s16`
+  local set from another one.
+- **`next = x + 1; x = next + shift;`** keeps two adds; `x + 1 + shift`
+  becomes `shift + 1` first.
+- **`(u16) seed` and `seed & 0xFFFF`** differ when the value is masked again.
+- **The order of the statements that fill a new object** decides registers and
+  stores: try the permutations.
+- **Two equal `case`s in the wrong order** differ only in the function they
+  call, which `fdiff.py` masks: build both versions whole before a commit.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
