@@ -2,6 +2,7 @@
 #ifndef N2O_656C_H
 #define N2O_656C_H
 
+#include "game/display.h"
 #include "game/state.h"
 
 /* A text to draw is a list of these (func_800282E8). */
@@ -19,6 +20,7 @@ SIZE_CHECK(TextItem, 8);
 void func_80027C04(GameState *state, Score *score);
 void func_80027C84(GameState *state, s32 player, s32 points);
 void func_80027DF4(GameState *state, s32 player, s32 credits);
+u32 func_80027E90(PrimSprite *p, char c);
 u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 code, s32 width);
 
 extern u16 D_8008E884;
