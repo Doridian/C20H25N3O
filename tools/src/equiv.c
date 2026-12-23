@@ -19,6 +19,9 @@
  *   arg BYTES            an argument: of a value (0: a pointer, left as it is)
  *   states FILE          records of 34 + 64 words, 1 KiB, 2 MiB, 2 words
  *   cases N              changed ones to try
+ *   reach ADDR N FILE    instead of comparing: run the original (a caller of
+ *                        ADDR's) from changed states, and write a state at
+ *                        the first entry of ADDR in each case, N at most
  *   seed N
  */
 #include <inttypes.h>
@@ -67,6 +70,10 @@ static long ncases = 1000;
 static uint32_t dict[4096];
 static int ndict;
 
+static uint32_t reach;
+static long reach_max, nreached;
+static FILE *reach_out;
+
 /* ---- the random numbers ---- */
 static uint64_t rng;
 static uint32_t rnd(void) {
@@ -111,8 +118,10 @@ static int ev_count;
 static uint8_t *ran, *ran_real; /* the original's instructions that ran */
 static uint8_t *cover;
 static uint8_t seen_read[RAM_SIZE / 8];
-static struct { uint32_t addr; int size; } reads[MAX_READS];
-static int nreads, want_reads;
+struct read { uint32_t addr; int size; };
+static struct read reads[MAX_READS]; /* what it and what it calls read, */
+static struct read own_reads[MAX_READS]; /* and it itself */
+static int nreads, nown, want_reads;
 
 static void failed(R3000 *c, const char *why, uint32_t what) {
     cur->why = why, cur->why_at = what, cur->why_pc = c->pc;
@@ -149,7 +158,6 @@ static void io(R3000 *c, uint32_t addr, int size, int store, uint32_t *value) {
 }
 
 static void access_(R3000 *c, uint32_t addr, int size, int store) {
-    (void)c;
     if (addr - 0x80000000u >= RAM_SIZE) {
         uint32_t k = addr & 0x1FFFFFFF;
         if (k >= RAM_SIZE)
@@ -176,7 +184,26 @@ static void access_(R3000 *c, uint32_t addr, int size, int store) {
         if (addr >= fixed[i].lo && addr < fixed[i].hi)
             return;
     seen_read[at >> 3] |= 1 << (at & 7);
-    reads[nreads].addr = addr, reads[nreads++].size = size;
+    reads[nreads++] = (struct read){addr, size};
+    if (c->pc - orig < orig_size)
+        own_reads[nown++] = (struct read){addr, size};
+}
+
+/* the state here, as psx_run.c would have recorded it */
+static void reached(R3000 *c) {
+    uint32_t w[98];
+    memcpy(w, c->r, 128);
+    w[32] = c->lo, w[33] = c->hi;
+    for (int i = 0; i < 32; i++) {
+        w[34 + i] = psx_gte_read_data(&c->gte, i);
+        w[66 + i] = psx_gte_read_ctrl(&c->gte, i);
+    }
+    if (fwrite(w, 4, 98, reach_out) != 98 || fwrite(c->scratch, 1, 1024, reach_out) != 1024
+        || fwrite(c->ram, 1, RAM_SIZE, reach_out) != RAM_SIZE)
+        die("can't write the states");
+    w[0] = 0xFFFF, w[1] = (uint32_t)nreached++;
+    fwrite(w, 4, 2, reach_out);
+    failed(c, "reached", 0);
 }
 
 /* before each instruction but the first */
@@ -188,6 +215,8 @@ static int hook(R3000 *c, uint32_t pc) {
         cur->low_spad = sp;
     if (cover && pc - orig < orig_size)
         cover[(pc - orig) >> 2] = 1;
+    if (reach && pc == reach && !in_lib)
+        reached(c);
     if (in_lib) {
         if (pc == lib_ret && sp == lib_sp)
             in_lib = 0;
@@ -412,7 +441,7 @@ static int try_case(const struct seed *s, uint32_t limit) {
 again:
     if (cover)
         memset(cover, 0, orig_size / 4);
-    nreads = 0;
+    nreads = nown = 0;
     memset(seen_read, 0, sizeof seen_read);
     int k = run(&A, orig, limit);
     if (k == 2 && !libs[in_lib - 1].stub) { /* a library function that wants the hardware: a stub from now on */
@@ -424,6 +453,11 @@ again:
         undo(&A);
         unapply(s, back);
         return -1;
+    }
+    if (reach) {
+        undo(&A);
+        unapply(s, back);
+        return 0;
     }
     for (int p = 0; p < PAGES; p++)
         if (A.dirty[p])
@@ -449,7 +483,8 @@ again:
 /* ---- the changes ---- */
 static uint32_t changed(uint32_t v, int size) {
     int32_t s = size == 1 ? (int8_t)v : size == 2 ? (int16_t)v : (int32_t)v;
-    switch (below(9)) {
+    switch (below(10)) {
+    case 9: s = ndict ? (int32_t)below(dict[below(ndict)] & 0xFFF) : 0; break;
     case 0: s += (int32_t)below(9) - 4; break;
     case 1: s ^= 1 << below(size * 8); break;
     case 2: case 3: case 4: s = ndict ? (int32_t)dict[below(ndict)] : 0; break;
@@ -467,7 +502,8 @@ static void mutate(struct seed *s) {
         struct patch p = {0, 4, 0};
         uint32_t k = below(nreads + nargs * (nreads / 24 + 1));
         if (k < (uint32_t)nreads) {
-            p.addr = reads[k].addr, p.size = reads[k].size;
+            const struct read *from = nown && below(3) ? &own_reads[below(nown)] : &reads[k];
+            p.addr = from->addr, p.size = from->size;
             uint32_t v = get_mem(p.addr & ~3u, 4);
             if (v - 0x80010000u < 0x1F0000 || (p.addr >= base_r[29] && p.addr < base_r[29] + 4 * nargs
                                                && !args[(p.addr - base_r[29]) / 4]))
@@ -489,7 +525,8 @@ static void mutate(struct seed *s) {
     }
 }
 
-static void show(const char *kind, struct seed *s, uint32_t limit) {
+static int show(const char *kind, struct seed *s, uint32_t limit) {
+    int had = s->n;
     /* without the changes that don't matter */
     for (int i = 0; i < s->n;) {
         struct seed t = *s;
@@ -500,6 +537,8 @@ static void show(const char *kind, struct seed *s, uint32_t limit) {
         else
             i++;
     }
+    if (had && !s->n) /* the recorded state itself differs: shown already */
+        return 0;
     try_case(s, limit);
     const uint32_t *id = (const uint32_t *)(states + (s->state + 1) * (long)STATE_SIZE - 8);
     printf("differs %s: state %ld (record %u, frame %u), a0-a3 %08X %08X %08X %08X", kind, s->state, id[0], id[1],
@@ -512,6 +551,7 @@ static void show(const char *kind, struct seed *s, uint32_t limit) {
     printf("\n%s", report);
     if (ndiffs > 8)
         printf("  ... %d differences\n", ndiffs);
+    return 1;
 }
 
 static uint8_t *slurp(const char *path, long *size) {
@@ -566,6 +606,9 @@ int main(int argc, char **argv) {
             if (nargs < 16) args[nargs++] = n;
         } else if (sscanf(line, "states %511s", path) == 1) {
             states = slurp(path, &size), nstates = size / STATE_SIZE;
+        } else if (sscanf(line, "reach %x %ld %511s", &reach, &reach_max, path) == 3) {
+            if (!(reach_out = fopen(path, "wb")))
+                die("can't write %s", path);
         } else if (sscanf(line, "cases %ld", &ncases) == 1) {
         } else if (sscanf(line, "seed %x", &a) == 1) {
             rng = mix(a, 1) | 1ull << 40;
@@ -609,7 +652,7 @@ int main(int argc, char **argv) {
     }
     uint32_t limit = longest * 4 + 200000;
     int nreal = nseeds;
-    for (long t = 0; t < ncases && nreal;) {
+    for (long t = 0; t < ncases && nreal && (!reach || nreached < reach_max);) {
         /* one state after the other: loading one costs as much as many cases */
         int i = nseeds > nreal && below(3) ? nreal + (int)below(nseeds - nreal) : (int)below(nreal);
         struct seed from = seeds[i];
@@ -617,23 +660,27 @@ int main(int argc, char **argv) {
             t++;
             continue;
         }
-        static struct { uint32_t addr; int size; } keep[MAX_READS];
-        int nkeep = nreads;
+        static struct read keep[MAX_READS], keep_own[MAX_READS];
+        int nkeep = nreads, nkeep_own = nown;
+        memcpy(keep_own, own_reads, nown * sizeof own_reads[0]);
         memcpy(keep, reads, nreads * sizeof reads[0]);
         for (int j = 0; j < 25 && t < ncases; j++, t++) {
             struct patch back[MAX_PATCHES];
             struct seed s = from;
             memcpy(reads, keep, nkeep * sizeof reads[0]), nreads = nkeep;
+            memcpy(own_reads, keep_own, nkeep_own * sizeof reads[0]), nown = nkeep_own;
             apply(&from, back);
             mutate(&s);
             unapply(&from, back);
             if (s.n == from.n && !memcmp(s.p, from.p, sizeof s.p))
                 continue;
             int k = try_case(&s, limit);
-            if (k < 0) {
+            if (k < 0 && !reach) {
                 cannot++;
                 continue;
             }
+            if (reach && nreached >= reach_max)
+                break;
             tried++, same += k == 0;
             int fresh = 0;
             for (uint32_t p = 0; p < orig_size / 4; p++)
@@ -641,10 +688,12 @@ int main(int argc, char **argv) {
                     ran[p] = 1, fresh = 1;
             if (fresh && nseeds < MAX_SEEDS)
                 seeds[nseeds++] = s;
-            if (k && shown_changed++ < 3)
-                show("in a changed state", &s, limit);
+            if (k && shown_changed < 3)
+                shown_changed += show("in a changed state", &s, limit);
         }
     }
+    if (reach)
+        return printf("reached %ld\n", nreached) < 0 || fclose(reach_out);
     printf("cases %ld %ld %ld %ld %ld %ld\n", real, real_same, tried, same, cannot, real_cannot);
     for (int i = 0; i < nlibs; i++)
         if (libs[i].stub)

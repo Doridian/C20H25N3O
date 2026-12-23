@@ -14,7 +14,10 @@ needs the version built (make VERSION=<v>), its disc and the emulator.
 **The states** are real ones: PCSX-ReARMed plays the disc (the shift check's
 scripts in tools/inputs/, and random ones made here from fixed seeds:
 MONKEYS), and tools/src/psx_run.c keeps the registers, the GTE, the
-scratchpad and main RAM at some of each function's entries.  They go to
+scratchpad and main RAM at some of each function's entries.  A function that
+no script gets to is reached from a caller's states: the caller runs with
+changes (below) until it calls it; one that nothing calls gets the states of
+a function with the same parameters.  The answer says so.  They go to
 build/equiv/<v>/ and are made again when a function isn't in them, or with
 --record.  They hold the game's data: never committed.
 
@@ -56,6 +59,8 @@ import re
 import struct
 import subprocess
 import sys
+import threading
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -108,6 +113,21 @@ class Program:
     def bytes(self, addr, n):
         o = addr - self.t_addr + 0x800
         return self.image[o:o + n]
+
+    def callers(self, fn):
+        """the game's functions with a jal to it"""
+        if not hasattr(self, "calls"):
+            self.calls, byaddr = {}, {}
+            for n, a in self.at.items():
+                if n.startswith("func_"):
+                    byaddr[a] = n
+            cur = None
+            lo = self.text[0]
+            for i, w in enumerate(struct.unpack(f"<{(self.lib[0] - lo) // 4}I", self.bytes(lo, self.lib[0] - lo))):
+                cur = byaddr.get(lo + 4 * i, cur)
+                if w >> 26 == 3 and cur:
+                    self.calls.setdefault(0x80000000 | (w & 0x3FFFFFF) << 2, set()).add(cur)
+        return sorted(self.calls.get(self.at[fn], ()))
 
     def end(self, addr):
         return next(a for a in self.starts if a > addr)
@@ -329,6 +349,22 @@ def signature(path, fn):
     return ret, widths(re.sub(r"\s+", " ", m[2]))
 
 
+def parameters(text, fn=r"(\w+)"):
+    """[(function, its parameters' types)] of a file's definitions"""
+    out = []
+    for m in re.finditer(r"^(?!static)[\w ]+?[ *]+" + fn + r"\(([^{;]*?)\)\s*\{", text, re.M):
+        ps = re.sub(r"\s+", " ", m[m.lastindex]).split(",")
+        out.append((m[1] if m.lastindex > 1 else None, tuple(re.sub(r"\w+$", "", p.strip()).strip() for p in ps)))
+    return out
+
+
+def alike(prog, fn):
+    """functions with fn's parameters"""
+    every = [x for p in sources() for x in parameters(open(p).read())]
+    mine = dict(every).get(fn)
+    return sorted({f for f, ps in every if ps == mine and f != fn and f in prog.at})
+
+
 # ---- the recordings
 
 def monkey(v, n):
@@ -382,6 +418,11 @@ def record(prog, v, fns, again):
     have = f"{base}/functions.txt"
     old = open(have).read().split() if os.path.exists(have) and not again else []
     out = {f: f"{base}/{f}.states" for f in fns}
+    # their callers too, two levels up
+    fns = set(fns)
+    fns |= {c for f in fns if not prog.callers(f) for c in alike(prog, f)[:20]}
+    for _ in range(2):
+        fns |= {c for f in fns for c in prog.callers(f)}
     if set(fns) <= set(old):
         return out
     fns = sorted(set(old) | set(fns))
@@ -439,10 +480,62 @@ def record(prog, v, fns, again):
                 o = outs[keep[i, k]]
                 o.write(regs), o.write(ram), o.write(struct.pack("<2I", i, frame))
         os.unlink(f"{base}/{name}/entries")
+    for f in os.listdir(base):
+        if ".reached" in f:
+            os.unlink(f"{base}/{f}")
     for o in outs.values():
         o.close()
     open(have, "w").write("\n".join(fns) + "\n")
     return out
+
+
+LOCKS = defaultdict(threading.RLock)
+
+
+def reach(prog, v, fn):
+    with LOCKS[fn]:
+        return reach_(prog, v, fn)
+
+
+def reach_(prog, v, fn):
+    """(a file of states of fn, where they come from): from a caller's
+    recorded states, changed until it calls fn"""
+    base = f"{ROOT}/build/equiv/{v}"
+    out = f"{base}/{fn}.reached"
+    if os.path.exists(out + ".from"):
+        return (out, open(out + ".from").read()) if os.path.getsize(out) else (None, None)
+    if not prog.callers(fn):
+        for other in alike(prog, fn):
+            st = f"{base}/{other}.states"
+            if os.path.exists(st) and not os.path.getsize(st) and prog.callers(other):
+                st = reach(prog, v, other)[0]
+            if st and os.path.exists(st) and os.path.getsize(st):
+                if os.path.exists(out):
+                    os.unlink(out)
+                os.link(st, out)
+                open(out + ".from", "w").write(f"{other}'s: nothing calls it, and that takes the same")
+                return out, open(out + ".from").read()
+    for depth in (1, 2):
+        froms = prog.callers(fn)
+        if depth == 2:
+            froms = sorted({c for f in froms for c in prog.callers(f)} - set(froms) - {fn})
+        for caller in froms:
+            st = f"{base}/{caller}.states"
+            if not os.path.exists(st) or not os.path.getsize(st):
+                continue
+            at = prog.at[caller]
+            job = f"{base}/{fn}.reach.job"
+            lines = [f"orig {at:x} {prog.end(at) - at:x}", f"lib {prog.lib[0]:x} {prog.lib[1]:x}",
+                     f"fixed {prog.text[0]:x} {prog.text[1]:x}", f"fixed {prog.rodata[0]:x} {prog.rodata[1]:x}",
+                     f"states {st}", "cases 60000", "seed 1", f"reach {prog.at[fn]:x} {STATES} {out}", *library(prog, v)]
+            open(job, "w").write("\n".join(lines) + "\n")
+            subprocess.run(["nice", "-n", "10", f"{ROOT}/build/equiv/equiv", job], capture_output=True, text=True)
+            if os.path.getsize(out):
+                open(out + ".from", "w").write(f"changed ones of {caller}'s: no script gets to it")
+                return out, open(out + ".from").read()
+    open(out, "w").close()
+    open(out + ".from", "w").close()
+    return None, None
 
 
 # ---- a function
@@ -490,8 +583,12 @@ def test(prog, v, fn, path, elf, states, args, change=None):
         code, entry, size = link(prog, os.path.splitext(os.path.basename(path))[0], elf, fn)
         if change:
             code = change(code, entry, size)
-        if not os.path.exists(states) or not os.path.getsize(states):
-            raise Untestable("no script gets to it")
+        caller = None
+        if not os.path.getsize(states):
+            states, caller = reach(prog, v, fn)
+            if not states:
+                raise Untestable("no script gets to it, nor do changed states of its callers"
+                                 if prog.callers(fn) else "nothing calls it")
     except Untestable as e:
         return Result(fn, "untested", str(e))
     at = prog.at[fn]
@@ -499,7 +596,7 @@ def test(prog, v, fn, path, elf, states, args, change=None):
     open(job + ".bin", "wb").write(code)
     lines = [f"orig {at:x} {prog.end(at) - at:x}", f"mine {CODE + entry:x} {job}.bin", f"lib {prog.lib[0]:x} {prog.lib[1]:x}",
              f"fixed {prog.text[0]:x} {prog.text[1]:x}", f"fixed {prog.rodata[0]:x} {prog.rodata[1]:x}", f"returns {ret}",
-             *(f"arg {w}" for w in params), f"states {states}", f"cases {args.cases}",
+             *(f"arg {w}" for w in params), f"states {states}", f"cases {max(args.cases, args.cases * (prog.end(at) - at) // 2000)}",
              f"seed {zlib_seed(fn, args.seed):x}", *library(prog, v)]
     open(job + ".job", "w").write("\n".join(lines) + "\n")
     r = subprocess.run(["nice", "-n", "10", f"{ROOT}/build/equiv/equiv", job + ".job"], capture_output=True, text=True)
@@ -517,8 +614,10 @@ def test(prog, v, fn, path, elf, states, args, change=None):
     n = prog.end(at) - at
     blocks, did, gaps = not_run(prog, at, n, field["ran"][0])
     _, did_real, _ = not_run(prog, at, n, field["real"][0])
-    text = [f"{real_same} of {real} recorded and {same} of {tried} changed states the same; ran {did} of its {blocks} blocks "
-            f"({did_real} in recorded states)"]
+    text = [f"{real_same} of {real} {'reached' if caller else 'recorded'} and {same} of {tried} changed states the same; ran {did} of its {blocks} blocks "
+            f"({did_real} in {'reached' if caller else 'recorded'} states)"]
+    if caller:
+        text[0] += f"; its states are {caller}"
     if gaps:
         text.append("  never ran: " + ", ".join(f"{a:08X}-{b:08X}" for a, b in gaps[:12]) + (" ..." if len(gaps) > 12 else ""))
     if stubs:
@@ -596,7 +695,7 @@ def main():
     have = open(f"{ROOT}/.version").read().strip() if os.path.exists(f"{ROOT}/.version") else "us"
     ap.add_argument("-v", "--version", default=have, choices=layout.VERSIONS)
     ap.add_argument("--check", action="store_true", help="fail if a function differs")
-    ap.add_argument("--cases", type=int, default=3000, help="changed states a function (default 3000)")
+    ap.add_argument("--cases", type=int, default=10000, help="changed states a function, more for one over 2000 bytes (default 10000)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--record", action="store_true", help="play the scripts again")
     ap.add_argument("--self-test", action="store_true")
