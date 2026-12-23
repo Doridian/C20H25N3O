@@ -26,6 +26,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERSIONS = ("us", "eu")
 PROGS = ("boot", "new", "n2o")
 PROG = os.environ.get("PROG") or "n2o"
 if PROG not in PROGS:
@@ -64,7 +65,20 @@ TEXT_DATA = {
     "new": [(0x80021500, 0x800215F4, "table")],
     "n2o": [],
 }[PROG]
+# The unpacker in n2o is the same code, but in `.rdata`, after the game's
+# own: (its table, its code, its end).
+UNPACKER_RDATA = {
+    "us": (0x8008D9F8, 0x8008DAEC, 0x8008DCE4),
+    "eu": (0x8008F5C0, 0x8008F6B4, 0x8008F8AC),
+}
 JR_RA = 0x03E00008
+
+
+def unpacker(v):
+    """Where the unpacker is: (its table, its code)."""
+    if PROG == "n2o":
+        return UNPACKER_RDATA[v][:2]
+    return next((s, e) for s, e, kind in TEXT_DATA if kind == "table")
 
 
 def cfg(name):
@@ -247,9 +261,6 @@ def data_split(v):
                 continue
             out.append((obj, sec, int(addr, 16), int(size, 16)))
     return out
-
-
-VERSIONS = ("us", "eu")
 
 
 def subsegments(a, objs, placed=()):
