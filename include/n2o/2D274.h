@@ -82,6 +82,9 @@ typedef struct Rays {
 } Rays;
 SIZE_CHECK(Rays, 0xA8);
 
+/* a corner of a primitive (xy0 to xy3) as its x and y */
+#define HALF(xy) ((DVECTOR *) &(xy))
+
 /* the corners of a square from its first, xy, as words */
 #define SET_SQUARE(p, xy, size) \
     ((p)->xy0 = (xy), \
