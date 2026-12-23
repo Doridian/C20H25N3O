@@ -121,6 +121,7 @@ void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
 /* the picture host_interp_draw() made: shown; as a BMP; its hash */
 void host_gl_between_present(void);
+void host_gl_between_size(void); /* (first: how large it is to be) */
 void host_gl_between_shot(const char *path);
 uint32_t host_gl_between_hash(void);
 /* that one (1), or the frame's own (0): RGBA bytes */
@@ -138,8 +139,21 @@ void host_precise_attach(struct PsxGl *gl);
 extern const void *(*host_precise_hint)(const void *prim);
 extern void (*host_precise_drawn)(void);
 
-/* ---- the pictures between the game's frames: interp.c has none yet; what
-   the pace and the window ask of it ---- */
+/* ---- the port's own pictures (compose.c; docs/PORT.md): n2o's frames at the
+   window's shape, and between two of them ---- */
+extern int host_far;              /* --draw-distance: segments ahead; 0: the game's 24 */
+extern int host_scene;            /* there are such: OpenGL, and one of the options that need them */
+extern int host_wide;             /* --aspect: the picture has the window's shape, */
+extern double host_aspect;        /* or this one; 0: the window's */
+void host_scene_init(struct PsxGl *gl);
+void host_scene_size(int w, int h); /* the window's, in pixels */
+double host_scene_aspect(void);   /* the picture's shape, as shown */
+int host_interp_drawn(void);      /* host_interp_draw() has drawn one */
+void host_scene_foreign(void);    /* something not of a frame has been drawn or is shown */
+uint32_t host_state_hash(void);   /* of all of n2o's state (--state-hash) */
+extern int host_window_w, host_window_h; /* --window */
+extern int host_shot_parts;       /* --shot-parts: pictures a frame, for --gl-shots */
+/* what the pace and the window ask of it */
 extern int host_interpolate;      /* --interpolate */
 extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
 /* whether there will be pictures between, for now: nothing is kept else */

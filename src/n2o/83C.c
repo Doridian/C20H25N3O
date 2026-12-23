@@ -22,6 +22,9 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "psyq/libtap.h"
+#ifdef TARGET_PC
+#include "port_scene.h"
+#endif
 
 #define SCREEN_MIDDLE BY_VERSION(0x82, 0x8A)
 
@@ -824,6 +827,9 @@ int main(void) {
         STACK_TO_SCRATCHPAD();
         D_8008E870 = func_80021C9C(D_8008E874, D_8008E868, D_8008E870, vblanks + (lines << 1));
         STACK_BACK();
+#ifdef TARGET_PC
+        port_scene_built(D_8008E874, D_8008E868, D_8008E870);
+#endif
         if (!state.splitScreen) {
             lines = VSync(0);
             if (lines >= BY_VERSION(259, 311)) {
@@ -835,6 +841,9 @@ int main(void) {
             lines = VSync(2);
             vblanks = 2;
         }
+#ifdef TARGET_PC
+        port_scene_waited();
+#endif
         DrawSync(0);
         shown = &game->buffers[frame & 1];
         PutDispEnv(&shown->disp);
@@ -848,6 +857,9 @@ int main(void) {
         game->buffers[next & 1].draw.isbg = state.unk36A;
         state.unk36A = 1;
         DrawOTag(&shown->ot[OT_LENGTH - 1]);
+#ifdef TARGET_PC
+        port_scene_drawn();
+#endif
         if (state.screenEffect & 0xC000) {
             func_80023684(game, shown, D_8008E874->prims[next & 1]);
         }

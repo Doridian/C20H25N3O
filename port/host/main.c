@@ -41,6 +41,7 @@ static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
 static long test_stall;         /* --test-stall: ms */
 static int gl_hash;             /* --gl-hash */
+static int state_hash;          /* --state-hash */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
 void port_log(const char *fmt, ...) {
@@ -119,6 +120,9 @@ void port_host_vblank(void) {
     host_video_frame(!host_pace_skip());
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
+    }
+    if (state_hash) {
+        printf("%u state %08x\n", port_vblanks, host_state_hash());
     }
     if (gl_hash) {
         printf("%u gl %08x\n", port_vblanks, host_gl_hash());
@@ -230,7 +234,8 @@ static const struct {
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
-    { "--gl-hash", &gl_hash, 1, 1 },
+    { "--gl-hash", &gl_hash, 1, 1 },            { "--state-hash", &state_hash, 1, 0 },
+    { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--drive-timing", &port_drive_timing, 1, 0 }, { "--card-timing", &port_card_timing, 1, 0 },
     { "--standins", &host_standins, 1, 0 },     { "--test-ending", &host_test_ending, 1, 0 },
@@ -244,6 +249,29 @@ static void enhancements(int on) {
     host_gl_scale = on ? 0 : 1;
     host_gl_msaa = on ? 4 : 0;
     host_gl_perspective = host_gl_no_wobble = host_gl_bilinear = host_gl_no_dither = on;
+    host_interpolate = on;
+    host_wide = on;
+    host_aspect = 0;
+    host_far = on ? 48 : 0;
+}
+
+/* --aspect: the window's shape, or one of the player's */
+static void aspect(const char *v) {
+    double w, h = 1;
+
+    host_wide = 1;
+    host_aspect = 0;
+    if (strcmp(v, "window") != 0) {
+        if (sscanf(v, "%lf:%lf", &w, &h) < 1 || !(w > 0) || !(h > 0) || w / h < 0.5 || w / h > 4) {
+            port_fatal("--aspect %s: \"window\", or a shape such as 16:9\n", v);
+        }
+        host_aspect = w / h;
+    }
+    if (host_aspect > 1.32 && host_aspect < 1.34) {
+        host_wide = 0;
+    } else {
+        host_renderer = HOST_GL;
+    }
 }
 
 /* the options of argv; from: the settings' file they are of, NULL: the
@@ -301,6 +329,21 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
             host_renderer = HOST_GL;
+        } else if (strcmp(a, "--aspect") == 0) {
+            aspect(v);
+        } else if (strcmp(a, "--draw-distance") == 0) {
+            host_far = strcmp(v, "original") == 0 ? 0 : (int) number(a, v, 24, 64);
+            if (host_far) {
+                host_renderer = HOST_GL;
+            }
+        } else if (strcmp(a, "--fps") == 0) {
+            host_fps = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--window") == 0) {
+            if (sscanf(v, "%dx%d", &host_window_w, &host_window_h) != 2 || host_window_w < 64 || host_window_h < 64) {
+                port_fatal("--window %s: a size, such as 1280x720\n", v);
+            }
+        } else if (strcmp(a, "--shot-parts") == 0 && !from) {
+            host_shot_parts = (int) number(a, v, 1, 32);
         } else if (strcmp(a, "--test-hz") == 0 && !from) {
             host_test_hz = number(a, v, 0, 1000);
         } else if (strcmp(a, "--gl-shots") == 0) {

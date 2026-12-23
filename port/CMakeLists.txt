@@ -167,7 +167,7 @@ if(PORT_GL AND PORT_SDL)
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
     endif()
-    port_library(psx_gpu_gl gpu/gpu_gl.c gpu/gl_wide.c gpu/gl_precise.c gte/gte_precise.c)
+    port_library(psx_gpu_gl gpu/gpu_gl.c gpu/gl_wide.c gpu/gl_scene.c gpu/gl_precise.c gte/gte_precise.c)
     target_include_directories(psx_gpu_gl PUBLIC ${PORT}/gte)
     target_compile_definitions(psx_gpu_gl PUBLIC PORT_HAVE_GL)
     if(APPLE)
@@ -384,8 +384,10 @@ add_custom_command(OUTPUT ${GEN}/program_data.c
 
 # ---- the host ----
 add_executable(c20h25n3o
-    host/main.c host/programs.c host/video.c host/video_gl.c host/overlay.c host/precise.c host/interp.c host/audio.c
+    host/main.c host/programs.c host/video.c host/video_gl.c host/overlay.c host/precise.c host/compose.c n2o/scene.c host/audio.c
     host/spulog.c host/program_data.c ${GEN}/programs.c ${GEN}/program_data.c)
+# (it calls n2o's own functions: the names and the char they have)
+set_source_files_properties(n2o/scene.c PROPERTIES COMPILE_OPTIONS "-funsigned-char;-Wno-unused-function;-Wno-parentheses")
 foreach(p ${PROGRAMS})
     target_sources(c20h25n3o PRIVATE $<TARGET_OBJECTS:program_${p}>)
 endforeach()

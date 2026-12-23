@@ -15,6 +15,9 @@
 #include "n2o/656C.h"
 #include "n2o/83C.h"
 #include "n2o/C7F0.h"
+#ifdef TARGET_PC
+#include "port_scene.h"
+#endif
 
 /* by ship: what its turning speed is of, times the ring's circumference */
 u32 D_8008F4D8[5] = {
@@ -3250,6 +3253,9 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         deep = (u32) state->unk78 >> 5;
         angles = &state->viewTurns[0];
     }
+#ifdef TARGET_PC
+    port_scene_tunnel(state, prim, &matrix, PORT_TUNNEL, deep);
+#endif
     v = state->segments[segment].turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
@@ -3628,6 +3634,9 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         D_8008F68A = state->objects[1].screenY;
         break;
     }
+#ifdef TARGET_PC
+    port_scene_tunnel_end(state, prim);
+#endif
     if (state->bonusPlayer != 0) {
         segment++;
         WRAP_SEGMENT();
@@ -4064,6 +4073,9 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         deep = (u32) state->unk78 >> 5;
         angles = &state->viewTurns[0];
     }
+#ifdef TARGET_PC
+    port_scene_tunnel(state, prim, &matrix, PORT_TUNNEL_FADE, deep);
+#endif
     v = state->segments[segment].turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
@@ -4368,6 +4380,9 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         D_8008F68A = state->objects[1].screenY;
         break;
     }
+#ifdef TARGET_PC
+    port_scene_tunnel_end(state, prim);
+#endif
     if (state->bonusPlayer != 0) {
         segment++;
         WRAP_SEGMENT();
@@ -4501,6 +4516,9 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     if (view == 2) {
         angles = &state->viewTurns[1];
     }
+#ifdef TARGET_PC
+    port_scene_tunnel(state, prim, &matrix, PORT_TUNNEL_MENU, deep);
+#endif
     v = state->segments[segment].turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
@@ -4725,6 +4743,9 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
         break;
     }
     state->flags &= ~0x10;
+#ifdef TARGET_PC
+    port_scene_tunnel_end(state, prim);
+#endif
     if (state->bonusPlayer != 0) {
         segment++;
         WRAP_SEGMENT();

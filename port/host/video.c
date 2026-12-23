@@ -261,10 +261,11 @@ double host_video_between_hz(void) {
 }
 
 int host_video_between(double t) {
-    if (!host_interp_ready()) {
+    if (t > 0 ? !host_interp_ready() : !host_interp_under_way()) {
         return 0;
     }
-    host_interp_draw(host_interp_at(t));
+    host_gl_between_size();
+    host_interp_draw(host_interp_ready() ? host_interp_at(t) : 0);
     host_gl_between_present();
     return 1;
 }

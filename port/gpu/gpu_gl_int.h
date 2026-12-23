@@ -88,6 +88,7 @@ typedef struct GlDest {
 } GlDest;
 
 typedef struct GlWide GlWide;
+typedef struct GlScene GlScene;
 
 struct PsxGl {
     int es;                       /* an ES 3.0 context (GLSL ES 3.00) */
@@ -127,6 +128,8 @@ struct PsxGl {
     size_t rowbuf_cap;
     PsxGlStats st;
 
+    GlScene *scene;               /* gl_scene.c's, NULL until it is first drawn */
+    int show_scene;               /* the display is asked for with it in its place */
     GlWide *wide;                 /* the wide picture (gl_wide.c), NULL when off */
     int wide_own;                 /* the list being drawn has a wide view of its own, drawn already: not mirrored */
     int narrow;                   /* the display is asked for without the wide picture */
@@ -180,9 +183,17 @@ const PsxGlPrecise *psxgl__precise(const PsxGl *gl, const PsxPrim *p);
    t->cx, t->cy), from its polygon's hint pr: x, y its vertices' positions,
    u, v their texture coordinates, w their 1 / depth */
 void psxgl__precise_tri(const PsxGl *gl, GlVtx *t, const PsxGlPrecise *pr, const float x[3], const float y[3],
-                        const int u[3], const int v[3], const float w[3], int textured);
+                        const float u[3], const float v[3], const float w[3], int textured);
 /* the true colour's uniform (u_true) for the programs that have it */
 int psxgl__true_color(const PsxGl *gl);
+
+/* a polygon as a renderer gets it: one that lies over itself as two */
+void psxgl__poly_split(PsxGl *gl, GlBatch *b, const PsxPrim *p);
+
+/* gl_scene.c's, for gpu_gl.c */
+void psxgl__scene_free(PsxGl *gl);
+int psxgl__scene_flush(PsxGl *gl); /* 0: no scene is being drawn */
+int psxgl__scene_display(PsxGl *gl, int *wp, int *hp);
 
 /* gl_wide.c's, for gpu_gl.c */
 void psxgl__wide_free(PsxGl *gl);

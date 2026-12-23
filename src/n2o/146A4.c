@@ -9,6 +9,9 @@
 #include "n2o/2AE10.h"
 #include "n2o/656C.h"
 #include "n2o/C7F0.h"
+#ifdef TARGET_PC
+#include "port_scene.h"
+#endif
 
 extern Object D_8007ED1C[4][16]; /* effects that follow a shot, 16 for each (func_80036584) */
 
@@ -3103,6 +3106,9 @@ void func_8003996C(u16 segment, u16 toRing, GameState *state) {
     }
     to = rows;
     near += 0x668;
+#ifdef TARGET_PC
+    port_scene_near(near);
+#endif
     for (i = 0; i < SHOWN_SEGMENTS; i++) {
         from = faces + segment * RING_POINTS;
         segment++;

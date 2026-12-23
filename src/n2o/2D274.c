@@ -9,6 +9,16 @@
 #include "n2o/83C.h"
 #include "psyq/gte.h"
 
+/* where the effects end: below the picture, and so far ahead */
+#ifdef TARGET_PC /* (the port's own pictures may show more) */
+#include "port_scene.h"
+#define PICTURE_BOTTOM port_scene_bottom
+#define PICTURE_FAR port_scene_far
+#else
+#define PICTURE_BOTTOM SCREEN_HEIGHT
+#define PICTURE_FAR 0x3700
+#endif
+
 extern u8 D_8008454C[2][14][32];  /* a font of 8x14 pixels a glyph: two rows of 32 */
 extern Object D_8007ED1C[4][16]; /* objects that follow a shot, 16 for each (146A4) */
 
@@ -230,7 +240,7 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
     time = object->unk8;
     radius = time << 2;
     if (depth > 0x80) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             step = radius >> 3;
             depth >>= 5;
             if (step > 0x80) {
@@ -403,7 +413,7 @@ u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
         gte_stsz(&v.vz);
         z = v.vz;
         if (z != 0) {
-            if ((u32) z < 0x3700) {
+            if ((u32) z < PICTURE_FAR) {
                 size = 50000 / (u32) z;
                 p->color = color;
                 sx = v.vx;
@@ -413,7 +423,7 @@ u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object) {
                 }
                 sy -= (u32) size >> 1;
                 sx -= (u32) size >> 1;
-                if (sy < SCREEN_HEIGHT) {
+                if (sy < PICTURE_BOTTOM) {
                     sx--;
                     left = sx & 0xFFFF;
                     sx += 2;
@@ -489,7 +499,7 @@ skip:
         if (z == 0) {
             continue;
         }
-        if ((u32) z < 0x3700) {
+        if ((u32) z < PICTURE_FAR) {
             size = (u32) scale / (u32) z;
             p->color = lamp | 0x2E000000;
             sx = v.vx;
@@ -499,7 +509,7 @@ skip:
             }
             sy -= (u32) size >> 1;
             sx -= (u32) size >> 1;
-            if (sy < SCREEN_HEIGHT) {
+            if (sy < PICTURE_BOTTOM) {
                 sx--;
                 left = sx & 0xFFFF;
                 sx += 2;
@@ -538,7 +548,7 @@ skip:
         cy = v.vy;
         if ((u32) gray <= 0x80) {
             if (z != 0) {
-                if ((u32) z < 0x3700) {
+                if ((u32) z < PICTURE_FAR) {
                     gray <<= 1;
                     gray = gray | (gray << 8) | (gray << 16);
                     size = (u32) ((bright + 8) << 10) / (u32) z;
@@ -669,7 +679,7 @@ u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind) {
                 }
                 y = ((s32 *) &v[0])[j];
                 if (y > 0) {
-                    if (y < 0x3700) {
+                    if (y < PICTURE_FAR) {
                         entry = &ot[y >> 5];
                         y = (u32) scale / (u32) y;
                         tag = *entry;
@@ -797,7 +807,7 @@ u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player) {
             z = v.vz;
             z -= 0x20;
             if (z > 0) {
-                if (z < 0x3700) {
+                if (z < PICTURE_FAR) {
                     size = (u32) ((bright + 5) << 8) / (u32) (z + 0x18);
                     if (j == lit) {
                         p->color = (color + 0x202020) | 0x2E000000;
@@ -808,7 +818,7 @@ u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player) {
                     sx = v.vx;
                     sy -= size >> 1;
                     sx -= size >> 1;
-                    if (sy < SCREEN_HEIGHT) {
+                    if (sy < PICTURE_BOTTOM) {
                         sx--;
                         ex = sx & 0xFFFF;
                         sx += 2;
@@ -909,7 +919,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
         if (depth == 0) {
             break;
         }
-        if ((u32) depth < 0x3700) {
+        if ((u32) depth < PICTURE_FAR) {
             near = depth;
             if ((u32) near < 0x320) {
                 /* fake: the same */
@@ -971,7 +981,7 @@ u32 *func_8004F0F8(u32 *ot, u32 *prim, Object *object, s32 depth) {
     u32 *entry;
 
     if (depth > 0) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             p->color = 0x2E808080;
             length = (u16) object->unkA << 2;
             depth >>= 5;
@@ -1026,7 +1036,7 @@ u32 *func_8004F220(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
     time = object->unkA;
     if (depth > 0) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             entry += depth >> 5;
             color = 255 - time;
             if (color >= 0) {
@@ -1106,7 +1116,7 @@ u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
     time = object->unkA;
     if (depth > 0) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             ot += depth >> 5;
             angle = time << 4;
             grow = (time << 8) + 20000;
@@ -1303,7 +1313,7 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
             gte_stsz(&v.vz);
             depthHere = v.vz;
             if (depthHere > 0) {
-                if (depthHere < 0x3700) {
+                if (depthHere < PICTURE_FAR) {
                     size = 40000 / (u32) depthHere;
                     p->color = color;
                     screenX = v.vx;
@@ -1313,7 +1323,7 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
                     }
                     screenY -= (u32) size >> 1;
                     screenX -= (u32) size >> 1;
-                    if (screenY < SCREEN_HEIGHT) {
+                    if (screenY < PICTURE_BOTTOM) {
                         screenX--;
                         left = screenX & 0xFFFF;
                         screenX += 2;
@@ -1392,7 +1402,7 @@ u32 *func_8004F960(u32 *ot, u32 *prim, Object *object) {
             gte_stsxy(&v);
             gte_stsz(&v.vz);
             z = v.vz;
-            if (z != 0 && (u32) z < 0x3700) {
+            if (z != 0 && (u32) z < PICTURE_FAR) {
                 size = 40000 / (u32) z;
                 p->color = bright | 0x2E000000;
                 x = v.vx;
@@ -1402,7 +1412,7 @@ u32 *func_8004F960(u32 *ot, u32 *prim, Object *object) {
                 }
                 y -= (u32) size >> 1;
                 x -= (u32) size >> 1;
-                if (y < SCREEN_HEIGHT) {
+                if (y < PICTURE_BOTTOM) {
                     x--;
                     p->xy0 = (y << 16) | (x & 0xFFFF);
                     p->xy2 = ((y + size) << 16) | (x & 0xFFFF);
@@ -1917,7 +1927,7 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
             gte_stsxy(&xy[0]);
             gte_stsz(&v.vx);
             z = v.vx;
-            if (z < 0x3700) {
+            if (z < PICTURE_FAR) {
                 entry = &ot[z >> 5];
                 v.vy = bottom;
                 v.vx = cx;
@@ -2989,7 +2999,7 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
             gte_ldv0(&v);
             gte_rtps();
             gte_stsz(&z);
-            if ((u32) z < 0x3700) {
+            if ((u32) z < PICTURE_FAR) {
                 depth = z;
                 gray = 32000 - depth;
                 gray >>= 8;
@@ -3055,7 +3065,7 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
             gte_ldv0(&v);
             gte_rtps();
             gte_stsz(&z);
-            if ((u32) z < 0x3700) {
+            if ((u32) z < PICTURE_FAR) {
                 depth = z;
                 p->uv2 = 0x4F60;
                 p->clut = 0x56F33060;
@@ -3443,7 +3453,7 @@ u32 *func_80052DB4(u32 *ot, u32 *prim, Object *object) {
             gte_ldv0(&v);
             gte_rtps();
             gte_stsz(&z);
-            if ((u32) z < 0x3700) {
+            if ((u32) z < PICTURE_FAR) {
                 gte_stsxy(&v);
                 depth = z;
                 size = 30000 / depth;
@@ -3515,7 +3525,7 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
     gte_stsz(&v[0].vz);
     z = v[0].vz;
     if (z > 0) {
-        if (z < 0x3700) {
+        if (z < PICTURE_FAR) {
             gte_stsxy0(&p->xy0);
             v[0].vy = 0x80;
             v[0].vx = -0x80;
@@ -3638,7 +3648,7 @@ u32 *func_80052F38(u32 *ot, u32 *prim, Object *object, s32 turn) {
             gte_stsz(&v[0].vz);
             z = v[0].vz;
             if (z > 0) {
-                if (z < 0x3700) {
+                if (z < PICTURE_FAR) {
                     gte_stsxy(v);
                     size = (u32) dist / z;
                     {
@@ -3689,7 +3699,7 @@ u32 *func_80053414(u32 *ot, u32 *prim, Object *object, s32 length, u32 depth) {
     u32 i;
 
     z = 0;
-    if (depth != 0 && depth < 0x3700) {
+    if (depth != 0 && depth < PICTURE_FAR) {
         depth >>= 5;
         ot += depth;
         x = 0;
@@ -3997,7 +4007,7 @@ u32 *func_800539A8(u32 *ot, u32 *prim, Object *object, s32 depth) {
             gte_stsz(&v);
             z = v.vx;
             gte_stsxy(&v);
-            if (z != 0 && (u32) z < 0x3700) {
+            if (z != 0 && (u32) z < PICTURE_FAR) {
                 size = 20000 / z;
                 z >>= 5;
                 entry = &ot[z];
@@ -4068,7 +4078,7 @@ u32 *func_80053B70(u32 *ot, u32 *prim, Object *object, s32 depth) {
             gte_stsz(&v);
             z = v.vx;
             gte_stsxy(&v);
-            if (z != 0 && (u32) z < 0x3700) {
+            if (z != 0 && (u32) z < PICTURE_FAR) {
                 size = 20000 / z;
                 z >>= 5;
                 entry = &ot[z];
@@ -4117,7 +4127,7 @@ u32 *func_80053D38(u32 *ot, u32 *prim, Object *object) {
     gte_rtps();
     gte_stsz(&v);
     depth = v.vx;
-    if (depth != 0 && (u32) depth < 0x3700) {
+    if (depth != 0 && (u32) depth < PICTURE_FAR) {
         height = time + 10;
         ot += (u32) depth >> 5;
         tag = *ot;
@@ -4250,7 +4260,7 @@ u32 *func_80053FF8(u32 *ot, u32 *prim, Object *object) {
         gte_stsz(&v);
         depth = v.vx;
         if (depth > 0) {
-            if (depth < 0x3700) {
+            if (depth < PICTURE_FAR) {
                 size = 40000 / depth;
                 entry = &ot[depth >> 5];
                 if ((u32) size >= 2) {
@@ -4312,7 +4322,7 @@ u32 *func_80054160(u32 *ot, u32 *prim, Object *object, u32 depth, GameState *sta
     s32 k; /* and an outer end's y */
 
     if (depth != 0) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             ot += depth >> 5;
             entry = ot;
             tag = *entry;
@@ -4438,7 +4448,7 @@ u32 *func_800546D0(u32 *ot, u32 *prim, Object *object, u32 depth, GameState *sta
     s32 k;
 
     if (depth != 0) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             ot += depth >> 5;
             entry = ot;
             tag = *entry;
@@ -4555,7 +4565,7 @@ u32 *func_80054B70(u32 *ot, u32 *prim, Object *object, u32 depth) {
 
     time = object->unkA;
     if (depth != 0) {
-        if (depth < 0x3700) {
+        if (depth < PICTURE_FAR) {
             entry = &ot[depth >> 5];
             tag = *entry;
             size = 40000 / depth;
@@ -4638,7 +4648,7 @@ u32 *func_80054E80(u32 *ot, u32 *prim, Object *object, u32 depth, s32 turn) {
     u32 page;
 
     time = object->unkA;
-    if (depth < 0x3700) {
+    if (depth < PICTURE_FAR) {
         ot += depth >> 5;
         left = 0x400 - turn;
         right = left + 0x800;
