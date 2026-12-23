@@ -74,6 +74,7 @@ endif
 EXE_OUT   = $(BUILD_DIR)/$(EXE)
 TRACK1    = $(V_BUILD)/n2o.$(VERSION).01.bin
 CUE       = $(V_BUILD)/n2o.$(VERSION).cue
+CHECKSUM  = $(V_BUILD)/CHECKSUM.BIN
 exe_out   = $(V_BUILD)/$(1)/$(EXE_$(1)_$(VERSION))
 ALL_EXES  = $(foreach p,$(PROGS),$(call exe_out,$(p)))
 
@@ -87,6 +88,7 @@ CDSECTOR_LIB = build/tools/libcdsector.so
 each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=$$p $(1); done
 
 .PHONY: all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
+	shift-build shift-check \
 	layout-check configs find-abs find-abs-prog symbols
 
 all: disc
@@ -184,11 +186,46 @@ endif
 disc: exes
 	@$(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) $(CUE)
 
-$(TRACK1): $(ALL_EXES) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml
-	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p)))
+# the sums of the files n2o loads, which it checks them against
+$(CHECKSUM): $(TOOLS_DIR)/checksum.py assets/disc/layout.yaml
+	@mkdir -p $(dir $@)
+	$(PYTHON) $(TOOLS_DIR)/checksum.py $(VERSION) $@
+
+$(TRACK1): $(ALL_EXES) $(CHECKSUM) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml
+	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ CHECKSUM.BIN=$(CHECKSUM) $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p)))
 
 $(CUE): $(TRACK1) n2o.$(VERSION).sha1
 	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(V_BUILD) $(if $(filter-out 0,$(SHIFT)),--no-check)
+
+# The shift check: the shifted build played against the original in
+# libretro's PCSX-ReARMed (tools/get_psx_core.sh), headless, driven by
+# tools/src/psx_run.c with tools/inputs/<script>.<v>.txt on the pads: every
+# frame's picture and sound, VRAM, SPU RAM and main RAM (through the link
+# maps) compared (tools/shift_check.py, docs/LAYOUT.md).  The core's HLE
+# BIOS boots the disc; $PSX_BIOS names a real one to use instead.
+# SHIFT_CHECK_FLAGS goes to shift_check.py (--keep DIR).
+PSX_CORE      = build/tools/pcsx_rearmed/pcsx_rearmed_libretro.so
+PSX_RUN       = build/tools/psx_run
+SHIFT_INPUTS ?= oneplayer twoplayer attract
+
+shift-check: shift-build $(PSX_RUN)
+	@set -e; for i in $(SHIFT_INPUTS); do \
+		$(PYTHON) $(TOOLS_DIR)/shift_check.py $(VERSION) --input $(TOOLS_DIR)/inputs/$$i.$(VERSION).txt $(SHIFT_CHECK_FLAGS); \
+	done
+
+shift-build:
+	$(MAKE) VERSION=$(VERSION) SHIFT=0 disc
+	$(MAKE) VERSION=$(VERSION) SHIFT=1 disc
+
+# (built once: build/tools/ may be shared by worktrees, whose scripts are
+# newer than it.  Remove build/tools/pcsx_rearmed/ to build it again.)
+$(PSX_CORE): | $(TOOLS_DIR)/get_psx_core.sh
+	$(TOOLS_DIR)/get_psx_core.sh
+
+# (put in place by a rename, as the core is: others may be running it)
+$(PSX_RUN): $(TOOLS_DIR)/src/psx_run.c | $(PSX_CORE)
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -o $@.new.$$$$ $< -I build/tools/pcsx_rearmed -ldl -lm && mv -f $@.new.$$$$ $@
 
 $(CDSECTOR_LIB): $(TOOLS_DIR)/src/cdsector.c
 	@mkdir -p $(dir $@)

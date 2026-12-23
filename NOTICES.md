@@ -10,4 +10,5 @@ the discs are the user's own, and Psy-Q's library signatures are fetched by
 | Component | Where it is | Terms |
 | --- | --- | --- |
 | FutureTankSR (a decompilation and port of Steel Reign) and MechaJudgeLA (Future Cop: L.A.P.D.): the disc, split, link and library tools | adapted in `tools/`, `Makefile` | AGPL-3.0, same author |
+| PCSX-ReARMed: `tools/pcsx_*.patch` change its source, which `tools/get_psx_core.sh` fetches and builds into `build/tools/` for the shift check | the patches in `tools/`; the core isn't in the repository | GPL-2.0 or later |
 | asm-differ, m2c, decomp-permuter, maspsx | submodules in `tools/` | their own licences |

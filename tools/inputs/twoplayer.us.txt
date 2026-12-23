@@ -1,0 +1,37 @@
+# Two players, the screen split: as oneplayer.us.txt to the main menu, then two
+# down to "split two player game", a ship each, the first level, and both
+# players flying and shooting.  Controller 2 is a plain pad in port 2.
+#
+#   2330  the main menu; 2360 on "split two player game", 2400 X
+#   2470  player one's ship, 2510 player two's; 2560 the level
+#   2620-2700  the help box, closed for good with TRIANGLE; then the level
+#
+# frames: 2380,2500,2650,2900,3300,3700,4200
+# programs: boot n2o
+300 - every 60 START
+1000 -
+2150 - every 40 CROSS
+2200 -
+2330 DOWN
+2332 -
+2360 DOWN
+2362 -
+2400 CROSS
+2404 -
+2470 CROSS
+2474 -
+2510 2:CROSS
+2514 -
+2560 CROSS 2:CROSS
+2564 -
+2620 CROSS 2:CROSS
+2624 -
+2700 TRIANGLE 2:TRIANGLE
+2704 -
+2760 - every 16 CROSS 2:CROSS
+3000 LEFT 2:RIGHT every 16 CROSS 2:CROSS
+3100 RIGHT 2:LEFT every 16 CROSS 2:CROSS
+3250 - every 16 CIRCLE 2:CIRCLE
+3400 LEFT 2:SQUARE every 16 CROSS 2:CROSS
+3500 SQUARE 2:LEFT every 16 CROSS 2:CROSS
+3600 - every 16 CROSS 2:CROSS

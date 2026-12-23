@@ -1,0 +1,11 @@
+# Nothing pressed: the intro streams to their ends, one after the other, then
+# the title screen and the demo that plays itself in its window, over and
+# over.
+#
+#    250-750   Fox's film
+#    800-1150  Gremlin's; 1250-1900 The Crystal Method's
+#   2000-2350  the copyright screen
+#   2600-3250  n2o's loading screen; then the title screen
+#
+# frames: 500,1000,1600,2200,2900,3400,5000,7000,9000
+# programs: boot new n2o

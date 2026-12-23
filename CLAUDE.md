@@ -39,6 +39,7 @@ make VERSION=us extract        # disc sha1s, assets/disc/, config/*/us.yaml, spl
 make VERSION=us                # the three programs, the disc; every step sha1-checked
 make VERSION=us find-abs       # addresses in the images without a relocation (must be 0)
 make VERSION=us SHIFT=1        # shifted build in build/us-shift/, not sha1-checked
+make VERSION=us shift-check    # both builds played in PCSX-ReARMed and compared (docs/LAYOUT.md)
 make PROG=new VERSION=us exe   # one program
 make layout-check              # the generated configs are what the tools write (both versions)
 make symbols                   # the libraries' names and objects regenerated (then extract again)

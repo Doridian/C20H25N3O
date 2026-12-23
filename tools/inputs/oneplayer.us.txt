@@ -1,0 +1,47 @@
+# One player: the intro streams each skipped, the title screen, a new
+# one-player game with the first ship on the first level, then the level
+# played: flying round the tunnel, every button, the pause.
+#
+#    100  boot (its picture; it loads new)
+#    400  new: Fox's film (640: Gremlin's, 700: The Crystal Method's,
+#         skipped in turn), 780-1200: the copyright screen
+#   1300  boot loads n2o; 1500-2050: its loading screen
+#   2070  the title screen, the demo in its window
+#   2210  X: the main menu, on "one player game"
+#   2270  X: the ship; 2330 X: the level; 2390 X: into the tunnel
+#   2520  playing, the first help box closed
+#   3900  START pauses, 4000 goes on
+#
+# frames: 100,400,900,1450,2000,2300,2450,2600,3000,3600,3950,4500,5000,5600
+# programs: boot new n2o
+300 - every 60 START
+1000 -
+2150 - every 60 CROSS
+2520 -
+2540 TRIANGLE
+2550 -
+2700 - every 12 CROSS
+2900 LEFT every 12 CROSS
+3000 - every 12 CROSS
+3100 RIGHT every 12 CROSS
+3250 LEFT every 12 CROSS
+3350 - every 12 CROSS
+3500 SQUARE every 12 CROSS
+3560 - every 12 CIRCLE
+3700 RIGHT every 12 CROSS
+3800 LEFT every 12 CROSS
+3900 START
+3910 -
+4000 START
+4010 -
+4020 - every 12 CROSS
+4300 LEFT every 12 CROSS
+4400 RIGHT every 12 CROSS
+4500 R1 every 12 CROSS
+4600 L1 every 12 CROSS
+4700 R2 every 12 CROSS
+4750 L2 every 12 CROSS
+4800 UP every 12 CROSS
+4850 DOWN every 12 CROSS
+4900 TRIANGLE every 12 CROSS
+4950 - every 12 CROSS
