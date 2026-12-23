@@ -202,23 +202,24 @@ voices overlap or the reverb sounds, isn't explained voice by voice.
 the shift check's emulator and the port, both from power-on with nothing
 pressed, and compares the sequence of pictures on show
 (`port/tools/port_check.py`). Every picture of the port's has to be there in
-the original's order, equal to the last bit, and none of the original's left
-out between. For `new` a second pair of runs plays the ending. How long each
+the original's order, equal to the last bit, none of the original's may be
+left out between, and after the program's last the original has to be loading
+the next one. For `new` a second pair of runs plays the ending. How long each
 picture is on show and the sound are printed too; a picture whose place in its
 film is more than 3 vertical blanks off fails.
 
 The port runs with `--drive-timing` there, and is built once more with the
 emulator's own MDEC decoder (`PORT_MDEC_PCSX`, `mdec/tests/mdec_pcsx.c`):
 PCSX-ReARMed's IDCT and colours round otherwise than the console's, which the
-port follows. With the port's own decoder nearly every film picture of us's
-introduction differs, by 0.15 to 0.28 of 255 a colour on average and mostly
-by up to 28 at one dot; with the emulator's, none.
+port follows. With the port's own decoder every film picture of us's introduction
+differs, by 0.15 to 0.28 of 255 a colour on average and by at most 28 at one
+dot, but for one picture with 255; with the emulator's, none.
 
 | | Pictures of the port's, all equal | |
 | --- | --- | --- |
 | boot | us 0, eu 40 | us draws only a black rectangle, eu's picture opens |
-| the introduction | us 839, eu 3399 | eu's with the language menu, which is new's |
-| the ending | us 694, eu 509 | eu's logo goes on when the emulator's run is over |
+| the introduction | us 839, eu 3400 | eu's with the language menu, which is new's |
+| the ending | us 694, eu 510 | in eu only the menu's background comes after the films |
 
 What does differ:
 
@@ -235,6 +236,7 @@ What does differ:
   0.91 of its level: the console's XA filter, which the port has and the
   emulator doesn't, takes 0.85 dB. The delay isn't explained, nor one place in
   eu's film with a level of 1.00.
+
 ## In the browser
 
 The page is `port/web/shell.html` with its TypeScript; it needs Emscripten
@@ -262,24 +264,24 @@ tests that need no disc. Nothing is published.
   | A primitive's address cut to 24 bits by hand, where `PRIM_ADDR()` belongs | `4E944.c`: `(u32) prims & 0xFFFFFF` and the like, 18 lines, 6 more in eu, and the 12 with `ACCENT`; `2D274.c`: `tag = (u32) p & mask` in `func_8005119C` (`PRIM_ADDR_MASK`) |
   | A tag made a pointer again, where `port_prim_at()` belongs | `656C.c`: `prim = (u32 *) (next & addrMask)` and `(next & 0xFFFFFF)` |
   | Pointer arithmetic in 32 bits | `24454.c`: `(otz << 2) + (u32) ot`, twice, and `c = (u32) &ot[...]` with `LINE_ENTRY` in `func_8004A46C`; `3EA70.c`: `SIN()` and `COS()` |
-  | Pointers through an `s32` | `1AE4C.c`: `D_8008F56C = D_8008F568`; `4E944.c` in eu: `fade`, a fake; `3EA70.c`: `func_8006302C`'s `tag`, an entry of the ordering table |
+  | Pointers through an `s32` | `1AE4C.c`: `D_8008F56C = D_8008F568`; `4E944.c` in eu: `fade`, a fake; `3EA70.c`: `func_8006302C`'s `tag`, an entry of the ordering table; and `size` and `what`, the size of a model's faces from two pointers |
   | The arguments of a `...` function read as an array of words | `34690.c`: `func_800567AC` and `func_800567DC`, the game's `sprintf` (`%s` takes a pointer from it): `va_list` |
   | Addresses compared as `s32` | `146A4.c`, twice: right only while both have the same high bits |
+  | **Pointers in a struct that lies over a file from the disc** | `TmdObject` (`include/game/model.h`), 0x1C bytes in the file: `vertices`, `normals` and `primitives` are offsets there, which `func_80055C2C` makes pointers in place. With 8-byte pointers every field after the first is elsewhere. The same function's lists step by `words + 1`, a pointer counted as one word. No compiler says so |
   | Fixed addresses | `83C.c`: `FREE_END`, where the file that starts the next program goes: `RAM_PTR` |
   | A value read before it is set | `2D274.c`: `across` (both arms are the same, a fake). `656C.c`: `D_80091194[2]` of two, which is the next variable on the PlayStation: the port's array needs three |
-  | A prototype missing | `83C.c`: `SetLightMatrix` (its declaration is in `psyq_more.h`) |
+  | A prototype missing | `83C.c`: `SetLightMatrix` (its declaration is in `psyq_more.h`); `3EA70.c`: `func_80033608`; `4C7E8.c` calls `func_8006DC34` without its argument, as the original |
 
   The casts among these are errors in `port_program()`
   (`-Wpointer-to-int-cast`, `-Wint-to-pointer-cast`), so the build finds them;
-  `FREE_END` compiles, and has to be remembered. There are no `static`s in
+  `TmdObject` and `FREE_END` compile, and have to be remembered. There are no `static`s in
   functions.
 - **n2o's data and functions that are still asm** come as C or, where it is
-  no C, from the disc as boot's and new's: 161 variables without a definition,
-  100 of them `3EA70`'s, 21 `C7F0`'s, 16 `146A4`'s; `INCLUDE_BIN_GP`'s
-  `D_80090DF8`, `D_80090E18` and `D_8008454C`; `INCLUDE_RODATA`'s
-  `D_8008CE10` and `D_8008D8A8`. 21 functions have no C at all yet, 13 in
-  `2D274.c` and 8 in `3EA70.c`. `func_8008DAEC`, the unpacker, is
-  `host/program_data.c`'s.
+  no C, from the disc as boot's and new's: 58 variables without a definition, 21 of them
+  `C7F0`'s, 16 `146A4`'s, 9 `1AE4C`'s, with `INCLUDE_BIN_GP`'s `D_80090DF8`,
+  `D_80090E18` and `D_8008454C` and `INCLUDE_RODATA`'s `D_8008CE10` and
+  `D_8008D8A8`. 13 functions, all in `2D274.c`, have no C at all yet.
+  `func_8008DAEC`, the unpacker, is `host/program_data.c`'s.
 - **n2o's memory.** `main` has the whole state, some 0xE5000 bytes, among its
   locals, with both frames' primitives: 24 bits of an address tell them apart
   only as long as they are in one piece, and `tag += sizeof(PrimLineG2)`

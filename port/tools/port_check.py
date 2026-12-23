@@ -46,6 +46,8 @@ RUN_COUNT = 0x80010388
 # a picture's time on show follows the drive's and the vertical blank's
 # phase: how far its place in a stretch may be from the emulator's (blanks)
 PLACE = 3
+# the least the console takes to read a program: no picture of its own before
+LOADING = 60
 RATE = 44100
 
 
@@ -168,8 +170,9 @@ class Check:
         tool = self.args.pictures
         emu = [p for p in pictures(tool, emu_dir / 'gpulog') if not p.black]
         every = pictures(tool, port_dir / 'gpulog')
-        # (the frames are counted from 1, the log's program starts from 0)
-        port = [p for p in every if not p.black and first < p.frame <= last]
+        # (the frames are counted from 1, the log's from 0; what a program shows
+        # last comes with the blank after its end)
+        port = [p for p in every if not p.black and first < p.frame <= last + 1]
         print('%s: %d pictures of the port\'s, frames %d to %d' % (name, len(port), first, last))
         if not port:
             print('  (black throughout, and so has the emulator to be)')
@@ -193,6 +196,14 @@ class Check:
                 self.wrong('the emulator has %d pictures (frames %s), the port %d (frames %s)' %
                            (a1 - a0, ' '.join(frames[0][:8]) or '-', b1 - b0, ' '.join(frames[1][:8]) or '-'))
         print('  %d equal, in the emulator\'s order' % len(pairs))
+        if pairs:
+            # the next program is read then, and shows nothing of its own yet
+            at = emu.index(pairs[-1][0])
+            if at + 1 < len(emu):
+                gap = emu[at + 1].frame - emu[at].frame
+                print('  the emulator\'s next picture comes %d blanks after the last' % gap)
+                if gap < LOADING:
+                    self.wrong('the emulator\'s program goes on after the port\'s last picture')
         if near:
             self.near(emu_dir, port_dir, near)
         self.times(every, sorted(pairs + near, key=lambda p: p[1].frame), emu_dir, port_dir, total)
