@@ -760,8 +760,6 @@ u32 *func_800280EC(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 
 /* Draws a list of texts, each in the middle of `width`.  `code` is or'ed to
    the colours: 0x02000000 mixes them with what is behind. */
-#ifdef NON_MATCHING
-/* 15 differing words (us 15, eu 0): registers only, us alone */
 u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 code, s32 width) {
     s32 lineHeight = D_8008E95C << 16;
     u8 rainbow;
@@ -782,8 +780,6 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
     s32 len;
     u32 glyph;
     u32 i;
-
-    u16 wide;
     u32 place;
     u32 clut = 0x48730000;
 
@@ -821,7 +817,8 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                 item->width = w | (language << 12);
             }
             s = text;
-            len = w & 0xFFF;
+            w &= 0xFFF;
+            len = w;
             x = (width - len) >> 1;
             if (!*s) {
                 break;
@@ -875,9 +872,9 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                     color = t;
                     shade |= 0xFFFFFF;
                 }
-                wide = D_8008AF78[glyph];
+                w = D_8008AF78[glyph];
                 place = D_8008AC10[glyph];
-                if (wide == 16) {
+                if (w == 16) {
                     if (D_8008EC7C) {
                         for (i = 0; i < 12; i++) {
                             if (D_8007EADC[i].letter == s) {
@@ -907,10 +904,10 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                 ((PrimSprt *) prim)->color = shade | 0x64000000;
                 ((PrimSprt *) prim)->xy0 = x;
                 ((PrimSprt *) prim)->clut = clut | place;
-                ((PrimSprt *) prim)->size = (wide - 1) | (15 << 16);
+                ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
                 tag = PRIM_ADDR(prim);
                 prim += 5;
-                x += wide;
+                x += w;
             }
             y += lineHeight;
             break;
@@ -930,9 +927,6 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
         item++;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_800282E8);
-#endif
 
 /* a text's width in the large font; not used */
 s32 func_80028750(char *text) {
