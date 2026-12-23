@@ -814,6 +814,13 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
             w = item->width;
             language = D_8008EB6C;
             text = item->u.text;
+#ifdef TARGET_PC
+            /* (the codes' screen draws NULL until a code is in: on the console
+               the kernel's word at 0 begins with a zero byte, so that's no text) */
+            if (text == NULL) {
+                text = "";
+            }
+#endif
             if (w >> 12 != language) {
                 w = 0;
             }

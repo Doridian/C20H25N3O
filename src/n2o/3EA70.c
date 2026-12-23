@@ -2265,7 +2265,11 @@ u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style
 #endif
 
 #if VERSION_EU
+#ifdef TARGET_PC
+    c = text == NULL ? 0 : *text; /* (as func_800282E8) */
+#else
     c = *text;
+#endif
     if (c == '}') {
         SPLIT_TEXT('}')
         prim = func_80062A28(D_800931DC_eu, prim, entry, fade, &D_800931CC_eu);
