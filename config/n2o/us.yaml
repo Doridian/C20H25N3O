@@ -231,7 +231,7 @@ segments:
       - [0x6E064, sdata, C7F0]
       - [0x6E4A0, sdata, 146A4]
       - [0x6E7D8, sdata, 1AE4C]
-      - [0x6E98C, sdata, 24454]
+      - [0x6E98C, .sdata, 24454]
       - [0x6E9B0, sdata, 2AE10]
       - [0x6ED98, sdata, 2D274]
       - [0x6F280, sdata, 34594]

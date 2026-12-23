@@ -412,6 +412,10 @@ static void rgb3(void *p, size_t a, size_t b, size_t c) {
     sw(p, c, (s32) psx_gte_read_data(&gte, 22));
 }
 
+void port_gte_stsxy01c(void *r0) {
+    sxy(r0, 0, 12);
+    sxy(r0, 4, 13);
+}
 void port_gte_stsxy3c(void *r0) { sxy3(r0, 0, 4, 8); }
 void port_gte_strgb3c(void *r0) { rgb3(r0, 0, 4, 8); }
 void port_gte_strgb3_g3(void *r0) { rgb3(r0, offsetof(POLY_G3, r0), offsetof(POLY_G3, r1), offsetof(POLY_G3, r2)); }

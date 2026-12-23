@@ -4,11 +4,16 @@
 #include "game/model_draw.h"
 
 extern s32 D_800901E0;
-extern MATRIX D_8008F68C;
+
+/* no turn and no move: the sprites' corners are already in the view */
+MATRIX D_8008F68C = {
+    { { 0x1000, 0, 0 }, { 0, 0x1000, 0 }, { 0, 0, 0x1000 } },
+    { 0, 0, 0 },
+};
 
 /* a page primitive's word with nothing in it but the dithering: what
    func_8004532C, func_8004A46C and func_80023948 put a page's rate in */
-s32 D_8008F6AC;
+s32 D_8008F6AC = 0;
 
 void func_80045154(void) {
     DR_TPAGE page;
@@ -1324,7 +1329,7 @@ Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
                             a = WORD(face->sprite.color);
                             otz = depth >> 4;
                             p->ft4.color = a;
-                            gte_stsxy01_at(turned.xy, 0, 4);
+                            gte_stsxy01c(turned.xy);
                             a = turned.xy[0];
                             b = turned.xy[1];
                             p->ft4.xy0 = a;
@@ -3001,7 +3006,7 @@ Prim *func_8004A46C(u32 *ot, TmdObject *object, Prim *p) {
                         a = WORD(face->sprite.color);
                         otz = depth >> 4;
                         p->ft4.color = a;
-                        gte_stsxy01_at(xy, 0, 4);
+                        gte_stsxy01c(xy);
                         a = xy[0];
                         b = xy[1];
                         p->ft4.xy0 = a;

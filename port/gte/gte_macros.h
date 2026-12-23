@@ -117,6 +117,7 @@ void port_gte_strgb3_gt3(void *r0);     /* a POLY_GT3's */
 void port_gte_stsxy0_at(void *r0, int a);
 void port_gte_stsxy1_at(void *r0, int a);
 void port_gte_stsxy01_at(void *r0, int a, int b);
+void port_gte_stsxy01c(void *r0);       /* SXY0, SXY1 into two words in a row */
 void port_gte_stsxy3_at(void *r0, int a, int b, int c);
 void port_gte_strgb3_at(void *r0, int a, int b, int c);
 

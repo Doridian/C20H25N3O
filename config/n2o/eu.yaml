@@ -232,7 +232,7 @@ segments:
       - [0x6FC4C, sdata, C7F0]
       - [0x70088, sdata, 146A4]
       - [0x703C0, sdata, 1AE4C]
-      - [0x70574, sdata, 24454]
+      - [0x70574, .sdata, 24454]
       - [0x70598, sdata, 2AE10]
       - [0x70980, sdata, 2D274]
       - [0x70E68, sdata, 34594]
