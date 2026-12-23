@@ -17,6 +17,9 @@ s16 D_8008FE94[20 * 3];
 s32 D_8008FBF8[8];
 u8 D_8008FC18[12];
 
+/* the last of D_8007FC60 that func_80051034 has used */
+s32 D_8008FF2C;
+
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004DF74);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004E1A0);
@@ -778,9 +781,165 @@ u32 *func_80050F18(u32 *ot, u32 *prim, Object *object, s32 depth) {
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051034);
+/* text as bitmaps, a word each, for func_8005119C: puts the number of each at
+   out and returns how many there are */
+u32 func_80051034(u8 *text, u8 *out) {
+    u8 count;
+    u16 width;
+    u8 index;
+    u8 *line;
+    u8 c;
+    u8 glyph;
+    u8 i;
+    u8 *src;
+    u8 *dst;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8005119C);
+    count = 0;
+    width = 0;
+    index = (D_8008FF2C + 1) & 0x1F;
+    line = D_8007FC60[index].rows[0];
+    *out++ = index;
+    do {
+        c = *text++;
+        if (c == ' ') {
+            if (width != 0) {
+                D_8007FC60[index].width = width;
+                index = (index + 1) & 0x1F;
+                *out++ = index;
+                line = D_8007FC60[index].rows[0];
+                count++;
+                width = 0;
+            }
+        } else {
+            glyph = D_8007FB60[c];
+            dst = line;
+            if (glyph != 0) {
+                glyph--;
+                src = D_8008454C[0][0];
+                src += glyph;
+                if (glyph & 0x20) {
+                    src += sizeof(D_8008454C[0]);
+                }
+                i = 0;
+                do {
+                    *dst = *src;
+                    src += 32;
+                    i++;
+                    dst += 32;
+                } while (i < 14);
+                line++;
+                width += 8;
+            }
+        }
+    } while (c != 0);
+    if (width != 0) {
+        D_8007FC60[index].width = width;
+        count++;
+    }
+    D_8008FF2C = index;
+    return count;
+}
+
+/* one of func_80051034's words, a small square for each of its pixels, the
+   size and the brightness by the depth */
+u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth) {
+    PrimSprite *p = (PrimSprite *) prim;
+    s32 color;
+    s32 size;
+    s32 height;
+    s32 step;
+    s32 width;
+    s32 left;
+    s32 x;
+    s32 y;
+    s32 half;
+    u32 mask;
+    u32 *entry;
+    u32 tag;
+    u32 page;
+    BitmapText *word;
+    u8 *row;
+    u8 *src;
+    u8 i;
+    u8 j;
+    u8 k;
+    u8 columns;
+    u8 bits;
+
+    depth >>= 2;
+    if (depth <= 0) {
+        return (u32 *) p;
+    }
+    if (depth >= 0xDC0) {
+        return (u32 *) p;
+    }
+    size = 0x5000 / depth;
+    height = (size << 16) / 14;
+    word = &D_8007FC60[object->unk8];
+    width = word->width;
+    depth >>= 3;
+    columns = (u32) width >> 3;
+    width += width >> 2;
+    half = (height >> 1) * width;
+    row = word->rows[0];
+    color = 0x15E - depth;
+    y = (object->screenY << 16) - height * 7;
+    step = height;
+    left = (object->screenX << 16) - half;
+    if (color < 0x14) {
+        color = 0x14;
+    } else if (color > 0xFF) {
+        color = 0xFF;
+    }
+    color >>= 2;
+    switch (object->unk5) {
+    case 1:
+        color = color | (color << 8) | 0x66000000;
+        break;
+    case 2:
+        color = (color << 8) | (color << 16) | 0x66000000;
+        break;
+    default:
+        color = color | (color << 8) | (color << 16) | 0x66000000;
+        break;
+    }
+    entry = &ot[depth];
+    mask = 0xFFFFFF;
+    tag = *entry;
+    i = 0;
+    do {
+        x = left;
+        src = row;
+        for (j = 0; j < columns; j++) {
+            bits = *src++;
+            k = 0;
+            do {
+                if ((s8) bits < 0) {
+                    SET_TAG(p, tag, 4);
+                    p->color = color;
+                    p->xy0 = (y & 0xFFFF0000) | ((u32) x >> 16);
+                    p->clut = 0x202C;
+                    p->size = 0x30003;
+                    tag = (u32) p & mask;
+                    p++;
+                }
+                x += step;
+                k++;
+                bits <<= 1;
+            } while (k < 8);
+            x += step << 1;
+        }
+        row += sizeof(word->rows[0]);
+        y += height;
+        i++;
+    } while (i < 14);
+    page = D_8008F6AC;
+    SET_TAG(p, tag, 1);
+    tag = PRIM_ADDR(p);
+    ((PrimPage *) p)->page = page | 0x13C;
+    *entry = tag;
+    return (u32 *) ((PrimPage *) p + 1);
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051430);
 
