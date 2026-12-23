@@ -2409,20 +2409,19 @@ s16 D_8008F68A;
         }                                                                                                              \
     } while (0)
 
-/* `angle` as the short way round: -0x800 to 0x7FF. */
-static inline s16 shortWay(s32 angle) {
-    s16 way;
-
-    angle &= 0xFFF;
-    way = angle;
-    if (angle >= 0x800) {
-        way = angle | 0xF000;
+/* `to` becomes `angle` as the short way round, -0x800 to 0x7FF; `around` is
+   the function's. */
+#define SHORT_WAY(to, angle)                                                                                           \
+    {                                                                                                                  \
+        s32 whole = (angle) & 0xFFF;                                                                                   \
+                                                                                                                       \
+        around = whole;                                                                                                \
+        if (whole >= 0x800) {                                                                                          \
+            around = whole | 0xF000;                                                                                   \
+        }                                                                                                              \
+        to = around;                                                                                                   \
     }
-    return way;
-}
 
-#ifdef NON_MATCHING
-/* 25 differing words (us 25, eu 25): shortWay's registers */
 /* The camera of a view (0 the only one, 1 and 2 the split game's, 4 the one
    behind the menus): moves it after the ship, the more slowly the lower
    `speed` is, and gives its rotation and translation. */
@@ -2436,6 +2435,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
     Object *ship = state->objects;
     u32 mode = state->viewMode;
     s32 lastSegment;
+    s16 around;
     s32 demo;
     s32 length;
     u8 still;
@@ -2594,7 +2594,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         } else {
             func_8003F1BC(ship->angle, &wall, ring);
         }
-        way = shortWay(-(u16) wall.vx - (u16) state->cameraAngle);
+        SHORT_WAY(way, -(u16) wall.vx - (u16) state->cameraAngle);
         if (way != 0) {
             way >>= shift;
             if (way == 0) {
@@ -2618,7 +2618,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         } else {
             func_8003F1BC(state->objects[1].angle, &wall2, ring);
         }
-        way = shortWay(-(u16) wall2.vx - (u16) state->cameraAngle2);
+        SHORT_WAY(way, -(u16) wall2.vx - (u16) state->cameraAngle2);
         if (way != 0) {
             way >>= 3 - speed;
             if (way == 0) {
@@ -2634,8 +2634,9 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         break;
     }
     case 1: {
-        s16 way = shortWay(-(u16) state->cameraAngle);
+        s16 way;
 
+        SHORT_WAY(way, -(u16) state->cameraAngle);
         if (way != 0) {
             way >>= 3 - speed;
             if (way == 0) {
@@ -2644,7 +2645,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
             state->cameraAngle += way;
         }
         if (speed != 0) {
-            way = shortWay(-(u16) state->cameraAngle);
+            SHORT_WAY(way, -(u16) state->cameraAngle);
             if (way != 0) {
                 state->cameraAngle += way >> (3 - speed);
             }
@@ -2661,7 +2662,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         } else {
             func_8003F1BC(state->objects[0].angle, &wall3, ring);
         }
-        way = shortWay(-(u16) wall3.vz - (u16) state->cameraAngle);
+        SHORT_WAY(way, -(u16) wall3.vz - (u16) state->cameraAngle);
         if (way != 0) {
             s32 most = state->players[0].turnSpeed;
 
@@ -2940,9 +2941,6 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003F87C);
-#endif
 
 static inline void scalePoint(SVECTOR *to, RingPoint *point, s16 scale) {
     to->vx = (point->x * scale) >> 7;
