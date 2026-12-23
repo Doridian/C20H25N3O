@@ -1,17 +1,22 @@
 #!/usr/bin/env node
 // The port in the browser, checked without a screen (make web-test;
-// docs/PORT.md, "In the browser"): headless Chromium, muted, with a profile
-// of its own that is thrown away.  The disc goes nowhere but there.  After
+// docs/PORT.md, "In the browser"): headless Chromium, Firefox or WebKit
+// (Safari's engine), muted, with a profile of its own that is thrown away.
+// The disc goes nowhere but there.  After
 // FutureTankSR's port/tools/web_check.mts (the same author: NOTICES.md).
 //
 //   node port/tools/web_check.mts --version us --page build/web-us/site
 //        --native build/port-us/c20h25n3o --discs DIR [--real DISC.cue]
-//        [--work DIR] [--only NAME,...]
+//        [--zip DISC.zip] [--node build/web-node-us/c20h25n3o.js]
+//        [--browser chromium|firefox|webkit] [--work DIR] [--only NAME,...]
 //
 // DIR: made-up discs, port/tools/make_disc.py's test.cue and its .bin files,
-// and test.zip.  --real: the player's own disc, given and taken as it is.
-// Needs playwright-core (`npm ci` in the repository's root) and Chromium
-// ($CHROMIUM, or chromium in the PATH).  Checks:
+// and test.zip.  --real: the player's own disc, given and taken as it is,
+// and N2O itself played from it; --zip: the same disc's zip.
+// Needs playwright-core (`npm ci` in the repository's root) and the browser:
+// $CHROMIUM (or chromium in the PATH), $FIREFOX or $WEBKIT, Playwright's own
+// builds of the last two.  What can't be checked is NOT RUN, never ok.
+// Checks:
 //
 //   disc      the disc given as .cue and .bin files and as the zip; kept over
 //             a visit; wrong, changed and incomplete ones refused, each with
@@ -24,15 +29,32 @@
 //             on-screen buttons reach the pads
 //   card      the memory card is the native build's, kept over a visit;
 //             another one put in while playing; downloaded
-import { execFileSync, spawnSync } from 'node:child_process';
+//   storage   a browser that keeps nothing: played from the picked files
+//   game      (--real) N2O's title and a level flown by game_check.py's pads:
+//             node's build gives the native one's pictures and sound, the
+//             page its pictures with both renderers and the same memory
+//             card; the pace, the time a frame takes and the sound in the
+//             level; and the memory taken
+import { spawn, spawnSync } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import * as playwright from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
-const opt: Record<string, string> = { version: 'us', only: 'disc,same,pace,keys,card', work: 'build/web-check' };
+const opt: Record<string, string> = { version: 'us', browser: 'chromium', work: 'build/web-check',
+                                      only: 'disc,same,pace,keys,card,storage,game' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+type Engine = 'chromium' | 'firefox' | 'webkit';
+const ENGINES: Record<Engine, string> = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' };
+function engine(name: string): Engine {
+  if (name === 'chromium' || name === 'firefox' || name === 'webkit') return name;
+  console.error(`web_check.mts: --browser ${name}: chromium, firefox or webkit`);
+  process.exit(2);
+}
+const E = engine(opt.browser);
 /* an option that must be given */
 function given(name: string): string {
   if (!(name in opt)) {
@@ -47,6 +69,17 @@ function there<T>(v: T | null | undefined, what: string): T {
   return v;
 }
 const V = opt.version, RATE = V === 'us' ? 59.94 : 50;
+/* the browser's program; '' when it isn't there */
+function browserProgram(): string {
+  const set = { chromium: process.env.CHROMIUM, firefox: process.env.FIREFOX, webkit: process.env.WEBKIT }[E];
+  if (set || E !== 'chromium') return set ?? '';
+  return spawnSync('sh', ['-c', 'readlink -f "$(command -v chromium)"'], { encoding: 'utf8' }).stdout.trim();
+}
+const program = browserProgram();
+if (!program || !fs.existsSync(program)) {
+  console.log(`NOT RUN  ${ENGINES[E]}: it isn't here ($${E.toUpperCase()}: docs/PORT.md, "In the browser")`);
+  process.exit(E === 'chromium' ? 1 : 0);
+}
 const only = opt.only.split(',');
 const work = path.resolve(opt.work);
 fs.rmSync(work, { recursive: true, force: true });
@@ -83,17 +116,50 @@ const srv = http.createServer((q, r) => {
   });
 });
 const profile = path.join(work, 'profile');
-const program = process.env.CHROMIUM ||
-  execFileSync('sh', ['-c', 'readlink -f "$(command -v chromium)"'], { encoding: 'utf8' }).trim();
 let ctx: BrowserContext | null = null, port = 0;
 let hashes: string[] = [], log: string[] = [], pads: string[] = [], errors: string[] = [];
 
-async function browser(): Promise<Page> {
+/* no sound out of this machine: Chromium has a switch for it, the others get
+   a PulseAudio of the check's own ($PULSEAUDIO, the program) whose one device
+   throws it away, or no device at all, and then the sound isn't checked.  And
+   OpenGL on the CPU */
+const quiet: Record<string, string> = {};
+for (const k in process.env) quiet[k] = process.env[k] ?? '';
+let soundServer: ChildProcess | null = null;
+/* $WEB_CHECK_LIBS: libraries that aren't the system's (Firefox has its own of some) */
+if (process.env.WEB_CHECK_LIBS) quiet.LD_LIBRARY_PATH = (E === 'firefox' ? path.dirname(program) + ':' : '') + process.env.WEB_CHECK_LIBS;
+if (E !== 'chromium') {
+  /* (a socket's path is short: not in the work directory) */
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'n2o-sound-')), socket = path.join(dir, 'native');
+  const alsa = path.join(dir, 'asound.conf');
+  fs.writeFileSync(alsa, 'pcm.!default { type null }\nctl.!default { type null }\n');
+  Object.assign(quiet, { ALSA_CONFIG_PATH: alsa, PULSE_SERVER: 'unix:' + socket, PIPEWIRE_REMOTE: path.join(dir, 'none'),
+                         GST_REGISTRY: path.join(dir, 'gst'), LIBGL_ALWAYS_SOFTWARE: '1', LP_NUM_THREADS: '4' });
+  if (process.env.PULSEAUDIO) {
+    soundServer = spawn(process.env.PULSEAUDIO, ['-n', '--daemonize=no', '--use-pid-file=no', '--exit-idle-time=-1', '--disable-shm=yes',
+      '-L', `module-native-protocol-unix socket=${socket} auth-anonymous=1`, '-L', 'module-null-sink rate=48000'],
+      { stdio: 'ignore', env: { ...quiet, HOME: dir, XDG_RUNTIME_DIR: dir, XDG_CONFIG_HOME: dir, PULSE_STATE_PATH: dir, PULSE_RUNTIME_PATH: dir,
+                                DBUS_SESSION_BUS_ADDRESS: 'unix:path=' + path.join(dir, 'none') } });
+    for (let n = 0; n < 100 && !fs.existsSync(socket); n++) await new Promise(ok => setTimeout(ok, 50));
+    await new Promise(ok => setTimeout(ok, 500));
+    if (soundServer.exitCode !== null) {
+      console.log('FAIL  sound: $PULSEAUDIO ended by itself');
+      process.exit(1);
+    }
+  }
+  process.on('exit', () => { soundServer?.kill(); fs.rmSync(dir, { recursive: true, force: true }); });
+}
+const silent = E !== 'chromium' && !soundServer;   /* nothing to hear with */
+if (silent) console.log('NOT RUN  sound: no $PULSEAUDIO, so nothing says whether it plays');
+
+/* deaf: a browser without IndexedDB, as a private window may be */
+async function browser(deaf = false): Promise<Page> {
   if (ctx) await ctx.close();
   // (a profile's cache may be large; the disc is in it)
-  ctx = await chromium.launchPersistentContext(profile, {
-    executablePath: program, headless: true, viewport: { width: 1280, height: 800 }, acceptDownloads: true,
-    args: ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  ctx = await playwright[E].launchPersistentContext(profile, {
+    executablePath: program, headless: true, viewport: { width: 1280, height: 800 }, acceptDownloads: true, env: quiet,
+    args: E === 'chromium' ? ['--mute-audio', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
+    firefoxUserPrefs: E === 'firefox' ? { 'webgl.force-enabled': true, 'media.volume_scale': '0.0' } : undefined });
   // the pictures' hashes are the console's lines, and the pads' (--record-input /dev/stdout)
   const page = ctx.pages()[0] || await ctx.newPage();
   page.on('console', m => {
@@ -103,6 +169,9 @@ async function browser(): Promise<Page> {
     else log.push(t);
   });
   page.on('pageerror', e => errors.push(e.message));
+  if (deaf) await page.addInitScript(() => {
+    IDBObjectStore.prototype.put = () => { throw new DOMException('no room', 'QuotaExceededError'); };
+  });
   // a controller of the test's own, plugged in by window.__plug()
   await page.addInitScript(() => {
     const b: GamepadButton[] = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
@@ -147,7 +216,7 @@ async function until(what: () => boolean, ms: number): Promise<boolean> {
 
 function finish(): never {
   fs.rmSync(profile, { recursive: true, force: true });
-  for (const f of ['junk.bin', 'junk.cue', 'other.zip']) fs.rmSync(path.join(work, f), { force: true });
+  for (const f of ['junk.bin', 'junk.cue', 'other.zip', 'level.wav', 'node.wav', 'one.bin', 'one.cue']) fs.rmSync(path.join(work, f), { force: true });
   if (failed) console.log(`web_check.mts: ${failed} failed`);
   process.exit(failed ? 1 : 0);
 }
@@ -180,6 +249,22 @@ if (only.includes('disc')) {
           'and read: its three programs started' + errors.map(e => '\n      ' + e).join(''));
     await open();
   }
+  /* one .bin with all the tracks: their sha1 are the same */
+  let at = 0, sheet = 'FILE "one.bin" BINARY\n';
+  const msf = (n: number) => [n / 4500, n / 75 % 60, n % 75].map(x => String(Math.floor(x)).padStart(2, '0')).join(':');
+  const bins = made.slice(1).sort(), one = path.join(work, 'one.bin'), oneCue = path.join(work, 'one.cue');
+  fs.writeFileSync(one, Buffer.concat(bins.map((f, i) => {
+    const b = fs.readFileSync(f);
+    sheet += `  TRACK ${String(i + 1).padStart(2, '0')} ${i ? 'AUDIO' : 'MODE2/2352'}\n` + (i ? `    INDEX 00 ${msf(at)}\n` : '') + `    INDEX 01 ${msf(at + (i ? 150 : 0))}\n`;
+    at += b.length / 2352;
+    return b;
+  })));
+  fs.writeFileSync(oneCue, sheet);
+  const sums = () => page.evaluate(() => Module.trackSums?.join(' ') ?? '');
+  await give(made);
+  const apart = await sums();
+  await give([oneCue, one]);
+  check('disc', apart.split(' ').length === 11 && await sums() === apart, 'one .bin with all the tracks: each track\'s sha1 is the same');
   await page.click('#forget');
   await statusIs(/Choose/);
   await open('--any-disc');
@@ -237,7 +322,7 @@ if (only.includes('pace')) {
     await page.waitForTimeout(3500);
     const b = await at();
     const rate = (b.f - a.f) / (b.t - a.t) * 1000, dry = b.a.underruns - a.a.underruns;
-    check('pace', Math.abs(rate - RATE) < RATE * 0.02 && b.s === 'running' && dry <= 1 && b.a.peak > 0,
+    check('pace', Math.abs(rate - RATE) < RATE * 0.02 && (silent || (b.s === 'running' && dry <= 1 && b.a.peak > 0)),
           `${renderer}: ${rate.toFixed(2)} frames a second, the program busy ${(100 - 100 * (b.w - a.w) / (b.t - a.t)).toFixed(0)}%; ` +
           `sound ${b.s}, ${((b.a.written - a.a.written) / (b.t - a.t) * 1000).toFixed(0)} samples a second, run dry ${dry} times, loudest ${b.a.peak.toFixed(3)}`);
     await page.screenshot({ path: path.join(work, `page-${renderer}.png`) });
@@ -319,6 +404,158 @@ if (only.includes('card')) {
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#cardexport')]);
   await d.saveAs(path.join(work, 'out.mcd'));
   check('card', fs.readFileSync(path.join(work, 'out.mcd')).equals(kept), 'downloaded');
+}
+if (only.includes('storage')) {
+  page = await browser(true);
+  await open(ANY);
+  check('storage', /Ready/.test(await give(made)) && /Not kept/.test(await text('#disc')), 'a browser that keeps nothing: ' + await text('#disc'));
+  await page.click('#play');
+  check('storage', await until(() => log.some(l => /n2o starts/.test(l)) || errors.length > 0, 60000) && !errors.length,
+        'and played from the files picked' + errors.map(e => '\n      ' + e).join(''));
+  await open(ANY);
+  check('storage', /Choose/.test(await status()), 'gone with the visit: ' + await status());
+  page = await browser();
+}
+
+// ---- N2O itself
+/* the memory of the browser's processes, MB, without the files they map
+   (Linux's count, what they share divided) */
+function memory(): number {
+  const parent = new Map<number, number>(), pids = fs.readdirSync('/proc').filter(p => /^\d+$/.test(p)).map(Number);
+  for (const p of pids) {
+    try { parent.set(p, Number(fs.readFileSync(`/proc/${p}/stat`, 'utf8').replace(/^.*\) \S+ /, '').split(' ')[0])); } catch (e) { /* (gone) */ }
+  }
+  function ours(p: number): boolean {
+    for (let q: number | undefined = p; q && q > 1; q = parent.get(q)) if (q === process.pid) return p !== process.pid;
+    return false;
+  }
+  let kb = 0;
+  for (const p of parent.keys()) {
+    if (!ours(p)) continue;
+    try { kb += Number(/^Pss_Anon:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${p}/smaps_rollup`, 'utf8'))?.[1] ?? 0); } catch (e) { /* (gone) */ }
+  }
+  return kb / 1024;
+}
+async function game(cue: string): Promise<void> {
+  const GAME = 6000, here = path.dirname(new URL(import.meta.url).pathname), real = image(cue);
+  const pads = spawnSync(process.env.PYTHON || 'python3', [path.join(here, 'game_check.py'), '--version', V, '--pads', 'level', '--frames', String(GAME)],
+                         { encoding: 'utf8' }).stdout;
+  const script = path.join(work, 'level.txt');
+  fs.writeFileSync(script, pads);
+  function headless(cmd: string, before: string[], name: string): string {
+    const r = spawnSync(cmd, [...before, '--headless', '--hash', '--frames', String(GAME), '--input', script, '--card1', path.join(work, name + '.mcd'),
+                              '--wav', path.join(work, name + '.wav'), cue], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (r.status !== 0) console.log(r.stderr.split('\n').slice(-15).join('\n'));
+    return r.stdout;
+  }
+  const want = headless(nativeProgram, [], 'level'), lines = want.split('\n');
+  check('game', lines.length === GAME + 1, `native: ${GAME} frames, ${new Set(lines.map(l => l.split(' ')[1])).size} different pictures`);
+  const same = (a: string, b: string) => fs.readFileSync(path.join(work, a)).equals(fs.readFileSync(path.join(work, b)));
+  if (opt.node && E === 'chromium') {
+    const t = Date.now();
+    check('game', headless(process.execPath, [path.resolve(opt.node)], 'node') === want, `node's build: the native pictures (${((Date.now() - t) / GAME).toFixed(2)} ms a frame)`);
+    check('game', same('node.wav', 'level.wav') && same('node.mcd', 'level.mcd'), 'node\'s build: the native sound and memory card');
+  }
+
+  await open();
+  const start = memory();
+  let most = start;
+  const watch = setInterval(() => { most = Math.max(most, memory()); }, 250);
+  const mb = real.reduce((a, f) => a + fs.statSync(f).size, 0) / 1048576;
+  if (opt.zip) {
+    const t = Date.now();
+    check('game', /Ready/.test(await give([path.resolve(opt.zip)])), `the zip: ${await text('#disc')} ${((Date.now() - t) / 1000).toFixed(1)} s, ` +
+          `the browser ${most.toFixed(0)} MB at most, ${start.toFixed(0)} before`);
+    most = memory();
+  }
+  const t = Date.now();
+  check('game', /Ready/.test(await give(real)), `the .cue and .bin files: ${await text('#disc')} ${((Date.now() - t) / 1000).toFixed(1)} s, ` +
+        `the browser ${most.toFixed(0)} MB at most`);
+  clearInterval(watch);
+  check('game', most - start < 0.75 * mb, 'the disc is never whole in memory');
+
+  const compared = async (settings: Record<string, string>, args: string, what: string): Promise<void> => {
+    await open(`--card1 /level.mcd --hash --fast --frames ${GAME} --input /level.txt ${args}`.trim());
+    await page.evaluate(() => preset(ORIGINAL));
+    await set(settings);
+    await page.evaluate(t => FS.writeFile('/level.txt', t), pads);
+    const t = Date.now();
+    await page.click('#play');
+    /* (however slow WebGL on a busy CPU is: until two minutes bring no picture) */
+    for (let n = -1; hashes.length > n && hashes.length < GAME && !errors.length;) {
+      n = hashes.length;
+      await until(() => hashes.length >= GAME || errors.length > 0, 120000);
+    }
+    const ms = (Date.now() - t) / Math.max(1, hashes.length), got = hashes.join('\n') + '\n';
+    const at = got === want ? 0 : lines.findIndex((l, i) => l !== hashes[i]) + 1;
+    check('game', got === want, `${what}: ${hashes.length} pictures, ${ms.toFixed(1)} ms a frame` +
+          (at > hashes.length ? ', and then no more' : at ? `, the first that differs: ${at}` : '') + errors.map(e => '\n      ' + e).join(''));
+    const card = Buffer.from(await page.evaluate(() => { try { return Array.from(FS.readFile('/level.mcd')); } catch (e) { return []; } }));
+    check('game', card.equals(fs.readFileSync(path.join(work, 'level.mcd'))), `${what}: the native memory card`);
+  };
+  await compared({}, '', 'the software renderer');
+  const heap = await page.evaluate(() => ({ heap: HEAPU8.length / 1048576, disc: Array.from(Module.discCache?.values() ?? []).reduce((a, p) => a + p.length, 0) / 1048576 }));
+  check('game', heap.heap <= 128 && heap.disc <= 65, `the program ${heap.heap.toFixed(0)} MB, the disc's pieces ${heap.disc.toFixed(0)} MB`);
+  await compared({ renderer: 'gl' }, '--gl-check', 'WebGL 2');
+  await page.evaluate(() => loaded(Module._web_gl_check, 'web_gl_check')());
+  await page.waitForTimeout(300);
+  const said = log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report';
+  const counts = /^gl-check: (\d+) frames compared, (\d+) differ(?:, (\d+) pixels in all \(most in frame \d+: (\d+)\))?/.exec(said);
+  check('game', counts !== null && Number(counts[1]) >= GAME - 5 && Number(counts[4] ?? 0) <= 64, said);
+
+  /* the game's own save, from its options: on the page's card, and kept */
+  const saves = spawnSync(process.env.PYTHON || 'python3', [path.join(here, 'game_check.py'), '--version', V, '--pads', 'save'], { encoding: 'utf8' }).stdout;
+  const SAVED = (V === 'us' ? 1000 : 1800) + 1600, saveScript = path.join(work, 'save.txt'), saveCard = path.join(work, 'save.mcd');
+  fs.writeFileSync(saveScript, saves);
+  fs.rmSync(saveCard, { force: true });
+  spawnSync(nativeProgram, ['--headless', '--frames', String(SAVED), '--input', saveScript, '--card1', saveCard, cue]);
+  const saved = fs.readFileSync(saveCard), file = /B[AEI]S[CLE][EUP]S-\d{5}[ -~]*/.exec(saved.toString('latin1', 128, 128 * 16))?.[0];
+  check('game', file !== undefined, `native: the game's set-up saved on the card, ${file}`);
+  const pageCard = async () => Buffer.from(await page.evaluate(() => { try { return Array.from(FS.readFile('/save/card1.mcd')); } catch (e) { return []; } }));
+  await open(`--fast --frames ${SAVED} --input /save.txt`);
+  await page.evaluate(t => { try { FS.unlink('/save/card1.mcd'); } catch (e) { /* none */ } FS.writeFile('/save.txt', t); }, saves);
+  await page.click('#play');
+  await until(() => log.some(l => /^\d+ frames$/.test(l)) || errors.length > 0, 120000);
+  await page.waitForTimeout(1500);
+  check('game', saved.equals(await pageCard()), 'the page: the same save' + errors.map(e => '\n      ' + e).join(''));
+  page = await browser();
+  await open();
+  check('game', saved.equals(await pageCard()), 'the save and the disc are there on the next visit: ' + await status());
+
+  /* the level at its pace: the browser's own time for a frame, and the sound */
+  const from = (V === 'us' ? 1000 : 1800) + 1000;
+  for (const renderer of ['soft', 'gl']) {
+    await open('--card1 blank --input /level.txt');
+    await page.evaluate(() => preset(ORIGINAL));
+    await set({ renderer });
+    await page.evaluate(t => FS.writeFile('/level.txt', t), pads);
+    await page.click('#play');
+    const now = () => page.evaluate(() => ({ f: loaded(Module._web_frames, 'web_frames')(), t: performance.now(),
+                                             w: loaded(Module._web_waited_ms, 'web_waited_ms')(), s: Module.audioContext?.state,
+                                             d: Module.audioStats?.underruns ?? 0, p: Module.audioStats?.peak ?? 0, q: Module.audioStats?.queuedMs ?? 0 }));
+    let a = await now();
+    const begin = a, late = Date.now();
+    while (a.f < from && Date.now() - late < 180000 && !errors.length) { await page.waitForTimeout(200); a = await now(); }
+    const intro = a.d - begin.d;
+    await page.waitForTimeout(20000);
+    const b = await now();
+    const frames = b.f - a.f, rate = frames / (b.t - a.t) * 1000, busy = b.t - a.t - (b.w - a.w);
+    const cpu = await page.evaluate(() => glInfo.why ?? '');
+    if (renderer === 'gl' && rate < RATE * 0.98 && cpu && busy / frames < 1000 / RATE) {
+      console.log(`NOT RUN  game: gl, a level at its pace: ${cpu}, and it isn't fast enough here (${rate.toFixed(1)} frames a second, ` +
+                  `${(busy / frames).toFixed(1)} ms of the page's time a frame)`);
+      continue;
+    }
+    check('game', Math.abs(rate - RATE) < RATE * 0.02 && (silent || (b.s === 'running' && b.d === a.d && intro <= 3 && b.p > 0)) && !errors.length,
+          `${renderer}, a level at its pace: ${rate.toFixed(2)} frames a second, ${(busy / frames).toFixed(1)} ms of the page's time a frame; ` +
+          (silent ? 'the sound not checked' : `sound ${b.s}, run dry ${b.d - a.d} times (${intro} before the level), ${b.q.toFixed(0)} ms queued, loudest ${b.p.toFixed(3)}`) +
+          errors.map(e => '\n      ' + e).join(''));
+    await page.screenshot({ path: path.join(work, `level-${renderer}.png`) });
+  }
+}
+if (only.includes('game')) {
+  if (opt.real) await game(path.resolve(opt.real));
+  else console.log('NOT RUN  game: no disc of N2O (--real)');
 }
 await there<BrowserContext>(ctx, 'browser').close();
 srv.close();

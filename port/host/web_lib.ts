@@ -47,7 +47,7 @@ addToLibrary({
     return 1;
   },
 
-  /* the pieces that hold `n` bytes at `off` of file `h`, read from its Blob
+  /* the pieces that hold `n` bytes at `off` of file `h`, read from the storage
      into the cache (the oldest pieces dropped past 64 MiB).  Asynchronous:
      Asyncify unwinds the game's loop meanwhile */
   web_read_fetch__async: 'auto',
@@ -63,8 +63,7 @@ addToLibrary({
       if (c.has(key))
         continue;
       try {
-        const b = await f.blob.slice(k * P, Math.min((k + 1) * P, f.size)).arrayBuffer();
-        c.set(key, new Uint8Array(b));
+        c.set(key, await f.read(k * P, P));
       } catch (e) {
         console.error('disc: reading', f.name, e);
         return 0;
@@ -78,12 +77,12 @@ addToLibrary({
     return 1;
   },
 
-  /* file `h`'s sha1 in hex, as the page made it (port/web/disc.ts), into
+  /* track `t`'s sha1 in hex, as the page made it (port/web/disc.ts), into
      `out` (41 bytes); empty: it made none */
-  web_file_sum__deps: ['$stringToUTF8'],
-  web_file_sum__sig: 'vip',
-  web_file_sum: function (h: number, out: number): void {
-    stringToUTF8(Module.discHandles?.[h]?.sum ?? '', out, 41);
+  web_track_sum__deps: ['$stringToUTF8'],
+  web_track_sum__sig: 'vip',
+  web_track_sum: function (t: number, out: number): void {
+    stringToUTF8(Module.trackSums?.[t - 1] ?? '', out, 41);
   },
 
   /* the browser's turn until about `ms` from now: the next animation frame,

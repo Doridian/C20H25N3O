@@ -524,7 +524,7 @@ static int image_check(const char *path) {
     int t;
 
     for (t = 1; t <= ntracks; t++) {
-        if (!host_web_file_sum(tracks[t].web, sum)) {
+        if (!host_web_track_sum(t, sum)) {
             snprintf(disc_err, sizeof(disc_err), "%s wasn't checked: choose it again", path);
             return 0;
         }

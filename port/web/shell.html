@@ -7,7 +7,7 @@
   Nothing of the game is in this page or beside it: the player brings their
   own N2O: Nitrous Oxide disc image (the .cue and its .bin files, or the zip),
   picked once. It is checked (each track's sha1) and kept in the browser's
-  storage (IndexedDB, as Blobs: read a piece at a time, never loaded whole),
+  storage (IndexedDB: read a piece at a time, never loaded whole),
   so the next visit only needs "Play"; the memory card is a file in IDBFS
   (/save), and the options are the page's settings.
 
@@ -94,6 +94,8 @@
       <b>.bin</b> files (select them together). It stays in this browser's storage;
       nothing is sent anywhere.</p>
     <p id="disc"></p>
+    <p id="clears" hidden>This browser may clear the disc and the memory card when the page isn't visited for a week:
+      download the card now and then (Settings).</p>
   </div>
   <div id="touch" hidden></div>
 </div>

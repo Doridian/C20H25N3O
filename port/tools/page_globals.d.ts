@@ -6,6 +6,7 @@ declare var Module: PortModule;
 declare var HEAPU8: Uint8Array;
 declare const statusEl: HTMLElement;
 declare let started: boolean;
+declare const glInfo: GlInfo;
 declare const ORIGINAL: Record<string, string>;
 declare function loaded<T>(f: T | undefined, name: string): T;
 declare function setVal(id: string, v: string): void;

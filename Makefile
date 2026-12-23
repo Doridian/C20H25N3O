@@ -121,7 +121,7 @@ each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VER
 	move-check always \
 	shift-build shift-check \
 	progress nonmatching-check nonmatching-check-prog equiv structs \
-	port port-test port-record port-check web web-test
+	port port-test port-record port-check web web-test disc-free-check
 
 all: disc
 
@@ -399,8 +399,10 @@ port-test: port
 # emcc in the PATH and `npm ci` done once (its TypeScript): the page is
 # WEB_SITE/index.html with VERSION's module beside it (both versions' in turn
 # into one WEB_SITE outside build/, for a page that plays both).  web-test
-# also builds it for node, and checks both (port/tools/web_check.mts;
-# Chromium).  WEB_CHECK_FLAGS: more for it (--real DISC.cue, --only NAME)
+# also builds it for node, and checks both (port/tools/web_check.mts, in each
+# of WEB_BROWSERS), with the player's disc where it is.  WEB_CHECK_FLAGS:
+# more for it (--only NAME)
+WEB_BROWSERS ?= chromium firefox webkit
 WEB_SITE ?= build/web-$(VERSION)/site
 WEB_MODULE = build/web-$(VERSION)/c20h25n3o-$(VERSION)
 WEB_DISCS  = build/web-discs-$(VERSION)
@@ -419,8 +421,20 @@ web-test: web port
 	ctest --test-dir build/web-node-$(VERSION) --output-on-failure
 	$(PYTHON) port/tools/make_disc.py --version $(VERSION) $(WEB_DISCS)
 	$(PYTHON) port/tools/make_disc.py --version $(VERSION) --zip $(WEB_DISCS)
-	node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" \
-		--native build/port-$(VERSION)/c20h25n3o --discs $(WEB_DISCS) $(WEB_CHECK_FLAGS)
+	@set -e; set --; d="disc/$(VERSION)/$(DISC_NAME).cue"; z="$(DISC_NAME).zip"; \
+	if [ -f "$$d" ]; then set -- --real "$$d"; fi; if [ -f "$$d" ] && [ -f "$$z" ]; then set -- "$$@" --zip "$$z"; fi; \
+	for b in $(WEB_BROWSERS); do echo "== $$b"; \
+		node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" --browser $$b \
+			--node build/web-node-$(VERSION)/c20h25n3o.js --work build/web-check-$(VERSION)-$$b \
+			--native build/port-$(VERSION)/c20h25n3o --discs $(WEB_DISCS) \
+			"$$@" $(WEB_CHECK_FLAGS); \
+	done
+
+# that the native programs, node's and the page's have nothing of the disc's
+# files in them (docs/PORT.md, "What a build carries")
+disc-free-check:
+	$(PYTHON) port/tools/disc_free_check.py --version $(VERSION) build/port-$(VERSION)/c20h25n3o \
+		$(wildcard build/web-node-$(VERSION)/c20h25n3o.wasm $(WEB_SITE)) $(DISC_FREE_FILES)
 
 # what the original feeds the GPU (in some ranges of frames) and the SPU,
 # recorded in the shift check's emulator for the port's test `replay`.  They
