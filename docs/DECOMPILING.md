@@ -509,6 +509,17 @@ Found in this game's functions:
   the store it becomes two `lh` (`func_8004FD7C`).
 - **A `u32` as a `switch`'s variable** is tested `== 1`, `== 0`, `== 2`,
   without `slti` (`func_80052F38`).
+- **The registers' priority** is floor(log2(references)) * references / length,
+  the references weighted by the loops they are in: crossing 16 is a jump, so
+  `red = a + b;` and `red = a; red += b;` can move registers in the whole
+  function. A loop made with `goto` has no weight.
+- **`x - (n + 1)`** makes a temporary that passes on a preference for a
+  register (`func_8002C774`); `x = a + x` exchanges the operands of `x += a`.
+- **Inline functions with s16 or u16 parameters**, and declarations in blocks,
+  can take stack space that no instruction shows.
+- **A statement after a clamp** can stand in the clamp's delay slot.
+- **C data comes before `INCLUDE_RODATA`'s** in an object, so its read-only
+  tables become C together, or from the front.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

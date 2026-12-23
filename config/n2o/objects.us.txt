@@ -15,8 +15,8 @@ none3/none3          80021500 -        -        -        -        -         # Ps
 83C                  8002153C 8008A9DC 8007E94C 8008E5A4 -        -         # the game's first function
 2C48                 80023948 8008AA84 -        -        -        -         # 800223B0|800282E8: $gp and lui both reach 8008E87C; can be 8002378C-8002726C; link 0.03, chance 0.81
 656C                 8002726C 8008AB10 8007EA4C 8008E884 80091174 800914B8  # 80023948|80027E90: string 8008AB10 after jump table 8008AA84; can be 80026C30-8002726C; link 0.26, chance 1.11
-C7F0                 8002D4F0 8008B3D4 8007EC1C 8008ED64 8009119C -         # 8002CA04|8002E69C: jump tables 8008B3B0 and 8008B3D4 differ mod 8; can be 8002D4F0-8002E69C; link 1.24, chance 20.05
-146A4                800353A4 8008B708 8007F664 8008F1A0 800911AC 80091640  # 80033690|80035978: jump tables 8008B534 and 8008B708 differ mod 8; can be 800353A4-80035978; link 13.60, chance 15.39
+C7F0                 8002D4F0 8008B3D4 8007EC1C 8008ED64 80091198 -         # 8002CA04|8002E69C: jump tables 8008B3B0 and 8008B3D4 differ mod 8; can be 8002D4F0-8002E69C; link 1.24, chance 20.05
+146A4                800353A4 8008B708 8007F51C 8008F1A0 800911AC 80091640  # 80033690|80035978: jump tables 8008B534 and 8008B708 differ mod 8; can be 800353A4-80035978; link 13.60, chance 15.39
 1AE4C                8003BB4C 8008BE98 -        8008F4D8 800911B0 -         # .sdata: all of what is before's lies below 8008F4D8, all of this one's from there on, each part in an order of its own that starts again with the text; can be 8003B8BC-8003C4D0; link 7.38, chance 9.15
 24454                80045154 8008BFD4 -        8008F68C -        -         # 800440DC|80045154: $gp and lui both reach 8008F6AC; can be 80045154-80045154; link 0.23, chance 0.90
 2AE10                8004BB10 -        8007F928 8008F6B0 800911CC -         # 8004A46C|8004DF74: $gp and lui both reach 8008F6AC; can be 8004BAFC-8004BBE4; link 0.00, chance 1.37

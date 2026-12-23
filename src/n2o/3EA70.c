@@ -5153,14 +5153,6 @@ typedef struct UnsignedPoint {
     u16 y;
 } UnsignedPoint;
 
-/* A name in the ring of names. */
-typedef struct MenuName {
-    u16 angle;  /* & 0xFFF where in the ring; 0x4000: not to be chosen, 0x8000: not without a second pad */
-    u16 width;  /* TextItem's */
-    char *text;
-} MenuName;
-SIZE_CHECK(MenuName, 8);
-
 extern s32 D_800903BC;
 extern s32 D_800908D8;
 extern s32 D_800908DC;
@@ -9234,8 +9226,8 @@ char *D_80090BDC[15] = { 0 };
 s32 D_80090C18 = 0; /* unused */
 UnkStruct_80090C1C D_80090C1C[2] = { 0 };
 s32 D_80090C3C[4] = { 0 }; /* unused */
-char *D_80090C4C[20] = { 0 }; /* texts that nothing here reads */
-s32 D_80090C9C[12] = { 0 }; /* unused */
+char *D_80090C4C[21] = { 0 }; /* texts that nothing here reads */
+s32 D_80090CA0[11] = { 0 };   /* unused */
 char *D_80090CCC[8] = { 0 };
 s32 D_80090CEC = 0;
 s32 D_80090CF0 = 0;

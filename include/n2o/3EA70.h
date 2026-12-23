@@ -31,6 +31,14 @@ typedef struct TextStyle {
 } TextStyle;
 SIZE_CHECK(TextStyle, 0x10);
 
+/* A name in the ring of names. */
+typedef struct MenuName {
+    u16 angle;  /* & 0xFFF where in the ring; 0x4000: not to be chosen, 0x8000: not without a second pad */
+    u16 width;  /* TextItem's */
+    char *text;
+} MenuName;
+SIZE_CHECK(MenuName, 8);
+
 /* What a score is called in the list of high scores (func_800618BC). */
 typedef struct UnkStruct_80090568 {
     u32 score; /* from it on */
