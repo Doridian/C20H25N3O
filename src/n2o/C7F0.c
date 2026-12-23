@@ -2,12 +2,14 @@
 #include "game/object.h"
 #include "game/state.h"
 #include "game/timing.h"
+#include "n2o/83C.h"
 #include "n2o/1AE4C.h"
 #include "n2o/2AE10.h"
 #include "n2o/C7F0.h"
 
 extern UnkStruct_8008ED64 D_8008ED64[8];
 extern u16 D_8008EEB8[4];
+s32 D_8008EED8;
 
 /* the first free one of count objects, or 0 */
 Object *func_8002D4F0(Object *object, u32 count) {
@@ -1614,25 +1616,287 @@ void func_8002F9F4(Object *objects, s32 arg1, s32 model) {
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002FA80);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002FFD8);
+void func_8002FFD8(GameState *state, Object *object, s32 right, s32 player) {
+    Rumble *rumble;
+    Object *new;
+    u16 number;
+    s32 angle;
+
+    if (state->unk364 == 0) {
+        rumble = &state->rumble[0];
+        if (player != 0) {
+            rumble = &state->rumble[1];
+        }
+        if (rumble->pattern == 0) {
+            rumble->pattern = 1;
+            rumble->frames = 8;
+        }
+    }
+    number = state->unk1C2;
+    number++;
+    if (number >= 12) {
+        number = 0;
+    }
+    new = &state->objects[136 + number];
+    state->unk1C2 = number;
+    new->model = 5;
+    angle = object->angle;
+    if (right == 0) {
+        angle -= 0x28;
+    } else {
+        angle += 0x28;
+    }
+    new->angle = angle;
+    new->kind = KIND(0x41);
+    new->flags = OBJECT_USED | 4;
+    new->position = object->position;
+    new->unk8 = 0x64;
+    new->unkA = 0;
+    state->seed = state->seed * 1509 + 41;
+    new->unk5 = (state->seed & 0xF) + 0x8B;
+    if (right != 0) {
+        func_8004C1B8(0xE, 1, 0xFFF, 0x7FF);
+    } else {
+        func_8004C1B8(0xE, 1, 0x7FF, 0xFFF);
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030108);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030D00);
+void func_80030D00(Object *object, GameState *state, s32 shift) {
+    func_80030108(object, state, shift, 1);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030D20);
+void func_80030D20(Object *object, GameState *state, s32 shift) {
+    func_80030108(object, state, shift, 0);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030D40);
+void func_80030D40(Object *object, s32 tunnelLength) {
+    s32 position = object->position;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030D64);
+    object->unk8 += 0x24E;
+    position -= BY_VERSION(0x35, 0x40);
+    if (position < 0) {
+        position += tunnelLength;
+    }
+    object->position = position;
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030E38);
+void func_80030D64(Object *object, GameState *state) {
+    u32 unk5 = object->unk5;
+    s32 turn = BY_VERSION(0x61, 0x75);
+    s32 speed;
+    u32 angle;
+    s32 position;
+    s32 bonus;
+    s32 limit;
+    u32 x;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030E94);
+    if (unk5 & 0xFE) {
+        turn = ((unk5 >> 1) << 6) + BY_VERSION(0xA1, 0xB5);
+    }
+    speed = object->unkA;
+    object->unk8 += turn;
+    if (speed != 0) {
+        x = (u32) speed >> 2;
+        angle = object->angle;
+        bonus = state->bonusPlayer;
+        if (x != 0) {
+            if (unk5 & 1) {
+                x = -x;
+            }
+            angle += x;
+            if (bonus != 0) {
+                limit = state->angleMin;
+                angle &= 0xFFF;
+                if (angle < limit || (limit = state->angleMax, angle > limit)) {
+                    object->unk5 ^= 1;
+                    angle = limit;
+                }
+            }
+            object->angle = angle;
+        }
+        position = object->position;
+        position += speed << 1;
+        if (position >= state->tunnelLength) {
+            position -= state->tunnelLength;
+        }
+        speed--;
+        object->position = position;
+        if (speed < 0) {
+            speed = 0;
+        }
+        object->unkA = speed;
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030FB0);
+void func_80030E38(Object *object, GameState *state, s32 shift) {
+    s32 timer = object->unk8;
+    s32 speed = object->unkA;
+    u32 position;
+    u32 tunnelLength;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031118);
+    if (timer != 0) {
+        object->unk8 = timer - 1;
+    }
+    if (speed != 0) {
+        position = object->position;
+        tunnelLength = state->tunnelLength;
+        position += speed;
+        speed--;
+        if (shift != 0) {
+            if (speed != 0) {
+                speed--;
+            }
+            position += speed;
+        }
+        object->unkA = speed;
+        if (position >= tunnelLength) {
+            position -= tunnelLength;
+        }
+        object->position = position;
+    }
+}
+
+Object *func_80030E94(Object *object, Object *others, s16 count, s32 width, s32 mask) {
+    s32 position = object->position;
+    s16 angle = object->angle - width;
+    s32 tunnelLength = D_8008EED8;
+    u16 flags = mask;
+    s16 i;
+    s32 kind;
+    s32 distance;
+    u32 turn;
+    u32 side;
+    s32 bit;
+
+    position -= 0xC8;
+    width *= 2;
+    if (position < 0) {
+        position += tunnelLength;
+    }
+    for (i = 0;; others++, i++) {
+        if (i >= count) {
+            return NULL;
+        }
+        kind = others->kind;
+        if ((others->flags & flags) && kind != KIND(0x3A)) {
+            distance = others->position - position;
+            if (distance < 0) {
+                distance += tunnelLength;
+                if (distance < 0) {
+                    distance += tunnelLength;
+                }
+            }
+            if ((u32) distance < 0x2BC) {
+                turn = others->angle - angle;
+                if (kind == KIND(0x32)) {
+                    side = turn >> 9;
+                    bit = 1 << ((8 - side) & 7);
+                    turn &= 0x1FF;
+                    if (others->unk5 & bit) {
+                        turn = width;
+                    } else {
+                        D_8008E87C->unk2CC = bit | (side << 16);
+                    }
+                }
+                turn &= 0xFFF;
+                if (turn < (u32) width) {
+                    return others;
+                }
+            }
+        }
+    }
+}
+
+Object *func_80030FB0(Object *object, Object *others, s16 count, u32 size, s32 mask, s32 skipPickUps) {
+    s32 length = size >> 16;
+    s32 width = size & 0xFFFF;
+    s32 position = object->position;
+    s16 angle = object->angle - width;
+    s32 tunnelLength = D_8008EED8;
+    u16 flags = mask;
+    s16 i;
+    s32 kind;
+    s32 distance;
+    u32 turn;
+    u32 side;
+    s32 bit;
+
+    length <<= 1;
+    position -= length;
+    width *= 2;
+    length += 0x12C;
+    if (position < 0) {
+        position += tunnelLength;
+    }
+    for (i = 0;; others++, i++) {
+        if (i >= count) {
+            return NULL;
+        }
+        kind = others->kind;
+        if ((others->flags & flags) && kind != KIND(0x3A)) {
+            distance = others->position - position;
+            if (distance < 0) {
+                distance += tunnelLength;
+                if (distance < 0) {
+                    distance += tunnelLength;
+                }
+            }
+            if ((u32) distance < (u32) length) {
+                turn = others->angle - angle;
+                if (kind == KIND(0x32)) {
+                    side = turn >> 9;
+                    bit = 1 << ((8 - side) & 7);
+                    if (others->unk5 & bit) {
+                        continue;
+                    }
+                    turn &= 0x1FF;
+                    D_8008E87C->unk2CC = bit | (side << 16);
+                }
+                turn &= 0xFFF;
+                if (turn < (u32) width) {
+                    if (skipPickUps != 0) {
+                        if (kind == KIND_COIN) {
+                            continue;
+                        }
+                        if (kind == KIND_WEAPON) {
+                            continue;
+                        }
+                        if (kind == KIND_MUSHROOM) {
+                            continue;
+                        }
+                    }
+                    return others;
+                }
+            }
+        }
+    }
+}
+
+void func_80031118(Object *object, GameState *state, s32 size) {
+    s32 position = state->objects[object->unk5 & 1].position;
+    s32 turn = object->unkA;
+    s32 angle = object->angle - turn;
+    s16 height;
+    Object *hit;
+
+    object->angle = angle;
+    height = object->unk8 - PER_FRAME(0x91);
+    object->unk8 = height;
+    object->position = position;
+    if (height < -0x28C8) {
+        object->flags = 0;
+    }
+    hit = func_80030FB0(object, &state->objects[32], 0x68, size, 0x20, 1);
+    if (hit != NULL) {
+        func_8003CF7C(state, hit, (object->unk5 & 1) | 4);
+        object->kind = KIND(0x6C);
+        object->model = 0;
+        object->unkA = 0;
+        object->unk8 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800311E4);
 
