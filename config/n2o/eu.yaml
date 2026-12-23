@@ -233,7 +233,7 @@ segments:
       - [0x6F74C, .sdata, 656C]
       - [0x6FC4C, .sdata, C7F0]
       - [0x70088, .sdata, 146A4]
-      - [0x703C0, sdata, 1AE4C]
+      - [0x703C0, .sdata, 1AE4C]
       - [0x70574, .sdata, 24454]
       - [0x70598, .sdata, 2AE10]
       - [0x70980, .sdata, 2D274]
@@ -247,7 +247,7 @@ segments:
       - { type: .sbss, vram: 0x80093004, name: 656C }
       - { type: .sbss, vram: 0x80093028, name: C7F0 }
       - { type: .sbss, vram: 0x8009303C, name: 146A4 }
-      - { type: sbss, vram: 0x80093040, name: 1AE4C }
+      - { type: .sbss, vram: 0x80093040, name: 1AE4C }
       - { type: .sbss, vram: 0x8009305C, name: 2AE10 }
       - { type: .sbss, vram: 0x80093064, name: 38494 }
       - { type: .sbss, vram: 0x800930A4, name: 3EA70 }
