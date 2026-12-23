@@ -1047,8 +1047,8 @@ void func_8004D384(GameState *state) {
             }
             SpuSetVoiceVolume(18, side, other);
         }
-        side = state->unk1D6;
-        turn = state->unk1D4;
+        side = state->viewTurns[0].y;
+        turn = state->viewTurns[0].x;
         if (side < 0) {
             side = -side;
         }

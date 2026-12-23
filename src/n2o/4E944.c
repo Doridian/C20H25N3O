@@ -14,7 +14,11 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 
-extern s32 D_8008EB6C;
+#ifdef TARGET_PC
+extern u16 D_8008EB6C;
+#else
+extern s32 D_8008EB6C; /* 656C's u16: the original stores a word to it here */
+#endif
 extern TextSlot D_8008CE10[];
 extern u8 D_8008D8A8[0x100];
 
@@ -1519,14 +1523,14 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
 
     if (view & 2) {
         delta = state->cameraPosition2;
-        dx = state->unk1DA;
-        dy = -state->unk1DC;
-        turn = state->unk1DE;
+        dx = state->viewTurns[1].x;
+        dy = -state->viewTurns[1].y;
+        turn = state->viewTurns[1].z;
     } else {
         delta = state->cameraPosition;
-        dx = state->unk1D4;
-        dy = -state->unk1D6;
-        turn = state->unk1D8;
+        dx = state->viewTurns[0].x;
+        dy = -state->viewTurns[0].y;
+        turn = state->viewTurns[0].z;
     }
     old = D_8009141C[view];
     D_8009141C[view] = delta;

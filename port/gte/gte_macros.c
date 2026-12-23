@@ -354,6 +354,11 @@ static void load_part(int slot, unsigned reg, u32 v) {
 void port_gte_ldvxy0(const void *r0) { load_part(0, 0, (u32) lw(r0, 0)); }
 void port_gte_ldvxy1(const void *r0) { load_part(1, 2, (u32) lw(r0, 0)); }
 void port_gte_ldvxy2(const void *r0) { load_part(2, 4, (u32) lw(r0, 0)); }
+void port_gte_ldvxy3c(const void *r0) {
+    load_part(0, 0, (u32) lw(r0, 0));
+    load_part(1, 2, (u32) lw(r0, 4));
+    load_part(2, 4, (u32) lw(r0, 8));
+}
 void port_gte_ldvz0(int32_t r0) { load_part(0, 1, (u32) r0); }
 void port_gte_ldvz1(int32_t r0) { load_part(1, 3, (u32) r0); }
 void port_gte_ldvz2(int32_t r0) { load_part(2, 5, (u32) r0); }
@@ -398,6 +403,17 @@ void port_gte_stflg(void *r0) {
 void port_gte_stsz12(void *r0, void *r1) {
     sw(r0, 0, (s32) psx_gte_read_data(&gte, 17));
     sw(r1, 0, (s32) psx_gte_read_data(&gte, 18));
+}
+
+void port_gte_stsxy01(void *r0, void *r1) {
+    sxy(r0, 0, 12);
+    sxy(r1, 0, 13);
+}
+
+void port_gte_stsz3c(void *r0) {
+    sw(r0, 0, (s32) psx_gte_read_data(&gte, 17));
+    sw(r0, 4, (s32) psx_gte_read_data(&gte, 18));
+    sw(r0, 8, (s32) psx_gte_read_data(&gte, 19));
 }
 
 static void sxy3(void *p, size_t a, size_t b, size_t c) {

@@ -929,7 +929,7 @@ void func_80022E68(GameState *state, LevelFile *file, s32 mirrored, s32 level) {
     copyWords(RING_POINTS, (u32 *) D_8008EF70, (u32 *) state->ringPoints[14]);
     copyWords(sizeof(state->textures) / 4, (u32 *) state->textures, (u32 *) map->textures);
     copyWords(sizeof(state->textures2) / 4, (u32 *) state->textures2, (u32 *) map->textures2);
-    copyWords(sizeof(state->texturesFar) / 4, state->texturesFar, map->texturesFar);
+    copyWords(sizeof(state->texturesFar) / 4, (u32 *) state->texturesFar, (u32 *) map->texturesFar);
     to = (u32 *) state->segments;
     from = (u32 *) map->segments;
     if (mirrored & 0x40) {

@@ -75,6 +75,14 @@ typedef union KillSign {
 } KillSign;
 SIZE_CHECK(KillSign, 2);
 
+/* The turn of the segment that a view's camera is in (Segment's). */
+typedef struct ViewTurn {
+    s16 x;
+    s16 y;
+    s16 z;
+} ViewTurn;
+SIZE_CHECK(ViewTurn, 6);
+
 typedef struct GameState {
     Tmd *models;            /* 0x000: SHIP.TMD, in loadBuffer (main) */
     s16 unk4;
@@ -86,7 +94,7 @@ typedef struct GameState {
     u32 padsBefore;         /* 0x014: the last frame's */
     u8 sticks[2][4];        /* 0x018: by player: TapData's sticks [2], [3], [0], [1]: [0] across, which steers, and [1] down are the d-pad too; 0x7F: the middle (func_8002153C) */
     u8 hintShown[HINT_COUNT]; /* 0x020: 1 once the hint has been on the screen (func_8002CA04) */
-    s32 hint;               /* 0x04C: the hint to show: & 0xFF its text in D_8007EB68 (ELANG.TXT's 601 to 647, by the table at 0x8008D748), >> 9 frames to wait; 0 none, -1 hints are off, -2 */
+    s32 hint;               /* 0x04C: the hint to show: & 0xFF its text in D_8007EB6C, from 1 on (ELANG.TXT's 601 to 647, by the table at 0x8008D748), >> 9 frames to wait; 0 none, -1 hints are off, -2 */
     Object *hintObject;     /* 0x050: the object it is about */
     MATRIX unk54;           /* func_80021908, func_8002378C */
     s32 level;              /* 0x074 */
@@ -127,12 +135,7 @@ typedef struct GameState {
     s32 tunnelLength;       /* 0x1C8: segmentCount * SEGMENT_LENGTH: positions wrap round there */
     s32 unk1CC;             /* 0x1CC: -tunnelLength / 2 */
     s32 cameraPosition;     /* 0x1D0 */
-    s16 unk1D4;
-    s16 unk1D6;
-    s16 unk1D8;
-    s16 unk1DA;
-    s16 unk1DC;
-    s16 unk1DE;
+    ViewTurn viewTurns[2];  /* 0x1D4: by view (func_80040D44) */
     Score scores[3];        /* 0x1E0: [2] is the high score */
     u16 viewMode;           /* 0x228: 0 behind the ship, 1 both ships, 2 from inside it, which the closest zoom gives (func_80030108) */
     u16 playersInView;      /* 0x22A: 1 or 2 (func_8003F87C) */
@@ -188,7 +191,7 @@ typedef struct GameState {
     s32 padStatus;          /* 0x2C8: 1, 2, 4 for pad 1, 8, 0x10, 0x20 for pad 2; 4 and 0x20: missing (func_8002153C, func_80021C9C) */
     u32 unk2CC;             /* two halves (func_80039BC0) */
     s32 unk2D0;
-    s32 unk2D4[2];          /* by player: the ship shown and the one chosen (func_8006D3BC) */
+    Tmd *unk2D4[2];         /* by player: the ship's models (func_8006D3BC), which func_8005AF88 draws */
     s32 unk2DC[2];
     s32 unk2E4;             /* Shared's unk380 (main), saved with the options */
     s32 unk2E8;
@@ -313,7 +316,7 @@ typedef struct GameState {
     RingPoint ringPoints[16][RING_POINTS]; /* 0x37EC: [15] is the one that moves (func_80033258) */
     WallTexture textures[0x100];  /* 0x3BEC: by Face's texture */
     WallTexture textures2[0x100]; /* 0x43EC: further away */
-    u32 texturesFar[0x100];       /* 0x4BEC */
+    FarTexture texturesFar[0x100];       /* 0x4BEC */
     Segment segments[SEGMENT_COUNT]; /* 0x4FEC */
     Face faces[SEGMENT_COUNT][RING_POINTS]; /* 0x5FEC */
     DisplayBuffer buffers[2];     /* 0x15FEC */

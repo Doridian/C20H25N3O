@@ -20,8 +20,10 @@ typedef struct UnkStruct_80061C50 {
 SIZE_CHECK(UnkStruct_80061C50, 0xC);
 
 void func_8006011C(GameState *state);
+void func_80060208(GameState *state);
 u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 vblanks);
 u32 *func_80061C50(UnkStruct_80061C50 *arcs, s32 count, u32 *entry, u32 *prim, s32 angle, s32 x, s32 y);
+u32 *func_800624FC(u32 *prim, u32 *ot, s32 angle, GameState *state, s32 frame, s32 xy);
 u32 *func_80062D48(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 blink);
 u32 *func_80062E7C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 player);
 u32 *func_8006302C(u32 time, u32 *prim, u32 tag);
@@ -48,6 +50,24 @@ void func_8006D4B0(GameState *state);
 /* texts of the language file (func_8006F644) */
 extern char *D_800840D0;
 extern char *D_800840D4;
+extern char *D_80084148;
+#if VERSION_EU
+/* texts of func_8003F758 */
+extern char *D_80085AA4_eu; /* func_8003C544 */
+extern char *D_80085AA8_eu;
+extern char *D_80085AAC_eu;
+extern char *D_80085AB0_eu;
+extern char *D_80085AB4_eu;
+extern char *D_80085AB8_eu;
+extern char *D_80085ABC_eu;
+/* the text at a level's start (func_8003C544) */
+typedef struct LevelTexts {
+    char *format;
+    char *names[15];
+} LevelTexts;
+SIZE_CHECK(LevelTexts, 0x40);
+extern LevelTexts D_80085AC0_eu;
+#endif
 extern char *D_8008414C;
 extern char *D_80084150;
 extern char *D_80084154;

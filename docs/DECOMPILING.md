@@ -1,7 +1,8 @@
 # Decompiling
 
 How the C is written and checked (docs/ROADMAP.md, phase 4). `boot` (2F1C)
-and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 2C48, 24454,
+and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 656C's
+data and all of 2C48, 24454,
 34594, 34690, 4C7E8 and 4E944 of `n2o`, and `make progress` says where the others are.
 
 `PROG=boot|new|n2o` in front of a tool chooses the program; without it, it is
@@ -152,8 +153,9 @@ nothing.
 ## Data
 
 Read-only data that functions use comes with them. For the rest, while an
-object has asm functions left, the storage stays in `asm/n2o/data/`, and the C
-only declares it. **How it is declared decides the code**:
+object has most of its functions in asm, the storage stays in `asm/n2o/data/`,
+and the C only declares it; a few near misses don't hinder it from becoming C
+(656C, 38494). **How it is declared decides the code**:
 
 - `s32 D_80091404;` at the top of the C file, without `extern`: reached
   through `$gp`, if it is 128 bytes or less. The linker joins it with the
@@ -393,6 +395,56 @@ Found in this game's functions:
   and which the values read (2C48's corner functions).
 - **A tag and a page** (`func_80023948`): the order of loading the global,
   writing the tag and making the page decides each textured primitive.
+- **Only registers differ**: read `cc1 -dl -dg` (the main checkout's
+  `scratch/656C/dump.sh` prints it readably). Of equal priorities the variable
+  declared first wins: `text` declared after `tag` fixed `func_800292E4`.
+- **A free register that is skipped** is one that a variable in conflict
+  prefers: two uses of one variable are then often two variables. Two
+  registers in eu for one in us say the same.
+- **A value used only before a loop** in a variable of its own is local to its
+  block and leaves the parameter's register free (`func_800289C8`).
+- **`start = xy` before a loop**, with `start += step; xy = start;` at its end,
+  isn't the same as setting it at the top (`func_80029ED0`). `cc1 -dL` prints
+  why something wasn't moved out of a loop.
+- **A string used first by a function that is still asm** has to be a named
+  array, or the C function after it emits it in the wrong place.
+- **`gte_dpcs_1`, `gte_dpct_1`** are the one-statement forms that
+  `func_8002B554` needs: both forms are in the original.
+- **A register that looks arbitrary** (`$a3` for a temporary) can come from an
+  earlier use of the same variable as an argument (`func_8005AF88`'s last
+  difference).
+- **Two s16 cleared with one word**: `((VectorWords *) &v)->xy = 0` stays
+  behind other stores to structs, `*(u32 *) &v = 0` moves ahead of them.
+- **`x -= 400; y = h + x;`** isn't `y = h + (x - 400)`: GCC regroups the
+  constants of one expression.
+- **A parameter's type shows at the call**: an s16 local passed as u16 is a
+  plain `lhu`, a u16 one passed as s16 gets `sll`/`sra`.
+- **A struct reached through `$gp`** and stored field by field needs its
+  definition with an initializer in the file; as a common, the fields after
+  the first go through `lui`.
+- **A macro's `do {} while (0)` is a loop** to the compiler: it raises the
+  weight of every variable in it. A plain `{}` block doesn't.
+- **Rows as structs** (`WallRow { Face sides[16]; }`) give `addu base,index`,
+  a two-dimensional array `addu index,base`.
+- **Stack slots follow the declarations' order**, so the original's offsets
+  give that order. Get the frame right before looking for an order of
+  statements: one fitted to a wrong frame misleads.
+- **A load that looks dead** may mean that the wrong variable is tested
+  (`view & 1`, not `frame & 1`, in `func_800440DC`): that was an error in the
+  logic, not in the registers.
+- **The permuter without `--stack-diffs`** can report 0 for another frame.
+- **Constants loaded before `SET_TAG`**: a macro that copies its arguments into
+  locals of a block first (`PUT_SQUARE`, 2D274.c). An inline function reads
+  the corner again each time.
+- **A constant that isn't moved out of its loop** is in a variable that is set
+  more than once (`func_800527B4` uses `x` and `fade` again). Each constant
+  that is moved out leaves less room for the next.
+- **The tag stored last**: `code = tag | 0x9000000; tag = PRIM_ADDR(p); ...;
+  *(OTTag *) p = code;`.
+- **A word of the sine table**: `y = w >> 16; x = (s16) w;` keeps the `lw`, the
+  other order becomes an `lh`.
+- **Which values share a variable** can be searched: the main checkout's
+  `scratch/effects/web.py`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

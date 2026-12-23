@@ -13,6 +13,9 @@ build, its C beside it (docs/DECOMPILING.md, "Near misses"):
     INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002D534);
     #endif
 
+A function that matches in one version alone has
+`#if VERSION_US || defined(NON_MATCHING)` there, and a count for both.
+
 This compiles every src/<p>/ file that has such a block with -DNON_MATCHING
 (tools/cc.sh, the Makefile's pipeline) and compares each block's function
 with the original's bytes, word by word: relocated fields (addresses the
@@ -32,7 +35,7 @@ import fdiff  # noqa: E402
 import layout  # noqa: E402
 
 ROOT = layout.ROOT
-BLOCK = re.compile(r"^#ifdef NON_MATCHING\s*\n\s*/\*(.*?)\*/\s*\n(.*?)^#else\s*\n\s*INCLUDE_ASM\(\"[^\"]*\",\s*(\w+)\);\s*\n#endif",
+BLOCK = re.compile(r"^#(?:ifdef NON_MATCHING|if VERSION_\w+ \|\| defined\(NON_MATCHING\))[ \t]*\n\s*/\*(.*?)\*/\s*\n(.*?)^#else\s*\n\s*INCLUDE_ASM\(\"[^\"]*\",\s*(\w+)\);\s*\n#endif",
                    re.M | re.S)
 COUNT = re.compile(r"\b(us|eu)\s+(\d+)")
 

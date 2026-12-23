@@ -77,7 +77,7 @@ typedef struct LinePoint {
 } LinePoint;
 SIZE_CHECK(LinePoint, 8);
 
-/* libgpu.h's SPRT and TILE, as display.h's primitives */
+/* libgpu.h's SPRT, as display.h's primitives */
 typedef struct PrimSprt {
     OTTag tag;
     u32 color;
@@ -86,14 +86,6 @@ typedef struct PrimSprt {
     u32 size;
 } PrimSprt;
 SIZE_CHECK(PrimSprt, 0x14);
-
-typedef struct PrimTile {
-    OTTag tag;
-    u32 color;
-    u32 xy0;
-    u32 size;
-} PrimTile;
-SIZE_CHECK(PrimTile, 0x10);
 
 /* A piece of the HUD's brake bar. */
 typedef struct UnkStruct_8008E8C0 {
