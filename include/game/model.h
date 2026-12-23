@@ -20,6 +20,10 @@ typedef union TmdHead {
         u8 kind;     /* 1 to 0x23, + 0x80 when they mix with what is behind */
         u8 flags;
     } sorted;
+    struct { /* the same, as func_8006F8D0 reads it */
+        u16 left;
+        u16 what; /* kind | flags << 8 */
+    } drawn;
 } TmdHead;
 SIZE_CHECK(TmdHead, 4);
 

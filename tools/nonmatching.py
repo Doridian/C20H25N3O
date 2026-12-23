@@ -149,6 +149,9 @@ def main():
         for fn, counts, _ in bl:
             seen += 1
             n, err = differing(v, out, fn, names, image, t_addr)
+            # a near miss of the other version's only: here it doesn't exist or matches
+            if counts and v not in counts and (err or n == 0):
+                continue
             if err:
                 bad.append(f"{rel}: {err}")
                 continue

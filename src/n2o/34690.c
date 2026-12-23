@@ -1020,12 +1020,12 @@ DISPENV *func_80056690(DISPENV *env, s32 x, s32 y, s32 w, s32 h) {
 
 /* rsin() */
 s32 func_800566D4(s32 angle) {
-    return D_80085D9C[angle & 0xFFF].sin;
+    return ((RSinCos *) D_80085D9C)[angle & 0xFFF].sin;
 }
 
 /* rcos() */
 s32 func_800566F0(s32 angle) {
-    return D_80085D9C[angle & 0xFFF].cos;
+    return ((RSinCos *) D_80085D9C)[angle & 0xFFF].cos;
 }
 
 /* ratan2(), 0 to 0x1000 */
