@@ -1,0 +1,44 @@
+# Two players, the screen split, in French: as oneplayer.eu.txt to the
+# language menu, two to the right; in the main menu two down to
+# "2 joueurs split-screen", a ship each, level 1, and both players flying
+# and shooting.  Controller 2 is a plain pad in port 2.
+#
+#   1690-1720  the main menu; 1750 X
+#   1820  player one's ship, 1860 player two's; 1920 the level
+#   1980-2060  the help box, closed for good with TRIANGLE; then the level
+#
+# frames: 1540,1740,1850,1950,2200,2700,3200,3700
+# programs: boot n2o
+300 - every 60 START
+740 -
+800 RIGHT
+802 -
+840 RIGHT
+842 -
+880 CROSS
+884 -
+1580 CROSS
+1584 -
+1690 DOWN
+1692 -
+1720 DOWN
+1722 -
+1750 CROSS
+1754 -
+1820 CROSS
+1824 -
+1860 2:CROSS
+1864 -
+1920 CROSS
+1924 -
+1980 CROSS
+1984 -
+2060 TRIANGLE 2:TRIANGLE
+2064 -
+2120 - every 16 CROSS 2:CROSS
+2500 LEFT 2:RIGHT every 16 CROSS 2:CROSS
+2600 RIGHT 2:LEFT every 16 CROSS 2:CROSS
+2750 - every 16 CIRCLE 2:CIRCLE
+2900 LEFT 2:SQUARE every 16 CROSS 2:CROSS
+3000 SQUARE 2:LEFT every 16 CROSS 2:CROSS
+3100 - every 16 CROSS 2:CROSS

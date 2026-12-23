@@ -20,7 +20,7 @@ assets/game/ has for each file it has a converter for:
     PSXMAP.TRM/<n>/     the levels: level.yaml and their pictures
 
 make assets extracts them, and from then on make builds the disc with what is
-made from them.  CHECKSUM.BIN follows them.
+made from them, with a CHECKSUM.BIN that fits (tools/checksum.py).
 """
 import multiprocessing
 import os
@@ -251,21 +251,6 @@ def _build_one(args):
     return path, "", data == original(path)
 
 
-def words(data):
-    """What CHECKSUM.BIN has of a file (func_8002176C): its words and their sum."""
-    n = len(data) // 4
-    return n, sum(struct.unpack_from(f"<{n}I", data)) & 0xFFFFFFFF
-
-
-def checksums(table, changes):
-    """The table with (old, new) files' pairs changed."""
-    rows = list(struct.iter_unpack("<II", table))
-    for old, new in changes:
-        was, now = words(old), words(new)
-        rows = [now if r == was else r for r in rows]
-    return b"".join(struct.pack("<II", *r) for r in rows)
-
-
 def cmd_build(v, outdir):
     paths = files_of(v)
     tools = max(os.stat(os.path.join(os.path.dirname(os.path.abspath(__file__)), n)).st_mtime_ns for n in
@@ -286,12 +271,6 @@ def cmd_build(v, outdir):
                 print(f"assets: {path} isn't the original's")
     if bad:
         sys.exit("\n".join(bad))
-    table = original("CHECKSUM.BIN")
-    out = os.path.join(outdir, "CHECKSUM.BIN")
-    new = checksums(table, [(original(p), read(os.path.join(outdir, p))) for p in paths])
-    if not os.path.exists(out) or read(out) != new:
-        write(out, new)
-        jobs.append(out)
     stamp = os.path.join(outdir, ".stamp")
     if jobs or not os.path.exists(stamp):
         write(stamp, b"")
@@ -389,8 +368,6 @@ def selftest():
             extract(data, os.path.join(tmp, path))
             assert build(os.path.join(tmp, path)) == data, f"{path} doesn't come back"
             assert path != "SHIP.TMD" or b"words" not in read(os.path.join(tmp, path, "000.yaml"))
-    old, new = b"\1\0\0\0" * 4, b"\2\0\0\0" * 5
-    assert checksums(struct.pack("<4I", 7, 7, *words(old)), [(old, new)]) == struct.pack("<4I", 7, 7, 5, 10)
     print("selftest: the game's files come back from text, pictures and sounds")
 
 

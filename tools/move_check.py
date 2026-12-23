@@ -23,6 +23,7 @@ disc without running it.
 """
 import argparse
 import shutil
+import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -44,7 +45,7 @@ def moved_disc(v, outdir):
     lay = disc.load_layout()
     assert lay["version"] == v, f"assets/disc/ holds {lay['version']}, not {v}"
     before, _ = disc.walk_iso(disc.Track(Path(disc.track_path(v)).read_bytes()))
-    override, changes = {}, []
+    override = {}
 
     def put(path, data):
         out = outdir / "files" / path
@@ -60,15 +61,18 @@ def moved_disc(v, outdir):
         fill = b"\r\n" * 1024 if path.endswith(".TXT") else bytes(2048)
         new = old + bytes(0 if path.endswith(".TXT") else -len(old) % 4) + fill * GROWN
         put(path, new)
-        changes.append((old, new))
-    put("CHECKSUM.BIN", assets.checksums(assets.original("CHECKSUM.BIN"), changes))
+    grown = len(override)
+    sums = str(outdir / "files/CHECKSUM.BIN")
+    subprocess.run([sys.executable, str(ROOT / "tools/checksum.py"), v, sums]
+                   + [f"{p}={f}" for p, f in override.items()], check=True)
+    override["CHECKSUM.BIN"] = sums
     data = disc.build(lay, override=override)
     (outdir / f"n2o.{v}.01.bin").write_bytes(data)
     disc.cmd_image(v, str(outdir), check=False)
     after = {p: (lba, n) for p, lba, n in disc.walk_iso(disc.Track(data))[0]}
     moved = [after[p][0] - lba for p, lba, _ in before]
     assert len(after) == len(before)
-    print(f"move_check {v}: {len(changes)} files grown, {sum(map(bool, moved))} of {len(before)} moved, "
+    print(f"move_check {v}: {grown} files grown, {sum(map(bool, moved))} of {len(before)} moved, "
           f"by {min(filter(None, moved))} to {max(moved)} sectors")
 
 

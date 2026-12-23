@@ -39,9 +39,9 @@ are what tell us each C function is right.
 - [x] `config/<prog>/<v>.yaml` generated, for `boot`, `new` and `n2o`.
 - [x] Everything symbolic: `make find-abs` reports 0 for all six.
 - [x] All six rebuilt from asm, sha1-checked.
-- [ ] **The shift check**: the original and the shifted build played headless
-      in PCSX-ReARMed (FutureTankSR's `tools/shift_check.py`), through all
-      three programs, picture, sound and RAM compared.
+- [x] **The shift check**: `make shift-check` plays the original and the
+      shifted build headless in PCSX-ReARMed, through all three programs, and
+      compares picture, sound and RAM (docs/LAYOUT.md, "The shifted build").
 - [x] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`), eu's
       mapped from us's (docs/LAYOUT.md, "Objects").
 - [ ] us's leftover `SLES_008.09`: built from `boot`'s source too, once that

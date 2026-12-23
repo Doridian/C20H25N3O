@@ -1,0 +1,310 @@
+--- a/libpcsxcore/psxbios.c
++++ b/libpcsxcore/psxbios.c
+@@ -2987,71 +2987,81 @@
+ 	mips_return_void_c(200);
+ }
+ 
+-void psxBios__card_write() { // 0x4e
+-	void *pa2 = Ra2;
+-	int port;
+-
+-	PSXBIOS_LOG("psxBios_%s %02x,%x,%x\n", biosB0n[0x4e], a0, a1, a2);
+-	// function also accepts sector 400h (a bug),
+-	// but what actually happens then?
+-	if (a1 > 0x400)
+-	{
+-		/* Invalid sectors */
+-		v0 = 0; pc0 = ra;
+-		return;
+-	}
+-	storeRam32(A_CARD_ACHAN, a0);
+-	port = a0 >> 4;
+-
+-	if (pa2 != INVALID_PTR && a1 < 0x400) {
+-		if (port == 0) {
+-			memcpy(Mcd1Data + a1 * 128, pa2, 128);
+-			SaveMcd(Config.Mcd1, Mcd1Data, a1 * 128, 128);
+-		} else {
+-			memcpy(Mcd2Data + a1 * 128, pa2, 128);
+-			SaveMcd(Config.Mcd2, Mcd2Data, a1 * 128, 128);
+-		}
++/* MechaJudgeLA (tools/get_psx_core.sh): the card functions as a real BIOS's
++   behave (seen in SCPH1001's and SCPH1002's, by tools/src/psx_run.c's trace
++   of a game that drives the card by events with handlers):
++   - one operation at a time, a second one is refused (0);
++   - the kernel serves the two slots in turn, one each vertical blank, so a
++     frame of 128 bytes takes two;
++   - a slot without a card doesn't answer: EvSpTIMOUT at the vertical blank
++     after its turn, which is no slot's turn then;
++   - a card's new flag gives EvSpNEW until a write, but for the operation
++     after _new_card();
++   - the hardware's event (HwCARD) comes for each operation; _card_info()
++     and _card_load() are the "bu" device's, which hears it first and gives
++     the software's (SwCARD): for _card_info() after its one operation, for
++     _card_load() after the reads of the 36 frames of the directory, or after
++     the first if the card isn't formatted (EvSpNEW), or at an error. */
++int srcheck_card_new(int port, int clear); // sio.c
++enum { BU_IDLE, BU_INFO, BU_LOAD };
++static int bu_state, bu_frame;
++static int card_skip_new, card_skip, card_sent;
++static u32 card_sector, card_buf;
++static u8 bu_dir[128];
++
++static int card_start(u32 chan, u32 handler, u8 busy, u32 sector, u32 buf) {
++	int port = chan >> 4 & 1;
++	if (!(loadRam8(A_CARD_STATUS1 + port) & 1))
++		return 0;
++	storeRam32(A_CARD_ACHAN, chan);
++	storeRam8(A_CARD_STATUS1 + port, busy);
++	storeRam32(A_CARD_HANDLER, handler);
++	card_sector = sector;
++	card_buf = buf;
++	card_skip = card_skip_new;
++	card_skip_new = 0;
++	return 1;
++}
++
++static int bu_read(u32 chan) {
++	card_skip_new = 1;
++	return card_start(chan, CARD_HARDLER_READ, 2, bu_frame, 0);
++}
++
++// the "bu" device's handler of the hardware's events, and then the others'
++static void card_event(u32 spec) {
++	int state = bu_state;
++	bu_state = BU_IDLE;
++	if (state == BU_INFO)
++		DeliverEvent(0xf4000001, spec);
++	else if (state == BU_LOAD) {
++		if (spec == 4 && bu_frame == 0 && (bu_dir[0] != 'M' || bu_dir[1] != 'C'))
++			DeliverEvent(0xf4000001, 0x2000);
++		else if (spec != 4 || ++bu_frame == 36)
++			DeliverEvent(0xf4000001, spec);
++		else if (bu_read(loadRam32(A_CARD_ACHAN)))
++			bu_state = BU_LOAD;
+ 	}
++	DeliverEvent(0xf0000011, spec);
++}
+ 
+-	storeRam8(A_CARD_STATUS1 + port, 4); // busy/write
+-	storeRam32(A_CARD_HANDLER, CARD_HARDLER_WRITE);
+-
+-	v0 = 1; pc0 = ra;
++void psxBios__card_write() { // 0x4e
++	PSXBIOS_LOG("psxBios_%s %02x,%x,%x\n", biosB0n[0x4e], a0, a1, a2);
++	v0 = a1 <= 0x400 && card_start(a0, CARD_HARDLER_WRITE, 4, a1, a2);
++	pc0 = ra;
+ }
+ 
+ static void psxBios__card_read() { // 0x4f
+-	void *pa2 = Ra2;
+-	int port;
+-
+ 	PSXBIOS_LOG("psxBios_%s %x,%x,%x\n", biosB0n[0x4f], a0, a1, a2);
+-	if (a1 > 0x400)
+-	{
+-		/* Invalid sectors */
+-		v0 = 0; pc0 = ra;
+-		return;
+-	}
+-	storeRam32(A_CARD_ACHAN, a0);
+-	port = a0 >> 4;
+-
+-	if (pa2 != INVALID_PTR && a1 < 0x400) {
+-		if (port == 0) {
+-			memcpy(pa2, Mcd1Data + a1 * 128, 128);
+-		} else {
+-			memcpy(pa2, Mcd2Data + a1 * 128, 128);
+-		}
+-	}
+-
+-	storeRam8(A_CARD_STATUS1 + port, 2); // busy/read
+-	storeRam32(A_CARD_HANDLER, CARD_HARDLER_READ);
+-
+-	v0 = 1; pc0 = ra;
++	v0 = a1 <= 0x400 && card_start(a0, CARD_HARDLER_READ, 2, a1, a2);
++	pc0 = ra;
+ }
+ 
+ void psxBios__new_card() { // 0x50
+ #ifdef PSXBIOS_LOG
+ 	PSXBIOS_LOG("psxBios_%s\n", biosB0n[0x50]);
+ #endif
+-
++	card_skip_new = 1;
+ 	pc0 = ra;
+ }
+ 
+@@ -3159,51 +3169,22 @@
+ 
+ static void psxBios__card_info() { // A ab
+ 	PSXBIOS_LOG("psxBios_%s %02x\n", biosA0n[0xab], a0);
+-	u32 ret, port;
+-	storeRam32(A_CARD_ACHAN, a0);
+-	port = a0 >> 4;
+-
+-	switch (port) {
+-	case 0x0:
+-	case 0x1:
+-		ret = 0x0004;
+-		if (McdDisable[port & 1])
+-			ret = 0x0100;
+-		break;
+-	default:
+-		PSXBIOS_LOG("psxBios_%s: UNKNOWN PORT 0x%x\n", biosA0n[0xab], a0);
+-		ret = 0x0302;
+-		break;
+-	}
+-
+-	if (McdDisable[0] && McdDisable[1])
+-		ret = 0x0100;
+-
+-	if (ret == 4) {
+-		// deliver from card_vint_handler()
+-		storeRam8(A_CARD_STATUS1 + port, 8); // busy/info
+-		storeRam32(A_CARD_HANDLER, CARD_HARDLER_INFO);
+-	} else {
+-		DeliverEvent(0xf4000001, ret);
+-		DeliverEvent(0xf0000011, 0x0004); // ?
+-	}
+-	mips_return(1);
++	int started = card_start(a0, CARD_HARDLER_INFO, 8, 0, 0);
++	bu_state = started ? BU_INFO : BU_IDLE;
++	mips_return(started);
+ }
+ 
+ static void psxBios__card_load() { // A ac
+ 	PSXBIOS_LOG("psxBios_%s %02x\n", biosA0n[0xac], a0);
+-
+-	storeRam32(A_CARD_ACHAN, a0);
+-
+-//	DeliverEvent(0xf0000011, 0x0004);
+-	DeliverEvent(0xf4000001, 0x0004);
+-
+-	mips_return(1);
++	bu_frame = 0;
++	int started = bu_read(a0);
++	bu_state = started ? BU_LOAD : BU_IDLE;
++	mips_return(started);
+ }
+ 
+ static void card_vint_handler(void) {
+ 	u8 select, status;
+-	u32 handler;
++	u32 handler, spec;
+ 
+ 	if (card_io_delay) {
+ 		card_io_delay--;
+@@ -3215,47 +3196,66 @@
+ 	UnDeliverEvent(0xf0000011, 0x0200);
+ 	UnDeliverEvent(0xf0000011, 0x2000);
+ 
+-#if 0
+-	select = loadRam8(A_CARD_ISLOT);
+-	select = (select ^ 1) & 1;
+-	storeRam8(A_CARD_ISLOT, select);
+-#else
+-	select = loadRam8(A_CARD_ACHAN) >> 4;
++	select = loadRam8(A_CARD_ISLOT) & 1;
++	if (card_sent) { // no answer since the last vertical blank
++		card_sent = 0;
++		storeRam8(A_CARD_STATUS1 + select, 1);
++		storeRam32(A_CARD_HANDLER, 0);
++		card_event(0x0100);
++		return;
++	}
++	select ^= 1;
+ 	storeRam8(A_CARD_ISLOT, select);
+-#endif
+ 	status = loadRam8(A_CARD_STATUS1 + select);
+ 	if (status & 1)
+ 		return; // done
+ 
+-	//psxBios_SysDeqIntRP_(0, 0x7540);
+-	//psxBios_SysDeqIntRP_(0, 0x7540);
+-	//card_state_machine = 0;
+-	//card_error_flag = 0;
+ 	handler = loadRam32(A_CARD_HANDLER);
+ 	switch (handler) {
+-	case CARD_HARDLER_INFO:
+-		DeliverEvent(0xf4000001, 4);
+-		DeliverEvent(0xf0000011, 4);
+-		storeRam8(A_CARD_STATUS1 + select, 1);
+-		storeRam32(A_CARD_HANDLER, 0);
+-		break;
+ 	case CARD_HARDLER_WRITEM:
+ 	case CARD_HARDLER_READM:
++		storeRam8(A_CARD_STATUS1 + select, 1);
++		storeRam32(A_CARD_HANDLER, 0);
+ 		DeliverEvent(0xf4000001, 4);
+-		// fallthrough
++		DeliverEvent(0xf0000011, 4);
++		break;
++	case CARD_HARDLER_INFO:
+ 	case CARD_HARDLER_WRITE:
+ 	case CARD_HARDLER_READ:
+-		DeliverEvent(0xf0000011, 4);
++		if (McdDisable[select]) {
++			card_sent = 1;
++			break;
++		}
++		spec = 4;
++		if (srcheck_card_new(select, 0) && !card_skip)
++			spec = 0x2000;
++		else if (handler != CARD_HARDLER_INFO && card_sector >= 0x400)
++			spec = 0x8000;
++		else if (handler != CARD_HARDLER_INFO) {
++			char *mcd = (select ? Mcd2Data : Mcd1Data) + card_sector * 128;
++			void *mem = bu_state == BU_LOAD ? bu_dir : PSXM(card_buf);
++			if (mem == INVALID_PTR)
++				;
++			else if (handler == CARD_HARDLER_READ)
++				memcpy(mem, mcd, 128);
++			else {
++				memcpy(mcd, mem, 128);
++				srcheck_card_new(select, 1);
++				SaveMcd(select ? Config.Mcd2 : Config.Mcd1, select ? Mcd2Data : Mcd1Data,
++					card_sector * 128, 128);
++			}
++		}
+ 		storeRam8(A_CARD_STATUS1 + select, 1);
+ 		storeRam32(A_CARD_HANDLER, 0);
++		card_event(spec);
+ 		break;
+ 	case 0:
+ 		break;
+ 	default:
+ 		log_unhandled("%s: unhandled handler %x\n", __func__, handler);
+-		DeliverEvent(0xf0000011, 0x8000);
+ 		storeRam8(A_CARD_STATUS1 + select, 1);
+ 		storeRam32(A_CARD_HANDLER, 0);
++		DeliverEvent(0xf0000011, 0x8000);
+ 	}
+ }
+ 
+--- a/libpcsxcore/sio.c
++++ b/libpcsxcore/sio.c
+@@ -333,6 +333,23 @@
+ 	}
+ }
+ 
++/* MechaJudgeLA (tools/get_psx_core.sh): slot 1's card put in (new, until
++   the first write) or taken out */
++void srcheck_set_card(int present) {
++	McdDisable[0] = !present;
++	if (present)
++		cardh1[1] |= 8;
++}
++
++/* and whether the card is still new; clear: a write was made (the HLE
++   BIOS's, psxbios.c) */
++int srcheck_card_new(int port, int clear) {
++	unsigned char *flags = port ? &cardh2[1] : &cardh1[1];
++	if (clear)
++		*flags &= ~8;
++	return *flags & 8;
++}
++
+ void LoadMcd(int mcd, char *str) {
+ 	FILE *f;
+ 	char *data = NULL;

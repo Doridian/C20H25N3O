@@ -15,7 +15,7 @@ tools/movie.py export us FOX.SXA <dir> [<every>]    # a stream's sound and pictu
 `assets/` and `build/` are never committed. `make clean`, `extract` and
 `assets` delete `assets/game/`, but refuse if something in it was changed
 (`tools/edited.py`); `FORCE=1` does it anyway. When a file is changed, its
-pair in `CHECKSUM.BIN` is made to fit.
+pair in `CHECKSUM.BIN` is made to fit (`tools/checksum.py`).
 
 | file | in `assets/game/` | tool | state |
 | --- | --- | --- | --- |
@@ -31,8 +31,9 @@ pair in `CHECKSUM.BIN` is made to fit.
 `PSXMAP.TRM` and `PSXSND.SND` are the same on both discs.
 
 What the round trip shows is that no byte is left out. What a field means
-rests on the function named beside it. That the game plays with a changed
-file hasn't been tried.
+rests on the function named beside it. A us disc with a changed text and other
+colours in every level's track shows both in the emulator (the title screen
+and its demo); changes to the other files haven't been played.
 
 ## Packing
 
