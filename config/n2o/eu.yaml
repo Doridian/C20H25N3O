@@ -173,11 +173,11 @@ segments:
       - [0x5F310, asm, libcard/a76]
       - [0x5F320, asm, libcard/patch]
       - [0x5F4F0, asm, libcard/end]
-      - [0x5F570, data, 83C]
+      - [0x5F570, .data, 83C]
       - [0x5F670, .data, 656C]
       - [0x5F840, data, C7F0]
       - [0x60288, data, 146A4]
-      - [0x60554, data, 2AE10]
+      - [0x60554, .data, 2AE10]
       - [0x6078C, data, 2D274]
       - [0x6410C, .data, 34690]
       - [0x6490C, .data, 3EA70]
@@ -229,13 +229,13 @@ segments:
       - [0x6F39C, rodata, libspu/spu]
       - [0x6F3EC, rodata, libspu/s_sca]
       - [0x6F42C, rodata, libspu/s_sva]
-      - [0x6F46C, sdata, 83C]
+      - [0x6F46C, .sdata, 83C]
       - [0x6F74C, .sdata, 656C]
       - [0x6FC4C, sdata, C7F0]
       - [0x70088, sdata, 146A4]
       - [0x703C0, sdata, 1AE4C]
       - [0x70574, .sdata, 24454]
-      - [0x70598, sdata, 2AE10]
+      - [0x70598, .sdata, 2AE10]
       - [0x70980, sdata, 2D274]
       - [0x70E68, .sdata, 34594]
       - [0x70E6C, .sdata, 34690]
@@ -249,7 +249,7 @@ segments:
       - { type: sbss, vram: 0x8009302C, name: C7F0 }
       - { type: sbss, vram: 0x8009303C, name: 146A4 }
       - { type: sbss, vram: 0x80093040, name: 1AE4C }
-      - { type: sbss, vram: 0x8009305C, name: 2AE10 }
+      - { type: .sbss, vram: 0x8009305C, name: 2AE10 }
       - { type: .sbss, vram: 0x80093064, name: 38494 }
       - { type: .sbss, vram: 0x800930A4, name: 3EA70 }
       - { type: .sbss, vram: 0x80093358, name: 4C7E8 }

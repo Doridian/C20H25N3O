@@ -102,7 +102,7 @@ void func_80060484(GameState *state);
 void func_800607C4(GameState *state, s32 player);
 void func_800608D4(GameState *state);
 void func_800608F4(GameState *state, s32 level);
-void func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift);
+u32 *func_80060930(GameState *state, u32 *prim, DisplayBuffer *buffer, s32 shift);
 u32 *func_80060F50(u32 *prim, u32 *ot, RECT *rect, s32 time);
 u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time);
 void func_800618BC(GameState *state);
@@ -112,14 +112,17 @@ u32 *func_80061E34(u32 *tag, u32 *prim, s32 angle);
 u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page);
 u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page, s32 to);
 u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style);
-u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink);
-u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player);
+u32 *func_80062D48(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 blink);
+u32 *func_80062E7C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 player);
 u32 *func_8006302C(u32 time, u32 *prim, u32 tag);
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text);
 u32 *func_80063114(u32 time, u32 *prim, u32 *entry, GameState *state);
 u32 *func_80063188(u32 *prim, u32 *entry);
 s32 func_800631C4(u32 button, u32 pads, u32 padsBefore);
 u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, s32 which);
+#if VERSION_EU
+u32 *func_80063A00_eu(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift);
+#endif
 void func_80063C14(GameState *state, u32 level);
 void func_80063C98(GameState *state);
 void func_80063CD8(GameState *state);
@@ -133,7 +136,7 @@ void func_80064710(GameState *state);
 void func_800647E8(GameState *state);
 void func_8006487C(GameState *state);
 u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads);
-void func_80065090(GameState *state);
+void func_80065090(GameState *state, s32 a1);
 u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, u32 which);
 u32 *func_80066520(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 fade, char *text);
 void func_8006665C(GameState *state);
@@ -290,6 +293,8 @@ extern char *D_80084020[];
 #define D_8008416C D_80084020[83]
 #endif
 
+/* the ships' models */
+extern u8 D_80090020[8];
 extern s32 D_800903C0;
 extern u8 D_80090404[]; /* 0x18; without its size, or GCC takes the second half's address anew (func_8006761C) */
 extern HighScore D_80090528[8];

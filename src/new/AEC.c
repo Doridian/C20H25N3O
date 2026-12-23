@@ -135,15 +135,15 @@ void func_new_800218F0(void) {
             count++;
             entry++;
         }
-        tracks = CdGetToc(&shared->discEnd);
+        tracks = CdGetToc(&shared->tracks.disc.end);
         if (tracks < 0) {
             tracks = 0;
         }
-        shared->trackCount = tracks;
+        shared->tracks.disc.count = tracks;
         for (i = 0; i < tracks; i++) {
-            shared->tracks[i].sector = CdPosToInt(&shared->tracks[i].loc) + 10;
+            shared->tracks.disc.starts[i].sector = CdPosToInt(&shared->tracks.disc.starts[i].loc) + 10;
         }
-        shared->tracks[tracks].sector = CdPosToInt(&shared->discEnd) + 10;
+        shared->tracks.disc.starts[tracks].sector = CdPosToInt(&shared->tracks.disc.end) + 10;
         if (count != 0) {
             shared->filesValid = 1;
             shared->fileCount = count;
