@@ -41,11 +41,26 @@ SIZE_CHECK(UnkStruct_80090568, 8);
    (func_80064590); boot and new keep both for the next run (Shared's
    unk38C). */
 typedef struct UnkStruct_8009137C {
-    s16 unk0;
+    u16 count;    /* the letters entered */
     s16 place;    /* 1 to 8; 0: no high score */
     char name[4];
 } UnkStruct_8009137C;
 SIZE_CHECK(UnkStruct_8009137C, 8);
+
+/* The logo of func_80060930: where it is and what it does. */
+typedef struct UnkStruct_8009045C {
+    s32 mode;  /* 0: comes nearer, 2: drifts, 1: goes away, 3: is away */
+    u32 time;
+    s32 x;
+    s32 y;
+    s32 z;
+    s16 turn;
+    s16 roll;  /* not 0: on its way around */
+    s32 stepX;
+    s32 stepY;
+    s32 wait;
+} UnkStruct_8009045C;
+SIZE_CHECK(UnkStruct_8009045C, 0x24);
 
 /* The menus' screens, by func_8006761C's numbers.  A struct: GCC keeps the
    stores to it in their place among the state's (func_80063D58). */
@@ -114,7 +129,7 @@ void func_800647E8(GameState *state);
 void func_8006487C(GameState *state);
 u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads);
 void func_80065090(GameState *state);
-u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, s32 which);
+u32 *func_80065394(GameState *state, u32 *prim, u32 *ot, u32 fade, s32 shift, u32 which);
 u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text);
 void func_8006665C(GameState *state);
 void func_800666C8(GameState *state);
@@ -135,10 +150,27 @@ extern char *D_8008415C;
 extern char *D_80084160;
 extern char *D_80084170[4];
 extern char *D_80084180;
+extern char *D_80084184;
+extern char *D_80084188;
 extern char *D_8008418C;
 extern char *D_80084190;
+extern char *D_80084194;
+extern char *D_800841A0;
+extern char *D_800841A4;
+extern char *D_800841A8;
+extern char *D_800841AC;
+extern char *D_800841B0;
+extern char *D_800841B4;
+extern char *D_800841B8;
+extern char *D_800841BC;
+extern char *D_800841C0;
 extern char *D_800841E4;
+extern char *D_800841EC;
+extern char *D_800841F0[2];
+extern char *D_800841FC;
+extern char *D_80084200;
 extern char *D_800841E8;
+extern char *D_8008423C[3];
 extern s32 D_800903C0;
 extern u8 D_80090404[0x18];
 extern HighScore D_80090528[8];

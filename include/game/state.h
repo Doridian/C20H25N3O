@@ -188,7 +188,7 @@ typedef struct GameState {
     s32 padStatus;          /* 0x2C8: 1, 2, 4 for pad 1, 8, 0x10, 0x20 for pad 2; 4 and 0x20: missing (func_8002153C, func_80021C9C) */
     u32 unk2CC;             /* two halves (func_80039BC0) */
     s32 unk2D0;
-    s32 unk2D4[2];          /* by player: the ship shown and the one chosen (func_8006D3BC) */
+    Tmd *unk2D4[2];         /* by player: the ship shown and the one chosen (func_8006D3BC) */
     s32 unk2DC[2];
     s32 unk2E4;             /* Shared's unk380 (main), saved with the options */
     s32 unk2E8;
