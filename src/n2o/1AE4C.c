@@ -2018,25 +2018,23 @@ void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
     s32 i;
     u32 x;
     u16 here;
-    s16 next;
+    u16 next;
     u32 width;
     s32 half;
     s16 turn;
     s16 twice, part;
 
     angle &= 0xFFF;
-    do { /* fake: more weight for i */
-        i = 0;
-    } while (0);
-loop:
-    if (i >= RING_POINTS + 1) {
-        return;
-    }
-    x = *place;
-    i++;
-    place++;
-    if (x < (u32) angle) {
-        goto loop;
+    i = 0;
+    while (1) {
+        if (i >= RING_POINTS + 1) {
+            return;
+        }
+        i++;
+        x = *place++;
+        if (x >= (u32) angle) {
+            break;
+        }
     }
     i--;
     i &= 0xF;
@@ -2049,7 +2047,7 @@ loop:
     }
     x -= angle;
     width = place[5 * RING_POINTS];
-    next = ((u16) next - (u16) here) * (s32) x / (s32) width;
+    next = (next - here) * (s32) x / (s32) width;
     turn = (s16) place[4 * RING_POINTS] * (s16) x / (s32) width;
     width >>= 1;
     half = width;
@@ -2061,32 +2059,14 @@ loop:
     out->vy = next;
     if (part < twice) {
         here = place[RING_POINTS];
-        if (i == 0) {
-            next = place[2 * RING_POINTS - 1];
-        } else {
-            next = place[RING_POINTS - 1];
-        }
-        here <<= 4;
-        next <<= 4;
-        twice -= part;
-        next -= here;
-        part *= 2;
-        out->vz = (((s16) next * (s16) twice / (s16) part + (u16) here) >> 4) & 0xFFF;
+        TURN_CORNER(0, 2 * RING_POINTS - 1, RING_POINTS - 1);
+        out->vz = (((s16) next * (s16) twice / (s16) part + here) >> 4) & 0xFFF;
     } else {
         twice = -x;
         if (half < twice) {
             here = place[RING_POINTS];
-            if (i == RING_POINTS - 1) {
-                next = place[1];
-            } else {
-                next = place[RING_POINTS + 1];
-            }
-            here <<= 4;
-            next <<= 4;
-            twice = (s16) twice - (s16) part;
-            next -= here;
-            part *= 2;
-            out->vz = (((s16) next * (s16) twice / (s16) part + (u16) here) >> 4) & 0xFFF;
+            TURN_CORNER(RING_POINTS - 1, 1, RING_POINTS + 1);
+            out->vz = (((s16) next * (s16) twice / (s16) part + here) >> 4) & 0xFFF;
         } else {
             out->vz = place[RING_POINTS];
         }
@@ -2944,9 +2924,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         break;
     }
     case 2:
-        do { /* fake: the order of the loads */
-            matrix->t[0] += D_8008F5F8.vx;
-        } while (0);
+        matrix->t[0] += D_8008F5F8.vx;
         matrix->t[1] += v.vy + D_8008F5F8.vy;
         matrix->t[2] = v.vz;
         break;
@@ -3002,7 +2980,7 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
     u.depth = ring->shapes;
     at = to;
     D_8008F568 = (RingPoint *) at;
-    points = state->ringPoints[u.depth & 0xF];
+    points = &state->ringPoints[u.depth & 0xF][0].point;
     if (scale == 0) {
         for (i = 0; i < 5; i++) {
             gte_ldvxy3cz(points, 0xFE00);
@@ -4399,8 +4377,6 @@ typedef struct WallLine {
 } WallLine;
 SIZE_CHECK(WallLine, 0x38);
 
-#ifdef NON_MATCHING
-/* 10 differing words (us 10, eu 10): the load of the last corner comes a little later */
 /* The tunnel behind the menus, as func_80042FC0 but always moving. */
 u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift, u32 view) {
     MATRIX matrix;
@@ -4683,12 +4659,13 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
                     ((WallLine *) prim)->line.xy1 = xy;
                     ((WallLine *) prim)->line.color2 = shade2;
                     xy = ring[j];
+                    color = ring[i];
                     ((WallLine *) prim)->line.end = 0x55555555;
-                    word = ring[i];
                     ((WallLine *) prim)->floor.xy3 = xy;
                     ((WallLine *) prim)->line.xy2 = xy;
-                    ((WallLine *) prim)->floor.xy2 = word;
-                    SET_TAG(prim, last, 7);
+                    ((WallLine *) prim)->floor.xy2 = color;
+                    color = last | (7 << 24);
+                    *(OTTag *) prim = color;
                     last = PRIM_ADDR(prim);
                     prim += sizeof(PrimLineG3) / 4;
                     SET_TAG(prim, last, 5);
@@ -4748,9 +4725,6 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     }
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800440DC);
-#endif
 
 /* where the split game's map starts, in lines */
 #if VERSION_EU
