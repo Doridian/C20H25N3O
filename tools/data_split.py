@@ -117,13 +117,27 @@ def prelink(v, out, paths):
     # where each C object's data symbols land: data_split's address plus the
     # symbol's offset in its section
     where = {(obj, sec): addr for obj, sec, addr, _ in layout.data_split(v)}
-    spans = [(addr, addr + size) for _, _, addr, size in layout.data_split(v)]
+    spans = [(addr, addr + size, sec) for _, sec, addr, size in layout.data_split(v)]
     c_syms = []
     for obj, p in zip(objs, paths):
         for sec, off, name in sections(p)[1]:
             if (obj, sec) in where and name in defined:
-                c_syms.append((where[(obj, sec)] + off, name))
+                c_syms.append((where[(obj, sec)] + off, name, sec))
     c_syms.sort()
+
+    def in_c(val):
+        return any(b <= val < e for b, e, _ in spans)
+
+    def from_symbol(name, val):
+        # (.data and what follows it, from .rdata to .bss, need a symbol of
+        # their own: a shifted build has a pad between them, tools/ld_shift.py)
+        sec = next(s for b, e, s in spans if b <= val < e)
+        below = [(a, n) for a, n, s in c_syms if a <= val and (s == "data") == (sec == "data")]
+        if not below:
+            sys.exit(f"{name}: in C data ({sec}), but no C symbol it moves with at or below 0x{val:08X}")
+        a, n = below[-1]
+        return f"{name} = {n} + 0x{val - a:X};\n"
+
     src = os.path.join(ROOT, "build", v, layout.PROG, "undefined_syms_auto.txt")
     lines = open(src).read().splitlines(keepends=True)
     keep = []
@@ -131,15 +145,10 @@ def prelink(v, out, paths):
         m = re.match(r"\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", line)
         if m and m.group(1) in defined:
             continue
-        if m and any(b <= int(m.group(2), 16) < e for b, e in spans):
+        if m and in_c(int(m.group(2), 16)):
             # a reference from asm/ into the middle of C data: relative to the
             # C's symbol below it, so it moves with it
-            val = int(m.group(2), 16)
-            below = [(a, n) for a, n in c_syms if a <= val]
-            if not below:
-                sys.exit(f"{m.group(1)}: in C data, but no C symbol at or below 0x{val:08X}")
-            a, n = below[-1]
-            line = f"{m.group(1)} = {n} + 0x{val - a:X};\n"
+            line = from_symbol(m.group(1), int(m.group(2), 16))
         keep.append(line)
     # splat names an address inside C data (an element of an array, that asm
     # or a table of pointers refers to) but writes it nowhere: the C's symbol
@@ -147,12 +156,8 @@ def prelink(v, out, paths):
     have = defined | {m.group(1) for m in (re.match(r"\s*(\w+)\s*=", x) for x in keep) if m}
     for name in sorted(asm_names() - have):
         val = named_address(v, name)
-        if val is None or not any(b <= val < e for b, e in spans):
-            continue
-        below = [(a, n) for a, n in c_syms if a <= val]
-        if below:
-            a, n = below[-1]
-            keep.append(f"{name} = {n} + 0x{val - a:X};\n")
+        if val is not None and in_c(val):
+            keep.append(from_symbol(name, val))
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         # without it ld makes "sym + 0x13" outside an output section an

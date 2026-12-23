@@ -32,7 +32,8 @@ boot isn't compared.
   stacks and the memory the game places by number are compared at the same
   addresses;
 - every label of a program (`.data`, `.rdata`, `.sdata`, `.sbss`, `.bss`)
-  at its own address in each build, found by its name in the two ELFs, and
+  at its own address in each build, found by its name in the two ELFs (and
+  the starts of `.data` and `.rdata`, which may have no label), and
   n2o's free memory past its bss (FREE_END) moved with the bss's end;
 - a word that is an address of something that moved is translated first: in
   the original it points at `label + off`, so in the shifted build it has
@@ -113,6 +114,12 @@ class Program:
             a, b = (self.markers[f"main_{sect}_{x}"] - self.lo for x in ("START", "END"))
             self.fixed.append((self.lo + a - RAM_BASE, image[a:b]))
 
+    def section_start(self, sect, original):
+        """Where the section's contents start, past the shifted build's pad:
+        what it is bigger by than the original's."""
+        size, size_o = (p.markers[f"main_{sect}_END"] - p.markers[f"main_{sect}_START"] for p in (self, original))
+        return self.markers[f"main_{sect}_START"] + size - size_o
+
     def in_ram(self, ram):
         return all(ram[a:a + len(b)] == b for a, b in self.fixed)
 
@@ -128,6 +135,13 @@ class Shift:
         for prog, o, s in sorted(progs, key=lambda x: x[1].lo):
             labels = sorted((a, n) for n, a in o.labels.items() if n in s.labels and o.lo <= a < o.bss_end)
             entries = [(a, n, s.labels[n]) for a, n in labels]
+            # where .data and .rdata start: C's jump tables and strings have no
+            # label, and the one below them is on the pad's other side
+            for sect in ("DATA", "RODATA"):
+                a = o.markers[f"main_{sect}_START"]
+                if a not in {x for x, _, _ in entries}:
+                    entries.append((a, f"({sect.lower()} start)", s.section_start(sect, o)))
+            entries.sort()
             hi = o.bss_end
             if prog == "n2o":  # its free memory moves with the bss's end
                 entries.append((o.bss_end, "(free memory)", s.bss_end))

@@ -87,7 +87,7 @@ void func_8003AD58(GameState *state, Object *object, s32 row, s32 side);
 void func_8003AEE8(GameState *state, Object *object, s32 row, s32 side);
 void func_8003AFD8(GameState *state, Object *object, s32 row, s32 side);
 void func_8003B0C8(GameState *state, Object *object, s32 row, s32 side);
-void func_8003B210(void);
+void func_8003B210(GameState *state);
 void func_8003B784(GameState *state, Object *object, s32 player);
 void func_8003B8BC(GameState *state, Object *object, s32 player);
 void func_8003BA04(GameState *state, Object *object, s32 player);
