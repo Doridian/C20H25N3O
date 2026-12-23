@@ -1669,12 +1669,11 @@ u32 *func_8004FD7C(u32 *ot, u32 *prim, Object *object, s32 depth, s32 cameraAngl
 /* up to four rings of eight quads around the object, as the four bytes of
    how say: the low two bits how it fades or grows, the rest which of the
    pairs of sizes (radius, height) */
-#ifdef NON_MATCHING
-/* 13 differing words (us 13, eu 13): the colour's store comes before the corners' in the original, and the last stores and a load stand elsewhere */
 u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) {
     SVECTOR v;
-    s32 xy;
-    s32 z;
+    s32 xy[2];
+    s32 last0;
+    s32 last1;
     u8 *list;
     u32 tag;
     s32 which;
@@ -1692,8 +1691,6 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
     s32 page;
     s32 n;
     s32 depth;
-    s32 last0;
-    s32 last1;
     u32 *entry;
     s32 *table;
 
@@ -1725,10 +1722,12 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
         bright = 0x80;
         switch (how & 3) {
         case 0:
-            bright = grow << 2;
+            bright = grow;
+            bright <<= 2;
             break;
         case 2:
-            bright = shrink << 2;
+            bright = shrink;
+            bright <<= 2;
             break;
         case 3:
             height = height * grow >> 5;
@@ -1749,16 +1748,21 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
             v.vz = w >> 11;
         }
         gte_ldv0(&v);
-        gte_rtps();
+        gte_rtps_1();
         v.vy = height;
-        gte_stsxy(&xy);
+        gte_stsxy(&xy[0]);
         gte_ldv0(&v);
-        gte_rtps();
-        gte_stsxy(&z);
-        if (gray == 1) {
-            bright = bright | (bright << 8) | (bright << 16) | 0x2E000000;
-        } else {
-            bright = bright | ((bright & 0xFE) << 7) | (bright << 16) | 0x2E000000;
+        gte_rtps_1();
+        gte_stsxy(&xy[1]);
+        {
+            s32 green;
+
+            if (gray == 1) {
+                green = bright << 8;
+            } else {
+                green = (bright & 0xFE) << 7;
+            }
+            bright = bright | green | (bright << 16) | 0x2E000000;
         }
         j = 0;
         while (1) {
@@ -1771,8 +1775,8 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
                 w = table[angle & 0xFFF];
                 y = w >> 16;
                 x = (s16) w;
-                last0 = xy;
-                last1 = z;
+                last0 = xy[0];
+                last1 = xy[1];
                 v.vy = top;
                 w = x * radius;
                 v.vx = w >> 11;
@@ -1780,32 +1784,35 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
                 v.vz = w >> 11;
             }
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             p->clut = uv + 0x7A710000;
             page = uv + 0x3C003C;
             p->page = page;
             v.vy = height;
-            gte_stsxy(&xy);
-            gte_stsz(&z);
+            gte_stsxy(&xy[0]);
+            gte_stsz(&xy[1]);
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             p->uv2 = uv + 0x3F00;
+            depth = xy[1];
             p->uv3 = uv + 0x3F3C;
-            depth = z;
             depth >>= 5;
-            gte_stsxy(&z);
+            gte_stsxy(&xy[1]);
             if (depth >= 0) {
                 if (depth < 0x1B8) {
+                    s32 left;
+
                     p->color = bright;
                     entry = &ot[depth];
-                    w = z;
+                    w = xy[1];
+                    left = xy[0];
                     p->xy0 = w;
-                    p->xy2 = xy;
+                    p->xy2 = left;
                     tag = *entry;
                     p->xy1 = last1;
                     SET_TAG(p, tag, 9);
-                    p->xy3 = last0;
                     *entry = PRIM_ADDR(p);
+                    p->xy3 = last0;
                     p++;
                 }
             }
@@ -1817,9 +1824,6 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80050180);
-#endif
 
 /* func_80050180 with a pattern of rays that changes with the object's time */
 u32 *func_800504CC(u32 *ot, u32 *prim, Object *object) {
