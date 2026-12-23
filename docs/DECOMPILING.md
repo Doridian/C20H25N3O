@@ -1,7 +1,8 @@
 # Decompiling
 
 How the C is written and checked (docs/ROADMAP.md, phase 4). `boot` (2F1C)
-and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 2C48, 24454,
+and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 656C's
+data and all of 2C48, 24454,
 34594, 34690, 4C7E8 and 4E944 of `n2o`, and `make progress` says where the others are.
 
 `PROG=boot|new|n2o` in front of a tool chooses the program; without it, it is
@@ -393,6 +394,21 @@ Found in this game's functions:
   and which the values read (2C48's corner functions).
 - **A tag and a page** (`func_80023948`): the order of loading the global,
   writing the tag and making the page decides each textured primitive.
+- **Only registers differ**: read `cc1 -dl -dg` (the main checkout's
+  `scratch/656C/dump.sh` prints it readably). Of equal priorities the variable
+  declared first wins: `text` declared after `tag` fixed `func_800292E4`.
+- **A free register that is skipped** is one that a variable in conflict
+  prefers: two uses of one variable are then often two variables. Two
+  registers in eu for one in us say the same.
+- **A value used only before a loop** in a variable of its own is local to its
+  block and leaves the parameter's register free (`func_800289C8`).
+- **`start = xy` before a loop**, with `start += step; xy = start;` at its end,
+  isn't the same as setting it at the top (`func_80029ED0`). `cc1 -dL` prints
+  why something wasn't moved out of a loop.
+- **A string used first by a function that is still asm** has to be a named
+  array, or the C function after it emits it in the wrong place.
+- **`gte_dpcs_1`, `gte_dpct_1`** are the one-statement forms that
+  `func_8002B554` needs: both forms are in the original.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
