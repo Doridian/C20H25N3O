@@ -32,7 +32,7 @@ void port_stub(const char *name);
 void port_missing(const char *name) __attribute__((noreturn));
 /* rand()'s seed (port/psyq/libc.c); srand() sets it */
 uint32_t port_rand_seed(void);
-void port_bios_srand(uint32_t seed); /* (the srand of include/psyq/libc.h) */
+void port_rand_start(void); /* a program starts: the seed is 0 again */
 /* the run can't go on: says why and exits */
 void port_fatal(const char *fmt, ...) __attribute__((format(__printf__, 1, 2), noreturn));
 
@@ -151,7 +151,7 @@ enum {
     PORT_T_CDCONTROLB, PORT_T_CDGETSECTOR, PORT_T_CDSEARCHFILE, PORT_T_CDINIT, PORT_T_DECDCTINSYNC,
     PORT_T_DECDCTOUTSYNC, PORT_T_CDDISKREADY, PORT_T_CDREADSYNC, PORT_T_CDREAD, PORT_T_SPUTRANSFER, PORT_T_TESTEVENT,
     /* callbacks, which the emulator's interrupts made */
-    PORT_T_VSYNC_CB, PORT_T_CDSYNC_CB, PORT_T_CDREADY_CB, PORT_T_DECDCTOUT_CB, PORT_T_SPU_TRANSFER_CB,
+    PORT_T_VSYNC_CB, PORT_T_CDSYNC_CB, PORT_T_CDREADY_CB, PORT_T_CDEVENT, PORT_T_DECDCTOUT_CB, PORT_T_SPU_TRANSFER_CB,
     PORT_T_SPU_IRQ_CB, PORT_T_CARD_EVENT, PORT_T_CARD_EVENT_LAST = PORT_T_CARD_EVENT + 7,
     PORT_T_PAD, PORT_T_PAD_LAST = PORT_T_PAD + 1,
     /* calls that only bring the frame */

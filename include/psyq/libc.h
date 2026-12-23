@@ -1,13 +1,13 @@
 /* Psy-Q's C library (LIBC/LIBC2's objects linked here), as the game uses
    it: our own declarations of the standard functions.  rand() and srand()
-   are the BIOS's (A0:0x2F, A0:0x30). */
+   are among them (N2O.EXE has rand.obj, its seed in .bss), not the BIOS's. */
 #ifndef PSYQ_LIBC_H
 #define PSYQ_LIBC_H
 
 #include "common.h"
 
 #ifdef TARGET_PC
-/* the host's C library, but rand() and srand(): the BIOS's (the game's
+/* the host's C library, but rand() and srand(): LIBC2's (the game's
    random numbers are the PlayStation's), port/psyq/libc.c */
 #include <ctype.h>
 #include <stdio.h>
@@ -18,8 +18,8 @@
 /* (MinGW's strings.h has no bzero) */
 #define bzero(p, n) memset((p), 0, (n))
 #endif
-#define rand port_bios_rand
-#define srand port_bios_srand
+#define rand port_psyq_rand
+#define srand port_psyq_srand
 s32 rand(void);
 void srand(u32 seed);
 /* (sprintf's formats say %ld for an s32, a long on the PlayStation) */

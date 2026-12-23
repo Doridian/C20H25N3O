@@ -68,6 +68,8 @@ static const struct {
     { PORT_T_DRAWOTAG, "DrawOTag", "DrawOTag", "ES" },
     /* the loading screen's */
     { PORT_T_VSYNC_CB, "VSyncCallback", "func_80070B1C", "I" },
+    /* the CD's event, a track's end: the game's handler of it */
+    { PORT_T_CDEVENT, "the CD's event", "func_8004CB54", "I" },
     /* the pads' buffers, which LIBTAP fills some time after the vertical
        blank, as the pads answer: their first words, without the sticks */
     { PORT_T_PAD + 0, "pad 1's buffer", "state.tapReceive1", "B" },
@@ -285,9 +287,6 @@ void host_timing_start(void) {
     }
     tr_end = run + 1 < nruns ? runs[run + 1] : nev;
     active = 1;
-    if (run == 0) { /* (the seed the emulator's has then; it goes on from there when n2o starts again) */
-        port_bios_srand(0);
-    }
     line[0].next = runs[run];
     line[0].end = tr_end;
     level = 0;

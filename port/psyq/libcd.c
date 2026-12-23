@@ -568,6 +568,7 @@ static void play_sector(void) {
     if (play_track != 0 && lba >= port_disc_track_end(play_track) && (cd_mode & CdlModeAP)) {
         /* the track's end: CdlModeAP pauses, with a DataEnd */
         drive = DRIVE_PAUSED;
+        port_log("libcd: track %d has ended\n", play_track);
         if (ready_cb != NULL) {
             result[0] = status();
             ready_cb(CdlDataEnd, result);
@@ -681,7 +682,14 @@ static void def_cbsync(u8 intr, u8 *result) {
 static void def_cbready(u8 intr, u8 *result) {
     (void) intr;
     (void) result;
-    DeliverEvent(0xF0000003, 0x40); /* (EvSpDR) */
+    DeliverEvent(0xF0000003, 0x40); /* (EvSpDE) */
+}
+
+/* --timing: a track's end, when the emulator's comes (the drive stands still) */
+static void timing_event(uint32_t a0, uint32_t a1) {
+    (void) a0;
+    (void) a1;
+    DeliverEvent(0xF0000003, 0x40);
 }
 
 static void def_cbread(u8 intr, u8 *result) {
@@ -696,6 +704,7 @@ s32 CdInit(void) {
     /* --timing: the frame the emulator's ended in (it resets the drive and
        waits for it) */
     (void) port_timing_call(PORT_T_CDINIT, 'R', -1, &v);
+    port_timing_set_callback(PORT_T_CDEVENT, timing_event);
     halt();
     cd_pos = 0;
     cd_mode = 0;

@@ -6,8 +6,10 @@
  * What is drawn and what is uploaded are two streams, as an interrupt draws
  * the loading screen between the uploads, and where depends on time.  OTHER
  * may have more, before (another program's last list, in the same frame) and
- * after.  Both are read side by side, so either may be a pipe.  Prints how much was compared, and where the first difference is; 1
- * for one.
+ * after.  A command 0 before the first of the drawn is left out: ResetGraph()
+ * writes its jump table's address & 0xFFFFFF to GP0, which does nothing and
+ * the port hasn't.  Both are read side by side, so either may be a pipe.
+ * Prints how much was compared, and where the first difference is; 1 for one.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -29,6 +31,7 @@ typedef struct Log {
     uint32_t left;   /* of the packet's words, once its length is known */
     int polyline;    /* 1: up to its end mark */
     int to;
+    int drawn; /* whether something was, yet */
     FILE *f;
     uint32_t first, last, frame; /* those compared; the one read */
     uint32_t *buf;
@@ -74,10 +77,14 @@ static void word(Log *log, uint32_t w, uint32_t frame) {
     if (log->left == 0 && !log->polyline) {
         uint32_t c = w >> 24;
 
+        if (c == 0 && !log->drawn) {
+            return; /* (ResetGraph's; between the packets they are compared) */
+        }
         log->left = after(w) + 1;
         log->have = 0;
         log->to = c == 1 || c >> 5 == 5 ? UPLOADED : DRAWN; /* (with the texture cache's clearing) */
         log->polyline = c >> 5 == 2 && (c & 8);
+        log->drawn |= log->to == DRAWN;
     }
     put(&log->s[log->to], w, frame);
     if (log->have < 16) {
