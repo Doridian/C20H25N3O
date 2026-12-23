@@ -303,37 +303,39 @@ u32 *func_8005F770(char *text, u32 *prim, u32 *entry, s32 spacing, s32 *y, s32 w
 }
 
 #ifdef NON_MATCHING
-/* 327 differing words (us 327, eu 327): registers and the order of the last loop */
+/* 251 differing words (us 251, eu 251): registers, from one variable (`top`) allocated too early */
 u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s32 spacing, s32 y, GameState *state) {
-    u32 last = *entry;
-    s32 xy;
-    s32 xy2;
-    u32 color;
-    u32 clut;
-    u32 numberClut;
-    u32 digitClut;
-    s32 width;
-    s32 numberWidth;
-    u32 pass;
     char *s;
-    u32 c;
     s32 at;
+    u32 c;
+    u32 clut;
+    u32 color;
+    u32 digitClut;
+    s32 x;
+    s32 dy;
+    s32 edge;
+    u32 flags;
+    u32 h;
+    u32 pass;
+    u32 last;
+    u32 mode;
+    u32 numberClut;
+    u32 picture;
+    s32 size;
+    s32 numberWidth;
+    s32 step;
+    u32 top;
     u32 u;
     u32 v;
     s32 w;
-    u32 h;
-    u32 top;
-    u32 flags;
-    s32 step;
-    s32 x;
-    u32 mode;
-    u32 picture;
-    u32 v0;
-    s32 v1;
+    s32 width;
+    s32 xy;
+    s32 xy2;
 #if VERSION_EU
     u32 row;
 #endif
 
+    last = *entry;
 #if VERSION_EU
     row = number;
     if (state->gameMode == MODE_ONE_PLAYER) {
@@ -395,10 +397,11 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
         at = xy + D_8009126C;
         while (c != 0) {
             x = c - 'a';
-            c -= 'A';
             if ((u32) x < 26) {
                 c = x;
-            } else if (c >= 27) {
+            } else if (c - 'A' < 27) {
+                c -= 'A';
+            } else {
                 at += 8;
                 goto next;
             }
@@ -440,13 +443,13 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
         s = text2;
         if (s != NULL) {
             at = xy2;
-            v0 = 0x2B002A;
+            size = 0x2B002A;
             prim[0] = last | 0x04000000;
             last = PRIM_ADDR(prim);
             prim[1] = color | 0x64000000;
             prim[2] = at - 0x40000;
             prim[3] = clut + 0x3056;
-            prim[4] = v0;
+            prim[4] = size;
             prim += 5;
             u = 0x20;
             if (pass != 0) {
@@ -473,14 +476,15 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
                     w = (c >> 14) & 0x1F;
                     h = (c >> 19) & 0x1F;
                     h += 2;
-                    c >>= 26;
-                    at = at + 2 - c;
+                    c = c >> 26;
+                    c = at + 2 - c;
+                    at = c;
                     prim[2] = at + 0x30000;
                     prim[3] = digitClut + u + (v & 0x7F00);
                     prim[4] = (h << 16) | w;
                     prim += 5;
-                    v1 = at - 1;
-                    at = v1 + w;
+                    edge = at - 1;
+                    at = edge + w;
                 }
                 c = *s++;
             }
@@ -522,8 +526,7 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
         }
     }
     D_8009126C = pass + step;
-    w = 0x140 - ((u32) numberWidth >> 1);
-    at = w;
+    at = 0x140 - ((u32) numberWidth >> 1);
     pass = D_80091270;
     step = at - pass;
     if (step != 0) {
@@ -551,18 +554,19 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
         at += y << 16;
         u <<= 3;
         for (pass = 0; pass < 3; pass++) {
-            s32 dx = D_80085D9C[u & 0xFFF];
-            s32 dy = dx >> 16;
-
+            x = D_80085D9C[u & 0xFFF];
+            dy = x >> 16;
             dy *= w;
             u += 0x555;
-            dx = (s16) dx;
-            dx *= w;
+            x = (s16) x;
+            x *= w;
+            dy >>= 16;
+            dy <<= 16;
             prim[0] = last | 0x04000000;
             last = PRIM_ADDR(prim);
-            color <<= 8;
-            prim[2] = at + (dx >> 16) + ((dy >> 16) << 16);
             prim[1] = color | 0x66000000;
+            color <<= 8;
+            prim[2] = at + (x >> 16) + dy;
             prim[3] = picture | 0x5F370000;
             prim[4] = 0x300030;
             prim += 5;
@@ -572,7 +576,7 @@ u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s
         prim[1] = D_8008F6AC | 0x2C;
         prim += 2;
     }
-    *entry = last;
+     *entry = last;
     return prim;
 }
 #else
@@ -4185,17 +4189,17 @@ u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         page2 = D_8008F6AC;
         chosen = 2 - D_80090D84[which & 1];
         far = 0x7F - fade - far;
-        at = 0x3C0000;
+        at = BY_VERSION(0x3C0000, 0x440000);
         switch (which) {
         case 2:
-            at = 0x1E0000;
+            at = BY_VERSION(0x1E0000, 0x260000);
             /* fallthrough */
         default:
             at += 0x1A7;
             at -= far;
             break;
         case 3:
-            at = 0x640000;
+            at = BY_VERSION(0x640000, 0x6C0000);
             /* fallthrough */
         case 1:
             at -= 0x5F;
@@ -4264,17 +4268,17 @@ u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
 
         entry = &buffer->ot[2];
         far = 0x7F - fade - far;
-        at = 0x6E0000;
+        at = BY_VERSION(0x6E0000, 0x760000);
         switch (which) {
         case 2:
-            at = 0x500000;
+            at = BY_VERSION(0x500000, 0x580000);
             /* fallthrough */
         default:
             at += 0x197;
             at -= far;
             break;
         case 3:
-            at = 0x960000;
+            at = BY_VERSION(0x960000, 0x9E0000);
             /* fallthrough */
         case 1:
             at -= 0x4F;
