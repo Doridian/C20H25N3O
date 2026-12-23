@@ -17,8 +17,6 @@
 s32 lseek(s32 fd, s32 offset, s32 whence);
 /* "bu00:" or "bu10:": the memory card formatted; 1 when it is */
 s32 format(char *device);
-/* the console started again */
-void _boot(void) __attribute__((noreturn));
 /* what OpenEvent()'s handler is: the kernel leaves the event's class in the
    first argument, which N2O's only one looks at (func_8004CB54) */
 typedef s32 (*PortEventHandler)(u32 desc);
@@ -27,19 +25,9 @@ typedef s32 (*PortEventHandler)(u32 desc);
 /* until the last operation on port `chan` has ended */
 s32 _card_wait(s32 chan);
 
-/* ---- LIBTAP: the controllers, each through a multitap or straight ---- */
-void InitTAP(u8 *bufA, s32 lenA, u8 *bufB, s32 lenB);
-s32 StartTAP(void);
-void StopTAP(void);
-/* what is sent to each controller while it is read: the buffer's first byte
-   not 0, then the bytes after the poll's 01 42 00 */
-void SendTAP(u8 *bufA, s32 lenA, u8 *bufB, s32 lenB);
-
 /* ---- LIBCD ---- */
 /* CdlComplete: the drive has a disc and is ready */
 s32 CdDiskReady(s32 mode);
-/* the CD-ROM interrupt's part for the streams (libcd_stream.c needs none) */
-void StCdInterrupt(void);
 
 /* ---- LIBGTE ---- */
 void SetLightMatrix(MATRIX *m);

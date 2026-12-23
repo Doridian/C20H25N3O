@@ -8,8 +8,8 @@ static DRAWENV draw[2];
 static DISPENV disp[2];
 static u32 ticks;
 
-s32 printf(char *fmt, ...) {
-    port_log("new: %s\n", fmt);
+s32 printf(char *format, ...) {
+    port_log("new: %s\n", format);
     return new_only;
 }
 

@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "common.h"
-#include "psyq_more.h"
+#include "psyq/libtap.h"
 #include "port.h"
 
 static uint16_t buttons[2] = { 0xFFFF, 0xFFFF };

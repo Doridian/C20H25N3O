@@ -92,6 +92,9 @@ void StSetStream(u32 mode, u32 start_frame, u32 end_frame, void (*func1)(void), 
 void StCdInterrupt(void) {
 }
 
+/* set by the CD-ROM's interrupt while the MDEC's DMA is busy: never, here */
+s32 StCdIntrFlag;
+
 void StSetMask(u32 mask, u32 start, u32 end) {
     (void) mask;
     (void) start;

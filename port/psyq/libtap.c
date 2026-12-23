@@ -17,7 +17,7 @@
    DualShock takes it too while its motors aren't mapped, which N2O never
    does). */
 #include "common.h"
-#include "psyq_more.h"
+#include "psyq/libtap.h"
 #include "port.h"
 
 static struct {
@@ -45,9 +45,8 @@ void InitTAP(u8 *bufA, s32 lenA, u8 *bufB, s32 lenB) {
     }
 }
 
-s32 StartTAP(void) {
+void StartTAP(void) {
     started = 1;
-    return 1;
 }
 
 void StopTAP(void) {

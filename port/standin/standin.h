@@ -14,6 +14,7 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "psyq/libsnd.h"
+#include "psyq/libtap.h"
 #include "psyq_more.h"
 #include "port.h"
 #include "programs.h"

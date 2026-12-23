@@ -16,8 +16,8 @@ static s32 track_ended;
 static u8 block[64];  /* the voice's */
 static u8 data[128];  /* the memory card's */
 
-s32 printf(char *fmt, ...) {
-    port_log("n2o: %s\n", fmt);
+s32 printf(char *format, ...) {
+    port_log("n2o: %s\n", format);
     return runs;
 }
 

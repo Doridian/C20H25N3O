@@ -12,7 +12,8 @@
 #error "port_program() gives each program's files its name"
 #endif
 
-/* (the host's headers first, whose own names these are) */
+/* the host's headers first, whose own names these are, and which
+   include/psyq/libc.h includes */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,3 +27,7 @@
 #define main PORT_OWN(main)
 #define printf PORT_OWN(printf)
 #define puts PORT_OWN(puts)
+
+/* each program's own, as its C defines them (LIBC's stubs, which do nothing) */
+int printf(char *format, ...);
+void puts(char *s);

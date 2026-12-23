@@ -1015,7 +1015,7 @@ s32 CdControlB(u8 com, u8 *param, u8 *result) {
 
 /* the CD controller's volumes into the SPU: CD left to SPU left, left to
    right, right to right, right to left (CdlATV's order); 0x80 is 1 */
-s32 CdMix(void *vol) {
+s32 CdMix(CdlATV *vol) {
     memcpy(mix, vol, sizeof(mix));
     return 1;
 }
@@ -1025,7 +1025,7 @@ s32 CdMix(void *vol) {
    straight (L to L, R to R) */
 s32 CD_initvol(void) {
     PsxSpu *spu = libspu_port_spu();
-    u8 straight[4] = { 0x80, 0x00, 0x80, 0x00 };
+    CdlATV straight = { 0x80, 0x00, 0x80, 0x00 };
 
     if (psxspu_read(spu, 0x1B8) == 0 && psxspu_read(spu, 0x1BA) == 0) {
         libspu_reg_write(0x180, 0x3FFF);
@@ -1034,7 +1034,7 @@ s32 CD_initvol(void) {
     libspu_reg_write(0x1B0, 0x3FFF);
     libspu_reg_write(0x1B2, 0x3FFF);
     libspu_reg_write(0x1AA, 0xC001);
-    CdMix(straight);
+    CdMix(&straight);
     return 0;
 }
 

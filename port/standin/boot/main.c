@@ -7,8 +7,8 @@ static s32 runs = 5;
 static struct XF_HDR header;
 static char *args[5];
 
-s32 printf(char *fmt, ...) {
-    port_log("boot: %s\n", fmt);
+s32 printf(char *format, ...) {
+    port_log("boot: %s\n", format);
     return runs;
 }
 
