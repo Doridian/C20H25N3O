@@ -412,21 +412,6 @@
                      : "r"(r0)                                                      \
                      : "$12", "memory")
 
-/* r2 = r0 * r1, each a MATRIX's rotation; leaves r0 as the rotation matrix */
-#define gte_MulMatrix0(r0, r1, r2)                                                  \
-    do {                                                                            \
-        gte_SetRotMatrix(r0);                                                       \
-        gte_ldclmv(r1);                                                             \
-        gte_rtir();                                                                 \
-        gte_stclmv(r2);                                                             \
-        gte_ldclmv(&(r1)->m[0][1]);                                                 \
-        gte_rtir();                                                                 \
-        gte_stclmv(&(r2)->m[0][1]);                                                 \
-        gte_ldclmv(&(r1)->m[0][2]);                                                 \
-        gte_rtir();                                                                 \
-        gte_stclmv(&(r2)->m[0][2]);                                                 \
-    } while (0)
-
 /* SXY0 and SXY1 into two DVECTORs or words */
 #define gte_stsxy01(r0, r1) __asm__ volatile("swc2\t$12, 0(%0)\n\tswc2\t$13, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
 
@@ -659,5 +644,21 @@
 #define gte_dpct(...)
 
 #endif
+
+/* r2 = r0 * r1, each a MATRIX's rotation; leaves r0 as the rotation
+   matrix. No do { } while (0): the registers of func_800546D0 show there was none */
+#define gte_MulMatrix0(r0, r1, r2)                                                  \
+    {                                                                               \
+        gte_SetRotMatrix(r0);                                                       \
+        gte_ldclmv(r1);                                                             \
+        gte_rtir();                                                                 \
+        gte_stclmv(r2);                                                             \
+        gte_ldclmv(&(r1)->m[0][1]);                                                 \
+        gte_rtir();                                                                 \
+        gte_stclmv(&(r2)->m[0][1]);                                                 \
+        gte_ldclmv(&(r1)->m[0][2]);                                                 \
+        gte_rtir();                                                                 \
+        gte_stclmv(&(r2)->m[0][2]);                                                 \
+    }
 
 #endif /* PSYQ_GTE_H */

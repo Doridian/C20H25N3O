@@ -46,6 +46,8 @@ s32 Lzc(s32 data);
 void SetColorMatrix(MATRIX *m);
 s32 SquareRoot12(s32 a);
 
+MATRIX *RotMatrixZYX_gte(SVECTOR *r, MATRIX *m);
+
 /* The library's table of sines and cosines (4096 = 1.0) of the 4096 angles,
    which the game reads itself: a word each, the sine in the low half and the
    cosine in the high one. */

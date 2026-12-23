@@ -1289,9 +1289,247 @@ u32 *func_80053FF8(u32 *ot, u32 *prim, Object *object) {
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80054160);
+/* the matrix of a turn; the functions that use it have its steps in the order
+   of an inline function's */
+static inline void setTurn(SVECTOR *turn, MATRIX *m, s32 angle) {
+    turn->vx = 0;
+    turn->vy = angle;
+    turn->vz = 0;
+    RotMatrixZYX_gte(turn, m);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_800546D0);
+/* rays from a point outward, four at a time in seven directions, longer and
+   darker with time, and a glow in the middle */
+u32 *func_80054160(u32 *ot, u32 *prim, Object *object, u32 depth, GameState *state, MATRIX *view) {
+    MATRIX mat;
+    PrimLineG2 *p = (PrimLineG2 *) prim;
+    PrimFT4 *glow;
+    u32 *entry;
+    s32 angle;
+    s32 cosine;
+    s32 lineColor;
+    s32 down;
+    s32 gray;
+    s32 innerY;
+    s32 outer; /* and half the glow's width */
+    s32 kind;
+    s32 innerX;
+    s32 time; /* and the glow's width */
+    s32 height;
+    s32 sine;
+    s32 x; /* and the glow's corner */
+    s32 right;
+    u32 tag;
+    Rays *rays;
+    SVECTOR *point;
+    s32 i; /* and the colour's darker components */
+    s32 k; /* and an outer end's y */
+
+    if (depth != 0) {
+        if (depth < 0x3700) {
+            ot += depth >> 5;
+            entry = ot;
+            tag = *entry;
+            time = object->unkA;
+            kind = object->unk5;
+            angle = 0x400;
+            gray = 0x12D - time;
+            if ((u32) gray > 0xFF) {
+                gray = 0xFF;
+            }
+            i = (u32) gray >> 2;
+            if (kind != 0) {
+                gray = gray | (i << 8) | (i << 16) | 0x2000000;
+                lineColor = gray | 0x50000000;
+            } else {
+                gray = (gray << 8) | i | (i << 16) | 0x2000000;
+                lineColor = gray | 0x50000000;
+            }
+            time = time << 1;
+            rays = (Rays *) state->text;
+            setTurn(&rays->turn, &rays->m, time);
+            gte_MulMatrix0(view, &rays->m, &mat);
+            setTurn(&rays->turn, &rays->m, 0x249);
+            outer = time + 0x3C;
+            point = rays->points;
+            i = 0;
+            do {
+                sine = D_80085D9C[angle & 0xFFF];
+                cosine = sine >> 16;
+                sine = (s16) sine;
+                x = sine * outer;
+                k = cosine * outer;
+                innerX = sine * time;
+                innerY = cosine * time;
+                angle += 0x100;
+                x = (u32) x >> 12;
+                point->vx = x;
+                point->vy = ((u32) k >> 11) + 0x50;
+                point->vz = 0;
+                point++;
+                x = (u32) innerX >> 12;
+                point->vx = x;
+                point->vy = ((u32) innerY >> 11) + 0x50;
+                point->vz = 0;
+                point++;
+                i++;
+            } while (i < 4U);
+
+            time = 60000 / depth;
+            for (k = 7; k; k--) {
+                point = rays->points;
+                i = 0;
+                do {
+                    gte_ldv0(point);
+                    gte_rtps();
+                    p->color0 = lineColor;
+                    SET_TAG(p, tag, 4);
+                    gte_stsxy(&p->xy0);
+                    point++;
+                    gte_ldv0(point);
+                    gte_rtps();
+                    p->color1 = 0;
+                    gte_stsxy(&p->xy1);
+                    point++;
+                    tag = PRIM_ADDR(p);
+                    p++;
+                    i++;
+                } while (i < 4U);
+                if (k != 0) {
+                    gte_MulMatrix0(&mat, &rays->m, &mat);
+                    gte_SetRotMatrix2(&mat);
+                }
+            }
+            height = time * (0x12D - object->unkA);
+            outer = (u32) time >> 1;
+            height = (u32) height / 127;
+            glow = (PrimFT4 *) p;
+            x = *(s32 *) &object->screenX;
+            glow->clut = 0x56F33060;
+            glow->page = 0x38307F;
+            SET_TAG(glow, tag, 9);
+            tag = PRIM_ADDR(glow);
+            glow->color = gray | 0x2C000000;
+            glow->uv2 = 0x4F60;
+            glow->uv3 = 0x4F7F;
+            x -= outer + (((u32) height >> 1) << 16);
+            right = x + time;
+            down = height << 16;
+            glow->xy0 = x;
+            glow->xy1 = right;
+            glow->xy2 = x + down;
+            glow->xy3 = right + down;
+            p = (PrimLineG2 *) (glow + 1);
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
+
+/* rays from a point outward, six at a time in eleven directions, longer and
+   darker with time */
+u32 *func_800546D0(u32 *ot, u32 *prim, Object *object, u32 depth, GameState *state, MATRIX *view) {
+    MATRIX mat;
+    PrimLineG2 *p = (PrimLineG2 *) prim;
+    s32 angle;
+    s32 color;
+    s32 lineColor;
+    s32 gray;
+    s32 outer;
+    s32 sine;
+    s32 cosine;
+    s32 time;
+    s32 x;
+    s32 y;
+    s32 innerX;
+    s32 innerY;
+    s32 pointX;
+    u32 *entry;
+    u32 tag;
+    Rays *rays;
+    SVECTOR *point;
+    s32 i;
+    s32 k;
+
+    if (depth != 0) {
+        if (depth < 0x3700) {
+            ot += depth >> 5;
+            entry = ot;
+            tag = *entry;
+            angle = 0x400;
+            time = object->unkA;
+            gray = 0x12D - time;
+            gray <<= 1;
+            if ((u32) gray > 0xFF) {
+                gray = 0xFF;
+            }
+            color = gray | (gray << 8) | (gray << 16) | 0x2000000;
+            lineColor = color | 0x50000000;
+            time = time << 1;
+            rays = (Rays *) state->text;
+            setTurn(&rays->turn, &rays->m, time);
+            gte_MulMatrix0(view, &rays->m, &mat);
+            setTurn(&rays->turn, &rays->m, 0x174);
+            outer = time + 0x3C;
+            point = rays->points;
+            i = 0;
+            do {
+                sine = D_80085D9C[angle & 0xFFF];
+                cosine = sine >> 16;
+                sine = (s16) sine;
+                x = sine * outer;
+                y = cosine * outer;
+                innerX = sine * time;
+                innerY = cosine * time;
+                angle += 0xAA;
+                pointX = (u32) x >> 12;
+                point->vx = pointX;
+                gray = (u32) y >> 12;
+                point->vy = gray + 0x50;
+                point->vz = 0;
+                point++;
+                pointX = (u32) innerX >> 12;
+                point->vx = pointX;
+                color = (u32) innerY >> 12;
+                point->vy = color + 0x50;
+                point->vz = 0;
+                point++;
+                i++;
+            } while (i < 6U);
+
+            for (k = 11; k; k--) {
+                point = rays->points;
+                i = 0;
+                do {
+                    gte_ldv0(point);
+                    gte_rtps();
+                    p->color0 = lineColor;
+                    SET_TAG(p, tag, 4);
+                    gte_stsxy(&p->xy0);
+                    point++;
+                    gte_ldv0(point);
+                    gte_rtps();
+                    p->color1 = 0;
+                    gte_stsxy(&p->xy1);
+                    point++;
+                    tag = PRIM_ADDR(p);
+                    p++;
+                    i++;
+                } while (i < 6U);
+                if (k != 0) {
+                    gte_MulMatrix0(&mat, &rays->m, &mat);
+                    gte_SetRotMatrix2(&mat);
+                }
+            }
+            SET_TAG(p, tag, 1);
+            ((PrimPage *) p)->page = D_8008F6AC | 0x20;
+            tag = PRIM_ADDR(p);
+            p = (PrimLineG2 *) ((PrimPage *) p + 1);
+            *entry = tag;
+        }
+    }
+    return (u32 *) p;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80054B70);
 

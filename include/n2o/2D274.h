@@ -8,6 +8,7 @@
 #include "game/display.h"
 #include "game/object.h"
 #include "game/player.h"
+#include "game/state.h"
 #include "game/tunnel.h"
 
 extern s32 D_8008F6AC; /* the texture page to go back to */
@@ -36,6 +37,14 @@ u32 *func_800539A8(u32 *ot, u32 *prim, Object *object);
 u32 *func_80053B70(u32 *ot, u32 *prim, Object *object);
 u32 *func_80053FF8(u32 *ot, u32 *prim, Object *object);
 u32 *func_80055190(u32 *ot, u32 *prim, Object *object, s32 depth);
+
+/* what func_80054160 and func_800546D0 work in: the state's text and text2 */
+typedef struct Rays {
+    SVECTOR points[16]; /* each ray's two ends */
+    SVECTOR turn;
+    MATRIX m;
+} Rays;
+SIZE_CHECK(Rays, 0xA8);
 
 /* the corners of a square from its first, xy, as words */
 #define SET_SQUARE(p, xy, size) \

@@ -35,7 +35,7 @@ static Macro macros[] = {
     M(dpcs, "", 0), M(dpct, "", 0), M(rtps, "", 0), M(rtpt, "", 0), M(nclip, "", 0), M(avsz3, "", 0), M(avsz4, "", 0),
     M(intpl, "", 0), M(rtv0, "", 0), M(rtv0tr, "", 0), M(rtir, "", 0), M(llv0, "", 0), M(llv0tr, "", 0),
     M(stclmv, "p", 0), M(stsv, "p", 0), M(stlvl, "p", 0), M(stlvnl, "p", 0), M(stsxy, "p", 0), M(stsxy0, "p", 0),
-    M(stsz, "p", 0), M(stsz12, "pp", 0), M(stflg, "p", 0), M(stsxy3, "ppp", 0), M(stsxy3c, "p", 0), M(strgb, "p", 0),
+    M(stsz, "p", 0), M(stsz12, "pp", 0), M(stsxy01, "pp", 0), M(stsz3c, "p", 0), M(stflg, "p", 0), M(stsxy3, "ppp", 0), M(stsxy3c, "p", 0), M(strgb, "p", 0),
     M(strgb3c, "p", 0), M(stopz, "p", 0), M(stotz, "p", 0), M(stsxy3_g4, "p", 1), M(stsxy3_gt4, "p", 1),
     M(stsxy3_gt3, "p", 1), M(stsxy3_ft3, "p", 1), M(stsxy3_ft4, "p", 1), M(stsxy3_f4, "p", 1), M(strgb3_g3, "p", 1),
     M(strgb3_gt3, "p", 1), M(stsxy3_at, "paaa", 1), M(strgb3_at, "paaa", 1),

@@ -91,6 +91,7 @@ void port_gte_stlvl(void *r0);          /* IR1-IR3 into three words */
 void port_gte_stlvnl(void *r0);         /* MAC1-MAC3 into three words */
 void port_gte_stsxy(void *r0);          /* SXY2 */
 void port_gte_stsxy0(void *r0);         /* SXY0 */
+void port_gte_stsxy01(void *r0, void *r1); /* SXY0, SXY1 */
 void port_gte_stflg(void *r0);          /* FLAG, a word */
 void port_gte_stsz12(void *r0, void *r1); /* SZ1, SZ2, a word each */
 void port_gte_stsz(void *r0);           /* SZ3, a word */
@@ -106,6 +107,7 @@ void port_gte_stsxy3_ft4(void *r0);     /* a POLY_FT4's */
 void port_gte_stsxy3_f4(void *r0);      /* a POLY_F4's */
 
 /* three words in a row */
+void port_gte_stsz3c(void *r0);         /* SZ1-SZ3 */
 void port_gte_stsxy3c(void *r0);
 void port_gte_strgb3c(void *r0);
 void port_gte_strgb3_g3(void *r0);      /* a POLY_G3's colours */
