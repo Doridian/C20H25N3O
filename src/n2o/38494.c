@@ -8,13 +8,46 @@
 #include "n2o/35FAC.h"
 #include "n2o/38494.h"
 #include "n2o/83C.h"
+#include "n2o/C7F0.h"
 #include "psyq/gte.h"
 
-extern u32 D_80090070[]; /* a model's colour in each frame after a hit */
-extern MATRIX D_80090098; /* the lights' colours: player 1's, */
-extern MATRIX D_800900B8; /* and player 2's */
-extern u16 D_800900D8[6];
-extern u32 D_800900E4[5];
+/* the lights' colours; for a while func_80059194's is brighter when closer */
+MATRIX D_80090028 = { { { 0x2000, 0x400, 0 }, { 0x2000, 0, 0x400 }, { 0x2000, 0, 0 } }, { 0, 0, 0 } };
+MATRIX D_80090048 = { { { 0x2000, 0x400, 0 }, { 0x2000, 0, 0x400 }, { 0x2000, 0, 0 } }, { 0, 0, 0 } };
+/* its red in each frame after a hit (Object.unkE) */
+s16 D_80090068[7] = { 9000, 10000, 11000, 12000, 20000, 30000, 31000 };
+/* a model's colour in each frame after a hit, from the last but one on */
+u32 D_80090078[8] = {
+    0x606060, 0x202020, 0x4040FF, 0xD0FFFF, 0xFFFFFF, 0xD0D0D0, 0xE0E0E0, 0xFFFFFF,
+};
+/* the lights' colours for the ships: player 1's and player 2's */
+MATRIX D_80090098 = { { { 0x2000, 0x400, 0 }, { 0x2000, 0, 0x400 }, { 0x2000, 0, 0 } }, { 0, 0, 0 } };
+MATRIX D_800900B8 = { { { 0x2000, 0, 0 }, { 0x2000, 0, 0x400 }, { 0x2000, 0x400, 0 } }, { 0, 0, 0 } };
+/* func_8005A9A8's: pairs of vertices, and where they are when at rest */
+u16 D_800900D8[5] = { 0x0023, 0x2B1B, 0x3313, 0x3B0B, 0x3F03 };
+u32 D_800900E4[5] = { 0x82007300, 0x78306B28, 0x64525446, 0x3C76366A, 0x880078 };
+/* func_8005F5E4's creatures: kind | model << 16 */
+u32 D_800900F8[15] = {
+    0x040009, 0x17000D, 0x0B000C, 0x490011, 0x000013, 0x560014, 0x69001B, 0x460017,
+    0x1B002B, 0x4C0010, 0x320037, 0x480019, 0x4B0016, 0x00002E, 0x540012,
+};
+/* the scorpion's models */
+u8 D_80090134[4] = { 0x0B, 0x0C, 0x0B, 0x0D };
+MATRIX D_80090138 = { 0 };
+MATRIX D_80090158 = { 0 };
+s32 D_80090178 = 0;
+s32 D_8009017C = 0;
+s16 D_80090180[16] = {
+    -110, -32, 43, 112, 172, 222, 259, 282, 290, 282, 259, 222, 172, 112, 43, -32,
+};
+u16 D_800901A0[32] = {
+    90, 109, 129, 147, 166, 183, 201, 216, 231, 243, 256, 265, 274, 280, 286, 288,
+    290, 288, 286, 280, 274, 265, 256, 243, 231, 216, 201, 183, 166, 147, 129, 109,
+};
+s32 D_800901E0 = 0;
+static MATRIX D_800911D4; /* func_80059194's: the body's, while its parts are turned */
+static Object D_800911F4; /* the one func_8005F5E4 draws */
+extern MATRIX D_8008E780;
 
 /* rsin() and rcos() without the call */
 #define SIN(a) ((s16) D_80085D9C[a])
@@ -54,22 +87,176 @@ static inline void transpose(MATRIX *matrix, MATRIX *turned) {
     turned->m[2][2] = a;
 }
 
-/* the entries of the sides next to side i, in its list */
-static inline u16 sideBefore(u16 *side, s32 i) {
-    return i == 0 ? side[RING_POINTS - 1] : side[-1];
-}
-static inline u16 sideAfter(u16 *side, s32 i) {
-    return i == RING_POINTS - 1 ? side[1 - RING_POINTS] : side[1];
-}
+/* to = a * b, only the rotations; leaves a in the GTE */
+#define MUL_MATRIX(a, b, to)       \
+    {                              \
+        gte_SetRotMatrix(a);       \
+        gte_ldclmv(&(b)->m[0][0]); \
+        gte_rtir();                \
+        gte_stclmv(&(to)->m[0][0]); \
+        gte_ldclmv(&(b)->m[0][1]); \
+        gte_rtir();                \
+        gte_stclmv(&(to)->m[0][1]); \
+        gte_ldclmv(&(b)->m[0][2]); \
+        gte_rtir();                \
+        gte_stclmv(&(to)->m[0][2]); \
+    }
 
-/* the wall's angle near a corner: from the side's own to the next one's */
-static inline s32 roundCorner(u16 here, u16 next, s16 rest, s16 size) {
-    here <<= 4;
-    next <<= 4;
-    return (((s16) (next - here) * (s16) (rest - size) / (s16) (size * 2) + here) >> 4) & 0xFFF;
-}
+/* the termite: its body and tail, a part of its back that opens, and three
+   pairs of legs */
+Prim *func_80059194(u32 *ot, GameState *state, Prim *p, MATRIX *matrix, Object *object, SVECTOR *angles, MATRIX *turned) {
+    Tmd *models;
+    s32 time;
+    s32 phase;
+    s32 offset;
+    s32 y;
+    u32 i;
+    u32 hit = object->unkE;
+    u32 bright;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_80059194);
+    if (hit >= 2) {
+        object->unkE = hit - 1;
+        bright = D_80090068[hit];
+        D_80090048.m[1][0] = 0;
+        D_80090048.m[2][0] = 0;
+        D_80090048.m[0][0] = bright;
+    } else {
+        bright = 10000 - matrix->t[2];
+        if ((s32) bright < 0) {
+            bright = 0;
+        }
+        if (bright > 0x2000) {
+            bright = 0x2000;
+        }
+        D_80090048.m[0][0] = bright;
+        D_80090048.m[1][0] = bright;
+        D_80090048.m[2][0] = bright;
+    }
+    SetColorMatrix(&D_80090048);
+    models = state->models;
+    func_80059CA4(matrix);
+    time = object->unk8;
+    if (time != 0) {
+        if (time < 0x120) {
+            if (time >= 0xA0) {
+                time = 0x120 - time;
+            }
+            if (time > 0x80) {
+                time = 0x80;
+            }
+            time = D_80085D9C[time * 8 + 0x400];
+            time >>= 20;
+            angles->vx = -time;
+            angles->vy = 0;
+            angles->vz = 0;
+            RotMatrixZYX_gte(angles, turned);
+            MUL_MATRIX(matrix, turned, matrix);
+        } else {
+            time -= 0x120;
+            if ((u32) time < 0x80) {
+                if (time >= 0x40) {
+                    time = 0x80 - time;
+                }
+                time = D_80085D9C[time * 16 + 0x400];
+                time >>= 21;
+                angles->vx = time;
+                angles->vy = 0;
+                angles->vz = 0;
+                RotMatrixZYX_gte(angles, turned);
+                MUL_MATRIX(matrix, turned, matrix);
+            }
+        }
+    }
+    func_80059DBC(matrix, &D_8008E780);
+    gte_SetRotTransMatrix(matrix);
+    p = func_80045214(ot, models, p, 0x3A);
+    p = func_80045214(ot, models, p, 0x86);
+    copyWords(&D_800911D4, matrix, 8);
+    time = object->unkA;
+    time &= 0x3FF;
+    time <<= 1;
+    if (time < 0x180) {
+        if (time >= 0x100) {
+            time = 0x180 - time;
+        }
+        if (time > 0x80) {
+            time = 0x80;
+        }
+        angles->vx = time * 2;
+        angles->vy = 0;
+        angles->vz = 0;
+        RotMatrixZYX_gte(angles, turned);
+        time >>= 1;
+        angles->vx = 0;
+        angles->vy = time >> 1;
+        angles->vz = time;
+        gte_ldv0(angles);
+        gte_rtv0();
+        gte_stsv(angles);
+        matrix->t[0] += angles->vx;
+        matrix->t[1] += angles->vy;
+        matrix->t[2] += angles->vz;
+        MUL_MATRIX(&D_800911D4, turned, matrix);
+        func_80059DBC(matrix, &D_8008E780);
+        gte_SetRotTransMatrix(matrix);
+    }
+    p = func_80045214(ot, models, p, 0x89);
+    copyWords(matrix, &D_800911D4, 8);
+    gte_SetRotTransMatrix(matrix);
+    phase = object->unkA;
+    offset = -300;
+    phase <<= 3;
+    for (i = 0; i < 3; i++) {
+        time = D_80085D9C[(phase & 0x7FF) + 0x400];
+        y = phase - 200;
+        y &= 0x7FF;
+        if (y < 0x666) {
+            y = y / 4 - 200;
+        } else {
+            y = 0x72E - y;
+        }
+        time >>= 19;
+        time += 200;
+        y += offset;
+        if (time > 0) {
+            time = 0;
+        }
+        angles->vx = 0;
+        angles->vy = y;
+        angles->vz = time;
+        RotMatrixZYX_gte(angles, turned);
+        MUL_MATRIX(&D_800911D4, turned, matrix);
+        func_80059DBC(matrix, &D_8008E780);
+        gte_SetRotTransMatrix(matrix);
+        p = func_80045214(ot, models, p, 0x87);
+        phase += 0x555;
+        y = phase - 200;
+        y &= 0x7FF;
+        time = D_80085D9C[(phase & 0x7FF) + 0x400];
+        if (y < 0x666) {
+            y = y / 4 - 200;
+        } else {
+            y = 0x72E - y;
+        }
+        time >>= 19;
+        time += 100;
+        y += offset;
+        if (time > 0) {
+            time = 0;
+        }
+        angles->vx = 0;
+        angles->vy = -y;
+        angles->vz = -time;
+        RotMatrixZYX_gte(angles, turned);
+        MUL_MATRIX(&D_800911D4, turned, matrix);
+        func_80059DBC(matrix, &D_8008E780);
+        gte_SetRotTransMatrix(matrix);
+        p = func_80045214(ot, models, p, 0x88);
+        offset += 400;
+    }
+    SetColorMatrix(&D_80090028);
+    return p;
+}
 
 /* an object of a model, tinted while unkE counts down after a hit */
 Prim *func_80059C48(u32 *ot, Tmd *tmd, Prim *p, u32 index, Object *object) {
@@ -79,7 +266,7 @@ Prim *func_80059C48(u32 *ot, Tmd *tmd, Prim *p, u32 index, Object *object) {
         return func_80045214(ot, tmd, p, index);
     }
     object->unkE = hit - 1;
-    return func_80057E90(ot, tmd, p, index, D_80090070[hit]);
+    return func_80057E90(ot, tmd, p, index, D_80090078[hit - 2]);
 }
 
 /* twice as large */
@@ -200,17 +387,20 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
     SetColorMatrix(color);
 }
 
+#ifdef NON_MATCHING
+/* 57 differing words: the registers of here, next and size */
 /* where an object stands at an angle: vy the wall's distance from the ring's
    middle, vx the angle there and vz the wall's, rounded near a corner */
 void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
     u16 *side = ring->unkC0;
     s32 i;
-    u16 here;
-    s32 before;
+    s32 here, next;
+    u16 size;
     s32 rest;
-    s32 size;
-    s32 offset;
-    s32 over;
+    s32 turn;
+    s16 over;
+    u16 half;
+    u16 from;
 
     angle &= 0xFFF;
     i = 0;
@@ -229,45 +419,49 @@ void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
     side = &ring->radius[i];
     here = OF_SIDE(side, radius);
     if (i == 0) {
-        before = OF_SIDE(side + 15, radius);
+        next = OF_SIDE(side + 15, radius);
     } else {
-        before = OF_SIDE(side - 1, radius);
+        next = OF_SIDE(side - 1, radius);
     }
     rest -= angle;
     size = OF_SIDE(side, unkA0);
-    before = here + ((u16) before - here) * rest / size;
-    offset = (s16) OF_SIDE(side, unk80) * (s16) rest / size;
-    size = (u16) size >> 1;
+    next = ((u16) next - (u16) here) * rest / size;
+    turn = (s16) OF_SIDE(side, unk80) * (s16) rest / size;
+    size = size >> 1;
     rest = (rest - size) * 2;
     over = rest;
-    place->vy = before;
-    place->vx = -(OF_SIDE(side, normal) + offset);
-    offset = size;
+    place->vy = here + next;
+    place->vx = -(OF_SIDE(side, normal) + turn);
+    half = size;
     if (size < (s16) over) {
         here = OF_SIDE(side, angle);
-        size = here << 4;
+        from = here << 4;
         if (i == 0) {
-            before = OF_SIDE(side + 15, angle);
+            next = OF_SIDE(side + 15, angle);
         } else {
-            before = OF_SIDE(side - 1, angle);
+            next = OF_SIDE(side - 1, angle);
         }
-        place->vz = (((s16) ((before << 4) - size) * (s16) (over - offset) / (s16) (offset * 2) + (u16) size) >> 4) & 0xFFF;
+        place->vz = (((s16) ((next << 4) - from) * (s16) (over - half) / (s16) (half * 2) + from) >> 4) & 0xFFF;
     } else {
         over = -rest;
         if (size < (s16) over) {
             here = OF_SIDE(side, angle);
-            size = here << 4;
-            if (i == 15) {
-                before = OF_SIDE(side - 15, angle);
-            } else {
-                before = OF_SIDE(side + 1, angle);
-            }
-            place->vz = (((s16) ((before << 4) - size) * (s16) (over - offset) / (s16) (offset * 2) + (u16) size) >> 4) & 0xFFF;
+        from = here << 4;
+        if (i == 15) {
+            next = OF_SIDE(side - 15, angle);
+        } else {
+            next = OF_SIDE(side + 1, angle);
+        }
+        place->vz = (((s16) ((next << 4) - from) * (s16) (over - half) / (s16) (half * 2) + from) >> 4) & 0xFFF;
         } else {
             place->vz = OF_SIDE(side, angle);
         }
     }
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A090);
+#endif
+
 /* the same between two rings, `distance` from the second, of 0x200 */
 void func_8005A274(s32 angle, SVECTOR *place, Ring *ring, Ring *next, u16 distance) {
     SVECTOR a;
@@ -380,11 +574,13 @@ s32 func_8005A404(Object *object, Tmd *tmd) {
     return rise;
 }
 
+#ifdef NON_MATCHING
+/* 5 differing words: tmd's and the angle's registers */
 s32 func_8005A540(Object *object, Tmd *tmd) {
     SVECTOR *points;
-    s32 i = object->unk8;
+    s32 i = object->unk8 << 6;
     u32 model = object->model;
-    s32 angle = i << 6;
+    s32 angle = i;
     s32 rise;
     s32 y;
 
@@ -418,6 +614,9 @@ s32 func_8005A540(Object *object, Tmd *tmd) {
     }
     return rise;
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A540);
+#endif
 
 s32 func_8005A674(Object *object, Tmd *tmd) {
     SVECTOR *points;
@@ -541,6 +740,8 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
     }
 }
 
+#ifdef NON_MATCHING
+/* 2 differing words: the place of `right = pair >> 8` */
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
     SVECTOR *points = tmd->objects[0x54].vertices;
@@ -564,8 +765,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
     size <<= 5;
     for (i = 0; i < 5; i++) {
         size -= 0x80;
-        n = 8 - i;
-        size = size * n / 8;
+        size = size * (8 - i) / 8;
         size += 0x80;
         pair = D_800900D8[i];
         places = D_800900E4[i];
@@ -577,10 +777,10 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         y >>= 7;
         y = 0x11 - y;
         n = pair & 0xFF;
-        right = pair >> 8;
         left = n;
         points[n].vx = -x;
         points[n].vy = y;
+        right = pair >> 8;
         n = right;
         if (n != 0) {
             points[n].vx = x;
@@ -593,7 +793,8 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         y *= size;
         y >>= 7;
         y = 0x11 - y;
-        n = left + 1;
+        n = left;
+        n++;
         points[n].vx = -x;
         points[n].vy = y;
         n = right;
@@ -607,6 +808,9 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A9A8);
+#endif
 
 /* three points of an object that stands on the wall, put on it: there and to
    both sides.  unk5 lets it sink in near its end. */
@@ -708,6 +912,163 @@ void func_8005AEA8(MATRIX *matrix, SVECTOR *v) {
 
 INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005AF88);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005F0FC);
+/* an object by itself, for the pictures behind the menus: those of the kinds
+   that move do */
+Prim *func_8005F0FC(Prim *p, Object *object, MATRIX *matrix, u32 *ot, GameState *state) {
+    SVECTOR v;
+    MATRIX turned;
+    u32 model = object->model;
+    u32 time = state->unk2C0;
+    Tmd *models = state->models;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005F5E4);
+    switch (object->kind) {
+    case KIND_MOSQUITO:
+        object->unk8 = time;
+        func_8005A674(object, models);
+        break;
+    case KIND_COLORADO_BEETLE:
+        if (time & 0x200) {
+            time = ~time;
+        }
+        time &= 0x1FF;
+        time >>= 6;
+        object->unk8 = time + 10;
+        func_8005A9A8(object, models);
+        break;
+    case KIND_WASP:
+        object->unk8 = time;
+        func_8005A404(object, models);
+        break;
+    case KIND_FLY:
+        object->unk8 = time;
+        func_8005A540(object, models);
+        break;
+    case KIND_ANT:
+        func_80035050(state, object);
+        break;
+    case KIND_TARANTULA:
+        func_800352B0(state);
+        break;
+    case KIND_YELLOW_BEETLE:
+        func_800333E4(models);
+        break;
+    case KIND_WOOD_LOUSE: {
+        u32 size = time >> 1;
+
+        size <<= 7;
+        if (size & 0x800) {
+            size = ~size;
+        }
+        size &= 0x7FF;
+        func_80059CCC(matrix, 0x1000, 0x1000, size + 0x400);
+        gte_SetRotMatrix2(matrix);
+        break;
+    }
+    case KIND(0x37): {
+        s32 step = (time << 2) & 0x7FF;
+        s32 turn = step << 3;
+        s16 angle = turn;
+
+        if (step > 0x20) {
+            angle = turn - 0x200;
+        }
+        func_8005A8A4(object, angle, models);
+        break;
+    }
+    case KIND_BLACK_WIDOW:
+        func_800351B8(state);
+        p = func_80045214(ot, models, p, 0x4A);
+        p = func_80045214(ot, models, p, 0x60);
+        goto drawn;
+    case KIND_FIREFLY:
+        p = func_80045214(ot, models, p, 0x79);
+        p = func_80045214(ot, models, p, 0x78);
+        goto drawn;
+    case KIND_SCORPION:
+        model = D_80090134[(time >> 4) & 3];
+        break;
+    case KIND_CATERPILLAR: {
+        u32 i;
+
+        p = func_80045214(ot, models, p, model);
+        time <<= 3;
+        for (i = 0; i < 8; i++) {
+            v.vx = 0;
+            v.vy = 0;
+            v.vz = -150;
+            gte_ldv0(&v);
+            gte_rtv0();
+            gte_stsv(&v);
+            matrix->t[0] += v.vx;
+            matrix->t[1] += v.vy;
+            matrix->t[2] += v.vz;
+            v.vx = -150;
+            v.vy = (D_80085D9C[time & 0xFFF] >> 20) + 0x79C;
+            v.vz = 0;
+            time += 200;
+            RotMatrixZYX_gte(&v, matrix);
+            gte_SetRotTransMatrix(matrix);
+            p = func_80045214(ot, models, p, 0x1C);
+        }
+        goto drawn;
+    }
+    case KIND_COCOON:
+        v.vy = 0;
+        v.vz = -time << 3;
+        v.vx = 0;
+        RotMatrixZYX_gte(&v, &turned);
+        MUL_MATRIX(matrix, &turned, matrix);
+        gte_SetRotMatrix2(matrix);
+        break;
+    }
+    p = func_80045214(ot, models, p, model);
+drawn:
+    return p;
+}
+
+/* one of the 15 creatures behind a menu, turning; screen: which half of the
+   split screen, 1 or 2 */
+Prim *func_8005F5E4(GameState *state, DisplayBuffer *buffer, Prim *p, u32 index, s32 screen) {
+    MATRIX matrix;
+    SVECTOR angles;
+    u32 *ot;
+    s32 x, y, z;
+    u32 what;
+
+    switch (screen) {
+    case 2:
+        SetGeomOffset(0x180, 0x78);
+        ot = buffer->ot2;
+        break;
+    case 1:
+        SetGeomOffset(0x80, 0x78);
+        ot = &buffer->ot[1];
+        break;
+    default:
+        SetGeomOffset(0xB8, 0x78);
+        ot = &buffer->ot[1];
+        break;
+    }
+    z = state->unk2FC;
+    z += 0xDC;
+    x = (state->unk2F8 << 4) - 0x9C4;
+    if (x < 0) {
+        x = 0;
+    }
+    y = (D_80085D9C[(state->unk2C0 << 3) & 0xFFF] >> 20) + 0x79C;
+    angles.vx = -150;
+    angles.vy = y;
+    angles.vz = 0;
+    matrix.t[0] = x;
+    matrix.t[1] = 0;
+    matrix.t[2] = z;
+    while (index >= 15) {
+        index -= 15;
+    }
+    what = D_800900F8[index];
+    D_800911F4.model = what >> 16;
+    D_800911F4.kind = what;
+    RotMatrixZYX_gte(&angles, &matrix);
+    gte_SetRotTransMatrix(&matrix);
+    return func_8005F0FC(p, &D_800911F4, &matrix, ot, state);
+}

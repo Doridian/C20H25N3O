@@ -6,9 +6,11 @@
 #include "game/display.h"
 #include "game/model.h"
 #include "game/object.h"
+#include "game/state.h"
 #include "game/tunnel.h"
 #include "psyq/libgte.h"
 
+Prim *func_80059194(u32 *ot, GameState *state, Prim *p, MATRIX *matrix, Object *object, SVECTOR *angles, MATRIX *turned);
 Prim *func_80059C48(u32 *ot, Tmd *tmd, Prim *p, u32 index, Object *object);
 void func_80059CA4(MATRIX *matrix);
 void func_80059CCC(MATRIX *matrix, s32 x, s32 y, s32 z);
@@ -28,6 +30,8 @@ void func_8005AB20(Object *object, u16 scale, u16 nextScale, s32 position, Ring 
 void func_8005AD2C(Tmd *tmd, s32 middle, s32 left, s32 right);
 Prim *func_8005AD68(u32 *ot, Prim *p, s32 size, MATRIX *matrix, Tmd *tmd);
 void func_8005AEA8(MATRIX *matrix, SVECTOR *v);
+Prim *func_8005F0FC(Prim *p, Object *object, MATRIX *matrix, u32 *ot, GameState *state);
+Prim *func_8005F5E4(GameState *state, DisplayBuffer *buffer, Prim *p, u32 index, s32 screen);
 
 extern s32 D_800903BC;
 

@@ -26,10 +26,10 @@ extern MATRIX D_8008F68C;
 /* a corner, no higher than height (y points down) */
 #define CUT_CORNER(to, i)                                \
     {                                                    \
-        SVECTOR *vertex = VERTEX(face->gt4.corner[i].v); \
+        vertex = VERTEX(face->gt4.corner[i].v);          \
         (to).vx = vertex->vx;                            \
-        (to).vz = vertex->vz;                            \
         a = vertex->vy;                                  \
+        (to).vz = vertex->vz;                            \
         if ((s32) a < height) {                          \
             a = height;                                  \
         }                                                \
@@ -53,34 +53,39 @@ u32 func_80056CAC(s32 distance, u32 color) {
    each face is step farther, those at 1 to 0x7F are mixed in the faded colour
    alone and those from 0x80 on are gone. */
 Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, s32 distance) {
+    u32 tint = color;
     TmdObject *object;
     TmdFace *face;
     SVECTOR *vertices;
     s32 count;
+    u32 *table = ot;
+    s32 far = step;
+    u32 tpage;
     s32 otz;
     s32 n;
     s32 kind;
-    u32 mode;
+    u16 mode;
     u32 a, b;
-    u32 tpage;
 
-    if (tmd == NULL || index >= tmd->objectCount) {
+    if (tmd == NULL) {
         return p;
     }
     object = tmd->objects;
+    if (index >= tmd->objectCount) {
+        return p;
+    }
     object += index;
     face = object->primitives;
     count = object->primitiveCount;
-    tpage = D_8008F6AC;
     vertices = object->vertices;
+    tpage = D_8008F6AC;
     if (count != 0) {
         do {
             n = face->head.word;
             kind = n >> 16;
             n &= 0xFFFF;
-            mode = (s16) kind;
-            kind &= 0x3F;
-            switch (kind) {
+            mode = kind;
+            switch (kind & 0x3F) {
             case 1:
                 face = (TmdFace *) (&face->line2 + n);
                 break;
@@ -142,11 +147,11 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         }
                         if ((s32) a < 0xDC0) {
                             a = (s32) a >> 3;
-                            entry = &ot[a];
+                            entry = &table[a];
                             a = *entry;
                             if (distance > 0) {
                                 *(OTTag *) p = a | 0x5000000;
-                                p->f4.color = func_80056CAC(distance, color) | 0x2A000000;
+                                p->f4.color = func_80056CAC(distance, tint) | 0x2A000000;
                                 a = p->g4.xy1;
                                 b = p->g4.xy2;
                                 p->f4.xy1 = a;
@@ -173,7 +178,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(ng4);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 0xA:
@@ -193,6 +198,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                                 goto nextA;
                             p->g3.color1 = b;
                             gte_stsxy3_at(p, 8, 16, 24);
+                            a = WORD(face->ng3.color[2]);
                         } else {
                             gte_nclip();
                             p->g3.color0 = a;
@@ -202,15 +208,16 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                             p->g3.color1 = b;
                             gte_stsxy3_at(p, 8, 16, 24);
                             gte_avsz3();
+                            a = WORD(face->ng3.color[2]);
                             gte_stotz(&otz);
                         }
                         if (otz < 0xDC0) {
                             otz >>= 3;
-                            entry = &ot[otz];
+                            entry = &table[otz];
                             a = *entry;
                             if (distance > 0) {
                                 *(OTTag *) p = a | 0x4000000;
-                                p->f3.color = func_80056CAC(distance, color) | 0x22000000;
+                                p->f3.color = func_80056CAC(distance, tint) | 0x22000000;
                                 a = p->g3.xy1;
                                 b = p->g3.xy2;
                                 p->f3.xy1 = a;
@@ -235,7 +242,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(ng3);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 8:
@@ -265,12 +272,12 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         }
                         if (otz < 0xDC0) {
                             otz >>= 3;
-                            entry = &ot[otz];
+                            entry = &table[otz];
                             a = *entry;
                             *entry = PRIM_ADDR(p);
                             *(OTTag *) p = a | 0x4000000;
                             if (distance > 0) {
-                                p->f3.color = func_80056CAC(distance, color) | 0x22000000;
+                                p->f3.color = func_80056CAC(distance, tint) | 0x22000000;
                                 NEXT_PRIM(f3);
                                 {
                                     Prim *prim = p;
@@ -288,7 +295,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(nf3);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 9:
@@ -324,12 +331,12 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         }
                         if (otz < 0xDC0) {
                             otz >>= 3;
-                            entry = &ot[otz];
+                            entry = &table[otz];
                             a = *entry;
                             *entry = PRIM_ADDR(p);
                             *(OTTag *) p = a | 0x5000000;
                             if (distance > 0) {
-                                p->f4.color = func_80056CAC(distance, color) | 0x2A000000;
+                                p->f4.color = func_80056CAC(distance, tint) | 0x2A000000;
                                 NEXT_PRIM(f4);
                                 {
                                     Prim *prim = p;
@@ -344,10 +351,10 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         }
                     }
                 next9:
-                    n--;
                     NEXT_FACE(nf4);
+                    n--;
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 0xC:
@@ -384,11 +391,11 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         if (otz < 0xDC0) {
                             a = WORD(face->nft3.color);
                             otz >>= 3;
-                            entry = &ot[otz];
+                            entry = &table[otz];
                             b = *entry;
                             if (distance > 0) {
                                 *(OTTag *) p = b | 0x4000000;
-                                p->f3.color = func_80056CAC(distance, color) | 0x22000000;
+                                p->f3.color = func_80056CAC(distance, tint) | 0x22000000;
                                 a = p->ft3.xy1;
                                 b = p->ft3.xy2;
                                 p->f3.xy1 = a;
@@ -414,7 +421,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(nft3);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 0xD:
@@ -461,11 +468,11 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         if (otz < 0xDC0) {
                             a = WORD(face->nft4.color);
                             otz >>= 3;
-                            entry = &ot[otz];
+                            entry = &table[otz];
                             b = *entry;
                             if (distance > 0) {
                                 *(OTTag *) p = b | 0x5000000;
-                                p->f4.color = func_80056CAC(distance, color) | 0x2A000000;
+                                p->f4.color = func_80056CAC(distance, tint) | 0x2A000000;
                                 a = p->ft4.xy1;
                                 b = p->ft4.xy2;
                                 p->f4.xy1 = a;
@@ -493,7 +500,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(nft4);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 0xE:
@@ -536,13 +543,13 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         b = WORD(face->ngt3.color[1]);
                         p->gt3.color0 = a;
                         p->gt3.color1 = b;
-                        otz >>= 3;
                         a = WORD(face->ngt3.color[2]);
-                        entry = &ot[otz];
+                        otz >>= 3;
+                        entry = &table[otz];
                         b = *entry;
                         if (distance > 0) {
                             *(OTTag *) p = b | 0x4000000;
-                            p->f3.color = func_80056CAC(distance, color) | 0x22000000;
+                            p->f3.color = func_80056CAC(distance, tint) | 0x22000000;
                             a = p->gt3.xy1;
                             b = p->gt3.xy2;
                             p->f3.xy1 = a;
@@ -567,7 +574,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(ngt3);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
             case 0xF:
@@ -613,10 +620,10 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                         }
                         if (otz < 0xDC0) {
                             otz >>= 3;
-                            entry = &ot[otz];
+                            entry = &table[otz];
                             b = *entry;
                             if (distance > 0) {
-                                p->f4.color = func_80056CAC(distance, color) | 0x2A000000;
+                                p->f4.color = func_80056CAC(distance, tint) | 0x2A000000;
                                 *entry = PRIM_ADDR(p);
                                 *(OTTag *) p = b | 0x5000000;
                                 a = p->gt4.xy1;
@@ -643,7 +650,11 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                                 b = WORD(face->ngt4.color[3]);
                                 p->gt4.color2 = a;
                                 p->gt4.color3 = b;
-                                ot[otz] = PRIM_ADDR(p);
+                                {
+                                    u32 *last = &table[otz];
+
+                                    *last = PRIM_ADDR(p);
+                                }
                                 NEXT_PRIM(gt4);
                             }
                         }
@@ -652,16 +663,15 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                     n--;
                     NEXT_FACE(ngt4);
                     mode = face->words[0] >> 16;
-                    distance += step;
+                    distance += far;
                 } while (n);
                 break;
+            default:
+                return p;
             case 5:
             case 7:
                 face = (TmdFace *) (&face->lineG3 + n);
                 break;
-
-            default:
-                return p;
             }
             count--;
         } while (count != 0);
@@ -673,6 +683,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
    behind them as they do in its own */
 Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
     u32 tpage = D_8008F6AC;
+    u32 tint = color;
     TmdObject *object;
     TmdFace *face;
     SVECTOR *vertices;
@@ -680,13 +691,16 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
     s32 otz;
     s32 n;
     s32 kind;
-    u32 mode;
+    u16 mode;
     u32 a, b;
 
-    if (tmd == NULL || index >= tmd->objectCount) {
+    if (tmd == NULL) {
         return p;
     }
     object = tmd->objects;
+    if (index >= tmd->objectCount) {
+        return p;
+    }
     object += index;
     face = object->primitives;
     count = object->primitiveCount;
@@ -696,9 +710,8 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
             n = face->head.word;
             kind = n >> 16;
             n &= 0xFFFF;
-            mode = (s16) kind;
-            kind &= 0x3F;
-            switch (kind) {
+            mode = kind;
+            switch (kind & 0x3F) {
             case 1:
                 face = (TmdFace *) (&face->line2 + n);
                 break;
@@ -721,21 +734,22 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
                     gte_rtpt();
                     a = WORD(face->lineG4.color[0]);
                     a &= 0xEF000000;
-                    a |= color;
+                    a |= tint;
                     p->lineF4.color = a;
                     gte_stsxy0_at(p, 8);
                     gte_ldv0(VERTEX(face->lineG4.v[3]));
                     gte_rtps();
                     p->lineF4.end = 0x55555555;
                     gte_avsz4();
-                    NEXT_FACE(lineG4);
                     gte_stotz(&otz);
+                    NEXT_FACE(lineG4);
                     b = otz;
                     n--;
                     if ((s32) b > 0)
                         if ((s32) b < 0xDC0) {
-                            u32 *entry = &ot[(s32) b >> 3];
+                            u32 *entry;
                             gte_stsxy3_at(p, 12, 16, 20);
+                            entry = &ot[(s32) b >> 3];
                             *(OTTag *) p = *entry | 0x6000000;
                             *entry = PRIM_ADDR(p);
                             NEXT_PRIM(lineF4);
@@ -750,7 +764,7 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
                     gte_rtpt();
                     a = WORD(face->lineG3.color[0]);
                     a &= 0xEF000000;
-                    a |= color;
+                    a |= tint;
                     p->lineF3.color = a;
                     gte_avsz3();
                     p->lineF3.end = 0x55555555;
@@ -792,7 +806,7 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
                             otz >>= 3;
                             entry = &ot[otz];
                             b = *entry;
-                            p->ft3.color = color | 0x24000000;
+                            p->ft3.color = tint | 0x24000000;
                             *entry = PRIM_ADDR(p);
                             *(OTTag *) p = b | 0x7000000;
                             NEXT_PRIM(ft3);
@@ -828,7 +842,7 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
                             otz >>= 3;
                             entry = &ot[otz];
                             b = *entry;
-                            p->ft4.color = color | 0x2C000000;
+                            p->ft4.color = tint | 0x2C000000;
                             *entry = PRIM_ADDR(p);
                             *(OTTag *) p = b | 0x9000000;
                             NEXT_PRIM(ft4);
@@ -876,7 +890,7 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
                     }
                     a = WORD(face->ngt3.color[0]);
                     a &= 0xEF000000;
-                    p->ft3.color = a | color;
+                    p->ft3.color = a | tint;
                     otz >>= 3;
                     entry = &ot[otz];
                     b = *entry;
@@ -930,10 +944,10 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
                     }
                     if (otz < 0xDC0) {
                         u32 *entry;
-                        otz >>= 3;
                         a = WORD(face->ngt4.color[0]);
+                        otz >>= 3;
                         a &= 0xEF000000;
-                        p->ft4.color = a | color;
+                        p->ft4.color = a | tint;
                         entry = &ot[otz];
                         a = *entry;
                         *entry = PRIM_ADDR(p);
@@ -963,16 +977,18 @@ Prim *func_80058718(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 time) {
     s32 otz;
     s32 n;
     s32 kind;
-    u32 mode;
+    u16 mode;
     u32 a, b;
     u32 shift, clut;
-
     u32 *table = ot;
 
-    if (tmd == NULL || index >= tmd->objectCount) {
+    if (tmd == NULL) {
         return p;
     }
     object = tmd->objects;
+    if (index >= tmd->objectCount) {
+        return p;
+    }
     object += index;
     shift = time >> 3;
     face = object->primitives;
@@ -987,10 +1003,10 @@ Prim *func_80058718(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 time) {
     if (count != 0) {
         do {
             n = face->head.word;
-            kind = (n >> 16) & 0x3F;
-            mode = n >> 16;
+            kind = n >> 16;
             n &= 0xFFFF;
-            switch (kind) {
+            mode = kind;
+            switch (kind & 0x3F) {
             case 0xF:
                 do {
                     LDV3(ngt4);
@@ -1127,10 +1143,11 @@ Prim *func_80058B1C(u32 *ot, Tmd *tmd, Prim *p, u32 index, s32 height) {
     TmdFace *face;
     SVECTOR *vertices;
     SVECTOR *normals;
+    SVECTOR *vertex;
     s32 count;
     s32 n;
     s32 kind;
-    u32 mode;
+    u16 mode;
     u32 a, b, c;
     s32 shade;
 
@@ -1141,10 +1158,13 @@ Prim *func_80058B1C(u32 *ot, Tmd *tmd, Prim *p, u32 index, s32 height) {
     shade &= 0xFE;
     shade = shade | (shade << 7) | (shade << 15);
     height = -(height << 2);
-    if (tmd == NULL || index >= tmd->objectCount) {
+    if (tmd == NULL) {
         return p;
     }
     object = tmd->objects;
+    if (index >= tmd->objectCount) {
+        return p;
+    }
     object += index;
     face = object->primitives;
     count = object->primitiveCount;
@@ -1155,14 +1175,12 @@ Prim *func_80058B1C(u32 *ot, Tmd *tmd, Prim *p, u32 index, s32 height) {
             n = face->head.word;
             kind = n >> 16;
             n &= 0xFFFF;
-            mode = (s16) kind;
-            kind &= 0x3F;
-            switch (kind) {
+            mode = kind;
+            switch (kind & 0x3F) {
 
             case 7:
                 do {
-                    SVECTOR *vertex = VERTEX(face->sprite.v);
-
+                    vertex = VERTEX(face->sprite.v);
                     v[0].vx = vertex->vx;
                     v[0].vz = vertex->vz;
                     v[0].vy = vertex->vy + height;
@@ -1185,8 +1203,8 @@ Prim *func_80058B1C(u32 *ot, Tmd *tmd, Prim *p, u32 index, s32 height) {
                         corner[1].vy = (s32) (c + b) >> 1;
                         gte_ldv01c(corner);
                         gte_rtpt();
-                        otz >>= 4;
                         a = WORD(face->sprite.color);
+                        otz >>= 4;
                         p->ft4.color = a;
                         gte_stsxy01_at(xy, 0, 4);
                         a = xy[0];
@@ -1195,9 +1213,11 @@ Prim *func_80058B1C(u32 *ot, Tmd *tmd, Prim *p, u32 index, s32 height) {
                         if (a != b) {
                             u32 *entry;
 
-                            c = (a & 0xFFFF0000) | (b & 0xFFFF);
+                            c = a & 0xFFFF0000;
+                            c |= b & 0xFFFF;
                             p->ft4.xy2 = c;
-                            c = (b & 0xFFFF0000) | (a & 0xFFFF);
+                            c = b & 0xFFFF0000;
+                            c |= a & 0xFFFF;
                             p->ft4.xy3 = b;
                             p->ft4.xy1 = c;
                             a = WORD(face->sprite.uv[0]);
