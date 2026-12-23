@@ -11,28 +11,186 @@
 #include "n2o/C7F0.h"
 
 extern Object D_8007ED1C[4][16]; /* effects that follow a shot, 16 for each (func_80036584) */
-extern CVECTOR D_8008F1A0[16];
+
 /* Lights put on the faces round an object, a list for each step of an
    animation: bytes, first how many (after a frame of the object's model in
    D_8008F2A4's), then for each the row and the face, counted from the
    object's, and what it adds.  A row above 0x64 is one before the object's:
    0x100 less. */
-extern u8 *D_8008F2A4[8]; /* model, count, (row, face, red, green, blue)... */
-extern u8 D_8008F2C4[4];
-extern u8 D_8008F2C8[8];
-extern u8 *D_8008F320[8]; /* count, (row, face)... */
-extern u8 *D_8008F370[4]; /* the same */
-extern u8 *D_8008F418[8]; /* count, (row, face, blue)... */
-extern u8 D_8008F45C[]; /* by the object's model */
-extern u8 *D_8008F478[4]; /* count, (row, face, 1: a quarter, 2: half, else: how much more)... */
-extern u8 D_8008F4A0[4];
-extern u8 D_8008F4A4[];
-extern u8 D_8008F4AC[8]; /* the shots a weapon to pick up gives */
-extern u8 D_8008F4B4[]; /* twice: count, (face, row)... */
+u8 D_8007F51C[142] = {
+    18, 28,
+    0xFD, 0, 100, 70, 0,  0xFE, 1, 100, 70, 0,  0xFE, 0xFF, 100, 70, 0,  0xFF, 2, 100, 70, 0,
+    0xFF, 0xFE, 100, 70, 0,  0, 0xFE, 100, 70, 0,  0, 2, 100, 70, 0,  1, 0xFE, 100, 70, 0,
+    1, 2, 100, 70, 0,  2, 0xFF, 100, 70, 0,  2, 1, 100, 70, 0,  3, 0, 100, 70, 0,
+    0xFC, 0, 60, 10, 0,  0xFD, 1, 60, 10, 0,  0xFD, 0xFF, 60, 10, 0,  0xFE, 2, 60, 10, 0,
+    0xFE, 0xFE, 60, 10, 0,  0xFF, 0xFD, 60, 10, 0,  0xFF, 3, 60, 10, 0,  0, 0xFD, 60, 10, 0,
+    0, 3, 60, 10, 0,  1, 0xFD, 60, 10, 0,  1, 3, 60, 10, 0,  2, 0xFE, 60, 10, 0,
+    2, 2, 60, 10, 0,  3, 0xFF, 60, 10, 0,  3, 1, 60, 10, 0,  4, 0, 60, 10, 0
+};
+u8 D_8007F5AC[182] = {
+    19, 36,
+    0xFC, 0, 100, 70, 0,  0xFD, 1, 100, 70, 0,  0xFD, 0xFF, 100, 70, 0,  0xFE, 2, 100, 70, 0,
+    0xFE, 0xFE, 100, 70, 0,  0xFF, 0xFE, 100, 70, 0,  0xFF, 2, 100, 70, 0,  0, 0xFE, 100, 70, 0,
+    0, 2, 100, 70, 0,  1, 0xFE, 100, 70, 0,  1, 2, 100, 70, 0,  2, 0xFE, 100, 70, 0,
+    2, 2, 100, 70, 0,  3, 0xFF, 100, 70, 0,  3, 1, 100, 70, 0,  4, 0, 100, 70, 0,
+    0xFB, 0, 60, 10, 0,  0xFC, 1, 60, 10, 0,  0xFC, 0xFF, 60, 10, 0,  0xFD, 2, 60, 10, 0,
+    0xFD, 0xFE, 60, 10, 0,  0xFE, 0xFD, 60, 10, 0,  0xFE, 3, 60, 10, 0,  0xFF, 0xFD, 60, 10, 0,
+    0xFF, 3, 60, 10, 0,  0, 0xFD, 60, 10, 0,  0, 3, 60, 10, 0,  1, 0xFD, 60, 10, 0,
+    1, 3, 60, 10, 0,  2, 0xFD, 60, 10, 0,  2, 3, 60, 10, 0,  3, 0xFE, 60, 10, 0,
+    3, 2, 60, 10, 0,  4, 0xFF, 60, 10, 0,  4, 1, 60, 10, 0,  5, 0, 60, 10, 0
+};
+KindLight *D_8007F664[KIND_COUNT] = { NULL }; /* what func_80039E50 calls for each kind */
+u16 D_8007F83C[KIND_COUNT] = { 0 }; /* the number of the hint for each kind */
 
-s16 D_8008F4CE; /* the turn from a ship to what it last hit (func_80039BC0) */
-extern KindLight *D_8007F664[KIND_COUNT]; /* what func_80039E50 calls for each kind */
-extern u16 D_8007F83C[KIND_COUNT]; /* the number of the hint for each kind */
+CVECTOR D_8008F1A0[16] = {
+    { 0, 0, 0 }, { 16, 0, 0 }, { 32, 0, 0 }, { 48, 0, 0 },
+    { 64, 64, 0 }, { 128, 128, 0 }, { 128, 128, 64 }, { 80, 128, 128 },
+    { 48, 64, 128 }, { 16, 0, 128 }, { 24, 0, 128 }, { 32, 0, 64 },
+    { 16, 0, 32 }, { 0, 48, 0 }, { 0, 32, 0 }, { 0, 16, 0 }
+};
+u8 D_8008F1E0[27] = {
+    6, 5,
+    0, 0, 100, 70, 0,  0xFF, 0, 60, 10, 0,  1, 0, 60, 10, 0,  0, 0xFF, 60, 10, 0,
+    0, 1, 60, 10, 0
+};
+u8 D_8008F1FC[62] = {
+    6, 12,
+    0xFF, 0, 100, 70, 0,  1, 0, 100, 70, 0,  0, 0xFF, 100, 70, 0,  0, 1, 100, 70, 0,
+    0xFE, 0, 60, 10, 0,  0xFF, 1, 60, 10, 0,  0xFF, 0xFF, 60, 10, 0,  0, 0xFE, 60, 10, 0,
+    0, 2, 60, 10, 0,  1, 0xFF, 60, 10, 0,  1, 1, 60, 10, 0,  2, 0, 60, 10, 0
+};
+u8 D_8008F23C[102] = {
+    17, 20,
+    0xFE, 0, 100, 70, 0,  0xFF, 1, 100, 70, 0,  0xFF, 0xFF, 100, 70, 0,  0, 0xFE, 100, 70, 0,
+    0, 2, 100, 70, 0,  1, 0xFF, 100, 70, 0,  1, 1, 100, 70, 0,  2, 0, 100, 70, 0,
+    0xFD, 0, 60, 10, 0,  0xFE, 1, 60, 10, 0,  0xFE, 0xFF, 60, 10, 0,  0xFF, 2, 60, 10, 0,
+    0xFF, 0xFE, 60, 10, 0,  0, 0xFD, 60, 10, 0,  0, 3, 60, 10, 0,  1, 0xFE, 60, 10, 0,
+    1, 2, 60, 10, 0,  2, 0xFF, 60, 10, 0,  2, 1, 60, 10, 0,  3, 0, 60, 10, 0
+};
+/* model, count, (row, face, red, green, blue)... */
+u8 *D_8008F2A4[8] = {
+    D_8008F1E0, D_8008F1E0, D_8008F1FC, D_8008F23C, D_8007F51C, D_8007F51C, D_8007F5AC, D_8007F5AC
+};
+u8 D_8008F2C4[4] = { 6, 3, 5, 4 };
+u8 D_8008F2C8[8] = { 0, 1, 15, 2, 32, 1, 15, 2 };
+u8 D_8008F2D0[9] = {
+    4,
+    1, 0,  0xFF, 0,  0, 0xFF,  0, 1
+};
+u8 D_8008F2DC[17] = {
+    8,
+    0xFF, 0xFF,  0xFF, 0,  0xFF, 1,  0, 0xFF,  0, 1,  1, 0xFF,  1, 0,  1, 1
+};
+u8 D_8008F2F0[17] = {
+    8,
+    0, 0xFE,  0xFF, 0xFF,  0xFE, 0,  0xFF, 1,  0, 2,  1, 0xFF,  2, 0,  1, 1
+};
+u8 D_8008F304[25] = {
+    12,
+    0xFE, 0xFF,  0xFE, 0,  0xFE, 1,  2, 0xFF,  2, 0,  2, 1,  0xFF, 2,  0, 2,
+    1, 2,  0xFF, 0xFE,  0, 0xFE,  1, 0xFE
+};
+/* count, (row, face)... */
+u8 *D_8008F320[8] = {
+    D_8008F2D0, D_8008F2DC, D_8008F2F0, D_8008F304, D_8008F304, D_8008F2F0, D_8008F2DC, D_8008F2D0
+};
+u8 D_8008F340[11] = {
+    5,
+    0, 0xFF,  0xFF, 0xFE,  0xFE, 0xFF,  0xFE, 0,  0xFE, 1
+};
+u8 D_8008F34C[11] = {
+    5,
+    1, 0,  2, 0xFF,  1, 0xFE,  0, 0xFE,  0xFF, 0xFE
+};
+u8 D_8008F358[11] = {
+    5,
+    0, 1,  1, 2,  2, 1,  2, 0,  2, 0xFF
+};
+u8 D_8008F364[11] = {
+    5,
+    0xFF, 0,  0xFE, 1,  0xFF, 2,  1, 2,  2, 2
+};
+u8 *D_8008F370[4] = { D_8008F340, D_8008F34C, D_8008F358, D_8008F364 }; /* the same */
+u8 D_8008F380[4] = {
+    1,
+    0, 0, 60
+};
+u8 D_8008F384[16] = {
+    5,
+    0, 0, 30,  0xFF, 0, 60,  1, 0, 60,  0, 0xFF, 60,
+    0, 1, 60
+};
+u8 D_8008F394[16] = {
+    5,
+    0, 0, 60,  0xFF, 0, 30,  1, 0, 30,  0, 0xFF, 30,
+    0, 1, 30
+};
+/* this one and D_8008F3F0 have twelve, of which the count takes eight */
+u8 D_8008F3A4[37] = {
+    8,
+    0xFF, 0, 30,  1, 0, 30,  0, 0xFF, 30,  0, 1, 30,
+    0xFE, 0, 60,  0xFF, 1, 60,  0xFF, 0xFF, 60,  0, 2, 60,
+    0, 0xFE, 60,  1, 0xFF, 60,  1, 1, 60,  2, 0, 60
+};
+u8 D_8008F3CC[4] = {
+    1,
+    0, 0, 80
+};
+u8 D_8008F3D0[16] = {
+    5,
+    0, 0, 40,  0xFF, 0, 80,  1, 0, 80,  0, 0xFF, 80,
+    0, 1, 80
+};
+u8 D_8008F3E0[16] = {
+    5,
+    0, 0, 80,  0xFF, 0, 40,  1, 0, 40,  0, 0xFF, 40,
+    0, 1, 40
+};
+u8 D_8008F3F0[37] = {
+    8,
+    0xFF, 0, 40,  1, 0, 40,  0, 0xFF, 40,  0, 1, 40,
+    0xFE, 0, 80,  0xFF, 1, 80,  0xFF, 0xFF, 80,  0, 2, 80,
+    0, 0xFE, 80,  1, 0xFF, 80,  1, 1, 80,  2, 0, 80
+};
+/* count, (row, face, blue)... */
+u8 *D_8008F418[8] = {
+    D_8008F380, D_8008F384, D_8008F3A4, D_8008F394, D_8008F3CC, D_8008F3D0, D_8008F3F0, D_8008F3E0
+};
+u8 D_8008F438[13] = {
+    4,
+    0, 0, 80,  0xFF, 0, 50,  1, 0, 2,  2, 0, 1
+};
+u8 D_8008F448[16] = {
+    5,
+    0, 0, 80,  0, 1, 50,  0xFF, 1, 30,  1, 0, 2,
+    2, 0, 1
+};
+u8 D_8008F458[16] = {
+    5,
+    0, 0, 80,  0, 0xFF, 30,  0, 1, 30,  1, 0, 2,
+    2, 0, 1
+};
+u8 D_8008F468[16] = {
+    5,
+    0, 0, 80,  0, 0xFF, 50,  0xFF, 0xFF, 30,  1, 0, 2,
+    2, 0, 1
+};
+/* count, (row, face, 1: a quarter, 2: half, else: how much more)... */
+u8 *D_8008F478[8] = { D_8008F438, D_8008F448, D_8008F458, D_8008F468 };
+u8 D_8008F498[8] = { 2, 4, 6, 7, 5, 3, 0, 0 }; /* by the object's model, from 0x3C on */
+u8 D_8008F4A0[4] = { 52, 200, 128, 32 };
+u8 D_8008F4A4[8] = { 2, 4, 7, 5, 3, 2, 1, 0 };
+u8 D_8008F4AC[8] = { 5, 8, 10, 10, 7, 6, 8, 15 }; /* the shots a weapon to pick up gives */
+/* twice: count, (face, row)... */
+u8 D_8008F4B4[26] = {
+    4,
+    0, 1,  0, 0xFF,  0xFF, 0,  1, 1,
+    8,
+    0, 2,  1, 1,  2, 0,  1, 0xFF,  0, 0xFE,  0xFF, 1,  0xFE, 0,  0xFF, 0xFF
+};
+s16 D_8008F4CE = 0; /* the turn from a ship to what it last hit (func_80039BC0) */
+s32 D_8008F4D0[2] = { 800, 2000 }; /* not used */
+
 extern u16 D_8007F9B6; /* in the sounds' table */
 
 /* Which of the first ring's sides an angle is on: `unkC0` says where on the
@@ -67,8 +225,8 @@ static inline Object *findFree(Object *object, u32 count) {
 
 /* Effects drawn this frame only, behind an object in its segment's list:
    func_80039E50 starts at the first again. */
-Object *D_800911AC; /* the next free one; not extern: reached through $gp */
-extern Object D_80091640[72];
+static Object *D_800911AC; /* the next free one */
+static Object D_80091640[73]; /* 72 are used */
 
 /* AMOUNT more in one part of a colour, to 0xFF at most; `n` holds it. */
 #define ADD_PART(FACE, PART, AMOUNT) \
@@ -1825,7 +1983,7 @@ void func_800377F8(GameState *state, Object *object, s32 row, s32 side) {
 
     side &= 0xF;
     less = 0xF;
-    width = D_8008F45C[object->model];
+    width = D_8008F498[object->model - 0x3C];
     amount = width << 4;
     for (i = 0; i < 2; i++) {
         ADD_COLOR(faces + side, amount, amount, amount);
