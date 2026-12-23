@@ -4138,7 +4138,7 @@ void func_80033690(GameState *state, s32 shift) {
         state->unk256 = position;
     } else {
         WallTexture *texture = &state->textures[0xE0];
-        u32 *far = &state->texturesFar[0xE0];
+        u32 *far = &state->texturesFar[0xE0].page;
 
         state->unk256 = 0;
         for (i = 0; i < 8; i++) {
@@ -4238,10 +4238,10 @@ void func_80033690(GameState *state, s32 shift) {
                                 func_8003C800(state, 2);
 #endif
                                 if (state->splitScreen) {
-                                    s32 *sound = D_80084144;
+                                    char **text = D_80084144;
 
-                                    func_8003C390(state, *sound, 0x1E00, 1);
-                                    func_8003C390(state, *sound, 0x1E00, 2);
+                                    func_8003C390(state, *text, 0x1E00, 1);
+                                    func_8003C390(state, *text, 0x1E00, 2);
                                 } else {
                                     func_8003C390(state, D_80084144[0], 0x1E00, 0);
                                 }

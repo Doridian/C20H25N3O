@@ -10,6 +10,8 @@ typedef struct HighScore {
 } HighScore;
 SIZE_CHECK(HighScore, 8);
 
+void func_80060208(GameState *state);
+u32 *func_800624FC(u32 *prim, u32 *ot, s32 angle, GameState *state, s32 frame, s32 xy);
 void func_80063D58(GameState *state);
 void func_8006665C(GameState *state);
 void func_800666C8(GameState *state);

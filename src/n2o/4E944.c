@@ -1519,14 +1519,14 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
 
     if (view & 2) {
         delta = state->cameraPosition2;
-        dx = state->unk1DA;
-        dy = -state->unk1DC;
-        turn = state->unk1DE;
+        dx = state->viewTurns[1].x;
+        dy = -state->viewTurns[1].y;
+        turn = state->viewTurns[1].z;
     } else {
         delta = state->cameraPosition;
-        dx = state->unk1D4;
-        dy = -state->unk1D6;
-        turn = state->unk1D8;
+        dx = state->viewTurns[0].x;
+        dy = -state->viewTurns[0].y;
+        turn = state->viewTurns[0].z;
     }
     old = D_8009141C[view];
     D_8009141C[view] = delta;

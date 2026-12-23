@@ -16,6 +16,25 @@ typedef struct PrimTile {
 } PrimTile;
 SIZE_CHECK(PrimTile, 0x10);
 
+/* a face of the tunnel close to the camera (func_8003E4FC) */
+typedef struct WallPrims {
+    PrimGT4 quad;
+    PrimGT3 triangle;
+} WallPrims;
+SIZE_CHECK(WallPrims, 0x5C);
+
+/* the same in four parts (func_8003E9B8) */
+typedef struct WallQuads {
+    PrimGT4 quads[4];
+} WallQuads;
+SIZE_CHECK(WallQuads, 0xD0);
+
+/* A row of shownFaces, as what draws the tunnel gets it. */
+typedef struct WallRow {
+    Face sides[RING_POINTS];
+} WallRow;
+SIZE_CHECK(WallRow, 0x80);
+
 /* The game's flags with which it stands still */
 #if VERSION_EU
 #define FLAGS_STILL 0x6DB
@@ -73,8 +92,23 @@ void func_8003F758(GameState *state, s32 shift);
 #if VERSION_EU
 void func_8003FDEC_eu(GameState *state, u32 row);
 #endif
-u32 *func_80040CA0(GameState *state, u32 *prim, u32 *ot, u32 frame);
+void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view);
+s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment);
+void func_80040AEC(s32 roll, s32 yaw, s32 pitch, MATRIX *m);
+u32 *func_80040CA0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 frame);
 void func_80041FD8(u32 *prim, s32 middle, s32 amount, s32 xy0, s32 xy1, s32 xy2, s32 xy3);
 void func_800420EC(u32 *prim, s32 middle, s32 amount, s32 xy0, s32 xy1, s32 xy2);
+u32 *func_8003E4FC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *far, u32 *ot, WallRow *faces, s32 right,
+                   s32 left);
+u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
+                   s32 right, s32 left);
+u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *far, u32 *ot, WallRow *faces, s32 amount,
+                   s32 right, s32 left, s32 center);
+u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
+                   s32 amount, s32 right, s32 left, s32 away);
+u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed, u32 view);
+u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed, u32 view);
+u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift, u32 view);
+u32 *func_80044F14(GameState *state, u32 *prim, DisplayBuffer *buffer);
 
 #endif /* N2O_1AE4C_H */
