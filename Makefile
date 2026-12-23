@@ -92,7 +92,12 @@ TRACK1    = $(V_BUILD)/n2o.$(VERSION).01.bin
 CUE       = $(V_BUILD)/n2o.$(VERSION).cue
 CHECKSUM  = $(V_BUILD)/CHECKSUM.BIN
 exe_out   = $(V_BUILD)/$(1)/$(EXE_$(1)_$(VERSION))
-ALL_EXES  = $(foreach p,$(PROGS),$(call exe_out,$(p)))
+# us's disc has a second build of boot (docs/LAYOUT.md, "us's leftover
+# SLES_008.09"): the same objects but for the C, compiled with LEFTOVER.
+LEFTOVER_us  := SLES_008.09
+LEFTOVER     := $(LEFTOVER_$(VERSION))
+LEFTOVER_OUT  = $(if $(LEFTOVER),$(V_BUILD)/boot/$(LEFTOVER))
+ALL_EXES  = $(foreach p,$(PROGS),$(call exe_out,$(p))) $(LEFTOVER_OUT)
 
 # splat writes the linker script; every object it names is built below.
 O_FILES  := $(shell grep -o 'build/[^ ()]*\.o' $(LD_SCRIPT) 2>/dev/null | sort -u)
@@ -108,7 +113,7 @@ ASSET_LIBS = build/tools/libpack.so build/tools/libvag.so build/tools/libmovie.s
 
 each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=$$p $(1); done
 
-.PHONY: all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
+.PHONY: leftover all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
 	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
 	move-check always \
 	shift-build shift-check \
@@ -154,8 +159,9 @@ extract-prog:
 find-abs: exes
 	$(call each,find-abs-prog)
 
-find-abs-prog: $(ELF)
+find-abs-prog: $(ELF) $(if $(filter boot,$(PROG)),$(LEFTOVER_OUT))
 	$(PYTHON) $(TOOLS_DIR)/find_abs.py $(VERSION) $(ELF)
+	$(if $(filter boot,$(PROG)),$(if $(LEFTOVER),$(PYTHON) $(TOOLS_DIR)/find_abs.py $(VERSION) $(BUILD_DIR)/leftover.elf))
 
 # how much of each program's text and data is C (docs/DECOMPILING.md)
 progress: exes
@@ -199,6 +205,7 @@ layout-check:
 # the originals (config/<prog>/<v>.yaml's sha1).
 exes:
 	$(call each,exe)
+	$(if $(LEFTOVER),@$(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=boot leftover)
 
 exe: $(EXE_OUT)
 
@@ -247,6 +254,27 @@ ifeq ($(SHIFT),0)
 	@echo "$$(grep '^sha1:' $(CONFIG) | cut -d' ' -f2)  $@" | sha1sum -c --quiet && echo "$@: OK"
 endif
 
+ifeq ($(PROG),boot)
+LEFTOVER_OBJ = $(OBJ_DIR)/leftover/2F1C.c.o
+leftover: $(LEFTOVER_OUT)
+
+$(LEFTOVER_OBJ): src/boot/2F1C.c $(OBJ_DIR)/src/boot/2F1C.c.o
+	@mkdir -p $(dir $@)
+	$(CPP) $(CPPFLAGS) -DLEFTOVER=1 $< | $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
+		| $(MASPSX) $(MASPSX_FLAGS) | $(AS) $(ASFLAGS) -o $@
+
+$(BUILD_DIR)/leftover.elf: $(O_FILES) $(LEFTOVER_OBJ) $(LINK_LD) $(UNDEF)
+	sed 's|$(OBJ_DIR)/src/boot/2F1C.c.o|$(LEFTOVER_OBJ)|' $(LINK_LD) > $(@:.elf=.ld)
+	$(LD) -EL $(addprefix -T ,$(UNDEF)) \
+		-T $(@:.elf=.ld) -Map $(@:.elf=.map) --no-check-sections --emit-relocs -o $@
+
+$(BUILD_DIR)/$(LEFTOVER): $(BUILD_DIR)/leftover.elf $(TOOLS_DIR)/psxexe.py $(CONFIG)
+	$(PYTHON) $(TOOLS_DIR)/psxexe.py $(VERSION) $< $@ --fit --area Europe
+ifeq ($(SHIFT),0)
+	@cd $(@D) && sha1sum -c --quiet $(CURDIR)/config/boot/leftover.$(VERSION).sha1 && echo "$@: OK"
+endif
+endif
+
 # The disc: the data track rebuilt from assets/disc/ with the built
 # executables in it, the audio tracks as they are, and a cue sheet naming
 # them; every track sha1-checked (build/<v>/n2o.<v>.cue is the image).
@@ -266,7 +294,7 @@ $(CHECKSUM): $(TOOLS_DIR)/checksum.py assets/disc/layout.yaml $(GAME_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/checksum.py $(VERSION) $@ $(if $(GAME_STAMP),$(foreach f,$(SUMMED),$(f)=$(GAME_FILES)/$(f)))
 
 $(TRACK1): $(ALL_EXES) $(CHECKSUM) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml $(GAME_STAMP)
-	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(if $(GAME_STAMP),--files $(GAME_FILES)) CHECKSUM.BIN=$(CHECKSUM) $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p)))
+	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(if $(GAME_STAMP),--files $(GAME_FILES)) CHECKSUM.BIN=$(CHECKSUM) $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p))) $(if $(LEFTOVER),$(LEFTOVER)=$(LEFTOVER_OUT))
 
 $(CUE): $(TRACK1) n2o.$(VERSION).sha1
 	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(V_BUILD) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)

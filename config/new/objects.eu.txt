@@ -14,7 +14,7 @@
 800                  80021500 -        -        -        -        -         # handwritten: the unpacker, boot's
 AEC                  800217EC 8004BA08 8002F9E0 -        -        8004C52C  # the game's first function
 1420                 80022124 8004BB28 80034744 -        -        -         # .data and .rdata start again between func_new_80021F7C and func_new_80022224; the empty printf and puts end the object before, as in boot; link 7.00, chance 5.32
-1E54                 80022B48 -        80034774 -        -        -         # .data: 8005EBA0 on is only used from here on, what is below it not (but 8005EB84); starts in 800226CC-80022BEC, and nothing before calls this or the next; link 1.00, chance 13.00
+1E54                 80022B48 8004BB60 80034770 -        -        8004C59C  # .data: 8005EBA0 on is only used from here on, what is below it not (but 8005EB84); starts in 800226CC-80022BEC, and nothing before calls this or the next; link 1.00, chance 13.00
 none3/none3          80023EB4 -        -        -        -        8004C51C  # lib_objects: NONE3.OBJ NONE3.OBJ
 libapi/c68           80023EF0 -        -        -        -        -         # lib_objects: LIBAPI.LIB C68.OBJ
 libapi/a36           80023F00 -        -        -        -        -         # lib_objects: LIBAPI.LIB A36.OBJ

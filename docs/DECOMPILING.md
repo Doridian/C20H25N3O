@@ -148,8 +148,6 @@ nothing.
   6/5 as large in eu: `PER_FRAME(0x28)` (include/game/timing.h).
 - **Kinds of objects.** eu has one more, 0x2E: write `KIND_...` or
   `KIND(0x58)` with us's number (include/game/object.h).
-- An object whose C is only us's yet is named in `NOT_YET_C`
-  (tools/layout.py): eu's build takes its asm. Now that is `new`'s three.
 
 ## Data
 
@@ -262,7 +260,8 @@ move a register) may go in when nothing else matches, marked where it is:
 
 `make progress` counts them, so that they can be removed later. A fake never
 changes what the program does; if it would on a PC, the correct code stands
-beside it under `#ifdef TARGET_PC`. There is none yet.
+beside it under `#ifdef TARGET_PC`. There is one: `do { tag = ...; } while (0);`
+in eu's `func_new_80022EC8`.
 
 ## Pitfalls
 
@@ -314,6 +313,14 @@ Found in this game's functions:
 - **Struct copies**: `lwl`/`lwr` and `swl`/`swr` are an assignment of a struct
   that is aligned to less than 4 (a `CdlLOC`, a `RECT`); several loads, then
   several stores are one of a larger struct.
+- **The scheduler keeps the source's order**, but for a variable that is set
+  only once in the function: that is set right before its use. A constant
+  loaded early, or a store that stays early, means a variable that is set
+  again elsewhere (eu's `func_new_80022EC8`).
+- **Two registers swapped**: which variable gets the first one goes by its
+  uses against the length of its life. Using a variable again for a later
+  value, or a copy the compiler drops, changes that; so does `do { ... }
+  while (0)`, in which a use counts double.
 - **Empty and constant functions** are real: `s32 printf(char *, ...) {
   return 0; }`.
 - **An initializer's strings come out last to first.** Name them, in order,

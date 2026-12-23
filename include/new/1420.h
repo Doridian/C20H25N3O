@@ -5,6 +5,14 @@
 #include "common.h"
 #include "new/state.h"
 
+/* the buttons in what func_new_800221AC returns (1: pressed; the high half is
+   set when no controller answers) and in TapBuffer (0: pressed) */
+#define PAD_CROSS 0x4000
+#define PAD_CIRCLE 0x2000
+#define PAD_LEFT 0x0080
+#define PAD_RIGHT 0x0020
+#define PAD_START 0x0008
+
 void func_new_80022120(NewState *state);
 void func_new_8002218C(void);
 u32 func_new_800221AC(NewState *state);

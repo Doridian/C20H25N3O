@@ -8,7 +8,7 @@ of the game's code or data is in this repository.
 Both releases' discs rebuild byte for byte: the data track from its files,
 and the game's three programs from C and disassembled code in which every
 address is symbolic. Psy-Q's libraries (4.1) are identified and named. The
-two small programs, `boot` and (for us) `new`, are C; the game itself,
+two small programs, `boot` and `new`, are C; the game itself,
 `n2o`, has only its first functions. docs/ROADMAP.md has the plan.
 
 ## Discs
