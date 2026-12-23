@@ -5,5 +5,6 @@
 #include "game/state.h"
 
 void func_800355AC(GameState *state, Object *object, s32 player);
+void func_800357E4(GameState *state, s32 side, s32 kind);
 
 #endif /* N2O_146A4_H */

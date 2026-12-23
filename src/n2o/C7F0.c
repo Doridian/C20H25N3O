@@ -2,6 +2,7 @@
 #include "game/object.h"
 #include "game/state.h"
 #include "game/timing.h"
+#include "n2o/34594.h"
 #include "n2o/83C.h"
 #include "n2o/146A4.h"
 #include "n2o/1AE4C.h"
@@ -10,12 +11,16 @@
 
 extern UnkStruct_8008ED64 D_8008ED64[8];
 extern s16 D_8008ED94[0x10];
+extern Object *D_8008EEE8[4];
+extern u8 *D_8008EEF8[30];
+extern Object D_8007ED1C[4 * 16];
 extern u16 D_8008EEB8[4];
 s32 D_8008EED8;
 u16 D_8008EEDC;
 u16 D_8008EEDE;
 u16 D_8008EEE0;
 s32 D_8008EEE4;
+s32 D_8009119C;
 
 /* the first free one of count objects, or 0 */
 Object *func_8002D4F0(Object *object, u32 count) {
@@ -2031,6 +2036,7 @@ void func_8003145C(Object *object, GameState *state, s32 shift) {
         }
         do {
             Object *new;
+            s32 kind;
 
             if (unkE != 0) {
                 break;
@@ -2219,19 +2225,328 @@ void func_80031A04(Object *object, GameState *state, s32 shift) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031B38);
+void func_80031B38(Object *object, s32 shift) {
+    s32 height = object->unk8;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031B50);
+    height += 0x163 << shift;
+    object->unk8 = height;
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031BF8);
+Object *func_80031B50(GameState *state, Object *object) {
+    Object *nearest = NULL;
+    s32 best = 0x1000;
+    s32 i;
+    s32 angle = object->angle;
+    s32 position = object->position;
+    s32 tunnelLength = state->tunnelLength;
+    Object *other;
+    s32 flags;
+    s32 turn;
+    s32 otherPosition;
+    s32 distance;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031F48);
+    for (i = 2, other = &state->objects[2]; i < OBJECT_COUNT; i++, other++) {
+        flags = other->flags;
+        turn = other->angle;
+        if (flags & OBJECT_USED) {
+            turn &= 0xFFF;
+            otherPosition = other->position;
+            if (turn > 0x800) {
+                turn = 0x1000 - angle;
+            }
+            if (turn < best && (flags & 0x20) && other->kind != KIND_COIN) {
+                distance = otherPosition - position;
+                if (distance < 0) {
+                    distance += tunnelLength;
+                }
+                if ((u32) distance < 0x2C00) {
+                    best = turn;
+                    nearest = other;
+                }
+            }
+        }
+    }
+    return nearest;
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80031FA8);
+void func_80031BF8(Object *object, GameState *state, s32 shift) {
+    s32 frames = object->unkA;
+    s32 timer = object->unk8;
+    u32 unk5 = object->unk5;
+    s32 speed = state->unk78;
+    u32 trail;
+    s32 position;
+    s32 angle;
+    s32 turn;
+    s32 distance;
+    s32 hitPosition;
+    Object *target;
+    Object **slot;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80032138);
+    trail = (u32) frames >> 8;
+    timer += 1 << shift;
+    frames &= 0xFF;
+    slot = &D_8008EEE8[(unk5 & 6) >> 1];
+    target = *slot;
+    position = object->position;
+    frames += 1 << shift;
+    if (target == NULL) {
+        *slot = func_80031B50(state, object);
+    }
+    if ((u32) timer >= BY_VERSION(0x15, 0x19)) {
+        if (!(unk5 & 8)) {
+            speed += PER_FRAME(0x78);
+            if (target != NULL) {
+                if (target->flags & OBJECT_USED) {
+                    distance = target->angle;
+                    angle = object->angle;
+                    turn = distance - angle;
+                    turn &= 0xFFF;
+                    if (turn >= 0x800) {
+                        turn -= 0x1000;
+                    }
+                    if (turn > PER_FRAME(0x28)) {
+                        turn = PER_FRAME(0x28);
+                    }
+                    if (turn < -PER_FRAME(0x28)) {
+                        turn = -PER_FRAME(0x28);
+                    }
+                    object->angle = angle + turn;
+                    distance = target->position;
+                    angle = object->position;
+                    turn = state->tunnelLength;
+                    distance -= angle;
+                    if (distance < 0) {
+                        distance += turn;
+                    }
+                    if ((u32) distance > 0x3000) {
+                        *slot = NULL;
+                    }
+                } else {
+                    *slot = NULL;
+                }
+            }
+        } else if (trail & 0x10) {
+            speed = 0;
+        }
+    } else {
+        turn = object->angle;
+        if ((object->flags & 0xF) == 3) {
+            turn -= PER_FRAME(0xA);
+        } else {
+            turn += PER_FRAME(0xA);
+        }
+        object->angle = turn;
+    }
+    if ((u32) timer >= BY_VERSION(0xAE, 0x99)) {
+        object->flags = 0;
+        return;
+    }
+    if (!(unk5 & 8)) {
+        if ((u32) frames >= BY_VERSION(6, 5)) {
+            Object *new;
+            s32 index;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80032194);
+            frames -= BY_VERSION(6, 5);
+            trail++;
+            trail &= 0xF;
+            index = unk5 & 6;
+            D_8008EEE8[index >> 1] = NULL;
+            new = &D_8007ED1C[(index << 3) + trail];
+            new->unk8 = timer;
+            unk5 = object->angle;
+            new->kind = KIND(0x62);
+            new->position = position;
+            new->unkA = 0;
+            new->angle = unk5;
+        }
+        target = func_80030FB0(object, &state->objects[32], 0x68, D_8008EEDE | (0x320 << 16), 0x20, 1);
+        if (target != NULL) {
+            Object *new;
+            s32 newAngle;
+
+            func_8004DB58(state, 0x36, target, 0);
+            hitPosition = target->position;
+            func_8003CF7C(state, target, (object->unk5 & 1) | 4);
+            trail |= 0x10;
+            object->unk5 |= 8;
+            new = func_8002D4F0(object + 2, 0xA);
+            if (new != NULL) {
+                newAngle = object->angle;
+                new->flags = OBJECT_USED;
+                new->position = hitPosition;
+                new->unk8 = 0;
+                new->kind = KIND(0x5B);
+                new->model = 0;
+                new->unk5 = 0;
+                new->angle = newAngle;
+            }
+        }
+    } else {
+        if ((u32) frames >= BY_VERSION(6, 5)) {
+            unk5 += 0x10;
+            frames -= BY_VERSION(6, 5);
+            if (unk5 >= 0x100) {
+                object->flags = 0;
+            }
+            object->unk5 = unk5;
+        }
+    }
+    do {
+        object->unkA = frames | (trail << 8);
+    } while (0); /* fake: keeps the load of speed behind the store */
+    position += speed;
+    turn = state->tunnelLength;
+    if (shift != 0) {
+        position += speed;
+    }
+    if (position >= turn) {
+        position -= turn;
+    }
+    object->unk8 = timer;
+    object->position = position;
+}
+
+void func_80031F48(Object *object, GameState *state, s32 shift) {
+    s32 speed = object->unkA;
+    s32 tunnelLength = state->tunnelLength;
+    s32 timer;
+    s32 next;
+
+    if (speed != 0) {
+        speed--;
+    }
+    timer = object->unk8;
+    next = timer + 1;
+    if (shift != 0) {
+        if (speed != 0) {
+            speed--;
+        }
+    }
+    timer = next + shift;
+    object->unkA = speed;
+    next = object->position;
+    speed += next;
+    if (speed >= tunnelLength) {
+        speed -= tunnelLength;
+    }
+    object->position = speed;
+    if (timer >= PER_FRAME(100)) {
+        object->flags = 0;
+    }
+    object->unk8 = timer;
+}
+
+void func_80031FA8(Object *object, GameState *state, s32 shift) {
+    s32 speed = object->unkA;
+    s32 timer = object->unk8;
+    s32 tunnelLength;
+    s32 *effect;
+    s32 x;
+    s32 life; /* first what the effect is */
+    Object *new;
+
+    if (speed != 0) {
+        speed--;
+    }
+    tunnelLength = state->tunnelLength;
+    object->unkA = speed;
+    if (shift != 0) {
+        speed <<= 1;
+        timer++;
+    }
+    speed += object->position;
+    timer++;
+    if (speed >= tunnelLength) {
+        speed -= tunnelLength;
+    }
+    object->position = speed;
+    effect = &state->unk284;
+    if (state->splitScreen != 0) {
+        if (object->unk5 & 1) {
+            effect = &state->unk32C;
+        }
+    }
+    if (timer >= PER_FRAME(100)) {
+        object->flags = 0;
+        *effect = 0;
+    } else {
+        life = (func_800566D4(timer << 8) + 0x1000) * (PER_FRAME(100) - timer);
+        *effect = (u32) life >> 13;
+    }
+    object->unk8 = timer;
+    if ((timer & 7) == 3 && timer < 0x37) {
+        new = func_8002D4F0(&state->objects[22], 0x72);
+        if (new != NULL) {
+            new->model = 0x58;
+            new->kind = KIND(0x46);
+            new->unk8 = 2;
+            new->unk5 = 0;
+            x = state->seed * 1509 + 41;
+            state->seed = x;
+            x &= 0x1FF;
+            x -= 0x100;
+            life = (x & 0x1F) + PER_FRAME(100);
+            life -= timer;
+            x += object->angle;
+            new->unkA = life;
+            new->position = speed;
+            new->flags = OBJECT_USED | 0x200;
+            new->angle = x;
+        }
+    }
+}
+
+void func_80032138(Object *object, s32 shift) {
+    s32 timer = object->unkA;
+    s32 height = timer;
+
+    timer -= 1 << shift;
+    if (height < 0x20) {
+        if (height > 0) {
+            height <<= 2;
+        } else {
+            object->flags = 0;
+            height = 0;
+        }
+    } else {
+        if (height & 0x10) {
+            height = ~height;
+        }
+        height &= 0xF;
+        height <<= 1;
+        height += 0x40;
+    }
+    object->unk8 = height;
+    object->unkA = timer;
+}
+
+void func_80032194(Object *object, GameState *state, s32 shift) {
+    s32 position = object->position;
+    s32 speed = object->unkA;
+    s32 timer = object->unk8;
+    s32 tunnelLength = state->tunnelLength;
+
+    position += speed;
+    timer--;
+    if (shift != 0) {
+        position += speed;
+        if (timer != 0) {
+            timer--;
+        }
+    }
+    if (position >= tunnelLength) {
+        position -= tunnelLength;
+    }
+    if (position < 0) {
+        position = 0;
+    }
+    if (timer == 0) {
+        object->flags = 0;
+    }
+    object->position = position;
+    object->unk8 = timer;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800321F0);
 
