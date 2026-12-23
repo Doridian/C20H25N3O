@@ -17,7 +17,7 @@
  * --wav: writes PREFIX.emu.wav, PREFIX.ours.wav (the compared range);
  * --from/--to: the frames whose output is compared (default all).
  *
- * The emulator (PCSX-ReARMed's dfsound) is not the hardware; port/spu/README.md
+ * The emulator (PCSX-ReARMed's dfsound) is not the hardware; FutureTankSR's port/spu/README.md
  * says where and how much the two differ.  Exit status: 1 if sound RAM's
  * sample area ever differs, else 0.
  */
@@ -71,7 +71,7 @@ static void cd_input(void *ctx, int16_t out[2]) {
 }
 
 /* XA: resampled to 44100 Hz linearly (the CD-ROM's own XA resampler is not
-   the SPU's business: port/spu/README.md) */
+   the SPU's business: FutureTankSR's port/spu/README.md) */
 static double xa_phase;
 static int16_t xa_last[2];
 static void xa_push(const int16_t *pcm, unsigned n, int stereo, unsigned freq) {

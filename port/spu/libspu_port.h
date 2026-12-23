@@ -38,12 +38,12 @@ size_t libspu_port_ahead(void);
 /* calls the callbacks of the interrupts since the last call (a transfer's
    end, SpuSetTransferCallback; the SPU's IRQ, SpuSetIRQCallback).  A
    transfer is over at once here, but on the PlayStation the call that starts
-   it returns first, and 119FC's queue depends on that: so the callbacks come
+   it returns first, which its caller may depend on: so the callbacks come
    from here, at VSync, in port_idle() and between the samples rendered.
    1 when there was one. */
 int libspu_port_poll(void);
-/* --timing: from now on the host makes those callbacks itself, when an
-   emulator's came (port/host/timing.c), and none comes from here */
+/* an emulator's timing followed (port.h): from now on the host makes those
+   callbacks itself, when the emulator's came, and none comes from here */
 void libspu_port_callbacks_by_host(void);
 void libspu_port_transfer_callback(void);
 void libspu_port_irq_callback(void);

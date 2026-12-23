@@ -772,7 +772,7 @@ int nt_selftest(double timeout_s) {
 int nt_selftest(double timeout_s) { (void)timeout_s; return -1; }
 #endif
 
-#else /* no transport: --netplay says so (netplay.c) */
+#else /* no transport */
 
 #include "rtc.h"
 

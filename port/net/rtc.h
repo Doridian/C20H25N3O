@@ -2,7 +2,7 @@
  * From FutureTankSR's port/net/rtc.h, which is Fuse64's (the same author:
  * NOTICES.md).
  *
- * The netplay transport (docs/NETPLAY.md, "The transport"): WebRTC data
+ * The netplay transport (FutureTankSR's docs/NETPLAY.md, "The transport"): WebRTC data
  * channels to every other peer of a room, found and connected through a
  * signaling server that speaks matchbox's protocol (matchbox_server, or
  * port/tools/signal_server.py).  Natively it is libdatachannel's C API

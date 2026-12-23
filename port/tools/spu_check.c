@@ -1,5 +1,5 @@
 /* C20H25N3O: what the port feeds its SPU against what the original does
- * in an emulator, frame by frame (make port-check).
+ * in an emulator, frame by frame.
  *
  *   spu_check [--frames A-B] [--list N] [--known FILE] EMU.spulog PORT.spulog
  *

@@ -1041,8 +1041,7 @@ s32 CD_initvol(void) {
 /* the last sector the drive gave the CPU, `size` words of it: its 2048
    data bytes (2340 from the header on with CdlModeSize1, 2328 from the
    data on with CdlModeSize0), on from where the last call left off in the
-   same sector, as the data FIFO reads (CA7C and 78EC8 take the header, the
-   data and the rest by three calls) */
+   same sector, as the data FIFO reads */
 s32 CdGetSector(void *madr, s32 size) {
     uint32_t v = 1, nw;
     size_t off = (cd_mode & CdlModeSize1) && !(cd_mode & CdlModeSize0) ? 12 : 24;

@@ -2,11 +2,11 @@
  * From FutureTankSR's port/net/session.h, which is Fuse64's (the same
  * author: NOTICES.md); only the packets' magic is this game's.
  *
- * The netplay session (docs/NETPLAY.md): the players' inputs exchanged
+ * The netplay session (FutureTankSR's docs/NETPLAY.md): the players' inputs exchanged
  * frame by frame over an unreliable, unordered link, and the peers' state
  * hashes compared.  It knows nothing of the transport: the host gives it
  * each packet that arrived (ns_receive) and sends what it makes
- * (ns_packet), through port/net/link.c (port/net/netplay.c).
+ * (ns_packet), through port/net/link.c.
  *
  * A mesh: every peer sends its own player's inputs to every other peer.
  * Frames are counted from the session's start (0), and the first `delay`
@@ -18,7 +18,7 @@
  * newest frame the sender has of the receiver's, and the sender's latest
  * state hashes, so a lost packet costs nothing but time.
  *
- * Rollback (phase 4, port/host/rollback.c) plays ahead of the pads with
+ * Rollback plays ahead of the pads with
  * predicted ones (ns_predict: a player's last pad repeated) and plays the
  * frames again once the real ones differ; a frame is confirmed when every
  * player's pad for it has come (ns_confirmed), and only confirmed frames'

@@ -1,4 +1,4 @@
-# The online match's transport (docs/NETPLAY.md, "The transport"): WebRTC
+# The online match's transport (FutureTankSR's docs/NETPLAY.md, "The transport"): WebRTC
 # data channels and the signaling server's websocket, through libdatachannel
 # (MPL-2.0: NOTICES.md), or in the page the browser's own behind the same C
 # API (net/web).  Included by port/CMakeLists.txt.  From FutureTankSR's

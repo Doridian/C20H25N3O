@@ -228,7 +228,7 @@ NetLink *nl_room(const NetRoom *room, const NetSim *sim, char *err, size_t errle
     size_t n = strlen(room->server);
 
     if (!nl_rooms()) {
-        snprintf(err, errlen, "this build can't play online (PORT_NETPLAY; docs/NETPLAY.md)");
+        snprintf(err, errlen, "this build can't play online (PORT_NETPLAY; FutureTankSR's docs/NETPLAY.md)");
         return NULL;
     }
     if ((strncmp(room->server, "ws://", 5) != 0 && strncmp(room->server, "wss://", 6) != 0) || n > 400) {

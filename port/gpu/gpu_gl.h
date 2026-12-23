@@ -1,6 +1,6 @@
 /* C20H25N3O: the accelerated renderer, OpenGL 3.3 core or OpenGL ES 3.0
  * (WebGL 2), a PsxRenderer like the software one (gpu.h; FutureTankSR's
- * port/gpu/README.md, "The GL renderer", explains it at length).
+ * FutureTankSR's port/gpu/README.md, "The GL renderer", explains it at length).
  *
  * VRAM is two images on the graphics card: the native one (1024x512, 16 bits
  * a pixel, the texture every primitive samples its texels and CLUTs from)

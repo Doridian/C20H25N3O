@@ -3,7 +3,7 @@
  *
  * The packet, little-endian:
  *
- *   0  'M' 'J' 1 sender        magic, version, the sender's player
+ *   0  'N' '2' 1 sender        magic, version, the sender's player
  *   4  u32 ack                 the sender has the receiver's inputs for every frame below ack
  *   8  u32 first               the sender's inputs from this frame ...
  *   12 u8 count, u8 nhash, s8 adv, 0  ... count of them, and nhash hashes; adv: the

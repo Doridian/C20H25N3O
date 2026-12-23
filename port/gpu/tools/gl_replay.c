@@ -1,5 +1,5 @@
-/* C20H25N3O: the GL renderer's check, make gl-check (docs/PORT.md, "The
- * renderers").  Feeds a recording of what the GPU is fed (the port's own
+/* C20H25N3O: the GL renderer's check, of the test `replay` (docs/PORT.md,
+ * "Tests").  Feeds a recording of what the GPU is fed (the port's own
  * --gpulog, or an emulator's in the same format) to two front ends at once,
  * one drawing with the software renderer (the reference) and one with the GL
  * renderer, in an offscreen context (SDL's offscreen video driver: EGL, no

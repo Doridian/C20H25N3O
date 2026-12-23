@@ -85,7 +85,7 @@ int libgpu_port_log_open(const char *path);
 void libgpu_port_log_frame(uint32_t frame);
 void libgpu_port_log_close(void);
 
-/* The host's timing (FutureTankSR's --timing, port/host/timing.c): when
+/* The host's timing (FutureTankSR's --timing): when
    set, fn(call, &value) is called at the start of each of these calls of
    the game's, DrawSync() returning the value if fn returns non-zero, and
    the DrawSyncCallback() function is no longer called at the end of each

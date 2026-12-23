@@ -4,7 +4,7 @@
  *
  * The part of libdatachannel's C API (rtc/rtc.h) that port/net/rtc.c uses,
  * for WebAssembly, where it is the browser's WebRTC and WebSocket
- * (port/net/web/rtc_web.ts and rtc_web.c; docs/NETPLAY.md, "The transport").
+ * (port/net/web/rtc_web.ts and rtc_web.c; FutureTankSR's docs/NETPLAY.md, "The transport").
  * The names, the callbacks' arguments and the meanings are libdatachannel's
  * (MPL-2.0: NOTICES.md); the structs hold only the fields rtc.c sets, so
  * their layout is this file's own.  datachannel-wasm, the same author's

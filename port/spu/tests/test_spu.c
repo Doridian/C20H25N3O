@@ -150,7 +150,7 @@ static void test_libspu_init(void) {
     libspu_port_init(spu);
     init_hash = 2166136261u;
     libspu_port_set_trace(init_trace, NULL);
-    _SpuInit(0); /* SpuInit, and the game's func_80071CF8 */
+    _SpuInit(0); /* SpuInit */
     libspu_port_set_trace(NULL, NULL);
     CHECK(init_writes == 181);
     CHECK(init_hash == 0x25CC3019u);

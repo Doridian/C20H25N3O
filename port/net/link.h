@@ -1,7 +1,7 @@
 /* C20H25N3O: how a match's messages get to the other player
-   (docs/NETPLAY.md, "The link"): whole messages, which may be lost, come
+   (FutureTankSR's docs/NETPLAY.md, "The link"): whole messages, which may be lost, come
    late, twice or out of order.  What needs more than that repeats itself
-   (session.c, netplay.c).
+   (session.c).
 
    Two kinds: a room on a signaling server, whose players are connected to
    each other by WebRTC (rtc.c); and for the tests, UDP between two processes

@@ -3,7 +3,7 @@
 //
 // libdatachannel's C API (port/net/web/rtc/rtc.h) over the browser's
 // RTCPeerConnection, RTCDataChannel and WebSocket, for port/net/rtc.c on the
-// page (docs/NETPLAY.md, "The transport"; emcc --js-library).  After
+// page (FutureTankSR's docs/NETPLAY.md, "The transport"; emcc --js-library).  After
 // datachannel-wasm's binding (the same author's as libdatachannel's).
 //
 // Every peer connection, data channel and websocket is an id, as in

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A signaling server that speaks matchbox's protocol (docs/NETPLAY.md,
-"The transport"), for the netplay tests and a match on one's own network:
+"""A signaling server that speaks matchbox's protocol (FutureTankSR's docs/NETPLAY.md,
+"The transport"), for the online tests and a match on one's own network:
 matchbox_server's full-mesh rooms, in Python's standard library alone.
 From FutureTankSR's port/tools, which is Fuse64's (the same author:
 NOTICES.md).

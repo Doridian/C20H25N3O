@@ -36,8 +36,7 @@ static void (*drawsync_cb)(void);
 static s32 graph_debug, video_mode;
 
 /* the end of every ordering table ClearOTag()/ClearOTagR() make, two
-   primitives of this game's libgpu (its data, D_8009DEB0 and D_8009DE9C in
-   us, linked by both functions): a copy within VRAM of the 2 by 512 pixels
+   primitives of N2O's libgpu (n2o's data, D_80085BAC and D_80085B98 in us): a copy within VRAM of the 2 by 512 pixels
    at 0,0 onto themselves (a height of 0 is 512), then 4 no-ops, whose next
    is the end. */
 typedef struct OtEnd {

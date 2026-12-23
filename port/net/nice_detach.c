@@ -13,7 +13,7 @@
  * the stream is gone (a peer's close_notify, its last packets) has the
  * loop's thread call NULL; and one already being dispatched when the
  * closure is freed calls through the freed closure.  Either crashes the
- * process at exit, in component_io_cb (docs/NETPLAY.md, "The
+ * process at exit, in component_io_cb (FutureTankSR's docs/NETPLAY.md, "The
  * transport").
  *
  * The executable's nice_agent_attach_recv comes before libnice's

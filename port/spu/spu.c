@@ -1038,7 +1038,7 @@ PsxSpu *psxspu_create(void) {
     return spu;
 }
 
-/* the whole state's size (a snapshot's: port/host/rollback.c) */
+/* the whole state's size (to keep it and put it back) */
 size_t psxspu_state_size(void) {
     return sizeof(PsxSpu);
 }

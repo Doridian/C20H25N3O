@@ -1,5 +1,5 @@
 /* The GTE's precise path for rendering, beside the bit-exact one
-   (port/gte/README.md, "The precise path").
+   (FutureTankSR's port/gte/README.md, "The precise path").
 
    The game's GTE (gte_macros.c, libgte.c) stays bit-exact: what RTPS and
    RTPT give is what the game keeps and its simulation uses.  Beside it, a

@@ -142,7 +142,7 @@ extern int port_card_timing;
 extern int port_drive_timing;
 
 /* ---- an emulator's timing followed (port/psyq/timing.c: none is, so far) ----
-   With --timing (make port-check), the libraries take a call's answer, and
+   For the game's C checked against an emulator's run, the libraries take a call's answer, and
    when a callback comes, from an emulator's run in place of the port's own. */
 enum {
     PORT_T_VSYNC, PORT_T_DRAWSYNC, PORT_T_CDSYNC, PORT_T_CDREADY, PORT_T_CDCONTROL, PORT_T_CDCONTROLF,
