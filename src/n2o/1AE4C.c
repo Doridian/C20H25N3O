@@ -381,8 +381,6 @@ void func_8003C4D0(GameState *state, s32 points, u8 player, s32 text) {
     func_8003C390(state, state->text, 0x1E00, player + 1);
 }
 
-#if VERSION_US || defined(NON_MATCHING)
-/* 7 differing words (us 0, eu 7): eu's keeps the texts' address in a register */
 /* Shows the number of the level that starts. */
 void func_8003C544(GameState *state) {
 #if VERSION_EU
@@ -419,9 +417,6 @@ void func_8003C544(GameState *state) {
     }
 #endif
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003C544);
-#endif
 
 void func_8003C5B8(GameState *state) {
     state->unk1BC = PER_FRAME(200);
@@ -1984,30 +1979,30 @@ u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
 
 /* Where on the wall of a ring an angle is: `out` gets the turn of that side
    (vx), the distance from the middle (vy) and the angle there (vz). */
-#ifdef NON_MATCHING
-/* 48 differing words (us 48, eu 48): registers */
 void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
     u16 *place = ring->unkC0;
     s32 i;
     u32 x;
-    u16 here, next;
-    u16 width;
+    u16 here;
+    s16 next;
+    u32 width;
     s32 half;
-    s32 turn;
+    s16 turn;
     s16 twice, part;
 
     angle &= 0xFFF;
-    i = 0;
-    while (1) {
-        if (i >= RING_POINTS + 1) {
-            return;
-        }
-        x = *place;
-        i++;
-        place++;
-        if (x >= (u32) angle) {
-            break;
-        }
+    do { /* fake: more weight for i */
+        i = 0;
+    } while (0);
+loop:
+    if (i >= RING_POINTS + 1) {
+        return;
+    }
+    x = *place;
+    i++;
+    place++;
+    if (x < (u32) angle) {
+        goto loop;
     }
     i--;
     i &= 0xF;
@@ -2020,16 +2015,17 @@ void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
     }
     x -= angle;
     width = place[5 * RING_POINTS];
-    next = ((u16) next - (u16) here) * (s32) x / width;
-    turn = (s16) place[4 * RING_POINTS] * (s16) x / width;
-    half = width >> 1;
-    x = (x - half) * 2;
-    next += here;
-    out->vy = next;
+    next = ((u16) next - (u16) here) * (s32) x / (s32) width;
+    turn = (s16) place[4 * RING_POINTS] * (s16) x / (s32) width;
+    width >>= 1;
+    half = width;
+    x = (x - (s16) half) * 2;
+    next = here + next;
     out->vx = -(place[2 * RING_POINTS] + turn);
     twice = x;
     part = half;
-    if (half < twice) {
+    out->vy = next;
+    if (part < twice) {
         here = place[RING_POINTS];
         if (i == 0) {
             next = place[2 * RING_POINTS - 1];
@@ -2038,8 +2034,8 @@ void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
         }
         here <<= 4;
         next <<= 4;
-        next -= here;
         twice -= part;
+        next -= here;
         part *= 2;
         out->vz = (((s16) next * (s16) twice / (s16) part + (u16) here) >> 4) & 0xFFF;
     } else {
@@ -2053,8 +2049,8 @@ void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
             }
             here <<= 4;
             next <<= 4;
+            twice = (s16) twice - (s16) part;
             next -= here;
-            twice -= part;
             part *= 2;
             out->vz = (((s16) next * (s16) twice / (s16) part + (u16) here) >> 4) & 0xFFF;
         } else {
@@ -2062,9 +2058,6 @@ void func_8003F1BC(s32 angle, SVECTOR *out, Ring *ring) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003F1BC);
-#endif
 
 /* The same between two rings: `part` of 0x200 from the second to the first. */
 void func_8003F3A0(s32 angle, SVECTOR *out, Ring *ring, Ring *ring2, u16 part) {
@@ -2425,7 +2418,7 @@ static inline s16 shortWay(s32 angle) {
 }
 
 #ifdef NON_MATCHING
-/* 27 differing words (us 25, eu 27): shortWay's registers */
+/* 25 differing words (us 25, eu 25): shortWay's registers */
 /* The camera of a view (0 the only one, 1 and 2 the split game's, 4 the one
    behind the menus): moves it after the ship, the more slowly the lower
    `speed` is, and gives its rotation and translation. */
@@ -2928,17 +2921,17 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
     }
     switch (view) {
     case 4:
-        SetGeomOffset(0xB8, 0x78);
+        SetGeomOffset(0xB8, SCREEN_HEIGHT / 2);
         break;
     case 0:
         SetGeomOffset(0xB8, state->screenOffsetY);
         break;
     case 2:
-        SetGeomOffset(0x180, 0x78);
+        SetGeomOffset(0x180, SCREEN_HEIGHT / 2);
         matrix->t[2] += 400;
         break;
     case 1:
-        SetGeomOffset(0x80, 0x78);
+        SetGeomOffset(0x80, SCREEN_HEIGHT / 2);
         matrix->t[2] += 400;
         break;
     }
@@ -3103,6 +3096,7 @@ u32 *func_80040CA0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 frame
 extern u32 D_8008F608[RING_POINTS];
 extern u32 D_8008F648[RING_POINTS];
 SVECTOR D_800911B4; /* func_800440DC's scratch vector */
+s16 D_800911B6, D_800911B8; /* its vy and vz: as D_8008F5FA */
 
 /* The tunnel's three drawing functions share these steps; they work on the
    functions' variables. */
@@ -3771,16 +3765,23 @@ u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
 }
 
 #ifdef NON_MATCHING
-/* 522 differing words (us 522, eu 522): the order of the points and colours, and the stack slots */
+/* 404 differing words (us 404, eu 404): the same C as func_8003E9B8's, which matches; here GCC
+   keeps the middle's x in memory and `color >> 1` in a register, not the other way round */
 /* As func_800421DC, but with four quads a face: the ring halfway between
    the two is `warp` nearer to `near` (func_8003E4FC's faces are flat). */
 u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
                    s32 amount, s32 right, s32 left, s32 away) {
-    WallRow *row = faces;
-    s32 part = (warp >> 3) + 0x40;
     u32 last = *ot;
+    WallRow *row = faces;
+    s32 part = warp;
+    u32 farColor, farColor2;
+    s32 color;
+    u32 sideColor2, sideColor;
+    u32 side;
     u16 i, j;
     s16 v;
+    part >>= 3;
+    part += 0x40;
 
     for (i = 0; i < RING_POINTS; i++) {
         s16 maxX, maxY, minX, minY;
@@ -3801,36 +3802,46 @@ u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
         GROW_BOUNDS(far[j].vy, minY, maxY);
         if (maxX > left && maxY > 0 && minX < right && minY < SCREEN_HEIGHT) {
             Face *face = &row->sides[i];
-            s32 color = face->color.word;
 
+            color = face->color.word;
             if (color >= 0) {
-                u32 page, clut;
-                u32 color2, farColor, farColor2, sideColor, sideColor2, nearColor, farMean, mean;
-                s32 nearX, farX, x, x2, y, y2;
-                u32 nearMiddle, farMiddle, side, side2, center;
+                u32 page, clut, color2, nearColor, farMean, mean;
+                s16 nearX, farX, x;
+                s32 y;
+                s16 y1, y2;
+                s32 nearY;
+                u32 nearMiddle, farMiddle, side2, center;
 
-                color &= 0xFEFEFE;
-                page = state->textures[face->u.b.texture].page;
-                clut = state->textures[face->u.b.texture].clut;
-                color2 = row->sides[j].color.word & 0xFEFEFE;
-                farColor2 = row[1].sides[j].color.word & 0xFEFEFE;
-                farColor = row[1].sides[i].color.word & 0xFEFEFE;
+                page = face->u.b.texture;
                 nearX = (near[i].vx + near[j].vx) >> 1;
+                nearY = (u32) (near[i].vy + near[j].vy) >> 1;
+                nearY &= 0xFFFF;
                 farX = (far[i].vx + far[j].vx) >> 1;
-                nearMiddle = (nearX & 0xFFFF) | (((u32) (near[i].vy + near[j].vy) >> 1) << 16);
-                farMiddle = (farX & 0xFFFF) | (((u32) (far[i].vy + far[j].vy) >> 1) << 16);
-                center = (u16) ((s16) (farX + nearX) >> 1);
-                x = far[i].vx + (((near[i].vx - far[i].vx) * part) >> 8);
-                x2 = far[j].vx + (((near[j].vx - far[j].vx) * part) >> 8);
-                y = far[i].vy + (((near[i].vy - far[i].vy) * part) >> 8);
+                y = (u32) (far[i].vy + far[j].vy) >> 1;
+                x = farX + nearX;
+                x = (s16) x >> 1;
+                farMiddle = (farX & 0xFFFF) | (y << 16);
+                center = (u16) x;
+                nearMiddle = (u16) nearX | (nearY << 16);
+                clut = state->textures[page].clut;
+                page = state->textures[page].page;
+                v = far[i].vx + (((near[i].vx - far[i].vx) * part) >> 8);
+                y1 = far[i].vy + (((near[i].vy - far[i].vy) * part) >> 8);
+                x = far[j].vx + (((near[j].vx - far[j].vx) * part) >> 8);
                 y2 = far[j].vy + (((near[j].vy - far[j].vy) * part) >> 8);
-                center += ((s16) (y2 + y) >> 1) << 16;
-                side = (x & 0xFFFF) | (y << 16);
-                side2 = (x2 & 0xFFFF) | (y2 << 16);
-                sideColor = (color >> 1) + (farColor >> 1);
-                sideColor2 = (color2 >> 1) + (farColor2 >> 1);
+                side2 = (u16) x | (y2 << 16);
+                y = (s16) (y2 + y1) >> 1;
+                y &= 0xFFFF;
+                center = center + (y << 16);
+                side = (u16) v | (y1 << 16);
+                color2 = row->sides[j].color.word & 0xFEFEFE;
+                color &= 0xFEFEFE;
+                farColor2 = row[1].sides[j].color.word & 0xFEFEFE;
                 nearColor = (color >> 1) + (color2 >> 1);
+                farColor = row[1].sides[i].color.word & 0xFEFEFE;
+                sideColor2 = (color2 >> 1) + (farColor2 >> 1);
                 farMean = ((farColor >> 1) + (farColor2 >> 1)) | 0x3C000000;
+                sideColor = (color >> 1) + (farColor >> 1);
                 mean = ((sideColor2 & 0xFEFEFE) >> 1) + ((sideColor & 0xFEFEFE) >> 1);
                 prim->quads[0].color0 = sideColor2 | 0x3C000000;
                 prim->quads[0].color1 = mean;
@@ -4364,7 +4375,7 @@ typedef struct WallLine {
 SIZE_CHECK(WallLine, 0x38);
 
 #ifdef NON_MATCHING
-/* 727 differing words (us 727, eu 727): the slots of `side` and the colour, and the order of the last corner */
+/* 10 differing words (us 10, eu 10): the load of the last corner comes a little later */
 /* The tunnel behind the menus, as func_80042FC0 but always moving. */
 u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift, u32 view) {
     MATRIX matrix;
@@ -4385,7 +4396,6 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     u32 shade, shade2, bright;
     s32 fog;
     s32 paged;
-    u32 side;
     u32 dark, dark2;
     u16 segment;
     ViewTurn *angles;
@@ -4480,10 +4490,10 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     v = state->segments[segment].turnY;
     angles->y = v;
     v = v * part >> 9;
-    D_800911B4.vy = v;
+    D_800911B6 = v;
     v = (state->segments[segment].turnZ << 1) * part >> 9;
     angles->z = v;
-    D_800911B4.vz = v;
+    D_800911B8 = v;
     RotMatrix_gte(&D_800911B4, &turn);
     gte_MulMatrix0(&matrix, &turn, &matrix);
     gte_SetRotTransMatrix(&matrix);
@@ -4547,130 +4557,134 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
         gte_dpcs();
         gte_strgb(cued);
         dark2 = cued[0];
-        side = segment & 0xF;
-        gte_SetTransMatrix(&matrix);
-        frame = (u16) func_800407E8(ring, state, &D_800911B4, segment);
-        if (deep < 0x74) {
-            DRAW_OBJECTS(*objects);
-        }
-        objects++;
-        i = 0;
-        while (1) {
-            u32 *entry;
-            u32 last;
+        {
+            u32 side = segment & 0xF;
 
-            if (i >= RING_POINTS) {
-                break;
-            }
-            entry = &ot[frame];
-            last = *entry;
-            j = i + 1;
-            if (j >= RING_POINTS) {
-                j = 0;
-            }
+            gte_SetTransMatrix(&matrix);
+            frame = (u16) func_800407E8(ring, state, &D_800911B4, segment);
             if (deep < 0x74) {
-                Face *face = &faces->sides[i];
-
-                word = face->color.word;
-                GT4->color0 = (word & 0xFFFFFF) | 0x3C000000;
-                if (word >= 0) {
-                    xy = ring2[i];
-                    word = face->u.b.texture;
-                    GT4->xy0 = xy;
-                    color = faces->sides[j].color.word & 0xFFFFFF;
-                    xy = ring2[j];
-                    GT4->color1 = color;
-                    GT4->xy1 = xy;
-                    color = faces[1].sides[i].color.word & 0xFFFFFF;
-                    xy = ring[i];
-                    GT4->color2 = color;
-                    GT4->xy2 = xy;
-                    color = faces[1].sides[j].color.word;
-                    xy = ring[j];
-                    GT4->color3 = color;
-                    GT4->xy3 = xy;
-                    switch (face->u.b.flags & 3) {
-                    case 0:
-                        xy = state->textures[word].clut;
-                        word = state->textures[word].page;
-                        GT4->clut = xy;
-                        GT4->page = word + 0x3F;
-                        word &= 0xFFFF;
-                        xy = word + 0x1E00;
-                        color = word + 0x1E3F;
-                        GT4->uv2 = xy;
-                        GT4->uv3 = color;
-                        break;
-                    case 1:
-                        xy = state->textures[word].clut + 0x3F;
-                        word = state->textures[word].page;
-                        GT4->clut = xy;
-                        GT4->page = word;
-                        word &= 0xFFFF;
-                        color = word + 0x1E00;
-                        GT4->uv2 = word + 0x1E3F;
-                        GT4->uv3 = color;
-                        break;
-                    case 2:
-                        xy = state->textures[word].clut + 0x1E00;
-                        word = state->textures[word].page;
-                        GT4->clut = xy;
-                        GT4->page = word + 0x1E3F;
-                        word &= 0xFFFF;
-                        color = word + 0x3F;
-                        GT4->uv2 = word;
-                        GT4->uv3 = color;
-                        break;
-                    case 3:
-                        xy = state->textures[word].clut + 0x1E3F;
-                        word = state->textures[word].page;
-                        GT4->clut = xy;
-                        GT4->page = word + 0x1E00;
-                        word &= 0xFFFF;
-                        GT4->uv2 = word + 0x3F;
-                        GT4->uv3 = word;
-                        break;
-                    }
-                    SET_TAG(prim, last, 12);
-                    last = PRIM_ADDR(prim);
-                    prim += sizeof(PrimGT4) / 4;
-                }
-            } else if ((word = faces->sides[i].color.word) >= 0) {
-                ((WallLine *) prim)->line.color0 = (shade & 0xFFFFFF) | 0x5A000000;
-                xy = ring2[i];
-                ((WallLine *) prim)->line.color1 = shade;
-                ((WallLine *) prim)->floor.xy0 = xy;
-                ((WallLine *) prim)->line.xy0 = xy;
-                xy = ring2[j];
-                ((WallLine *) prim)->floor.xy1 = xy;
-                ((WallLine *) prim)->line.xy1 = xy;
-                ((WallLine *) prim)->line.color2 = shade2;
-                xy = ring[j];
-                ((WallLine *) prim)->line.xy2 = xy;
-                ((WallLine *) prim)->line.end = 0x55555555;
-                ((WallLine *) prim)->floor.xy2 = ring[i];
-                ((WallLine *) prim)->floor.xy3 = xy;
-                SET_TAG(prim, last, 7);
-                last = PRIM_ADDR(prim);
-                prim += sizeof(PrimLineG3) / 4;
-                SET_TAG(prim, last, 5);
-                if (i == side) {
-                    ((PrimF4 *) prim)->color = dark2 | 0x2A000000;
-                } else {
-                    ((PrimF4 *) prim)->color = dark | 0x2A000000;
-                }
-                last = PRIM_ADDR(prim);
-                prim += sizeof(PrimF4) / 4;
-                if (paged == 0) {
-                    paged = 1;
-                    SET_TAG(prim, last, 1);
-                    last = PRIM_ADDR(prim);
-                    ((PrimPage *) prim)->page = D_8008F6AC | 0x20;
-                    prim += sizeof(PrimPage) / 4;
-                }
+                DRAW_OBJECTS(*objects);
             }
-            *entry = last;
-            i++;
+            objects++;
+            i = 0;
+            while (1) {
+                u32 *entry;
+                u32 last;
+
+                if (i >= RING_POINTS) {
+                    break;
+                }
+                entry = &ot[frame];
+                last = *entry;
+                j = i + 1;
+                if (j >= RING_POINTS) {
+                    j = 0;
+                }
+                if (deep < 0x74) {
+                    Face *face = &faces->sides[i];
+
+                    word = face->color.word;
+                    GT4->color0 = (word & 0xFFFFFF) | 0x3C000000;
+                    if (word >= 0) {
+                        xy = ring2[i];
+                        word = face->u.b.texture;
+                        GT4->xy0 = xy;
+                        color = faces->sides[j].color.word & 0xFFFFFF;
+                        xy = ring2[j];
+                        GT4->color1 = color;
+                        GT4->xy1 = xy;
+                        color = faces[1].sides[i].color.word & 0xFFFFFF;
+                        xy = ring[i];
+                        GT4->color2 = color;
+                        GT4->xy2 = xy;
+                        color = faces[1].sides[j].color.word;
+                        xy = ring[j];
+                        GT4->color3 = color;
+                        GT4->xy3 = xy;
+                        switch (face->u.b.flags & 3) {
+                        case 0:
+                            xy = state->textures[word].clut;
+                            word = state->textures[word].page;
+                            GT4->clut = xy;
+                            GT4->page = word + 0x3F;
+                            word &= 0xFFFF;
+                            xy = word + 0x1E00;
+                            color = word + 0x1E3F;
+                            GT4->uv2 = xy;
+                            GT4->uv3 = color;
+                            break;
+                        case 1:
+                            xy = state->textures[word].clut + 0x3F;
+                            word = state->textures[word].page;
+                            GT4->clut = xy;
+                            GT4->page = word;
+                            word &= 0xFFFF;
+                            color = word + 0x1E00;
+                            GT4->uv2 = word + 0x1E3F;
+                            GT4->uv3 = color;
+                            break;
+                        case 2:
+                            xy = state->textures[word].clut + 0x1E00;
+                            word = state->textures[word].page;
+                            GT4->clut = xy;
+                            GT4->page = word + 0x1E3F;
+                            word &= 0xFFFF;
+                            color = word + 0x3F;
+                            GT4->uv2 = word;
+                            GT4->uv3 = color;
+                            break;
+                        case 3:
+                            xy = state->textures[word].clut + 0x1E3F;
+                            word = state->textures[word].page;
+                            GT4->clut = xy;
+                            GT4->page = word + 0x1E00;
+                            word &= 0xFFFF;
+                            GT4->uv2 = word + 0x3F;
+                            GT4->uv3 = word;
+                            break;
+                        }
+                        SET_TAG(prim, last, 12);
+                        last = PRIM_ADDR(prim);
+                        prim += sizeof(PrimGT4) / 4;
+                    }
+                } else if ((word = faces->sides[i].color.word) >= 0) {
+                    ((WallLine *) prim)->line.color0 = (shade & 0xFFFFFF) | 0x5A000000;
+                    xy = ring2[i];
+                    ((WallLine *) prim)->line.color1 = shade;
+                    ((WallLine *) prim)->floor.xy0 = xy;
+                    ((WallLine *) prim)->line.xy0 = xy;
+                    xy = ring2[j];
+                    ((WallLine *) prim)->floor.xy1 = xy;
+                    ((WallLine *) prim)->line.xy1 = xy;
+                    ((WallLine *) prim)->line.color2 = shade2;
+                    xy = ring[j];
+                    ((WallLine *) prim)->line.end = 0x55555555;
+                    word = ring[i];
+                    ((WallLine *) prim)->floor.xy3 = xy;
+                    ((WallLine *) prim)->line.xy2 = xy;
+                    ((WallLine *) prim)->floor.xy2 = word;
+                    SET_TAG(prim, last, 7);
+                    last = PRIM_ADDR(prim);
+                    prim += sizeof(PrimLineG3) / 4;
+                    SET_TAG(prim, last, 5);
+                    if (i == side) {
+                        ((PrimF4 *) prim)->color = dark2 | 0x2A000000;
+                    } else {
+                        ((PrimF4 *) prim)->color = dark | 0x2A000000;
+                    }
+                    last = PRIM_ADDR(prim);
+                    prim += sizeof(PrimF4) / 4;
+                    if (paged == 0) {
+                        paged = 1;
+                        SET_TAG(prim, last, 1);
+                        last = PRIM_ADDR(prim);
+                        ((PrimPage *) prim)->page = D_8008F6AC | 0x20;
+                        prim += sizeof(PrimPage) / 4;
+                    }
+                }
+                *entry = last;
+                i++;
+            }
         }
         deep++;
         faces++;
