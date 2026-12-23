@@ -32,7 +32,7 @@ SIZE_CHECK(Flare, 8);
 /* what func_8005AF88 calls: each takes the next free primitive and returns
    the one after its own; depth: the object's (SZ) */
 u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth);
-u32 *func_8004E1A0(u32 *ot, u32 *prim, Object *object);
+u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object);
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind);
 u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player);
 u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth);
@@ -43,7 +43,7 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind);
 u32 *func_8004F960(u32 *ot, u32 *prim, Object *object);
 u32 *func_8004FB68(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_8004FD7C(u32 *ot, u32 *prim, Object *object, s32 depth, s32 cameraAngle);
-u32 *func_80050180(u32 *ot, u32 *prim, s32 time, s32 rings, s32 gray, u8 *sizes);
+u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes);
 u32 *func_800504CC(u32 *ot, u32 *prim, Object *object);
 u32 *func_80050538(u32 *ot, u32 *prim, Object *object);
 u32 *func_800508B8(u32 *ot, u32 *prim, Object *object, s32 depth);
@@ -52,7 +52,7 @@ u32 *func_80050CB8(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_80050F18(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 func_80051034(u8 *text, u8 *out);
 u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth);
-u32 *func_80051430(u32 *ot, u32 *prim, Object *object, s32 depth, s32 a4);
+u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn);
 u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 depth, u16 distance, RingPoint *nextPoints);
 s32 func_80051D3C(s32 angle, Ring *ring);
 u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s32 distance);
