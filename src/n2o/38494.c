@@ -406,14 +406,15 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
 }
 
 #ifdef NON_MATCHING
-/* 61 differing words (us 61, eu 61): the registers of here, next and size */
+/* 40 differing words (us 40, eu 40): registers, here extended once more and size once less */
 
 /* where an object stands at an angle: vy the wall's distance from the ring's
    middle, vx the angle there and vz the wall's, rounded near a corner */
 static inline s32 corner(u16 here, u16 next, s16 over, s16 half) {
     here <<= 4;
     next <<= 4;
-    return (((s16) (next - here) * (s16) (over - half) / (s16) (half * 2) + here) >> 4) & 0xFFF;
+    over -= half;
+    return (((s16) (next - here) * (s16) over / (s16) (half * 2) + here) >> 4) & 0xFFF;
 }
 void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
     u16 *side = ring->unkC0;
@@ -453,9 +454,10 @@ void func_8005A090(s32 angle, SVECTOR *place, Ring *ring) {
     size >>= 1;
     rest = (rest - size) * 2;
     over = rest;
+    turn = -(OF_SIDE(side, normal) + turn);
     next = here + next;
     place->vy = next;
-    place->vx = -(OF_SIDE(side, normal) + turn);
+    place->vx = turn;
     half = size;
     if (size < (s16) over) {
         here = OF_SIDE(side, angle);

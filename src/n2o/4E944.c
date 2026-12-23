@@ -1059,8 +1059,7 @@ done:
 /* The loading screen's every frame, as the VBlank's callback. */
 #if VERSION_EU
 #ifdef NON_MATCHING
-/* 39 differing words (eu 39): the same instructions, in another order and in
-   other registers */
+/* 5 differing words (eu 5): the order of the parts of two sums */
 void func_80070B1C(void) {
     if (D_80091024 == 0) {
         QuadWords *quad;
@@ -1075,18 +1074,15 @@ void func_80070B1C(void) {
         sin = D_80085D9C[angle & 0xFFF];
         cos = sin >> 16;
         sin = (s16) sin;
+        quad = D_80092F84_eu[D_80091038];
         cos = cos * 0xFF >> 12;
         sin = sin * 0xFF >> 12;
         d = 0x800080;
         a = sin + d;
-        a += cos << 16;
-        b = cos + d;
-        b -= sin << 16;
-        c = d - cos;
-        c += sin << 16;
-        d -= sin;
-        d -= cos << 16;
-        quad = D_80092F84_eu[D_80091038];
+        a += (cos << 16);
+        b = cos + d - (sin << 16);
+        c = (sin << 16) - cos + d;
+        d = d - sin - (cos << 16);
         quad[0].corner[0].xy = a;
         quad[0].corner[1].xy = ((a + b) & 0xFFFEFFFE) >> 1;
         quad[0].corner[2].xy = c;

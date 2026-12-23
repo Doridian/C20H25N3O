@@ -6,6 +6,10 @@
 extern s32 D_8008F6AC;
 extern MATRIX D_8008F68C;
 
+/* the ships' models: 3EA70 uses them; between 34690's data and 38494's, so
+   they could also be 34690's last */
+u8 D_80090020[8] = { 2, 91, 92, 93, 130, 0, 0, 0 };
+
 /* A see-through primitive's blending rate comes from a page primitive in
    front of it. */
 #define PAGE(entry)                               \
