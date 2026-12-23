@@ -41,6 +41,7 @@ s32 RotAverageNclip3(SVECTOR *v0, SVECTOR *v1, SVECTOR *v2, s32 *sxy0, s32 *sxy1
 s32 RotAverageNclip4(SVECTOR *v0, SVECTOR *v1, SVECTOR *v2, SVECTOR *v3, s32 *sxy0, s32 *sxy1,
                      s32 *sxy2, s32 *sxy3, s32 *p, s32 *otz, s32 *flag);
 MATRIX *RotMatrix(SVECTOR *r, MATRIX *m);
+MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m);
 s32 ratan2(s32 y, s32 x);
 s32 Lzc(s32 data);
 void SetColorMatrix(MATRIX *m);
@@ -55,6 +56,11 @@ typedef struct RSinCos {
     s16 sin;
     s16 cos;
 } RSinCos;
+extern s32 D_80085D9C[4096];
+
+/* The library's table of sines and cosines (4096 = 1.0) of the 4096 angles,
+   which the game reads itself: a word each, the sine in the low half and the
+   cosine in the high one. */
 extern s32 D_80085D9C[4096];
 
 #endif /* PSYQ_LIBGTE_H */

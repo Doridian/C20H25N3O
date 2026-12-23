@@ -422,6 +422,17 @@ Found in this game's functions:
 - **A struct reached through `$gp`** and stored field by field needs its
   definition with an initializer in the file; as a common, the fields after
   the first go through `lui`.
+- **A macro's `do {} while (0)` is a loop** to the compiler: it raises the
+  weight of every variable in it. A plain `{}` block doesn't.
+- **Rows as structs** (`WallRow { Face sides[16]; }`) give `addu base,index`,
+  a two-dimensional array `addu index,base`.
+- **Stack slots follow the declarations' order**, so the original's offsets
+  give that order. Get the frame right before looking for an order of
+  statements: one fitted to a wrong frame misleads.
+- **A load that looks dead** may mean that the wrong variable is tested
+  (`view & 1`, not `frame & 1`, in `func_800440DC`): that was an error in the
+  logic, not in the registers.
+- **The permuter without `--stack-diffs`** can report 0 for another frame.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
