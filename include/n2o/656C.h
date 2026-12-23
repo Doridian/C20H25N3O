@@ -70,52 +70,22 @@ typedef struct HintText {
 } HintText;
 SIZE_CHECK(HintText, 0x188);
 
-/* More of the primitives (game/display.h), a word at a time. */
-typedef struct PrimGT3 {
-    OTTag tag;
-    u32 color0;
-    u32 xy0;
-    u32 clut;
-    u32 color1;
-    u32 xy1;
-    u32 page;
-    u32 color2;
-    u32 xy2;
-    u32 uv2;
-} PrimGT3;
-SIZE_CHECK(PrimGT3, 0x28);
-
-typedef struct PrimLineF4 {
-    OTTag tag;
-    u32 color;
-    u32 xy0;
-    u32 xy1;
-    u32 xy2;
-    u32 xy3;
-    u32 end;
-} PrimLineF4;
-SIZE_CHECK(PrimLineF4, 0x1C);
-
-typedef struct PrimLineG4 {
-    OTTag tag;
-    u32 color0;
-    u32 xy0;
-    u32 color1;
-    u32 xy1;
-    u32 color2;
-    u32 xy2;
-    u32 color3;
-    u32 xy3;
-    u32 end;
-} PrimLineG4;
-SIZE_CHECK(PrimLineG4, 0x28);
-
 /* a point of a PrimLineG4 with the colour after it */
 typedef struct LinePoint {
     u32 xy;
     u32 color;
 } LinePoint;
 SIZE_CHECK(LinePoint, 8);
+
+/* libgpu.h's SPRT and TILE, as display.h's primitives */
+typedef struct PrimSprt {
+    OTTag tag;
+    u32 color;
+    u32 xy0;
+    u32 clut;
+    u32 size;
+} PrimSprt;
+SIZE_CHECK(PrimSprt, 0x14);
 
 typedef struct PrimTile {
     OTTag tag;
@@ -139,7 +109,7 @@ void func_80027B50(GameState *state, s32 shift);
 void func_80027C04(GameState *state, Score *score, s32 player);
 void func_80027C84(GameState *state, u8 player, s32 points);
 void func_80027DF4(GameState *state, u8 player, s32 credits);
-u32 func_80027E90(PrimSprite *p, char c);
+u32 func_80027E90(PrimSprt *p, char c);
 u32 *func_80027EE0(char *text, u32 *prim, u32 *ot, s32 xy, u32 color, s32 width);
 s32 func_800280A0(char *text);
 u32 *func_800280EC(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift);

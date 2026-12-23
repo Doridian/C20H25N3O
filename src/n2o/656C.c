@@ -572,7 +572,7 @@ void func_80027DF4(GameState *state, u8 player, s32 credits) {
 }
 
 /* the large font's character in a sprite */
-u32 func_80027E90(PrimSprite *p, char c) {
+u32 func_80027E90(PrimSprt *p, char c) {
     u32 glyph = D_8008AB10[c];
     u32 w = D_8008AF78[glyph];
 
@@ -625,10 +625,10 @@ u32 *func_80027EE0(char *text, u32 *prim, u32 *ot, s32 xy, u32 color, s32 width)
                 if (glyph) {
                     w = D_8008AF78[glyph];
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = shade;
-                    ((PrimSprite *) prim)->xy0 = xy - (w >> 1) + x;
-                    ((PrimSprite *) prim)->clut = clut | D_8008AC10[glyph];
-                    ((PrimSprite *) prim)->size = (w - 1) | (15 << 16);
+                    ((PrimSprt *) prim)->color = shade;
+                    ((PrimSprt *) prim)->xy0 = xy - (w >> 1) + x;
+                    ((PrimSprt *) prim)->clut = clut | D_8008AC10[glyph];
+                    ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
@@ -720,20 +720,20 @@ u32 *func_800280EC(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 color = bright | 0x2000000;
                 bright = color | ((bright << 8) | (bright << 16));
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = bright | 0x64000000;
-                ((PrimSprite *) prim)->xy0 = xy;
-                ((PrimSprite *) prim)->clut = 0x48734B56;
-                ((PrimSprite *) prim)->size = 0xD000D;
+                ((PrimSprt *) prim)->color = bright | 0x64000000;
+                ((PrimSprt *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->clut = 0x48734B56;
+                ((PrimSprt *) prim)->size = 0xD000D;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
             if (time > 0x20) {
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = 0x64808080;
-                ((PrimSprite *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->color = 0x64808080;
+                ((PrimSprt *) prim)->xy0 = xy;
                 page >>= 4;
-                ((PrimSprite *) prim)->clut = D_8008E960[page & 3];
-                ((PrimSprite *) prim)->size = 0xD000D;
+                ((PrimSprt *) prim)->clut = D_8008E960[page & 3];
+                ((PrimSprt *) prim)->size = 0xD000D;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
@@ -849,10 +849,10 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                 /* a picture in place of the text */
                 if (n == '*') {
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = color | 0x64000000;
-                    ((PrimSprite *) prim)->xy0 = x;
-                    ((PrimSprite *) prim)->clut = clut | 0x148;
-                    ((PrimSprite *) prim)->size = (14 << 16) | 120;
+                    ((PrimSprt *) prim)->color = color | 0x64000000;
+                    ((PrimSprt *) prim)->xy0 = x;
+                    ((PrimSprt *) prim)->clut = clut | 0x148;
+                    ((PrimSprt *) prim)->size = (14 << 16) | 120;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                     break;
@@ -898,10 +898,10 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                     n = 0x8066;
                 }
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = shade | 0x64000000;
-                ((PrimSprite *) prim)->xy0 = x;
-                ((PrimSprite *) prim)->clut = clut | n;
-                ((PrimSprite *) prim)->size = (w - 1) | (15 << 16);
+                ((PrimSprt *) prim)->color = shade | 0x64000000;
+                ((PrimSprt *) prim)->xy0 = x;
+                ((PrimSprt *) prim)->clut = clut | n;
+                ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 x += w;
@@ -970,10 +970,10 @@ u32 *func_800287A8(char *text, s32 y, u32 color, u32 *prim, u32 tag, s32 x) {
             if (glyph) {
                 w = D_8008AF78[glyph];
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = color | 0x64000000;
-                ((PrimSprite *) prim)->xy0 = x;
-                ((PrimSprite *) prim)->clut = clut | D_8008AC10[glyph];
-                ((PrimSprite *) prim)->size = (w - 1) | (15 << 16);
+                ((PrimSprt *) prim)->color = color | 0x64000000;
+                ((PrimSprt *) prim)->xy0 = x;
+                ((PrimSprt *) prim)->clut = clut | D_8008AC10[glyph];
+                ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 x += w;
@@ -1029,10 +1029,10 @@ u32 *func_800288E4(char *text, s32 y, u32 color, u32 *prim, u32 tag, s32 x) {
             if (glyph) {
                 w = D_8008AE54[glyph];
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = color | 0x64000000;
-                ((PrimSprite *) prim)->xy0 = x;
-                ((PrimSprite *) prim)->clut = clut | D_8008AD34[glyph];
-                ((PrimSprite *) prim)->size = (w - 1) | (8 << 16);
+                ((PrimSprt *) prim)->color = color | 0x64000000;
+                ((PrimSprt *) prim)->xy0 = x;
+                ((PrimSprt *) prim)->clut = clut | D_8008AD34[glyph];
+                ((PrimSprt *) prim)->size = (w - 1) | (8 << 16);
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 x += w;
@@ -1603,10 +1603,10 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         n -= uv * 10;
         uv = (uv & 3) * 8 + (uv >> 2) * 0x500;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy - 14;
-        ((PrimSprite *) prim)->clut = (uv + 0x9284) | 0x4D330000;
-        ((PrimSprite *) prim)->size = (5 << 16) | 5;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy - 14;
+        ((PrimSprt *) prim)->clut = (uv + 0x9284) | 0x4D330000;
+        ((PrimSprt *) prim)->size = (5 << 16) | 5;
         tag = PRIM_ADDR(prim);
         prim += 5;
     }
@@ -1614,18 +1614,18 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         uv = n;
         uv = (uv & 3) * 8 + (uv >> 2) * 0x500;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy - 8;
-        ((PrimSprite *) prim)->clut = (uv + 0x9284) | 0x4D330000;
-        ((PrimSprite *) prim)->size = (5 << 16) | 5;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy - 8;
+        ((PrimSprt *) prim)->clut = (uv + 0x9284) | 0x4D330000;
+        ((PrimSprt *) prim)->size = (5 << 16) | 5;
         tag = PRIM_ADDR(prim);
         prim += 5;
     }
     SET_TAG(prim, tag, 4);
-    ((PrimSprite *) prim)->color = 0x64808080;
-    ((PrimSprite *) prim)->xy0 = xyIcon - (1 << 16);
-    ((PrimSprite *) prim)->clut = 0x4D338B90;
-    ((PrimSprite *) prim)->size = (7 << 16) | 17;
+    ((PrimSprt *) prim)->color = 0x64808080;
+    ((PrimSprt *) prim)->xy0 = xyIcon - (1 << 16);
+    ((PrimSprt *) prim)->clut = 0x4D338B90;
+    ((PrimSprt *) prim)->size = (7 << 16) | 17;
     tag = PRIM_ADDR(prim);
     prim += 5;
     if (left == 0) {
@@ -1637,10 +1637,10 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             color |= 0x2000000;
         }
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = color | 0x64000000;
-        ((PrimSprite *) prim)->xy0 = xy;
-        ((PrimSprite *) prim)->clut = 0x4D338B8A;
-        ((PrimSprite *) prim)->size = (5 << 16) | 4;
+        ((PrimSprt *) prim)->color = color | 0x64000000;
+        ((PrimSprt *) prim)->xy0 = xy;
+        ((PrimSprt *) prim)->clut = 0x4D338B8A;
+        ((PrimSprt *) prim)->size = (5 << 16) | 4;
         tag = PRIM_ADDR(prim);
         prim += 5;
         i++;
@@ -1649,10 +1649,10 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             color |= 0x2000000;
         }
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = color | 0x64000000;
-        ((PrimSprite *) prim)->xy0 = xyLeft;
-        ((PrimSprite *) prim)->clut = 0x4D338B84;
-        ((PrimSprite *) prim)->size = (5 << 16) | 4;
+        ((PrimSprt *) prim)->color = color | 0x64000000;
+        ((PrimSprt *) prim)->xy0 = xyLeft;
+        ((PrimSprt *) prim)->clut = 0x4D338B84;
+        ((PrimSprt *) prim)->size = (5 << 16) | 4;
         tag = PRIM_ADDR(prim);
         prim += 5;
         xy += 3;
@@ -1693,17 +1693,17 @@ u32 *func_80029694(u32 *prim, DisplayBuffer *buffer, s32 x, s32 y, s32 y2) {
     u32 tag = buffer->ot[2];
 
     SET_TAG(prim, tag, 4);
-    ((PrimSprite *) prim)->color = 0x64808080;
-    ((PrimSprite *) prim)->xy0 = (y << 16) | x;
-    ((PrimSprite *) prim)->clut = 0x73F337B0;
-    ((PrimSprite *) prim)->size = (11 << 16) | 17;
+    ((PrimSprt *) prim)->color = 0x64808080;
+    ((PrimSprt *) prim)->xy0 = (y << 16) | x;
+    ((PrimSprt *) prim)->clut = 0x73F337B0;
+    ((PrimSprt *) prim)->size = (11 << 16) | 17;
     tag = PRIM_ADDR(prim);
     prim += 5;
     SET_TAG(prim, tag, 4);
-    ((PrimSprite *) prim)->color = 0x64808080;
-    ((PrimSprite *) prim)->xy0 = (y2 << 16) | x;
-    ((PrimSprite *) prim)->clut = 0x73F342B0;
-    ((PrimSprite *) prim)->size = (11 << 16) | 17;
+    ((PrimSprt *) prim)->color = 0x64808080;
+    ((PrimSprt *) prim)->xy0 = (y2 << 16) | x;
+    ((PrimSprt *) prim)->clut = 0x73F342B0;
+    ((PrimSprt *) prim)->size = (11 << 16) | 17;
     tag = PRIM_ADDR(prim);
     prim += 5;
     SET_TAG(prim, tag, 1);
@@ -1752,17 +1752,17 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         full -= width;
         xy += (u32) full >> 1;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy - 4;
-        ((PrimSprite *) prim)->clut = 0x4D730F70;
-        ((PrimSprite *) prim)->size = (17 << 16) | 4;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy - 4;
+        ((PrimSprt *) prim)->clut = 0x4D730F70;
+        ((PrimSprt *) prim)->size = (17 << 16) | 4;
         tag = PRIM_ADDR(prim);
         prim += 5;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy + width;
-        ((PrimSprite *) prim)->clut = 0x4DB30FAC;
-        ((PrimSprite *) prim)->size = (17 << 16) | 4;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy + width;
+        ((PrimSprt *) prim)->clut = 0x4DB30FAC;
+        ((PrimSprt *) prim)->size = (17 << 16) | 4;
         tag = PRIM_ADDR(prim);
         prim += 5;
         SET_TAG(prim, tag, 9);
@@ -1792,18 +1792,18 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         prim = func_800282E8(item, out + SCREEN_HEIGHT - 32, 0x808080, prim, tag, 0, width + 100);
         tag = D_8008EB68;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy;
-        ((PrimSprite *) prim)->clut = 0x4DB30F90;
-        ((PrimSprite *) prim)->size = (17 << 16) | 19;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy;
+        ((PrimSprt *) prim)->clut = 0x4DB30F90;
+        ((PrimSprt *) prim)->size = (17 << 16) | 19;
         tag = PRIM_ADDR(prim);
         prim += 5;
         xy += 19;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy + width;
-        ((PrimSprite *) prim)->clut = 0x4DB30FAC;
-        ((PrimSprite *) prim)->size = (17 << 16) | 4;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy + width;
+        ((PrimSprt *) prim)->clut = 0x4DB30FAC;
+        ((PrimSprt *) prim)->size = (17 << 16) | 4;
         tag = PRIM_ADDR(prim);
         prim += 5;
         SET_TAG(prim, tag, 9);
@@ -1835,18 +1835,18 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         prim = func_800282E8(item, out + SCREEN_HEIGHT - 32, 0x808080, prim, tag, 0, 0x27E - width);
         tag = D_8008EB68;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy;
-        ((PrimSprite *) prim)->clut = 0x4D730F7D;
-        ((PrimSprite *) prim)->size = (17 << 16) | 19;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy;
+        ((PrimSprt *) prim)->clut = 0x4D730F7D;
+        ((PrimSprt *) prim)->size = (17 << 16) | 19;
         tag = PRIM_ADDR(prim);
         prim += 5;
         xy -= width;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy - 4;
-        ((PrimSprite *) prim)->clut = 0x4D730F70;
-        ((PrimSprite *) prim)->size = (17 << 16) | 4;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy - 4;
+        ((PrimSprt *) prim)->clut = 0x4D730F70;
+        ((PrimSprt *) prim)->size = (17 << 16) | 4;
         tag = PRIM_ADDR(prim);
         prim += 5;
         SET_TAG(prim, tag, 9);
@@ -1884,18 +1884,18 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
             xy = (left + right) | (BY_VERSION(0x5C, 0x64) << 16);
         }
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy;
-        ((PrimSprite *) prim)->clut = 0x73F337B0;
-        ((PrimSprite *) prim)->size = (11 << 16) | 17;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy;
+        ((PrimSprt *) prim)->clut = 0x73F337B0;
+        ((PrimSprt *) prim)->size = (11 << 16) | 17;
         tag = PRIM_ADDR(prim);
         prim += 5;
         xy += 0x26 << 16;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
-        ((PrimSprite *) prim)->xy0 = xy;
-        ((PrimSprite *) prim)->clut = 0x73F342B0;
-        ((PrimSprite *) prim)->size = (11 << 16) | 17;
+        ((PrimSprt *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->xy0 = xy;
+        ((PrimSprt *) prim)->clut = 0x73F342B0;
+        ((PrimSprt *) prim)->size = (11 << 16) | 17;
         tag = PRIM_ADDR(prim);
         prim += 5;
         SET_TAG(prim, tag, 1);
@@ -1907,18 +1907,18 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         xy = (24 - slide) | (BY_VERSION(0x6B, 0x73) << 16);
         for (i = 0; i < 2; i++) {
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = 0x64808080;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = 0x73F337B0;
-            ((PrimSprite *) prim)->size = (11 << 16) | 17;
+            ((PrimSprt *) prim)->color = 0x64808080;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = 0x73F337B0;
+            ((PrimSprt *) prim)->size = (11 << 16) | 17;
             tag = PRIM_ADDR(prim);
             prim += 5;
             xy += 18 << 16;
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = 0x64808080;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = 0x73F342B0;
-            ((PrimSprite *) prim)->size = (11 << 16) | 17;
+            ((PrimSprt *) prim)->color = 0x64808080;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = 0x73F342B0;
+            ((PrimSprt *) prim)->size = (11 << 16) | 17;
             tag = PRIM_ADDR(prim);
             prim += 5;
             xy = (slide + 0x147) | (BY_VERSION(0x6B, 0x73) << 16);
@@ -2066,10 +2066,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
 #if VERSION_EU
             if (state->scores[0].lives != 0) {
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = killColor | 0x64000000;
-                ((PrimSprite *) prim)->xy0 = xy + ((-12 << 16) + 20);
-                ((PrimSprite *) prim)->clut = 0x48732050;
-                ((PrimSprite *) prim)->size = (11 << 16) | 20;
+                ((PrimSprt *) prim)->color = killColor | 0x64000000;
+                ((PrimSprt *) prim)->xy0 = xy + ((-12 << 16) + 20);
+                ((PrimSprt *) prim)->clut = 0x48732050;
+                ((PrimSprt *) prim)->size = (11 << 16) | 20;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
@@ -2080,10 +2080,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                 if (glyph < 10) {
                     u = glyph * 8;
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = scoreColor;
-                    ((PrimSprite *) prim)->xy0 = xy;
-                    ((PrimSprite *) prim)->clut = font + u;
-                    ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                    ((PrimSprt *) prim)->color = scoreColor;
+                    ((PrimSprt *) prim)->xy0 = xy;
+                    ((PrimSprt *) prim)->clut = font + u;
+                    ((PrimSprt *) prim)->size = (16 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
@@ -2098,19 +2098,19 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             while (n != 0) {
                 SET_TAG(prim, tag, 4);
                 if (colorIndex < 5) {
-                    ((PrimSprite *) prim)->color = killColor;
+                    ((PrimSprt *) prim)->color = killColor;
                 } else {
                     if (killColor & 0xFF) {
-                        ((PrimSprite *) prim)->color = D_8008E970[colorIndex & 7];
+                        ((PrimSprt *) prim)->color = D_8008E970[colorIndex & 7];
                     } else {
-                        ((PrimSprite *) prim)->color = killColor;
+                        ((PrimSprt *) prim)->color = killColor;
                     }
                     colorIndex++;
                 }
                 n--;
-                ((PrimSprite *) prim)->xy0 = xy;
-                ((PrimSprite *) prim)->clut = font + 0x1D78;
-                ((PrimSprite *) prim)->size = (8 << 16) | 7;
+                ((PrimSprt *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->clut = font + 0x1D78;
+                ((PrimSprt *) prim)->size = (8 << 16) | 7;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 xy += 8;
@@ -2118,10 +2118,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             xy = start;
             xy += 16 << 16;
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = creditColor;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = font + 0x1C5C;
-            ((PrimSprite *) prim)->size = (15 << 16) | 13;
+            ((PrimSprt *) prim)->color = creditColor;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = font + 0x1C5C;
+            ((PrimSprt *) prim)->size = (15 << 16) | 13;
             tag = PRIM_ADDR(prim);
             prim += 5;
             xy += 14;
@@ -2130,10 +2130,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                 if (glyph < 10) {
                     u = glyph * 8;
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = creditColor;
-                    ((PrimSprite *) prim)->xy0 = xy;
-                    ((PrimSprite *) prim)->clut = font + u;
-                    ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                    ((PrimSprt *) prim)->color = creditColor;
+                    ((PrimSprt *) prim)->xy0 = xy;
+                    ((PrimSprt *) prim)->clut = font + u;
+                    ((PrimSprt *) prim)->size = (16 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                     xy += 9;
@@ -2156,10 +2156,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                         glyph = c - '0';
                         u = glyph * 8;
                         SET_TAG(prim, tag, 4);
-                        ((PrimSprite *) prim)->color = livesColor;
-                        ((PrimSprite *) prim)->xy0 = xyNumber;
-                        ((PrimSprite *) prim)->clut = font + u;
-                        ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                        ((PrimSprt *) prim)->color = livesColor;
+                        ((PrimSprt *) prim)->xy0 = xyNumber;
+                        ((PrimSprt *) prim)->clut = font + u;
+                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
                         xyNumber += 9;
@@ -2172,10 +2172,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
 #endif
                 for (i = 0; i < lives; i++) {
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = livesColor;
-                    ((PrimSprite *) prim)->xy0 = LIVES_XY;
-                    ((PrimSprite *) prim)->clut = u;
-                    ((PrimSprite *) prim)->size = (14 << 16) | 12;
+                    ((PrimSprt *) prim)->color = livesColor;
+                    ((PrimSprt *) prim)->xy0 = LIVES_XY;
+                    ((PrimSprt *) prim)->clut = u;
+                    ((PrimSprt *) prim)->size = (14 << 16) | 12;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                     LIVES_XY += 14;
@@ -2186,10 +2186,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             if (lives != 0) {
                 xyNumber = xy + (16 << 16);
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = killColor;
-                ((PrimSprite *) prim)->xy0 = xyNumber;
-                ((PrimSprite *) prim)->clut = 0x48733C6A;
-                ((PrimSprite *) prim)->size = (14 << 16) | 11;
+                ((PrimSprt *) prim)->color = killColor;
+                ((PrimSprt *) prim)->xy0 = xyNumber;
+                ((PrimSprt *) prim)->clut = 0x48733C6A;
+                ((PrimSprt *) prim)->size = (14 << 16) | 11;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 if (lives > 1) {
@@ -2200,10 +2200,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                         glyph = c - '0';
                         u = glyph * 8;
                         SET_TAG(prim, tag, 4);
-                        ((PrimSprite *) prim)->color = killColor;
-                        ((PrimSprite *) prim)->xy0 = xyNumber;
-                        ((PrimSprite *) prim)->clut = font + u;
-                        ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                        ((PrimSprt *) prim)->color = killColor;
+                        ((PrimSprt *) prim)->xy0 = xyNumber;
+                        ((PrimSprt *) prim)->clut = font + u;
+                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
                         xyNumber += 9;
@@ -2237,10 +2237,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
 #if VERSION_EU
             if (state->scores[1].lives != 0) {
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = killColor;
-                ((PrimSprite *) prim)->xy0 = xy + ((-12 << 16) + 20);
-                ((PrimSprite *) prim)->clut = 0x48732B50;
-                ((PrimSprite *) prim)->size = (11 << 16) | 20;
+                ((PrimSprt *) prim)->color = killColor;
+                ((PrimSprt *) prim)->xy0 = xy + ((-12 << 16) + 20);
+                ((PrimSprt *) prim)->clut = 0x48732B50;
+                ((PrimSprt *) prim)->size = (11 << 16) | 20;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
@@ -2251,10 +2251,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                 if (glyph < 10) {
                     u = glyph * 8;
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = scoreColor;
-                    ((PrimSprite *) prim)->xy0 = xy;
-                    ((PrimSprite *) prim)->clut = font + u;
-                    ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                    ((PrimSprt *) prim)->color = scoreColor;
+                    ((PrimSprt *) prim)->xy0 = xy;
+                    ((PrimSprt *) prim)->clut = font + u;
+                    ((PrimSprt *) prim)->size = (16 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
@@ -2269,29 +2269,29 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             while (n != 0) {
                 SET_TAG(prim, tag, 4);
                 if (colorIndex < 5) {
-                    ((PrimSprite *) prim)->color = killColor;
+                    ((PrimSprt *) prim)->color = killColor;
                 } else {
                     if (killColor & 0xFF) {
-                        ((PrimSprite *) prim)->color = D_8008E970[colorIndex & 7];
+                        ((PrimSprt *) prim)->color = D_8008E970[colorIndex & 7];
                     } else {
-                        ((PrimSprite *) prim)->color = killColor;
+                        ((PrimSprt *) prim)->color = killColor;
                     }
                     colorIndex++;
                 }
                 n--;
-                ((PrimSprite *) prim)->xy0 = xy;
-                ((PrimSprite *) prim)->clut = font + 0x1D78;
-                ((PrimSprite *) prim)->size = (8 << 16) | 7;
+                ((PrimSprt *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->clut = font + 0x1D78;
+                ((PrimSprt *) prim)->size = (8 << 16) | 7;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 xy -= 8;
             }
             xy = start + ((16 << 16) | 51);
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = creditColor;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = font + 0x1C5C;
-            ((PrimSprite *) prim)->size = (15 << 16) | 13;
+            ((PrimSprt *) prim)->color = creditColor;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = font + 0x1C5C;
+            ((PrimSprt *) prim)->size = (15 << 16) | 13;
             tag = PRIM_ADDR(prim);
             prim += 5;
             xy -= 27;
@@ -2300,10 +2300,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                 if (glyph < 10) {
                     u = glyph * 8;
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = creditColor;
-                    ((PrimSprite *) prim)->xy0 = xy;
-                    ((PrimSprite *) prim)->clut = font + u;
-                    ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                    ((PrimSprt *) prim)->color = creditColor;
+                    ((PrimSprt *) prim)->xy0 = xy;
+                    ((PrimSprt *) prim)->clut = font + u;
+                    ((PrimSprt *) prim)->size = (16 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                     xy += 9;
@@ -2327,10 +2327,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                         glyph = c - '0';
                         u = glyph * 8;
                         SET_TAG(prim, tag, 4);
-                        ((PrimSprite *) prim)->color = livesColor;
-                        ((PrimSprite *) prim)->xy0 = RIGHT_XY;
-                        ((PrimSprite *) prim)->clut = font + u;
-                        ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                        ((PrimSprt *) prim)->color = livesColor;
+                        ((PrimSprt *) prim)->xy0 = RIGHT_XY;
+                        ((PrimSprt *) prim)->clut = font + u;
+                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
                         RIGHT_XY += 9;
@@ -2343,10 +2343,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                 u = 0x48733C50;
                 for (i = 0; i < lives; i++) {
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = livesColor;
-                    ((PrimSprite *) prim)->xy0 = LIVES_XY;
-                    ((PrimSprite *) prim)->clut = u;
-                    ((PrimSprite *) prim)->size = (14 << 16) | 12;
+                    ((PrimSprt *) prim)->color = livesColor;
+                    ((PrimSprt *) prim)->xy0 = LIVES_XY;
+                    ((PrimSprt *) prim)->clut = u;
+                    ((PrimSprt *) prim)->size = (14 << 16) | 12;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                     LIVES_XY -= 14;
@@ -2357,10 +2357,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             if (lives != 0) {
                 xyNumber = xy + (16 << 16);
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = killColor;
-                ((PrimSprite *) prim)->xy0 = xyNumber;
-                ((PrimSprite *) prim)->clut = 0x48733C6A;
-                ((PrimSprite *) prim)->size = (14 << 16) | 11;
+                ((PrimSprt *) prim)->color = killColor;
+                ((PrimSprt *) prim)->xy0 = xyNumber;
+                ((PrimSprt *) prim)->clut = 0x48733C6A;
+                ((PrimSprt *) prim)->size = (14 << 16) | 11;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 if (lives > 1) {
@@ -2372,10 +2372,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
                         glyph = c - '0';
                         u = glyph * 8;
                         SET_TAG(prim, tag, 4);
-                        ((PrimSprite *) prim)->color = killColor;
-                        ((PrimSprite *) prim)->xy0 = xyNumber;
-                        ((PrimSprite *) prim)->clut = font + u;
-                        ((PrimSprite *) prim)->size = (16 << 16) | 8;
+                        ((PrimSprt *) prim)->color = killColor;
+                        ((PrimSprt *) prim)->xy0 = xyNumber;
+                        ((PrimSprt *) prim)->clut = font + u;
+                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
                         xyNumber += 9;
@@ -2403,10 +2403,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         xy = (12 << 16) | BY_VERSION(0xBF, 0xA3);
     }
     SET_TAG(prim, tag, 4);
-    ((PrimSprite *) prim)->color = 0x64A0A0A0;
-    ((PrimSprite *) prim)->xy0 = xyTitle;
-    ((PrimSprite *) prim)->clut = 0x4873364C;
-    ((PrimSprite *) prim)->size = (6 << 16) | 51;
+    ((PrimSprt *) prim)->color = 0x64A0A0A0;
+    ((PrimSprt *) prim)->xy0 = xyTitle;
+    ((PrimSprt *) prim)->clut = 0x4873364C;
+    ((PrimSprt *) prim)->size = (6 << 16) | 51;
     tag = PRIM_ADDR(prim);
     prim += 5;
     digit = state->scores[2].digits;
@@ -2417,10 +2417,10 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         if (glyph < 10) {
             u = glyph * 6;
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = highColor;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = font + u;
-            ((PrimSprite *) prim)->size = (8 << 16) | 6;
+            ((PrimSprt *) prim)->color = highColor;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = font + u;
+            ((PrimSprt *) prim)->size = (8 << 16) | 6;
             tag = PRIM_ADDR(prim);
             prim += 5;
             xy += 6;
@@ -2777,27 +2777,27 @@ void func_8002B554(GameState *state, u32 *ot, s32 shift) {
             case 0x48:
             case 0x4C:
                 gte_ldrgb_v(color);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimF3 *) prim)->color);
                 break;
             case 0x50:
                 gte_ldrgb_v(color);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimLineG2 *) prim)->color0);
                 gte_ldrgb(&((PrimLineG2 *) prim)->color1);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimLineG2 *) prim)->color1);
                 break;
             case 0x30:
             case 0x58:
                 gte_ldrgb_v(color);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimG3 *) prim)->color0);
                 gte_ldrgb(&((PrimG3 *) prim)->color1);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimG3 *) prim)->color1);
                 gte_ldrgb(&((PrimG3 *) prim)->color2);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimG3 *) prim)->color2);
                 break;
             case 0x38:
@@ -2806,10 +2806,10 @@ void func_8002B554(GameState *state, u32 *ot, s32 shift) {
                     PrimG4 *g4 = (PrimG4 *) prim;
 
                     gte_ldrgb_v(color);
-                    gte_dpcs();
+                    gte_dpcs_1();
                     gte_strgb(&g4->color0);
                     gte_ldrgb3(&g4->color1, &g4->color2, &g4->color3);
-                    gte_dpct();
+                    gte_dpct_1();
                     gte_strgb3_at(g4, 12, 20, 28);
                 }
                 break;
@@ -2818,22 +2818,22 @@ void func_8002B554(GameState *state, u32 *ot, s32 shift) {
                     PrimGT4 *gt4 = (PrimGT4 *) prim;
 
                     gte_ldrgb_v(color);
-                    gte_dpcs();
+                    gte_dpcs_1();
                     gte_strgb(&gt4->color0);
                     gte_ldrgb3(&gt4->color1, &gt4->color2, &gt4->color3);
-                    gte_dpct();
+                    gte_dpct_1();
                     gte_strgb3_at(gt4, 16, 28, 40);
                 }
                 break;
             case 0x34:
                 gte_ldrgb_v(color);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimGT3 *) prim)->color0);
                 gte_ldrgb(&((PrimGT3 *) prim)->color1);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimGT3 *) prim)->color1);
                 gte_ldrgb(&((PrimGT3 *) prim)->color2);
-                gte_dpcs();
+                gte_dpcs_1();
                 gte_strgb(&((PrimGT3 *) prim)->color2);
                 break;
             }
@@ -2930,10 +2930,10 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 }
                 shade <<= 3;
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = (((shade << 8) | shade) << 8) | shade | 0x66000000;
-                ((PrimSprite *) prim)->xy0 = PLACE(j);
-                ((PrimSprite *) prim)->clut = D_8008EAD0[j];
-                ((PrimSprite *) prim)->size = (16 << 16) | 16;
+                ((PrimSprt *) prim)->color = (((shade << 8) | shade) << 8) | shade | 0x66000000;
+                ((PrimSprt *) prim)->xy0 = PLACE(j);
+                ((PrimSprt *) prim)->clut = D_8008EAD0[j];
+                ((PrimSprt *) prim)->size = (16 << 16) | 16;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
@@ -2996,10 +2996,10 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         n = kill->b.shown;
         if ((u8) n != 0) {
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = 0x66404040;
-            ((PrimSprite *) prim)->xy0 = D_8008EB10[screen] + y;
-            ((PrimSprite *) prim)->clut = (((u8) n * 64 + 0x48B3) << 16) | 0x2080;
-            ((PrimSprite *) prim)->size = (45 << 16) | 46;
+            ((PrimSprt *) prim)->color = 0x66404040;
+            ((PrimSprt *) prim)->xy0 = D_8008EB10[screen] + y;
+            ((PrimSprt *) prim)->clut = (((u8) n * 64 + 0x48B3) << 16) | 0x2080;
+            ((PrimSprt *) prim)->size = (45 << 16) | 46;
             tag = PRIM_ADDR(prim);
             prim += 5;
             n++;
@@ -3106,32 +3106,32 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     u32 tens;
 
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = 0x64808080;
-                    ((PrimSprite *) prim)->xy0 = xyDigit;
+                    ((PrimSprt *) prim)->color = 0x64808080;
+                    ((PrimSprt *) prim)->xy0 = xyDigit;
                     tens = n / 10;
                     n -= tens * 10;
                     if (tens >= 10) {
                         tens = 9;
                     }
                     xyDigit += 7;
-                    ((PrimSprite *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
-                    ((PrimSprite *) prim)->size = (10 << 16) | 8;
+                    ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
+                    ((PrimSprt *) prim)->size = (10 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = 0x64808080;
-                ((PrimSprite *) prim)->xy0 = xyDigit;
-                ((PrimSprite *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
-                ((PrimSprite *) prim)->size = (10 << 16) | 8;
+                ((PrimSprt *) prim)->color = 0x64808080;
+                ((PrimSprt *) prim)->xy0 = xyDigit;
+                ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
+                ((PrimSprt *) prim)->size = (10 << 16) | 8;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = 0x64808080;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = 0x73B249F0;
-            ((PrimSprite *) prim)->size = (16 << 16) | 16;
+            ((PrimSprt *) prim)->color = 0x64808080;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = 0x73B249F0;
+            ((PrimSprt *) prim)->size = (16 << 16) | 16;
             tag = PRIM_ADDR(prim);
             prim += 5;
             total += w;
@@ -3157,32 +3157,32 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     u32 tens;
 
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = 0x64808080;
-                    ((PrimSprite *) prim)->xy0 = xyDigit;
+                    ((PrimSprt *) prim)->color = 0x64808080;
+                    ((PrimSprt *) prim)->xy0 = xyDigit;
                     tens = n / 10;
                     n -= tens * 10;
                     if (tens >= 10) {
                         tens = 9;
                     }
                     xyDigit += 7;
-                    ((PrimSprite *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
-                    ((PrimSprite *) prim)->size = (10 << 16) | 8;
+                    ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
+                    ((PrimSprt *) prim)->size = (10 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = 0x64808080;
-                ((PrimSprite *) prim)->xy0 = xyDigit;
-                ((PrimSprite *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
-                ((PrimSprite *) prim)->size = (10 << 16) | 8;
+                ((PrimSprt *) prim)->color = 0x64808080;
+                ((PrimSprt *) prim)->xy0 = xyDigit;
+                ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
+                ((PrimSprt *) prim)->size = (10 << 16) | 8;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
             }
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = 0x64808080;
-            ((PrimSprite *) prim)->xy0 = xy;
-            ((PrimSprite *) prim)->clut = 0x73F239F0;
-            ((PrimSprite *) prim)->size = (16 << 16) | 16;
+            ((PrimSprt *) prim)->color = 0x64808080;
+            ((PrimSprt *) prim)->xy0 = xy;
+            ((PrimSprt *) prim)->clut = 0x73F239F0;
+            ((PrimSprt *) prim)->size = (16 << 16) | 16;
             tag = PRIM_ADDR(prim);
             prim += 5;
             if (i == 0) {
@@ -3224,33 +3224,33 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         u32 tens;
 
                         SET_TAG(prim, tag, 4);
-                        ((PrimSprite *) prim)->color = shade;
-                        ((PrimSprite *) prim)->xy0 = xyCount;
+                        ((PrimSprt *) prim)->color = shade;
+                        ((PrimSprt *) prim)->xy0 = xyCount;
                         tens = n / 10;
                         n -= tens * 10;
                         if (tens >= 10) {
                             tens = 9;
                         }
                         xyCount += 7;
-                        ((PrimSprite *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
-                        ((PrimSprite *) prim)->size = (10 << 16) | 8;
+                        ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
+                        ((PrimSprt *) prim)->size = (10 << 16) | 8;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
                     }
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = shade;
-                    ((PrimSprite *) prim)->xy0 = xyCount;
-                    ((PrimSprite *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
-                    ((PrimSprite *) prim)->size = (10 << 16) | 8;
+                    ((PrimSprt *) prim)->color = shade;
+                    ((PrimSprt *) prim)->xy0 = xyCount;
+                    ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
+                    ((PrimSprt *) prim)->size = (10 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
                 SET_TAG(prim, tag, 4);
                 weapon = D_8008FF0C[weapon];
-                ((PrimSprite *) prim)->color = shade;
-                ((PrimSprite *) prim)->xy0 = xy;
-                ((PrimSprite *) prim)->clut = weapon;
-                ((PrimSprite *) prim)->size = (16 << 16) | 16;
+                ((PrimSprt *) prim)->color = shade;
+                ((PrimSprt *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->clut = weapon;
+                ((PrimSprt *) prim)->size = (16 << 16) | 16;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
                 if (i == 0) {
@@ -3294,11 +3294,11 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     light = red - green - (n << 18);
                 }
                 SET_TAG(prim, tag, 4);
-                ((PrimSprite *) prim)->color = light | 0x64000000;
-                ((PrimSprite *) prim)->xy0 = y + base + bar->xy;
-                ((PrimSprite *) prim)->clut = bar->clut;
+                ((PrimSprt *) prim)->color = light | 0x64000000;
+                ((PrimSprt *) prim)->xy0 = y + base + bar->xy;
+                ((PrimSprt *) prim)->clut = bar->clut;
                 tag = PRIM_ADDR(prim);
-                ((PrimSprite *) prim)->size = bar->size;
+                ((PrimSprt *) prim)->size = bar->size;
                 prim += 5;
                 if (full == 0) {
                     break;
@@ -3308,27 +3308,27 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             }
         }
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x66808080;
-        ((PrimSprite *) prim)->xy0 = base;
-        ((PrimSprite *) prim)->clut = D_8008EB38[i];
-        ((PrimSprite *) prim)->size = (64 << 16) | 54;
+        ((PrimSprt *) prim)->color = 0x66808080;
+        ((PrimSprt *) prim)->xy0 = base;
+        ((PrimSprt *) prim)->clut = D_8008EB38[i];
+        ((PrimSprt *) prim)->size = (64 << 16) | 54;
         tag = PRIM_ADDR(prim);
         prim += 5;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x66808080;
+        ((PrimSprt *) prim)->color = 0x66808080;
         if (i == 0) {
-            ((PrimSprite *) prim)->xy0 = base + ((22 << 16) | 14);
+            ((PrimSprt *) prim)->xy0 = base + ((22 << 16) | 14);
         } else {
-            ((PrimSprite *) prim)->xy0 = base + ((22 << 16) | 7);
+            ((PrimSprt *) prim)->xy0 = base + ((22 << 16) | 7);
         }
-        ((PrimSprite *) prim)->clut = D_8008EB30[i];
-        ((PrimSprite *) prim)->size = (31 << 16) | 34;
+        ((PrimSprt *) prim)->clut = D_8008EB30[i];
+        ((PrimSprt *) prim)->size = (31 << 16) | 34;
         tag = PRIM_ADDR(prim);
         prim += 5;
         corner = base;
         width = player->unk37;
         SET_TAG(prim, tag, 4);
-        ((PrimSprite *) prim)->color = 0x64808080;
+        ((PrimSprt *) prim)->color = 0x64808080;
         if (width != total) {
             player->unk37 = total < width ? width - 1 : width + 1;
             total = width;
@@ -3338,16 +3338,16 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         if (i == 0) {
             base += (35 << 16) | 46;
-            ((PrimSprite *) prim)->clut = (0x100 - total) | 0x7A270000;
-            ((PrimSprite *) prim)->xy0 = base;
+            ((PrimSprt *) prim)->clut = (0x100 - total) | 0x7A270000;
+            ((PrimSprt *) prim)->xy0 = base;
         } else {
             u32 left = total - BY_VERSION(9, 8);
 
             base = base - left + (35 << 16);
-            ((PrimSprite *) prim)->xy0 = base;
-            ((PrimSprite *) prim)->clut = 0x7A27A128;
+            ((PrimSprt *) prim)->xy0 = base;
+            ((PrimSprt *) prim)->clut = 0x7A27A128;
         }
-        ((PrimSprite *) prim)->size = total | (25 << 16);
+        ((PrimSprt *) prim)->size = total | (25 << 16);
         tag = PRIM_ADDR(prim);
         prim += 5;
         {
@@ -3435,8 +3435,8 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 m.t[2] = 0x1C7;
                 func_80059DBC(&m, &D_8008E780);
                 gte_SetRotTransMatrix(&m);
-                prim = func_80045214(state->splitScreen != 0 && i != 0 ? &buffer->ot2[0] : &buffer->ot[1], state->models, prim,
-                                     model);
+                prim = (u32 *) func_80045214(state->splitScreen != 0 && i != 0 ? &buffer->ot2[0] : &buffer->ot[1],
+                                             state->models, (Prim *) prim, model);
             }
         } else {
             u32 rest = moved;
@@ -3469,10 +3469,10 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 power /= 10;
                 if (shown | digit) {
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprite *) prim)->color = 0x64808080;
-                    ((PrimSprite *) prim)->xy0 = xyTime;
-                    ((PrimSprite *) prim)->clut = digit * 4 + 0x5EB737C4;
-                    ((PrimSprite *) prim)->size = (7 << 16) | 4;
+                    ((PrimSprt *) prim)->color = 0x64808080;
+                    ((PrimSprt *) prim)->xy0 = xyTime;
+                    ((PrimSprt *) prim)->clut = digit * 4 + 0x5EB737C4;
+                    ((PrimSprt *) prim)->size = (7 << 16) | 4;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                     shown = 1;
@@ -3480,10 +3480,10 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 xyTime += 5;
             }
             SET_TAG(prim, tag, 4);
-            ((PrimSprite *) prim)->color = 0x64808080;
-            ((PrimSprite *) prim)->xy0 = clockXy;
-            ((PrimSprite *) prim)->clut = 0x5FB700E0;
-            ((PrimSprite *) prim)->size = (32 << 16) | 32;
+            ((PrimSprt *) prim)->color = 0x64808080;
+            ((PrimSprt *) prim)->xy0 = clockXy;
+            ((PrimSprt *) prim)->clut = 0x5FB700E0;
+            ((PrimSprt *) prim)->size = (32 << 16) | 32;
             tag = PRIM_ADDR(prim);
             prim += 5;
             ((PrimPage *) prim)->page = D_8008F6AC | 0x1C;
@@ -3687,7 +3687,7 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
     HintLine *line;
     u32 *result = prim;
     u32 *p;
-    PrimSprite *sprite;
+    PrimSprt *sprite;
     u32 *entry;
     char *s;
     u32 count;
@@ -3734,12 +3734,12 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
             x = (s32) (368 - width) >> 1;
             xy = x | y;
             SET_TAG(p, tag, 4);
-            ((PrimSprite *) p)->color = 0x64808080;
-            ((PrimSprite *) p)->xy0 = xy + ((height + 5) << 16);
-            ((PrimSprite *) p)->clut = 0x3BA05960;
-            ((PrimSprite *) p)->size = (16 << 16) | 16;
+            ((PrimSprt *) p)->color = 0x64808080;
+            ((PrimSprt *) p)->xy0 = xy + ((height + 5) << 16);
+            ((PrimSprt *) p)->clut = 0x3BA05960;
+            ((PrimSprt *) p)->size = (16 << 16) | 16;
             tag = PRIM_ADDR(p);
-            sprite = (PrimSprite *) p;
+            sprite = (PrimSprt *) p;
             p += 5;
             if (hint & 0x100) {
                 sprite->clut = 0x3BA05950;
@@ -3750,15 +3750,15 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                 }
             } else {
                 SET_TAG(p, tag, 4);
-                ((PrimSprite *) p)->color = 0x64808080;
+                ((PrimSprt *) p)->color = 0x64808080;
 
                 {
                     u32 a = xy + ((height + 6) << 16);
                     u32 b = width - 16;
-                ((PrimSprite *) p)->xy0 = a + b;
+                ((PrimSprt *) p)->xy0 = a + b;
                 }
-                ((PrimSprite *) p)->clut = 0x3BA05940;
-                ((PrimSprite *) p)->size = (16 << 16) | 16;
+                ((PrimSprt *) p)->clut = 0x3BA05940;
+                ((PrimSprt *) p)->size = (16 << 16) | 16;
                 tag = PRIM_ADDR(p);
                 p += 5;
             }
@@ -3831,10 +3831,10 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                 tag = PRIM_ADDR(p);
                 p += 2;
                 SET_TAG(p, tag, 4);
-                ((PrimSprite *) p)->color = 0x64808080;
-                ((PrimSprite *) p)->xy0 = xy - (8 << 16);
-                ((PrimSprite *) p)->clut = button | 0x3BA00000;
-                ((PrimSprite *) p)->size = (16 << 16) | 16;
+                ((PrimSprt *) p)->color = 0x64808080;
+                ((PrimSprt *) p)->xy0 = xy - (8 << 16);
+                ((PrimSprt *) p)->clut = button | 0x3BA00000;
+                ((PrimSprt *) p)->size = (16 << 16) | 16;
                 tag = PRIM_ADDR(p);
                 p += 5;
                 SET_TAG(p, tag, 1);
@@ -3848,10 +3848,10 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                 tag = PRIM_ADDR(p);
                 p += 2;
                 SET_TAG(p, tag, 4);
-                ((PrimSprite *) p)->color = 0x64808080;
-                ((PrimSprite *) p)->xy0 = xy - (7 << 16);
-                ((PrimSprite *) p)->clut = shoulder | 0x57650000;
-                ((PrimSprite *) p)->size = (14 << 16) | 14;
+                ((PrimSprt *) p)->color = 0x64808080;
+                ((PrimSprt *) p)->xy0 = xy - (7 << 16);
+                ((PrimSprt *) p)->clut = shoulder | 0x57650000;
+                ((PrimSprt *) p)->size = (14 << 16) | 14;
                 tag = PRIM_ADDR(p);
                 p += 5;
                 SET_TAG(p, tag, 1);
@@ -3871,10 +3871,10 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                         w = D_8008AE54[glyph];
                         if (c != ' ') {
                 SET_TAG(p, tag, 4);
-                ((PrimSprite *) p)->color = 0x6480A0A0;
-                ((PrimSprite *) p)->xy0 = xy;
-                ((PrimSprite *) p)->clut = clut | D_8008AD34[glyph];
-                ((PrimSprite *) p)->size = (w - 1) | (8 << 16);
+                ((PrimSprt *) p)->color = 0x6480A0A0;
+                ((PrimSprt *) p)->xy0 = xy;
+                ((PrimSprt *) p)->clut = clut | D_8008AD34[glyph];
+                ((PrimSprt *) p)->size = (w - 1) | (8 << 16);
                 tag = PRIM_ADDR(p);
                 p += 5;
                         }

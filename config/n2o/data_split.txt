@@ -11,6 +11,7 @@ C7F0      rdata    us=0x334,eu=0x320    0x8008B3D4  0x8008CDC4
 146A4     rdata    us=0x790,eu=0x79C    0x8008B708  0x8008D0E4
 1AE4C     rdata    us=0x13C,eu=0x184    0x8008BE98  0x8008D880
 24454     rdata    0xCC                 0x8008BFD4  0x8008DA04
+24454     sdata    0x24                 0x8008F68C  0x80091274
 2D274     rdata    0x18                 0x8008C0A0  0x8008DAD0
 34594     rdata    us=-,eu=0x14         -           0x8008DAE8
 34594     sdata    0x4                  0x8008FF80  0x80091B68
