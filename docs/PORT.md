@@ -4,11 +4,9 @@
 WebAssembly. What is there is everything under the game: the PlayStation's
 hardware in software, Psy-Q's libraries over it, the host (window, sound,
 pads, disc, memory cards) and the frame the game's three programs run in.
-**`boot` and `new` run the game's own C**: the introduction's films with their
-sound (START or CROSS ends one after three seconds), the copyright screen, the
-logo, and the ending. **`n2o`, the game itself, isn't linked in yet**: a page
-of text is in its place (`port/standin/game/`), where START goes on to the
-ending and SELECT back to the introduction.
+All three are the game's own C: `boot` and `new` with the introduction's films
+(START or CROSS ends one after three seconds), the copyright screen, the logo
+and the ending, and `n2o`, the game itself.
 
 Most of it is adapted from FutureTankSR's and MechaJudgeLA's ports
 (NOTICES.md). Where a comment names a README of FutureTankSR's, that file has
@@ -22,7 +20,7 @@ make VERSION=us port-test     # and its tests
 make VERSION=us PROG=n2o port-check   # a program against the original in the emulator
 make VERSION=us port-record   # the original's GPU and SPU streams recorded, for the test `replay`
 make VERSION=us web           # build/web-us/site: the page
-make VERSION=us web-test      # node's build tested, and the page in Chromium
+make VERSION=us web-test      # node's build tested, and the page in Chromium, Firefox and WebKit
 build/port-us/c20h25n3o DISC  # the .cue (its eleven .bin files beside it) or the zip; --help
 ```
 
@@ -51,6 +49,7 @@ refuses the other's disc. Options, given in `PORT_FLAGS`:
 | `host/` | the executable: window, sound, pads, disc, cards, pace, `programs.c` |
 | `net/` | the online transport: session, WebRTC, link |
 | `web/` | the page (TypeScript only: `port/tools/no_js_check.py`) |
+| `res/` | what a package has beside the program: the icon (`tools/make_icon.py`), the text for the player |
 | `include/` | the port's own headers, beside `include/psyq/` |
 
 ## The three programs
@@ -150,6 +149,23 @@ says which version it is. In a window, or with `--check-disc`, each of the
 eleven tracks' sha1 is compared with `n2o.<v>.sha1`; an image found right is
 noted and not read whole again. `--any-disc` plays a changed one.
 
+Started without a disc, the program takes the one played last; the first time,
+or if that one can't be used any more, it asks with the system's file dialog
+(Windows' own, macOS's, `zenity` or `kdialog`), or with a window to drop the
+file on where there is none. An image it can't play (another game's, a `.bin`
+without its .cue, a `.7z` or `.chd`, one incomplete or changed, a file gone) is
+refused, with the reason in a message box, and it asks again.
+
+### The user's files
+
+| | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| `card1.mcd`, `disc.txt`, `disc.<v>.txt` (the disc played last, of either version and of each) | `$XDG_DATA_HOME` or `~/.local/share`, `c20h25n3o/` | `%APPDATA%\C20H25N3O` | `~/Library/Application Support/C20H25N3O` |
+| `settings.txt` | `$XDG_CONFIG_HOME` or `~/.config`, `c20h25n3o/` | the same | the same |
+| a zip's disc unpacked, `disc-checked.txt` | `$XDG_CACHE_HOME` or `~/.cache`, `c20h25n3o/` | `%LOCALAPPDATA%\C20H25N3O` | `~/Library/Caches/C20H25N3O` |
+
+A headless run reads no settings and touches none of these but a zip's disc.
+
 ## Loading
 
 The drive and the memory cards take no time: a read is done at once, and only
@@ -183,6 +199,7 @@ game controller and the keyboard are pad 1, the second controller pad 2;
 
 A window's run first reads the options in `settings.txt`, in the user's
 configuration directory (`--settings FILE`: another; `--no-settings`: none).
+The first run writes one that is all comments, to edit.
 
 ## Input
 
@@ -201,6 +218,7 @@ the next line (`-` for none, `2:` before a button for pad 2);
 | `gl` | the OpenGL renderer's picture against the software one's |
 | `card`, `cd`, `tap`, `host`, `pace`, `net` | the libraries and the host |
 | `program_names`, `programs` | the three programs: no name twice; two runs give the same pictures, sound and card, those in `tests/standin.<v>.txt` |
+| `first_start` | Linux with a window's build: started without a disc, with a file dialog of the test's own: refused images and what is said of them, the disc remembered, gone and changed, the user's files where they belong |
 | `discs` | images taken and refused: .cue, zip, one .bin, changed, incomplete, the other version's |
 | `psyq_asm` | Sony's own code, from the player's NEW.EXE and N2O.EXE, run in a small R3000 beside the port's functions (LIBGTE, LIBSPU, LIBGPU's packets, LIBCD's positions, `DecDCTvlc` on every movie frame). Needs `make extract` |
 | `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
@@ -337,20 +355,121 @@ What does differ:
 
 ## In the browser
 
-The page is `port/web/shell.html` with its TypeScript; it needs Emscripten
-(6.0.12) and `npm ci`. The player gives the zip, or the .cue with its .bin
-files; each track is checked, and the disc is kept in the browser's IndexedDB
-and read a megabyte at a time. The memory card is kept there too. An image
-with all the tracks in one .bin isn't recognized by the page.
+```
+. <emsdk>/emsdk_env.sh        # Emscripten 6.0.12
+npm ci                        # once: tsc, and the test's Playwright
+make VERSION=us web
+python3 -m http.server -d build/web-us/site    # http://localhost:8000
+```
 
-`web-test` compares the page's pictures with the native build's (both
-renderers), and checks the pace, keys, controllers, on-screen buttons and the
-card. `WEB_CHECK_FLAGS='--real DISC.cue'` gives it the player's own disc too.
+The page is `port/web/shell.html` with its TypeScript, and files that any
+server can serve, over HTTPS or from localhost (without either the browser has
+no AudioWorklet, and the sound goes through SDL). `WEB_SITE=<directory outside
+build/>` puts both versions' programs beside one page, which loads the one for
+the disc it is given.
+
+- **The disc**: the zip, or the .cue with its .bin files (one a track or one
+  for all). Each track's sha1 is checked once. It is kept in the browser's
+  IndexedDB in pieces of 1 MB, copied (a File kept there goes on needing the
+  player's own in Safari), and never whole in memory: 64 MB of it at most. A
+  browser that keeps nothing plays from the files picked, for this visit, but
+  not from a zip.
+- **The memory card** is a file in IDBFS, kept there after each save; it can be
+  downloaded and replaced. The settings are in localStorage. The page asks the
+  browser for lasting storage, and says so where that is refused in Safari,
+  which clears pages not visited for a week.
+- **The program** has 64 MB of memory and 8 MB of stack (n2o's `main` alone has
+  0.9 MB there on the console; here that is `MAIN_STATE`). Asyncify unwinds the
+  game's loop at each wait for a frame or for the disc.
+
+`web-test` runs `port/tools/web_check.mts` in each of `WEB_BROWSERS`
+(`chromium firefox webkit`): $CHROMIUM or the PATH's, $FIREFOX and $WEBKIT,
+which are Playwright's builds (`npx playwright-core install`). One that isn't
+there is NOT RUN. The last two need `$PULSEAUDIO`, the program, for a sound
+device of the test's own; without it the sound is NOT RUN. With made-up discs it compares the page's pictures
+with the native build's (both renderers), and checks the pace, keys,
+controllers, on-screen buttons, the card, and what is said of wrong discs.
+Where the player's disc is in `disc/<v>/`, it plays N2O too: 6000 frames
+through the title into a one-player level, whose pictures and memory card are
+to be the native build's, in node (with the sound) and in the page with both
+renderers, WebGL's picture beside the software's; then the level at its pace,
+where the sound may never run dry.
+
+@@MEASURED@@
+
+### What a build carries
+
+No build has the disc's data in it. `make VERSION=<v> disc-free-check` looks
+in the native programs and the page for every file of the disc's data track,
+32 bytes at a time (`port/tools/disc_free_check.py`; it needs the extract and
+the build). What the programs do carry is the game's own C, compiled, with the
+tables and texts that `src/` writes out; the check counts those apart.
+
+## Packages
+
+`.github/workflows/build.yml` ("Packages") builds them from the repository
+alone, by hand (Actions, "Run workflow") or on a tag `v*`, and leaves them as
+the run's artifacts. **Nothing is published**: no release, no page.
+
+| Package | Built on | Libraries |
+| --- | --- | --- |
+| `C20H25N3O-linux-x86_64.AppImage`, `-aarch64` | Ubuntu 22.04 (any newer glibc runs it), clang 18; `port/tools/appimage.py` | SDL2 and libepoxy inside, libGL the system's |
+| `C20H25N3O-windows-x86_64.zip` | Ubuntu with MinGW-w64; `cross-mingw64.cmake`, `ci/win64_libs.sh`, `windows_zip.py` | SDL2 and libepoxy (from source) linked in; no DLL but Windows' |
+| `C20H25N3O-macos.dmg`, an app for arm64 and x86-64 | Xcode's clang, macOS 11 on | SDL2 (from source) linked in, OpenGL the system's; signed ad hoc, not notarized |
+| `C20H25N3O-web.zip` | Emscripten; `web_zip.py` | the page's files, to unzip and serve |
+
+Each has LICENSE, NOTICES.md and the libraries' licences, and all but the page
+`port/res/README.txt`, for the player.
+
+**One package, two programs.** A package has `c20h25n3o` (us) and
+`c20h25n3o-eu` in one directory; the one started looks at the disc and hands
+over to the right one with the same arguments (`port/host/beside.c`). A program
+alone refuses the other version's disc.
+
+**Checked**, each before it is a package: `disc_free_check.py --package` allows
+only files with a package's names, none larger than a program, and looks for
+what the disc's files begin with. It has no disc to compare with, so it is the
+weaker check; "What a build carries" is the full one. `package_check.py` starts
+the program, has it hand over (`handover_check.py`), and with made-up discs of
+both versions compares its pictures, sound and memory card with the native
+build's. The Windows zip is tried on a Windows machine too, with the libraries'
+tests.
+
+To try them on a Linux machine:
+
+```
+port/tools/ci/win64_libs.sh $PWD/build/win64-libs
+for v in us eu; do
+  cmake -S port -B build/win64-$v -G Ninja -DPORT_VERSION=$v -DPORT_TARGET_ROOT=$PWD/build/win64-libs \
+      -DCMAKE_TOOLCHAIN_FILE=$PWD/port/tools/cross-mingw64.cmake
+  cmake --build build/win64-$v && ctest --test-dir build/win64-$v      # (in wine, if it is there)
+done
+port/tools/windows_zip.py build/win64-us build/win64-eu --libs build/win64-libs --out C20H25N3O-windows-x86_64.zip
+podman build -t c20h25n3o-ci-linux -f port/tools/ci/linux.Containerfile port/tools/ci   # and the appimage job's steps in it
+```
+
+`cross-macos.cmake` compiles the program without its window for macOS, with
+zig: a check only.
+
+Tried so far, all of it on one Linux server and none of it by GitHub's
+workflow:
+
+- **Windows** (3.3 MB), in Wine only: both versions' tests; 6000 frames
+  of us's level give Linux's pictures, sound and memory card; a window with
+  both renderers, started from a directory with non-ASCII letters. Not on
+  Windows itself, and not the file dialogue.
+- **AppImage** (5.4 MB, x86-64), built in Ubuntu 22.04's root: the tests, the
+  same window. Not arm64's, and no real screen or sound card.
+- **The page's zip** (1.4 MB): its files are `web-test`'s.
+- **macOS**: compiled and linked by zig without its window, both versions and
+  architectures. It has never run, and the app and its dmg have never been
+  built.
 
 ## CI
 
-The jobs `port` (gcc and clang) and `web` build both versions and run the
-tests that need no disc. Nothing is published.
+The jobs `port` (gcc and clang) and `web` (the page in Chromium too) build both
+versions and run the tests that need no disc. "Packages" has its own workflow.
+Nothing is published.
 
 ## What is left
 
@@ -359,4 +478,3 @@ tests that need no disc. Nothing is published.
   `gpu/gl_wide.c`.
 - The online match around `net/`: when it starts, the state's digest,
   rollback. The page has no part for it either.
-- Packages (AppImage, Windows, macOS), and the cross-compiling files.

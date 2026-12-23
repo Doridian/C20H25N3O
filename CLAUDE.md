@@ -52,6 +52,7 @@ make selftest                  # the disc-free checks CI runs
 make VERSION=us port port-test # the port (the three programs' own C) and its tests (docs/PORT.md)
 make VERSION=us port-record    # the original's GPU and SPU streams, for the port's test `replay`
 make VERSION=us web web-test   # the page (needs Emscripten 6.0.12 and npm ci)
+make VERSION=us disc-free-check   # nothing of the disc's in the port's builds
 tools/disc.py ls us            # the data track's ISO 9660 tree
 PROG=new tools/layout.py --info us   # a program's memory map
 ```
