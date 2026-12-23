@@ -5,11 +5,64 @@
 #include "game/object.h"
 #include "game/state.h"
 
+/* where an ant goes, from the one it follows (func_8002DF0C) */
+typedef struct UnkStruct_8008ED64 {
+    s16 angle;
+    s16 position;
+} UnkStruct_8008ED64;
+SIZE_CHECK(UnkStruct_8008ED64, 4);
+
 Object *func_8002D4F0(Object *object, u32 count);
 s32 func_8002D534(GameState *state);
 void func_8002D568(GameState *state, Object *object, s32 tunnelLength);
 void func_8002D714(Object *object, s32 shift, u32 tunnelLength);
 void func_8002D7A0(Object *object, s32 tunnelLength, s32 shift);
+void func_8002D804(Object *object, GameState *state, s32 tunnelLength);
+void func_8002DB00(Object *object, s32 shift, s32 tunnelLength, GameState *state);
+void func_8002DC50(GameState *state, Object *object, s32 frames);
+void func_8002DD7C(GameState *state, Object *object, s32 frames);
+void func_8002DF0C(Object *object, GameState *state, s32 tunnelLength);
+void func_8002E1B0(Object *object, GameState *state, s32 tunnelLength);
+void func_8002E314(Object *object, GameState *state, s32 tunnelLength);
+void func_8002E560(Object *object);
 void func_8002E664(Object *from, Object *object);
+void func_8002E69C(GameState *state, Object *object);
+void func_8002E84C(Object *object, GameState *state);
+void func_8002EB50(Object *object, GameState *state, s32 frames);
+void func_8002EC84(Object *object, GameState *state);
+void func_8002EE94(Object *object, GameState *state);
+void func_8002EF98(Object *object, GameState *state);
+void func_8002F0BC(Object *object, GameState *state, s32 shift, s32 arg3);
+void func_8002F2A4(Object *object, GameState *state, s32 shift);
+void func_8002F4F8(Object *object, GameState *state, s32 shift);
+void func_8002F678(Object *object, GameState *state, s32 shift);
+void func_8002F800(Object *object);
+void func_8002F844(Object *object, GameState *state);
+void func_80030D00(Object *object, GameState *state, s32 shift);
+void func_80030D20(Object *object, GameState *state, s32 shift);
+void func_80030D40(Object *object, s32 tunnelLength);
+void func_80030D64(Object *object, GameState *state);
+void func_80030E38(Object *object, GameState *state, s32 shift);
+Object *func_80030FB0(Object *object, Object *others, s32 count, s32 arg3, s32 arg4, s32 arg5);
+void func_80031118(Object *object, GameState *state, s32 arg2);
+void func_800311E4(Object *object, GameState *state, s32 shift, s32 player);
+void func_8003130C(Object *object, GameState *state, s32 shift);
+void func_8003145C(Object *object, GameState *state, s32 shift);
+void func_80031744(Object *object, GameState *state, s32 shift);
+void func_800318D0(Object *object, GameState *state, s32 shift);
+void func_80031A04(Object *object, GameState *state, s32 shift);
+void func_80031B38(Object *object, s32 shift);
+void func_80031BF8(Object *object, GameState *state, s32 shift);
+void func_80031F48(Object *object, GameState *state, s32 shift);
+void func_80031FA8(Object *object, GameState *state, s32 shift);
+void func_80032138(Object *object, s32 shift);
+void func_80032194(Object *object, GameState *state, s32 shift);
+s32 func_80032FDC(s32 angle, Ring *ring);
+void func_80033144(GameState *state, s32 ring);
+void func_80033258(GameState *state, s32 ring);
+void func_800333E4(Tmd *models);
+void func_80033518(GameState *state, Object *object);
+void func_80033580(GameState *state);
+void func_80033690(GameState *state, s32 shift);
 
 #endif /* N2O_C7F0_H */
