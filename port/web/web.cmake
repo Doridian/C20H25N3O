@@ -63,7 +63,7 @@ function(port_web target)
     # the functions they declare without a body: emcc --js-libraries
     port_tsc(libs host web_lib audio_lib)
     # the page: shell.html with its script (web/tsconfig.json's order)
-    port_tsc(scripts web page keys touch disc storage net game)
+    port_tsc(scripts web page keys touch disc storage game)
     set(shell ${CMAKE_CURRENT_BINARY_DIR}/shell.html)
     string(REPLACE ";" "$<SEMICOLON>" list "${scripts}")
     add_custom_command(OUTPUT ${shell}
@@ -85,7 +85,7 @@ function(port_web target)
         -sEXPORTED_FUNCTIONS=_main,_malloc,_free
         --shell-file ${shell})
     # c20h25n3o-<v>.html, .js, .wasm: the page loads the module of the
-    # disc's version, so the three versions' sit beside one page
+    # disc's version, so both versions' sit beside one page
     set_target_properties(${target} PROPERTIES SUFFIX ".html" OUTPUT_NAME c20h25n3o-${PORT_VERSION})
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${shell} ${libs})
 endfunction()

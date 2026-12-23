@@ -20,7 +20,7 @@ export PROG
 
 # asm/ and assets/ hold one version at a time; leftovers from another
 # VERSION would link in silently and only show as a sha1 mismatch.
-ifneq ($(filter-out clean distclean setup selftest check symbols configs layout-check assets-check movies-check structs,$(or $(MAKECMDGOALS),all)),)
+ifneq ($(filter-out clean distclean setup selftest check symbols configs layout-check assets-check movies-check structs port port-test web web-test,$(or $(MAKECMDGOALS),all)),)
 TREE_VERSION := $(shell cat .version 2>/dev/null)
 ifneq ($(TREE_VERSION),)
 ifneq ($(TREE_VERSION),$(VERSION))
@@ -113,7 +113,7 @@ each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VER
 	move-check always \
 	shift-build shift-check \
 	progress nonmatching-check nonmatching-check-prog structs \
-	port port-test port-record
+	port port-test port-record web web-test
 
 all: disc
 
@@ -346,7 +346,35 @@ port:
 	cmake --build build/port-$(VERSION)
 
 port-test: port
+	$(PYTHON) port/tools/no_js_check.py
 	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
+# the port in the browser (docs/PORT.md, "In the browser"), with Emscripten's
+# emcc in the PATH and `npm ci` done once (its TypeScript): the page is
+# WEB_SITE/index.html with VERSION's module beside it (both versions' in turn
+# into one WEB_SITE outside build/, for a page that plays both).  web-test
+# also builds it for node, and checks both (port/tools/web_check.mts;
+# Chromium).  WEB_CHECK_FLAGS: more for it (--real DISC.cue, --only NAME)
+WEB_SITE ?= build/web-$(VERSION)/site
+WEB_MODULE = build/web-$(VERSION)/c20h25n3o-$(VERSION)
+WEB_DISCS  = build/web-discs-$(VERSION)
+web:
+	@command -v emcmake > /dev/null || { echo "no emscripten: source its emsdk_env.sh first (docs/PORT.md)"; exit 1; }
+	emcmake cmake -S port -B build/web-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_WASM_TARGET=web $(PORT_FLAGS)
+	cmake --build build/web-$(VERSION)
+	mkdir -p "$(WEB_SITE)"
+	cp $(WEB_MODULE).html "$(WEB_SITE)/index.html"
+	cp $(WEB_MODULE).js $(WEB_MODULE).wasm "$(WEB_SITE)/"
+
+web-test: web port
+	npm run typecheck
+	emcmake cmake -S port -B build/web-node-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/web-node-$(VERSION)
+	ctest --test-dir build/web-node-$(VERSION) --output-on-failure
+	$(PYTHON) port/tools/make_disc.py --version $(VERSION) $(WEB_DISCS)
+	$(PYTHON) port/tools/make_disc.py --version $(VERSION) --zip $(WEB_DISCS)
+	node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" \
+		--native build/port-$(VERSION)/c20h25n3o --discs $(WEB_DISCS) $(WEB_CHECK_FLAGS)
 
 # what the original feeds the GPU (in some ranges of frames) and the SPU,
 # recorded in the shift check's emulator for the port's test `replay`.  They

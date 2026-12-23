@@ -34,19 +34,18 @@ function showStatus(s: string): void { statusEl.textContent = s; }
 const CARD = '/save/card1.mcd';
 interface Release { version: string; label: string }
 const VERSIONS = new Map<string, Release>([
-  ['SLUS_007.39', { version: 'us', label: 'American' }],
-  ['SLES_014.49', { version: 'eu', label: 'European' }],
-  ['SLES_014.82', { version: 'de', label: 'German' }]]);
+  ['SLUS_006.37', { version: 'us', label: 'American' }],
+  ['SLES_008.09', { version: 'eu', label: 'European' }]]);
 /* more options from the address: ?args=--pace-stats */
 const MORE = (new URLSearchParams(location.search).get('args') || '').split(' ').filter(Boolean);
 let ready = false, started = false, syncTimer = 0, disc: Disc | null = null, loading: string | null = null;
 
 /* (var: c20h25n3o-<v>.js declares it again, `var Module = typeof Module
    != 'undefined' ? Module : {}`, and takes this one) */
-var Module: MechaModule = {
+var Module: PortModule = {
   canvas: element('canvas', HTMLCanvasElement),
   print: function (s) { console.log(s); },
-  printErr: function (s) { console.warn(s); if (/^c20h25n3o:/.test(s)) showStatus(s); else netSaid(s); },
+  printErr: function (s) { console.warn(s); if (/^c20h25n3o:/.test(s)) showStatus(s); },
   setStatus: function (s) { if (!started && s) showStatus(s); },
   preRun: [function () {
     ENV.SDL_EMSCRIPTEN_KEYBOARD_ELEMENT = '#canvas';  /* (the page's own fields keep their keys) */
@@ -77,16 +76,15 @@ var Module: MechaModule = {
 
 /* ---- the settings (localStorage): the program's options, its defaults
    the defaults here ---- */
-const SETTINGS = ['renderer', 'scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'view',
-                  'morememory',
+const SETTINGS = ['renderer', 'scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither',
                   'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
-const GL_ONLY = ['scale', 'aspect', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'view'];
+const GL_ONLY = ['scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither'];
 type Preset = Record<string, string>;
 /* --original and --enhanced (port/host/main.c) */
-const ORIGINAL: Preset = { renderer: 'soft', scale: '1', aspect: '4:3', msaa: '0', perspective: '0', nowobble: '0',
-                           bilinear: '0', nodither: '0', interpolate: '0', view: 'split', morememory: '0' };
-const ENHANCED: Preset = { renderer: 'gl', scale: '0', aspect: 'window', msaa: '4', perspective: '1', nowobble: '1',
-                           bilinear: '1', nodither: '1', interpolate: '1', morememory: '1' };
+const ORIGINAL: Preset = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0',
+                           bilinear: '0', nodither: '0' };
+const ENHANCED: Preset = { renderer: 'gl', scale: '0', msaa: '4', perspective: '1', nowobble: '1',
+                           bilinear: '1', nodither: '1' };
 const defaults: Record<string, string> = {};
 /* a setting's element: an <input> (a checkbox, the volume's range) or a <select> */
 function field(id: string): HTMLInputElement | HTMLSelectElement {

@@ -12,7 +12,7 @@ declare const HEAPF64: Float64Array;
 declare function stringToUTF8(s: string, ptr: number, maxBytesToWrite: number): number;
 
 /* the page's Module, as the generated c20h25n3o-<v>.js has it */
-declare var Module: MechaModule;
+declare var Module: PortModule;
 
 /* Safari's AudioContext before it had the unprefixed one */
 declare var webkitAudioContext: typeof AudioContext | undefined;

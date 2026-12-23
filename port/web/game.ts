@@ -19,21 +19,17 @@ function start(): void {
   const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--renderer', r];
   if (r === 'gl') {
     args.push('--scale', val('scale'));
-    if (val('aspect') !== '4:3') args.push('--aspect', val('aspect'));
     if (val('msaa') !== '0') args.push('--msaa', val('msaa'));
     if (on('perspective')) args.push('--perspective');
     if (on('nowobble')) args.push('--no-wobble');
     if (on('bilinear')) args.push('--bilinear');
     if (on('nodither')) args.push('--no-dither');
-    if (on('interpolate')) args.push('--interpolate');
-    if (val('view') !== 'split') args.push('--view', val('view'));
   }
-  if (on('morememory')) args.push('--more-memory');
   if (!on('sound')) args.push('--no-sound');
   if (val('keyboard') !== '1') args.push('--keyboard', val('keyboard'));
   if (!on('sticks')) args.push('--digital');
   if (!on('rumble')) args.push('--no-rumble');
-  args.push(...keyArgs(), ...netArgs(), ...MORE, image);
+  args.push(...keyArgs(), ...MORE, image);
   console.log('c20h25n3o ' + args.join(' '));
   $('start').hidden = true;
   $('intro').hidden = true;

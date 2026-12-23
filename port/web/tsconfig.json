@@ -18,5 +18,5 @@
     "rootDir": ".",
     "outDir": "../../build/web-js"
   },
-  "files": ["emscripten.d.ts", "page.ts", "keys.ts", "touch.ts", "disc.ts", "storage.ts", "net.ts", "game.ts"]
+  "files": ["emscripten.d.ts", "page.ts", "keys.ts", "touch.ts", "disc.ts", "storage.ts", "game.ts"]
 }

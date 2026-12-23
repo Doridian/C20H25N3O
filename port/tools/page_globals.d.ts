@@ -2,7 +2,7 @@
 // callbacks use (they run in the page): its scripts' (port/web/*.ts) and
 // what web_check.mts adds itself.
 
-declare var Module: MechaModule;
+declare var Module: PortModule;
 declare var HEAPU8: Uint8Array;
 declare const statusEl: HTMLElement;
 declare let started: boolean;

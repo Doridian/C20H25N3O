@@ -57,7 +57,7 @@ interface DiscFile {
   sum?: string;
 }
 
-interface MechaModule {
+interface PortModule {
   canvas: HTMLCanvasElement;
   print(s: string): void;
   printErr(s: string): void;
@@ -99,14 +99,12 @@ interface MechaModule {
   _web_sum_begin?(): void;
   _web_sum_add?(ptr: number, n: number): void;
   _web_sum_end?(): number;
-  _web_sum_original?(ptr: number): number;
+  _web_sum_track?(ptr: number): number;
   _web_frames?(): number;
   _web_waited_ms?(): number;
   _web_between?(): number;
   _web_gl_check?(): void;
   _web_card_reload?(): void;
-  /* this machine leaves the match online (port/net/netplay.c) */
-  _web_net_leave?(): void;
 }
 
 /* the WebGL 2 the page finds (port/web/page.ts) */

@@ -3,7 +3,7 @@
 // card's sync, the on-screen buttons and the controllers' motors.  An emcc
 // --js-library (addToLibrary), compiled by tsc into the build folder
 // (port/web/web.cmake); web.c declares these functions without a body.
-// Their state is kept on Module (MechaModule, port/web/emscripten.d.ts).
+// Their state is kept on Module (PortModule, port/web/emscripten.d.ts).
 // From FutureTankSR's (the same author: NOTICES.md).
 addToLibrary({
   /* the page's file `path` (Module.discFiles, from port/web/game.ts): its handle

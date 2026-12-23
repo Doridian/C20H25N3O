@@ -1,6 +1,8 @@
 // The page's script (port/web/page.ts): the disc image, kept in IndexedDB,
 // its version, the module of that version, and the image's sha1.
 
+/* the disc's tracks, each a .bin: the game, and ten of music */
+const TRACKS = 11;
 /* the kept image: { name, cue: NAME or null, cueText, files: [{ name, size, blob, sum }],
    version, label } */
 interface Disc {
@@ -76,7 +78,7 @@ function discVersion(d: { name: string; files: { blob: Blob }[] }): Promise<Rele
   }
   function le32(a: Uint8Array, o: number): number { return (a[o] | a[o + 1] << 8 | a[o + 2] << 16 | a[o + 3] << 24) >>> 0; }
   function str(a: Uint8Array, o: number, n: number): string { return String.fromCharCode(...a.subarray(o, o + n)); }
-  const notPS = new Error(d.name + ': not a PlayStation disc\'s image (the .bin, or the zip it comes in)');
+  const notPS = new Error(d.name + ': not a PlayStation disc\'s image (its .cue and .bin files, or the zip they come in)');
   return sectors(16, 1).then(function (pvd) {
     if (str(pvd, 1, 5) !== 'CD001') throw notPS;
     const ext = le32(pvd, 156 + 2), size = le32(pvd, 156 + 10);
@@ -95,7 +97,7 @@ function discVersion(d: { name: string; files: { blob: Blob }[] }): Promise<Rele
   }).then(function (cnf) {
     const m = /BOOT\s*=\s*cdrom:\\?([^;\s]+)/i.exec(cnf), exe = m ? m[1].replace(/^.*\\/, '').toUpperCase() : '?';
     const release = VERSIONS.get(exe);
-    if (!release) throw new Error(d.name + ': its executable is ' + exe + ': another game\'s disc, not Future Cop: L.A.P.D.\'s');
+    if (!release) throw new Error(d.name + ': its executable is ' + exe + ': another game\'s disc, not N2O\'s');
     return release;
   }, function (e: unknown) { throw e instanceof Error && e.message ? e : notPS; });
 }
@@ -132,41 +134,52 @@ function loadModule(v: string): void {
   s.onerror = function () { showStatus('This page has no build of the ' + v + ' version (' + s.src.replace(/^.*\//, '') + ').'); };
   document.body.appendChild(s);
 }
-/* the image's sha1, as the program itself checks it (port/host/web.c,
+/* the files' sha1, as the program itself checks them (port/host/web.c,
    sha1.c): made once, kept with the disc */
 async function checkSum(d: Disc): Promise<void> {
-  const f = d.files[0], P = 4 << 20;
+  const P = 4 << 20, all = d.files.reduce(function (a, f) { return a + f.size; }, 0);
   const begin = loaded(Module._web_sum_begin, '_web_sum_begin'), add = loaded(Module._web_sum_add, '_web_sum_add'),
         end = loaded(Module._web_sum_end, '_web_sum_end'), free = loaded(Module._free, '_free');
   const buf = loaded(Module._malloc, '_malloc')(P);
+  let done = 0;
   try {
-    begin();
-    for (let off = 0; off < f.size; off += P) {
-      showStatus('Checking ' + f.name + ': ' + Math.floor(100 * off / f.size) + '%');
-      const b = await f.blob.slice(off, off + P).arrayBuffer();
-      if (disc !== d) return;                    /* (another picked meanwhile) */
-      HEAPU8.set(new Uint8Array(b), buf);
-      add(buf, b.byteLength);
+    for (const f of d.files) {
+      begin();
+      for (let off = 0; off < f.size; off += P) {
+        showStatus('Checking the disc: ' + Math.floor(100 * done / all) + '%');
+        const b = await f.blob.slice(off, off + P).arrayBuffer();
+        if (disc !== d) return;                    /* (another picked meanwhile) */
+        HEAPU8.set(new Uint8Array(b), buf);
+        add(buf, b.byteLength);
+        done += b.byteLength;
+      }
+      f.sum = UTF8ToString(end());
     }
-    f.sum = UTF8ToString(end());
   } finally {
     free(buf);
   }
   const meta = discMeta(await get('meta'));
   if (disc !== d || !meta) return;
-  meta.files[0].sum = f.sum;
+  meta.files.forEach(function (f, i) { f.sum = d.files[i].sum; });
   await put('meta', meta);
 }
-function isOriginal(sum: string): boolean {
-  const p = stringToNewUTF8(sum), ok = loaded(Module._web_sum_original, '_web_sum_original')(p);
+/* which of the original's tracks (1 to 11) has that sha1, 0: none */
+function trackOf(sum: string): number {
+  const p = stringToNewUTF8(sum), t = loaded(Module._web_sum_track, '_web_sum_track')(p);
   loaded(Module._free, '_free')(p);
-  return ok !== 0;
+  return t;
+}
+/* what is wrong with the image, or null: each file is a track, in order */
+function changed(d: Disc): string | null {
+  const at = d.files.findIndex(function (f, i) { return trackOf(f.sum || '') !== i + 1; });
+  if (at >= 0)
+    return d.name + ' isn\'t the original disc\'s image: it is damaged, or changed (' + d.files[at].name + '\'s sha1 is ' + d.files[at].sum + ').';
+  return d.files.length === TRACKS ? null : d.name + ' has ' + d.files.length + ' of the disc\'s ' + TRACKS + ' tracks.';
 }
 function showDisc(d: Disc | null): void {
   disc = d;
-  const sum = d && !d.error ? d.files[0].sum : undefined;
-  if (d && sum && ready && loading === d.version && !isOriginal(sum) && !MORE.includes('--any-disc'))
-    d.error = d.name + ' isn\'t the original disc\'s image: it is damaged, or changed (its sha1 is ' + sum + ').';
+  const sum = !!d && !d.error && d.files.every(function (f) { return !!f.sum; });
+  if (d && sum && ready && loading === d.version && !MORE.includes('--any-disc')) d.error = changed(d) || undefined;
   $('play').hidden = !d || !!d.error || !ready || !sum;
   $('forget').hidden = !d;
   const mb = d ? d.files.reduce(function (a, f) { return a + f.size; }, 0) / 1048576 : 0;
@@ -185,8 +198,8 @@ $('forget').onclick = function () {
 };
 
 /* the files the player picked, kept: a .zip (the .cue and the
-   .bin inside, inflated as they are read), or a .cue with its .bin
-   files, or one .bin */
+   .bin files inside, inflated as they are read), or a .cue with its .bin
+   files */
 function lower(n: string): string { return n.toLowerCase(); }
 function ext(n: string): string { const i = n.lastIndexOf('.'); return i < 0 ? '' : lower(n.slice(i + 1)); }
 function cueFiles(text: string): string[] {
@@ -214,24 +227,19 @@ function keep(picked: File[]): Promise<Disc | null> {
 function keepFiles(entries: Entry[], label: string | null): Promise<Disc | null> {
   const cueE = entries.find(function (e) { return ext(e.name) === 'cue'; });
   return (cueE ? cueE.read() : Promise.resolve(null)).then(function (cueText) {
-    let want: Entry[];
-    if (cueE && cueText !== null) {
-      want = cueFiles(cueText).map(function (n) {
-        const e = entries.find(function (e) { return lower(e.name) === lower(n); });
-        if (!e) throw new Error('the .cue names "' + n + '": choose it too (select the .cue and its .bin together)');
-        return e;
-      });
-      if (!want.length) throw new Error(cueE.name + ': not a cue sheet');
-    } else {
-      want = entries.filter(function (e) { return ext(e.name) === 'bin' || ext(e.name) === 'img'; });
-      if (want.length !== 1)
-        throw new Error(want.length ? 'several .bin files: choose the .cue with them' : 'no .cue or .bin among the files');
-    }
+    if (!cueE || cueText === null)
+      throw new Error('no .cue among the files: choose it and all its .bin files together, or the zip');
+    const want = cueFiles(cueText).map(function (n) {
+      const e = entries.find(function (e) { return lower(e.name) === lower(n); });
+      if (!e) throw new Error('the .cue names "' + n + '": choose it too (select the .cue and all its .bin files together)');
+      return e;
+    });
+    if (!want.length) throw new Error(cueE.name + ': not a cue sheet');
     /* (a disc of another game, or none, isn't kept: its data track first) */
     const first = want[0], firstBlob = first.blob;
     const check = firstBlob ? discVersion({ name: first.name, files: [{ blob: firstBlob }] }) : Promise.resolve(null);
     return check.then(function () {
-      const meta: DiscMeta = { name: label || (cueE ? cueE.name : want[0].name), cue: cueE ? cueE.name : null,
+      const meta: DiscMeta = { name: label || cueE.name, cue: cueE.name,
                                cueText: cueText, files: [] };
       return clearDisc().then(function () {
         let p: Promise<unknown> = Promise.resolve();

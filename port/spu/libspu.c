@@ -138,7 +138,6 @@ static void (*transfer_callback)(void);
 static void (*irq_callback)(void);
 static int32_t dma_reading;     /* the DMA under way reads SPU RAM */
 static int32_t started;         /* SpuStart has run */
-static int32_t env_flags;
 static int by_host;             /* libspu_port_callbacks_by_host() */
 static int transferring;        /* then: a DMA begun whose callback hasn't come */
 static int dma_event;           /* the kernel event (HwSPU, EvSpCOMP): delivered */
@@ -488,7 +487,6 @@ int32_t _SpuInit(int32_t mode) {
     malloc_rec = NULL;
     trans_mode = 0;
     trans_by_io = 0;
-    env_flags = 0;
     return 0;
 }
 
