@@ -94,7 +94,7 @@ def main():
         with (work / 'emulator.txt').open('w') as f:
             call(args.runner, args.core, args.disc, work / 'emulator', args.frames, args.input, env=env, stdout=f, stderr=f)
         done.touch()
-    r = subprocess.run([port, '--headless', '--frames', str(args.frames), '--timing', work / 'trace', '--timing-skip',
+    r = subprocess.run([port, '--headless', '--original', '--frames', str(args.frames), '--timing', work / 'trace', '--timing-skip',
                         work / 'skip.txt', '--state-layout', layout, '--state-check', work / 'ram', '--card1',
                         work / 'card1.mcd', '--input', args.input, '--gpulog', work / 'port.gpulog', *args.port_flag,
                         args.disc], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)

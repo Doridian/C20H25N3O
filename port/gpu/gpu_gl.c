@@ -1244,7 +1244,11 @@ static void poly_into(PsxGl *gl, GlBatch *b, const PsxPrim *p) {
         if (s->u > umax) umax = s->u;
         if (s->v < vmin) vmin = s->v;
         if (s->v > vmax) vmax = s->v;
+        if (pr && pr->has_uv && pr->flat) /* (its plane is the integers') */
+            v[i].u = (int)pr->u[i], v[i].v = (int)pr->v[i];
     }
+    if (pr && pr->has_uv)
+        umin = pr->range[0], umax = pr->range[1], vmin = pr->range[2], vmax = pr->range[3];
     if (b->hi && (p->flags & PSXPRIM_TEXTURED))
         need_texture(gl, &p->st, umin, umax, vmin, vmax);
     int flags = prim_flags(gl, p, 1, 0);

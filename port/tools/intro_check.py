@@ -45,7 +45,8 @@ def run(program, disc, work, name, frames):
     work.mkdir(parents=True)
     (work / 'pads.txt').write_text(SKIPS if name == 'skips' else '')
     more = ['--test-ending'] if name == 'ending' else []
-    p = subprocess.run(program + more + ['--headless', '--hash', '--frames', str(frames), '--input', str(work / 'pads.txt'),
+    p = subprocess.run(program + more + ['--headless', '--original', '--hash', '--frames', str(frames),
+                                         '--input', str(work / 'pads.txt'),
                                   '--card1', str(work / 'card1.mcd'), '--wav', str(work / 'sound.wav'), str(disc)],
                        capture_output=True, text=True, timeout=1200)
     (work / 'log.txt').write_text(p.stderr)

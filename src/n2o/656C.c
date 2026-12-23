@@ -1595,6 +1595,9 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             left = 0;
         }
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_TOP);
+#endif
     xy = (xy >> 1) + ((21 << 16) | 9);
     xyLeft = xy - 21;
     entry = &buffer->ot[3];
@@ -1691,6 +1694,9 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
     ((PrimPage *) prim)->page = D_8008F6AC | 0x1C;
     tag = PRIM_ADDR(prim);
     *entry = tag;
+#ifdef TARGET_PC
+    port_scene_place(prim + 2, PORT_PLACE_MIDDLE);
+#endif
     return prim + 2;
 }
 
@@ -2408,7 +2414,7 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         }
     }
 #ifdef TARGET_PC
-    port_scene_place(prim, PORT_PLACE_MIDDLE);
+    port_scene_place(prim, PORT_PLACE_TOP);
 #endif
     if (state->splitScreen) {
         xyTitle = BY_VERSION((13 << 16) | 0xCF, (5 << 16) | 0xE7);
@@ -2445,6 +2451,9 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
     SET_TAG(prim, tag, 1);
     tag = PRIM_ADDR(prim);
     *entry = tag;
+#ifdef TARGET_PC
+    port_scene_place(prim + 2, PORT_PLACE_MIDDLE);
+#endif
     return prim + 2;
 }
 

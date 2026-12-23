@@ -97,7 +97,7 @@ def run_port(args, name, frames, *more):
     out = args.work / ('port-' + name)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    r = subprocess.run([args.port, '--headless', '--drive-timing', '--frames', str(frames), *more,
+    r = subprocess.run([args.port, '--headless', '--original', '--drive-timing', '--frames', str(frames), *more,
                         '--gpulog', str(out / 'gpulog'), '--wav', str(out / 'sound.wav'), args.disc],
                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     (out / 'log.txt').write_text(r.stderr)

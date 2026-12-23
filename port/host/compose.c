@@ -179,7 +179,9 @@ static void ways(int place, const double box[4], Way *x, Way *y) {
     } else if (box[1] >= f->h * 0.64) {
         y->rest = pic.h - f->h;
     }
-    if (place == PORT_PLACE_MIDDLE || place == PORT_PLACE_VIEW) {
+    if (place == PORT_PLACE_TOP) {
+        y->rest = 0;
+    } else if (place == PORT_PLACE_MIDDLE || place == PORT_PLACE_VIEW) {
         y->rest = pic.oy;
     }
 }
@@ -461,7 +463,9 @@ static void flat_command(const uint32_t *w, int len, const uint32_t *next, int p
         y[i] = (float) go(&wy, y[i]);
         whole &= fabsf(x[i] - rintf(x[i])) < 0.01f && fabsf(y[i] - rintf(y[i])) < 0.01f;
     }
-    if (whole) {
+    /* (see-through lines are always drawn as they are in between two frames:
+       the GPU's draw the points where they meet twice, which would flicker) */
+    if (whole && !(kind == 2 && (c[0] & 0x02000000))) {
         for (i = 0; i < n; i++) {
             c[first + i * step] = ((uint32_t) lrintf(x[i]) & 0xFFFF) | (uint32_t) lrintf(y[i]) << 16;
         }

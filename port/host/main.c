@@ -121,9 +121,6 @@ void port_host_vblank(void) {
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
-    if (state_hash) {
-        printf("%u state %08x\n", port_vblanks, host_state_hash());
-    }
     if (gl_hash) {
         printf("%u gl %08x\n", port_vblanks, host_gl_hash());
     }
@@ -137,6 +134,9 @@ void port_host_vblank(void) {
         host_pace(host_video_sync_hz(), host_video_between_hz());
     }
     host_interp_blank();
+    if (state_hash) { /* (what the game goes on with, after the pictures) */
+        printf("%u state %08x\n", port_vblanks, host_state_hash());
+    }
     /* (the pads after the wait: as late as can be) */
     host_video_events();
     host_cards_frame();
