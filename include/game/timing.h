@@ -13,4 +13,12 @@
 #define PER_FRAME(n) (n)
 #endif
 
+/* a time in frames, us's number given: eu's 50 a second take 5/6 of it (many
+   timers are PER_FRAME() in eu instead: they last longer there) */
+#if VERSION_EU
+#define UNPER_FRAME(n) ((n) * 5 / 6)
+#else
+#define UNPER_FRAME(n) (n)
+#endif
+
 #endif /* GAME_TIMING_H */

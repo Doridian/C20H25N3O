@@ -252,6 +252,13 @@
 #define gte_ldvz1(r0) __asm__ volatile("mtc2\t%0, $3" : : "r"(r0))
 #define gte_ldvxy2(r0) __asm__ volatile("lwc2\t$4, 0(%0)" : : "r"(r0))
 #define gte_ldvz2(r0) __asm__ volatile("mtc2\t%0, $5" : : "r"(r0))
+/* the x and y of three DVECTORs in a row into V0-V2 */
+#define gte_ldvxy3c(r0)                                                             \
+    __asm__ volatile("lwc2\t$0, 0(%0)\n\t"                                         \
+                     "lwc2\t$2, 4(%0)\n\t"                                         \
+                     "lwc2\t$4, 8(%0)"                                              \
+                     :                                                              \
+                     : "r"(r0))
 
 /* V0 from a VECTOR (its words' low halves) */
 #define gte_ldlv0(r0)                                                               \
@@ -412,9 +419,36 @@
                      : "r"(r0)                                                      \
                      : "$12", "memory")
 
+/* r2 = r0 * r1, each a MATRIX's rotation; leaves r0 as the rotation matrix */
+#define gte_MulMatrix0(r0, r1, r2)                                                  \
+    {                                                                               \
+        gte_SetRotMatrix(r0);                                                       \
+        gte_ldclmv(r1);                                                             \
+        gte_rtir();                                                                 \
+        gte_stclmv(r2);                                                             \
+        gte_ldclmv(&(r1)->m[0][1]);                                                 \
+        gte_rtir();                                                                 \
+        gte_stclmv(&(r2)->m[0][1]);                                                 \
+        gte_ldclmv(&(r1)->m[0][2]);                                                 \
+        gte_rtir();                                                                 \
+        gte_stclmv(&(r2)->m[0][2]);                                                 \
+    }
+
+/* SXY0 and SXY1 into two DVECTORs or words */
+#define gte_stsxy01(r0, r1) __asm__ volatile("swc2\t$12, 0(%0)\n\tswc2\t$13, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
+
 /* SXY0 alone; SZ1 and SZ2 */
 #define gte_stsxy0(r0) __asm__ volatile("swc2\t$12, 0(%0)" : : "r"(r0) : "memory")
 #define gte_stsz12(r0, r1) __asm__ volatile("swc2\t$17, 0(%0)\n\tswc2\t$18, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
+
+/* SZ1-SZ3 (the three depths) into three words in a row */
+#define gte_stsz3c(r0)                                                              \
+    __asm__ volatile("swc2\t$17, 0(%0)\n\t"                                         \
+                     "swc2\t$18, 4(%0)\n\t"                                         \
+                     "swc2\t$19, 8(%0)"                                             \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "memory")
 
 /* SXY0-SXY2 into a primitive's corners, by the byte offsets in the asm
    (numbers: they go into the instructions).  From the second corner on: 12,
@@ -537,12 +571,15 @@
 #define gte_ldvz0(...) port_gte_ldvz0(__VA_ARGS__)
 #define gte_ldvz1(...) port_gte_ldvz1(__VA_ARGS__)
 #define gte_ldvz2(...) port_gte_ldvz2(__VA_ARGS__)
+#define gte_ldvxy3c(...) port_gte_ldvxy3c(__VA_ARGS__)
 #define gte_ldrgb_v(...) port_gte_ldrgb_v(__VA_ARGS__)
 #define gte_ldrgb3c(...) port_gte_ldrgb3c(__VA_ARGS__)
 #define gte_ldrgb3(...) port_gte_ldrgb3(__VA_ARGS__)
 #define gte_stsxy0(...) port_gte_stsxy0(__VA_ARGS__)
+#define gte_stsxy01(...) port_gte_stsxy01(__VA_ARGS__)
 #define gte_stflg(...) port_gte_stflg(__VA_ARGS__)
 #define gte_stsz12(...) port_gte_stsz12(__VA_ARGS__)
+#define gte_stsz3c(...) port_gte_stsz3c(__VA_ARGS__)
 #define gte_stsxy3_at(...) port_gte_stsxy3_at(__VA_ARGS__)
 #define gte_stsxy3c(...) port_gte_stsxy3c(__VA_ARGS__)
 #define gte_strgb3_at(...) port_gte_strgb3_at(__VA_ARGS__)
@@ -611,12 +648,15 @@
 #define gte_ldvz0(...)
 #define gte_ldvz1(...)
 #define gte_ldvz2(...)
+#define gte_ldvxy3c(...)
 #define gte_ldrgb_v(...)
 #define gte_ldrgb3c(...)
 #define gte_ldrgb3(...)
 #define gte_stsxy0(...)
+#define gte_stsxy01(...)
 #define gte_stflg(...)
 #define gte_stsz12(...)
+#define gte_stsz3c(...)
 #define gte_stsxy3_at(...)
 #define gte_stsxy3c(...)
 #define gte_strgb3_at(...)
