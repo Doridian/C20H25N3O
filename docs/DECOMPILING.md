@@ -153,8 +153,9 @@ nothing.
 ## Data
 
 Read-only data that functions use comes with them. For the rest, while an
-object has asm functions left, the storage stays in `asm/n2o/data/`, and the C
-only declares it. **How it is declared decides the code**:
+object has most of its functions in asm, the storage stays in `asm/n2o/data/`,
+and the C only declares it; a few near misses don't hinder it from becoming C
+(656C, 38494). **How it is declared decides the code**:
 
 - `s32 D_80091404;` at the top of the C file, without `extern`: reached
   through `$gp`, if it is 128 bytes or less. The linker joins it with the
@@ -409,6 +410,18 @@ Found in this game's functions:
   array, or the C function after it emits it in the wrong place.
 - **`gte_dpcs_1`, `gte_dpct_1`** are the one-statement forms that
   `func_8002B554` needs: both forms are in the original.
+- **A register that looks arbitrary** (`$a3` for a temporary) can come from an
+  earlier use of the same variable as an argument (`func_8005AF88`'s last
+  difference).
+- **Two s16 cleared with one word**: `((VectorWords *) &v)->xy = 0` stays
+  behind other stores to structs, `*(u32 *) &v = 0` moves ahead of them.
+- **`x -= 400; y = h + x;`** isn't `y = h + (x - 400)`: GCC regroups the
+  constants of one expression.
+- **A parameter's type shows at the call**: an s16 local passed as u16 is a
+  plain `lhu`, a u16 one passed as s16 gets `sll`/`sra`.
+- **A struct reached through `$gp`** and stored field by field needs its
+  definition with an initializer in the file; as a common, the fields after
+  the first go through `lui`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
