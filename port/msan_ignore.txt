@@ -1,0 +1,3 @@
+# What MemorySanitizer (PORT_MSAN) isn't told of: reads of what was never
+# set that change nothing, each looked at (docs/PORT.md, "Tests").  A whole
+# function at a time (fun:NAME), so not more than these.  None yet.
