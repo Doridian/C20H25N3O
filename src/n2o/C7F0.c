@@ -36,6 +36,9 @@ extern u8 D_8008EDD8[24];
 extern u8 D_8008EDF0[24];
 extern u8 D_8008EE14[24];
 extern u8 D_8008EE2C[64];
+extern s32 D_8008EE8C[3];
+extern s32 D_8008EE98[4];
+extern s32 D_8008EEA8[4];
 extern s32 D_8007EC1C[64]; /* a vertex's number, and then its z and y */
 
 /* the first free one of count objects, or 0 */
@@ -3492,8 +3495,168 @@ void func_80034FC4(GameState *state) {
     func_80034E70(objects, 0x4B, D_8008EE2C);
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80035050);
+void func_80035050(GameState *state, Object *object) {
+    s32 number = object->model;
+    s32 angle = state->unk2C0;
+    u8 *vertices;
+    SVECTOR *model;
+    TexturedVertex *vertex;
+    s32 *place;
+    s32 along;
+    s32 across;
+    s32 shift;
+    s32 half;
+    s32 side;
+    s32 i;
+    TmdObject *objects;
+    s32 y;
+    s32 z;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800351B8);
+    if (number == 0x46) {
+        vertices = D_8008EDC0;
+    } else if (number == 0x75) {
+        vertices = D_8008EDD8;
+    } else {
+        number = 0x55;
+        vertices = D_8008EDF0;
+    }
+    objects = state->models->objects;
+    objects += number;
+    model = objects->vertices;
+    if (model->pad != angle) {
+        model->pad = angle;
+        angle <<= 5;
+        for (half = 0; half < 2; half++) {
+            place = D_8008EE8C;
+            for (side = 0; side < 3; side++) {
+                along = D_80085D9C[angle & 0xFFF];
+                shift = (along << 16 >> 16) / 96;
+                along >>= 22;
+                if (along > 0) {
+                    along = 0;
+                }
+                along -= 0x24;
+                across = *place++;
+                across -= shift;
+                for (i = 0; i < 4; i++) {
+                    vertex = &((TexturedVertex *) model)[*vertices++];
+                    y = vertex->u;
+                    z = vertex->v;
+                    y += along;
+                    z += across;
+                    vertex->y = y;
+                    vertex->z = z;
+                    if (i == 1) {
+                        along += 0x73;
+                        across -= shift;
+                    }
+                }
+                angle += 0x555;
+            }
+            angle += 0x800;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_800352B0);
+void func_800351B8(GameState *state) {
+    SVECTOR *model = state->models->objects[0x4A].vertices;
+    s32 angle = state->unk2C0;
+    u8 *vertices = D_8008EE14;
+    TexturedVertex *vertex;
+    s32 *place;
+    s32 along;
+    s32 across;
+    s32 shift;
+    s32 half;
+    s32 side;
+    s32 i;
+    s32 y;
+    s32 z;
+
+    if (model->pad != angle) {
+        model->pad = angle;
+        angle = -angle;
+        angle <<= 5;
+        for (half = 0; half < 2; half++) {
+            place = D_8008EE98;
+            for (side = 0; side < 4; side++) {
+                along = D_80085D9C[angle & 0xFFF];
+                shift = (s16) along >> 6;
+                along >>= 22;
+                if (along > 0) {
+                    along = 0;
+                }
+                along -= 0x2C;
+                across = *place++;
+                across -= shift;
+                for (i = 0; i < 3; i++) {
+                    vertex = &((TexturedVertex *) model)[*vertices++];
+                    y = vertex->u;
+                    z = vertex->v;
+                    y += along;
+                    z += across;
+                    vertex->y = y;
+                    vertex->z = z;
+                    if (i == 1) {
+                        along <<= 1;
+                        along += 0xA8;
+                        across <<= 1;
+                    }
+                }
+                angle += 0x555;
+            }
+            angle += 0x2AA;
+        }
+    }
+}
+
+void func_800352B0(GameState *state) {
+    SVECTOR *model = state->models->objects[0x4B].vertices;
+    s32 angle = state->unk2C0;
+    u8 *vertices = D_8008EE2C;
+    TexturedVertex *vertex;
+    s32 *place;
+    s32 along;
+    s32 across;
+    s32 shift;
+    s32 half;
+    s32 side;
+    s32 i;
+    s32 y;
+    s32 z;
+
+    if (model->pad != angle) {
+        model->pad = angle;
+        angle <<= 4;
+        for (half = 0; half < 2; half++) {
+            place = D_8008EEA8;
+            for (side = 0; side < 4; side++) {
+                along = D_80085D9C[angle & 0xFFF];
+                shift = (s16) along >> 6;
+                along >>= 22;
+                if (along > 0) {
+                    along = 0;
+                }
+                along -= 0x38;
+                across = *place++;
+                across -= shift;
+                for (i = 0; i < 8; i++) {
+                    vertex = &((TexturedVertex *) model)[*vertices++];
+                    y = vertex->u;
+                    z = vertex->v;
+                    y += along;
+                    z += across;
+                    vertex->y = y;
+                    vertex->z = z;
+                    if (i == 3) {
+                        along <<= 1;
+                        along += 0xC0;
+                        across <<= 1;
+                    }
+                }
+                angle += 0x555;
+            }
+            angle += 0x2AA;
+        }
+    }
+}

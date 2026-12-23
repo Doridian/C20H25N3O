@@ -18,8 +18,8 @@ typedef struct TexturedVertex {
     s16 x;
     s16 y;
     s16 z;
-    u8 u;
-    u8 v;
+    s8 u;
+    s8 v;
 } TexturedVertex;
 SIZE_CHECK(TexturedVertex, 8);
 
@@ -92,5 +92,8 @@ void func_80034DD4(TmdObject *objects, s32 number, u8 *vertices);
 void func_80034E70(TmdObject *objects, s32 number, u8 *vertices);
 void func_80034F08(TmdObject *objects, s32 number, u8 *vertices);
 void func_80034FC4(GameState *state);
+void func_80035050(GameState *state, Object *object);
+void func_800351B8(GameState *state);
+void func_800352B0(GameState *state);
 
 #endif /* N2O_C7F0_H */
