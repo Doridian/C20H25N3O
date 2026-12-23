@@ -24,11 +24,10 @@ the label, so those would never move.  This:
   table from below its start (ALIASES: `-tbl[a - 0x800]` is a load from
   tbl - 0x1000) by that expression, and drops the label from the data, so
   the object it fell inside is one piece again;
-- writes the unpacker's jump table at the start of boot's and new's .text
-  (layout.TEXT_DATA), which splat disassembles as code, as `.word
+- writes the unpacker's jump table (at the start of boot's and new's .text,
+  where splat disassembles it as code, and in n2o's .rdata) as `.word
   <label>`, and the unpacker's own way of loading an address (`lui
-  r,hi; lui t,lo; srl t,t,16; add r,r,t`) with %hi and %lo; n2o has
-  it in .rdata, as words, and gets the same;
+  r,hi; lui t,lo; srl t,t,16; add r,r,t`) with %hi and %lo;
 - keeps the packed pictures the unpacker is given (found by its calls, up
   to their end marks) as bytes: a word of theirs may look like an address;
 - leaves what is fixed by the hardware: the kernel's RAM below the
@@ -161,51 +160,11 @@ def fix_aliases():
                 f.write(t)
 
 
-# srl $t5,$t5,16; add $t7,$t7,$t5: the unpacker's third and fourth instructions
-UNPACKER = bytes.fromhex("026C0D002078ED01")
 INSN = re.compile(r"^(\s*)/\* ([0-9A-F]+) ([0-9A-F]{8}) ([0-9A-F]{8}) \*/")
 
 
-def fix_unpacker_in_rdata(v):
-    """n2o has the unpacker too, but in .rdata, its jump table and its code
-    dumped as words (the table's are labels already).  The two addresses it
-    loads by halves have a low half over 0x7FFF, for which %hi would carry:
-    each high half is a symbol of the linker's (`unpack_hi_<n>`, the lines
-    returned for undefined_syms_auto.txt), taken with %lo."""
-    exe, a = layout.exe_bytes(v), layout.analyse(v)
-    at = exe.find(UNPACKER, a["rodata"] - a["t_addr"] + 0x800)
-    if at < 0:
-        return []
-    at += a["t_addr"] - 0x800 - 8  # the first load's first lui
-    labels = [(x, n) for x, n in label_addresses() if x <= at]
-    syms, n = [], 0
-    for p in asm_files():
-        with open(p) as f:
-            lines = f.read().split("\n")
-        where = {int(m.group(3), 16): i for i, x in enumerate(lines) if (m := INSN.match(x))}
-        if at not in where:
-            continue
-        for i, k in enumerate((at, at + 0x10)):
-            ms = [INSN.match(lines[where[k + 4 * j]]) for j in range(2)]
-            hi, lo = (int.from_bytes(bytes.fromhex(m.group(4)), "little") for m in ms)
-            to = (hi & 0xFFFF) << 16 | lo & 0xFFFF
-            base, name = max(x for x in labels if x[0] <= to)
-            expr = f"{name} + 0x{to - base:X}" if to > base else name
-            lines[where[k]] = f"{ms[0].group(0)} lui ${hi >> 16 & 31}, %lo(unpack_hi_{i})"
-            lines[where[k + 4]] = f"{ms[1].group(0)} lui ${lo >> 16 & 31}, %lo({expr})"
-            syms.append(f"unpack_hi_{i} = ({expr}) >> 16;\n")
-            n += 1
-        with open(p, "w") as f:
-            f.write("\n".join(lines))
-    assert n == 2, "the unpacker in .rdata isn't where its bytes say"
-    return syms
-
-
-def fix_unpacker():
-    tables = [(s, e) for s, e, kind in layout.TEXT_DATA if kind == "table"]
-    if not tables:
-        return 0
-    (s, e), = tables
+def fix_unpacker(v):
+    s, e = layout.unpacker(v)
     local = lambda a: f".Lunpack_{a:08X}"  # noqa: E731
     word = lambda m: int.from_bytes(bytes.fromhex(m.group(4)), "little")  # noqa: E731
     n = 0
@@ -228,10 +187,12 @@ def fix_unpacker():
             if [x >> 26 for x in w] != [0x0F, 0x0F, 0, 0] or w[2] & 0x7FF != 0x402 or w[3] & 0x7FF != 0x20:
                 continue
             to = (w[0] & 0xFFFF) << 16 | w[1] & 0xFFFF
-            assert w[1] & 0x8000 == 0, "%hi would carry"
             want.add(to)
+            # the low half is added unsigned, where %lo's is signed: %hi
+            # carries for one of 0x8000 or more, so it is taken 0x10000 lower
+            expr = local(to) + (" - 0x10000" if w[1] & 0x8000 else "")
             for m, x, op, i in ((ms[0], w[0], "hi", 0), (ms[1], w[1], "lo", 1)):
-                lines[at[a + 4 * i]] = f"{m.group(0)} lui ${x >> 16 & 31}, %{op}({local(to)})"
+                lines[at[a + 4 * i]] = f"{m.group(0)} lui ${x >> 16 & 31}, %{op}({expr})"
             n += 2
         for a in sorted(want, key=lambda a: -at[a]):
             lines.insert(at[a], f"{local(a)}:")
@@ -334,8 +295,7 @@ def main():
     a = layout.analyse(v)
     lo, hi = a["t_addr"], a["bss_end"]
     fix_aliases()
-    fix_unpacker()
-    unpack_syms = fix_unpacker_in_rdata(v)
+    fix_unpacker(v)
     packed = packed_ranges(v)
     dropped = fix_packed(packed)
     defined = set()
@@ -386,7 +346,7 @@ def main():
         if val is not None and any(b <= val < e for b, e in c_data):
             keep.append(f"{name} = 0x{val:08X};\n")
     with open(path, "w") as f:
-        f.writelines(keep + unpack_syms)
+        f.writelines(keep)
     # the same for functions: a jal from one object to an entry inside a
     # function of another (an `alabel`) is a defined label too
     path = os.path.join(ROOT, "build", v, layout.PROG, "undefined_funcs_auto.txt")

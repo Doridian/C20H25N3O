@@ -77,7 +77,7 @@ KERNEL_END = 0x80010000
 # where boot loads the other two, and where its own stack starts, below it
 OVERLAY = 0x80021500
 # n2o's free memory goes from its bss's end to here (func_800223B0)
-FREE_END = 0x80111194
+FREE_END = {"us": 0x80111194, "eu": 0x80110994}
 # the linker's markers: they share addresses with labels, but some sit on
 # the other side of a pad in the shifted build
 MARKER = re.compile(r"^main_|^_gp$|^__romPos$")
@@ -121,8 +121,9 @@ class Shift:
     """Original address -> shifted address, by label, for the programs in
     RAM (boot, and new or n2o above it)."""
 
-    def __init__(self, progs):
+    def __init__(self, progs, free_end):
         """progs: [(name, the original's Program, the shifted build's)]"""
+        self.free_end = free_end
         self.addrs, self.names, self.news, self.ranges = [], [], [], []
         for prog, o, s in sorted(progs, key=lambda x: x[1].lo):
             labels = sorted((a, n) for n, a in o.labels.items() if n in s.labels and o.lo <= a < o.bss_end)
@@ -130,7 +131,7 @@ class Shift:
             hi = o.bss_end
             if prog == "n2o":  # its free memory moves with the bss's end
                 entries.append((o.bss_end, "(free memory)", s.bss_end))
-                hi = FREE_END
+                hi = free_end
             self.ranges.append((prog, o.lo, hi))
             for a, n, b in entries:
                 self.addrs.append(a), self.names.append(n), self.news.append(b)
@@ -292,8 +293,8 @@ def make_plan(progs, shift):
         o, s = byname[p]
         program(o, s)
         if p == "n2o":
-            plan.append((o.bss_end, s.bss_end, FREE_END - s.bss_end))
-            fixed(FREE_END, RAM_END)
+            plan.append((o.bss_end, s.bss_end, shift.free_end - s.bss_end))
+            fixed(shift.free_end, RAM_END)
         else:
             fixed(max(o.bss_end, s.bss_end), RAM_END)
     return plan
@@ -381,7 +382,7 @@ def main():
             continue
         met.update(there["orig"])
         progs = [(p, *links[p]) for p in there["orig"]]
-        shift = Shift(progs)
+        shift = Shift(progs, FREE_END[v])
         diff, derived, n, moved = compare_ram(ram["orig"], ram["orig2"], ram["shift"], shift,
                                               make_plan(progs, shift))
         same = f"{f} vram" not in failed and f"{f} spu" not in failed

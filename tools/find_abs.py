@@ -19,7 +19,8 @@ RAM below it and the hardware's addresses don't.  Reported:
   links, but it won't move.
 
 The packed pictures in boot's and new's data are bytes and aren't looked at
-(postsplit.packed_ranges).  Constants that merely look like addresses show up too; the report is for a
+(postsplit.packed_ranges).  Constants that merely look like addresses show
+up too; the report is for a
 look by hand.
 """
 import bisect
@@ -133,6 +134,8 @@ def main():
     # the packed pictures' bytes may look like addresses, too
     at = {n: x for lst in syms.values() for x, n in lst}
     packed = [(at[n], at[n] + e - s) for s, e, n in postsplit.packed_ranges(version)]
+    # n2o's unpacker is code in .rdata
+    u0, u1 = layout.UNPACKER_RDATA[version][1:] if layout.PROG == "n2o" else (0, 0)
     found = 0
     for name, vma, size in sects:
         if name == ".header":
@@ -142,9 +145,9 @@ def main():
             w = struct.unpack("<I", data[off:off + 4])[0]
             addr = vma + off
             r = relocs.get((name, addr), ())
-            if t0 <= addr < t1:
+            if t0 <= addr < t1 or u0 <= addr < u1:
                 if w >> 26 == 0x0F and "R_MIPS_HI16" not in r:
-                    full = pair(data, off, t1 - vma, movable)
+                    full = pair(data, off, len(data), movable)
                     if full == CONSTANT:
                         continue
                     if movable(full if full is not None else (w & 0xFFFF) << 16):

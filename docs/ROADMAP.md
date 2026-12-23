@@ -42,8 +42,8 @@ are what tell us each C function is right.
 - [x] **The shift check**: `make shift-check` plays the original and the
       shifted build headless in PCSX-ReARMed, through all three programs, and
       compares picture, sound and RAM (docs/LAYOUT.md, "The shifted build").
-- [ ] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`), eu's
-      mapped from us's.
+- [x] **Object boundaries** (`tools/objects.py`, `objects.<v>.txt`), eu's
+      mapped from us's (docs/LAYOUT.md, "Objects").
 - [ ] us's leftover `SLES_008.09`: built from `boot`'s source too, once that
       is C.
 
@@ -53,16 +53,16 @@ are what tell us each C function is right.
 - [ ] The compiler: which GCC, flags and ASPSX. Known so far: the game's code
       loads small constants with `ori`, so an ASPSX older than 2.56; the three
       programs needn't have the same settings.
-- [ ] `vermap.eu.txt`: us's names at eu's addresses.
+- [x] `vermap.eu.txt`: us's names at eu's addresses.
 
 ## Phase 4: decompilation
 
 - [ ] The C pipeline: `INCLUDE_ASM`, `make progress`, m2c, `tools/fdiff.py`,
       the permuter, near misses checked (`make nonmatching-check`).
 - [ ] `boot` and `new`: 2 KB and 8 KB of game code, a good first test.
-- [ ] `n2o`: 499 functions, 331 KB. Five functions are 13 to 21 KB each. A
-      good part is GTE code (over 2,500 `lwc2`/`swc2`), some of it perhaps
-      handwritten.
+- [ ] `n2o`: 493 functions, 331 KB. Five functions are 13 to 21 KB each. A
+      good part is GTE code (over 2,500 `lwc2`/`swc2`), inline asm in
+      compiled functions.
 - [ ] The game's state (`main`'s frame) as one typed structure, shared by
       every object: it comes first, and grows with each.
 - [ ] The data as C.

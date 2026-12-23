@@ -143,11 +143,16 @@ symbols:
 	@set -e; for p in $(PROGS); do for v in $(VERSIONS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/gen_symbols.py $$v; done; done
 	$(MAKE) configs
 
-# the generated configs written again, or checked to be what the tools write
+# The generated configs written again, or checked to be what the tools write:
+# the objects (objects.<v>.txt), us's names for eu's addresses
+# (vermap.eu.txt), then splat's configs (docs/LAYOUT.md, "Objects" and
+# "Versions").
 configs:
+	@set -e; for p in $(PROGS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/objects.py; PROG=$$p $(PYTHON) $(TOOLS_DIR)/vermap.py; done
 	@set -e; for p in $(PROGS); do for v in $(VERSIONS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/layout.py $$v; done; done
 
 layout-check:
+	@set -e; for p in $(PROGS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/objects.py --check; PROG=$$p $(PYTHON) $(TOOLS_DIR)/vermap.py --check; done
 	@set -e; for p in $(PROGS); do for v in $(VERSIONS); do PROG=$$p $(PYTHON) $(TOOLS_DIR)/layout.py --check $$v; done; done
 
 # The executables: assembled, linked, made a PS-X EXE, sha1-checked against
