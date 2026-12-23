@@ -1177,8 +1177,6 @@ u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
 /* rings of flames above the object, as one of three tables has them, that
    grow and burn out with time */
-#ifdef NON_MATCHING
-/* 9 differing words (us 9, eu 9): registers of a product, of x and of the depth */
 u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
     SVECTOR v;
     PrimFT4 *p = (PrimFT4 *) prim;
@@ -1190,17 +1188,17 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
     u32 tag;
     s32 *table;
     u32 code;
-    s32 n;
-    s32 product;
     s32 color;
     s32 count;
+    s32 along;
     s32 across;
+    s32 z;
+    s32 rise;
+    s32 reach;
     s32 radius;
     s32 frame;
     s32 gray;
     s32 height;
-    s32 left;
-    s32 corner;
     s32 screenx;
     s32 screeny;
     s32 shape;
@@ -1225,20 +1223,20 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
     code = 0x2E000000;
     do {
         angle += 0x333;
-        n = *table++;
-        radius = n;
+        kind = *table++; /* from here on a ring's word */
+        radius = kind;
         frame = radius >> 8;
         height = radius >> 16;
         height &= 0xFF;
         if (time < 0x80) {
-            n = height * time;
-            height = n >> 7;
+            rise = height * time;
+            height = rise >> 7;
         }
         count = radius >> 24;
         radius &= 0xFF;
-        product = radius * (time + 0x32);
+        reach = radius * (time + 0x32);
         step = D_8008FB90[count];
-        radius = product >> 8;
+        radius = reach >> 8;
         frame &= 0xFF;
         if (time > 0xD2) {
             frame++;
@@ -1263,14 +1261,17 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
             }
             v.vy = 0x50 - height;
             across = (s16) D_80085D9C[angle & 0xFFF] * radius;
-            gray = (D_80085D9C[angle & 0xFFF] >> 16) * radius;
-            across = (u32) across >> 12;
-            v.vx = across;
-            gray = (u32) gray >> 12;
+            along = (D_80085D9C[angle & 0xFFF] >> 16) * radius;
             height += 0x14;
-            v.vz = gray;
+            {
+                s16 vx = (u32) across >> 12;
+                s16 vz = (u32) along >> 12;
+
+                v.vx = vx;
+                v.vz = vz;
+            }
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             switch (shape) {
             case 0:
                 p->clut = 0x6BB33FE4;
@@ -1305,10 +1306,10 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
             }
             gte_stsxy(&v);
             gte_stsz(&v.vz);
-            n = v.vz;
-            if (n > 0) {
-                if (n < 0x3700) {
-                    size = 40000 / (u32) n;
+            z = v.vz;
+            if (z > 0) {
+                if (z < 0x3700) {
+                    size = 40000 / (u32) z;
                     p->color = color;
                     screenx = v.vx;
                     screeny = v.vy;
@@ -1319,19 +1320,16 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
                     screenx -= (u32) size >> 1;
                     if (screeny < SCREEN_HEIGHT) {
                         screenx--;
-                        left = screenx & 0xFFFF;
-                        p->xy0 = (screeny << 16) | left;
+                        p->xy0 = (screeny << 16) | (screenx & 0xFFFF);
+                        p->xy2 = ((screeny + size) << 16) | (screenx & 0xFFFF);
                         screenx += 2;
-                        corner = ((screeny + size) << 16) | left;
-                        p->xy2 = corner;
+                        z >>= 5;
                         p->xy1 = (screeny << 16) | ((screenx + size) & 0xFFFF);
-                        across = n >> 5;
                         p->xy3 = ((screeny + size) << 16) | ((screenx + size) & 0xFFFF);
-                        entry = &ot[across];
+                        entry = &ot[z];
                         tag = *entry;
                         *entry = PRIM_ADDR(p);
-                        tag |= 0x9000000;
-                        *(OTTag *) p = tag;
+                        SET_TAG(p, tag, 9);
                         p++;
                     }
                 }
@@ -1342,9 +1340,6 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
 end:
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004F5AC);
-#endif
 
 /* a ring of 32 sparks that grows and dims */
 u32 *func_8004F960(u32 *ot, u32 *prim, Object *object) {
