@@ -2964,6 +2964,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             u32 layout;
             u32 dim;
             s32 up;
+            char *text, *text2;
             s32 space;
             SVECTOR *spot;
             u8 *action;
@@ -3181,8 +3182,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     }
                     width = func_8002888C(D_80084020[what]);
                     gte_stsxy(&at);
-                    y = at.y - 3;
+                    y = at.y;
                     x = at.x;
+                    y -= 3;
                     if (leftwards) {
                         x -= space;
                         x -= width;
@@ -3242,7 +3244,6 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             }
             if (control->unkC != 0) {
                 TextStyle *first, *second;
-                char *text, *text2;
 
                 func_800567AC((char *) state->text, D_80084058, D_80084020[D_800908B8[control->unkC] - 1]);
                 switch (view) {
@@ -3287,7 +3288,6 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 }
             } else {
                 TextStyle *first, *second;
-                char *text, *text2;
 
                 func_800567AC((char *) state->text, D_8008404C, layout + 1);
                 switch (view) {
@@ -3447,8 +3447,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 s32 seed;
 
                 digit = D_800913A0;
-                for (n = 0; n < 8; n++, digit++) {
-                    word = (word << 2) | (*digit & 3);
+                for (n = 0; n < 8; n++) {
+                    word = (word << 2) | (*digit++ & 3);
                 }
                 /* the code of the level: the random numbers' step so often */
                 seed = 0x2710;
@@ -4130,7 +4130,6 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         if (text != NULL) {
             u32 dim = count;
-            char *title;
 
             if (second != NULL) {
                 u32 answer = D_80091264;
@@ -4174,20 +4173,20 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 }
             }
             prim = func_80062A28(text, prim, &buffer->ot[2], (dim >> 3) | 0x8000, &D_80090818);
-            title = D_80084074;
+            text = D_80084074;
             if (shown == 0x10) {
-                title = D_800840C4;
+                text = D_800840C4;
             }
             if (shown == 0x11) {
-                title = D_800840D8;
+                text = D_800840D8;
             }
             if (shown == 0x12) {
-                title = D_800840EC;
+                text = D_800840EC;
             }
             if (shown == 0x1B) {
-                title = D_80084124;
+                text = D_80084124;
             }
-            prim = func_80066520(state, buffer, prim, count, title);
+            prim = func_80066520(state, buffer, prim, count, text);
             if ((pressed & 0x4000) && !D_80091268) {
                 if (second != NULL) {
                     if (D_80091264 & 1) {
@@ -4262,8 +4261,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             dim += (u32) (0x1000 - distance) >> 3;
         }
         if (dim >= 0x100) {
-            dim = 0x100 - dim;
-            if ((s32) dim < 0) {
+            if ((s32) (0x100 - dim) < 0) {
                 s32 moved = state->unk2F8 - 0x100;
 
                 if (moved < 0) {
@@ -4395,8 +4393,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         /* fallthrough */
     case 4:
     case 6: { /* the level: the next one, or the one to begin with */
-        s32 flags = 1;
-        s32 level;
+        s32 level = 1;
         s32 moved;
         s32 of;
         u32 turning;
@@ -4411,7 +4408,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         state->hud[0].hidden = 0x3A;
         state->hud[1].hidden = 0x3A;
         if (count == 7) {
-            flags = 0;
+            level = 0;
             if (state->unk2FC == 0) {
                 if (state->unk34C == 0) {
                     hint = 0x1E;
@@ -4425,7 +4422,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         if (state->unk34C == 0) {
             if (state->unk2F8 == 0 || !state->splitScreen) {
-                prim = func_80029744(prim, state, buffer, ((fade + state->unk2F8) << 16) | (flags | 2) | 0x200, 0);
+                prim = func_80029744(prim, state, buffer, ((fade + state->unk2F8) << 16) | (level | 2) | 0x200, 0);
             }
         } else if (state->unk34C == 1) {
             s32 difficulty = state->difficulty;
@@ -4543,10 +4540,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             turning &= 0x3FF;
             if (turning > 0x100) {
                 if (!(kept & 0x800)) {
-                    /* fake: the loop gives `level` the weight that keeps it in its register */
-                    do {
-                        D_80091254 = level;
-                    } while (0);
+                    D_80091254 = level;
                     of = level;
                     func_800608F4(state, level);
                     kept |= 0x800;
