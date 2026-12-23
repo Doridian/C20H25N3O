@@ -202,8 +202,10 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                                 goto nextA;
                             p->g3.color1 = b;
                             gte_stsxy3_at(p, 8, 16, 24);
-                            /* fake: read but never stored, so the third corner keeps what the
-                               buffer had; the read is needed for the registers */
+                            /* The original's mistake: the third corner's colour is read and never
+                               stored, so the primitive keeps what the buffer had there.  The compiler
+                               drops the read, but the registers show that it was there;
+                               24454.c's functions store it. */
                             a = WORD(face->ng3.color[2]);
                         } else {
                             gte_nclip();
@@ -214,7 +216,7 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
                             p->g3.color1 = b;
                             gte_stsxy3_at(p, 8, 16, 24);
                             gte_avsz3();
-                            /* fake: as above */
+                            /* the same mistake */
                             a = WORD(face->ng3.color[2]);
                             gte_stotz(&otz);
                         }
