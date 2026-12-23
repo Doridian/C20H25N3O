@@ -4,6 +4,8 @@
 
 #include "game/state.h"
 
+u32 func_8002153C(GameState *state);
+
 extern GameState *D_8008E874; /* both: main's state */
 extern GameState *D_8008E87C;
 

@@ -39,7 +39,7 @@ import n2oflow as flow  # noqa: E402
 import layout  # noqa: E402  (after n2oflow: PROG is n2o)
 
 ROOT = flow.ROOT
-HEADERS = ["display", "model", "object", "player", "save", "tunnel", "shared", "state", "sound", "bitmap_text"]
+HEADERS = ["display", "model", "object", "player", "save", "tunnel", "shared", "state", "sound", "bitmap_text", "files"]
 
 
 # ---- the program, followed once ----

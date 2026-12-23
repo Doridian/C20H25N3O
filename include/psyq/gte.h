@@ -327,10 +327,10 @@
 #define GTE_COMMAND(word) __asm__ volatile("nop\n\tnop\n\t.word\t" #word)
 /* The same words as three statements.  GCC counts each when it decides what to
    move out of a loop and which register a variable gets: func_8004532C comes
-   out right only with gte_rtpt and gte_avsz3 as three and gte_nclip, gte_nccs
-   and gte_ncct as one, func_8004A46C only with gte_dpcs as three.  The other
-   three-statement ones are like their neighbours; nothing shows it yet.  Not
-   the body of an if without braces. */
+   out right only with gte_rtps, gte_rtpt, gte_avsz3 and gte_avsz4 as three and
+   gte_nclip, gte_nccs and gte_ncct as one, func_8004A46C only with gte_dpcs as
+   three.  gte_dpct and gte_rtv0tr are like their neighbours: either way
+   matches.  Not the body of an if without braces. */
 #define GTE_COMMAND_3(word)                                                         \
     __asm__ volatile("nop");                                                        \
     __asm__ volatile("nop");                                                        \
