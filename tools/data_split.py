@@ -6,7 +6,8 @@
                                        from its build (add them by hand)
     data_split.py <v> --prelink OUT O..   (make) check, then write OUT:
                                        undefined_syms_auto.<v>.txt less what
-                                       the C objects O.. define
+                                       the C objects O.. define, and with
+                                       what asm refers to inside their data
 
 data_split.txt says where each C object's `.rodata`, `.data`, `.sdata`,
 `.sbss` and `.bss` go and how big they are; tools/layout.py cuts them out of
@@ -140,6 +141,18 @@ def prelink(v, out, paths):
             a, n = below[-1]
             line = f"{m.group(1)} = {n} + 0x{val - a:X};\n"
         keep.append(line)
+    # splat names an address inside C data (an element of an array, that asm
+    # or a table of pointers refers to) but writes it nowhere: the C's symbol
+    # below it plus the distance
+    have = defined | {m.group(1) for m in (re.match(r"\s*(\w+)\s*=", x) for x in keep) if m}
+    for name in sorted(asm_names() - have):
+        val = named_address(v, name)
+        if val is None or not any(b <= val < e for b, e in spans):
+            continue
+        below = [(a, n) for a, n in c_syms if a <= val]
+        if below:
+            a, n = below[-1]
+            keep.append(f"{name} = {n} + 0x{val - a:X};\n")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         # without it ld makes "sym + 0x13" outside an output section an
@@ -147,6 +160,26 @@ def prelink(v, out, paths):
         # with it the result keeps sym's section
         f.write('LD_FEATURE("SANE_EXPR")\n')
         f.writelines(keep)
+
+
+def asm_names():
+    """Every D_... that the asm refers to."""
+    names = set()
+    for d, _, files in os.walk(os.path.join(ROOT, "asm", layout.PROG)):
+        for f in files:
+            if f.endswith(".s"):
+                names |= set(re.findall(r"\bD_\w+", open(os.path.join(d, f)).read()))
+    return names
+
+
+def named_address(v, name):
+    """Where a D_<address> name is in this version."""
+    m = re.match(r"^D_(?:new_|boot_)?([0-9A-F]{8})(_\w+)?$", name)
+    if m is None:
+        return None
+    if v == "us" or m.group(2) == f"_{v}":
+        return int(m.group(1), 16)
+    return vermap_addr(v, name)
 
 
 def vermap_addr(v, name):

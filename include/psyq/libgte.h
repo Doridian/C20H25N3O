@@ -46,4 +46,12 @@ s32 Lzc(s32 data);
 void SetColorMatrix(MATRIX *m);
 s32 SquareRoot12(s32 a);
 
+/* rsin()'s and rcos()'s table (MSC01.OBJ's data), an element for each of the
+   4096 angles */
+typedef struct RSinCos {
+    s16 sin;
+    s16 cos;
+} RSinCos;
+extern RSinCos D_80085D9C[4096];
+
 #endif /* PSYQ_LIBGTE_H */

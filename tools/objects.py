@@ -51,6 +51,9 @@ CUTS = {
                      "each part in an order of its own that starts again with the text"),
         (0x80055294, ".sdata: 8008FF80, the pointer to the memory the programs share, is the first datum of a "
                      "file and this its first function in boot and new too"),
+        (0x80055390, "eu: the jump tables of func_80055D88_eu (8008DAE8), which stands before this, and of "
+                     "80055C2C (8008DAFC) differ mod 8; .sdata: 800553F0's 8008FFF0 lies after 800555C8's 8008FFDC, "
+                     "both by $gp, so they are one file"),
         (0x80056CAC, "the empty printf and puts end the object before, as in boot and new"),
         (0x80059194, ".sdata starts here; the jump tables of 80056CEC and 80057E90 aren't aligned with 8005AF88's: "
                      "a cut in 80058718-8005AF88"),
