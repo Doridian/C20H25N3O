@@ -4746,7 +4746,7 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         break;
     default:
         setting = SETTING_TRACK;
-        count = D_8008FF80->trackCount + 2;
+        count = D_8008FF80->tracks.disc.count + 2;
         if (D_800903BC) {
             skip = 2;
         }
