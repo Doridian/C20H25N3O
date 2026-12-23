@@ -4370,8 +4370,6 @@ typedef struct WallLine {
 } WallLine;
 SIZE_CHECK(WallLine, 0x38);
 
-#ifdef NON_MATCHING
-/* 10 differing words (us 10, eu 10): the load of the last corner comes a little later */
 /* The tunnel behind the menus, as func_80042FC0 but always moving. */
 u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift, u32 view) {
     MATRIX matrix;
@@ -4654,12 +4652,13 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
                     ((WallLine *) prim)->line.xy1 = xy;
                     ((WallLine *) prim)->line.color2 = shade2;
                     xy = ring[j];
+                    color = ring[i];
                     ((WallLine *) prim)->line.end = 0x55555555;
-                    word = ring[i];
                     ((WallLine *) prim)->floor.xy3 = xy;
                     ((WallLine *) prim)->line.xy2 = xy;
-                    ((WallLine *) prim)->floor.xy2 = word;
-                    SET_TAG(prim, last, 7);
+                    ((WallLine *) prim)->floor.xy2 = color;
+                    color = last | (7 << 24);
+                    *(OTTag *) prim = color;
                     last = PRIM_ADDR(prim);
                     prim += sizeof(PrimLineG3) / 4;
                     SET_TAG(prim, last, 5);
@@ -4719,9 +4718,6 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     }
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800440DC);
-#endif
 
 /* where the split game's map starts, in lines */
 #if VERSION_EU
