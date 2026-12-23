@@ -32,7 +32,7 @@ Offsets are the same in us and eu ("Versions", below).
 | `434`-`533` | `text`, `text2` | texts put together, and the memory card's blocks |
 | `534`-`1533` | `rings[16]` | what is worked out of each ring's outline, 0x100 bytes each |
 | `1534`-`2233` | `shownFaces[26][16]` | the walls in front of the camera, with the light on them |
-| `23B0`-`2417` | `objectsAt[26]` | the objects to draw, a list for each segment |
+| `23B4`-`2417` | `objectsAt[25]` | the objects to draw, a list for each segment |
 | `2478`-`2509` | `tapSend`, `tapReceive1`, `tapReceive2` | the multitap library's buffers |
 | `250A`-`2529` | `lights[8]` | lights that run along the walls |
 | `252C`-`37EB` | `objects[150]` | ships, enemies, shots, effects; 0x20 bytes each |
@@ -81,7 +81,7 @@ them so:
    function of object `C7F0`.
 2. `func_80039E50` (`func_8003A528` for the second view, and for two players
    in one) tests the hits between objects and ships, links the objects ahead
-   into `objectsAt[distance / 0x200]` and calls the kind's function in
+   into `objectsAt[distance / 0x200 - 1]` and calls the kind's function in
    `D_8007F664`, which lights the walls around the object.
 3. `func_80040D44` (`func_80042FC0` while the picture fades, `func_800440DC`
    behind the menus) draws the tunnel from far to near, and each segment's

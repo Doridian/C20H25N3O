@@ -1,0 +1,181 @@
+<!doctype html>
+<!--
+  C20H25N3O's page (emcc's shell file; docs/PORT.md, "In the browser").
+  From FutureTankSR's port/web/shell.html, after DozerEncore's (the same
+  author, AGPL-3.0: NOTICES.md).
+
+  Nothing of the game is in this page or beside it: the player brings their
+  own N2O: Nitrous Oxide disc image (the .cue and its .bin files, or the zip),
+  picked once. It is checked (each track's sha1) and kept in the browser's
+  storage (IndexedDB, as Blobs: read a piece at a time, never loaded whole),
+  so the next visit only needs "Play"; the memory card is a file in IDBFS
+  (/save), and the options are the page's settings.
+
+  One page for both versions: the disc's SYSTEM.CNF says which, and the
+  page loads that version's module (c20h25n3o-us.js or -eu.js, built beside
+  it). The tag emcc writes below is inert, in a <template>: the
+  page adds the script itself once it knows the disc.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C20H25N3O</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #111; --fg: #ddd; --dim: #888; --accent: #6fb0e8; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+               font: 14px/1.4 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; }
+  #stage { flex: 1; width: 100%; min-height: 0; position: relative; background: #000; }
+  /* the canvas fills the stage: SDL makes its pixels the stage's (in the
+     display's pixels), and the picture is 4:3 in the middle */
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block;
+           background: #000; outline: none; touch-action: none; user-select: none;
+           -webkit-user-select: none; -webkit-touch-callout: none; }
+  #intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+           justify-content: center; text-align: center; padding: 1em; box-sizing: border-box; overflow: auto; }
+  #intro h1 { margin: 0 0 0.3em; font-size: 28px; letter-spacing: 0.05em; }
+  #intro p { max-width: 42em; margin: 0.3em 0; color: var(--dim); }
+  #intro .note { color: var(--fg); border: 1px solid #444; border-radius: 6px; padding: 0.5em 1em; margin: 0.8em 0; }
+  #panel { padding: 0.5em 16px; text-align: center; max-width: 100%; box-sizing: border-box; }
+  button, .file { background: var(--accent); color: #111; border: 0; border-radius: 4px;
+                  padding: 0.4em 1em; font: inherit; cursor: pointer; display: inline-block; margin: 0.2em; }
+  button.quiet { background: #333; color: var(--fg); }
+  button.small { padding: 0.1em 0.6em; font-size: 12px; margin: 0 0.15em; }
+  .file input { display: none; }
+  select, input[type=range], input[type=text], input[type=number] { font: inherit; background: #222; color: var(--fg); border: 1px solid #444; border-radius: 3px; }
+  #status { color: var(--dim); margin-top: 0.3em; min-height: 1.4em; }
+  #keys { color: var(--dim); font-size: 12px; }
+  /* the settings */
+  dialog { background: #1a1a1a; color: var(--fg); border: 1px solid #444; border-radius: 8px; padding: 0;
+           width: min(46em, 96vw); max-height: 92vh; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+  dialog form { padding: 0.8em 1.2em 1em; }
+  dialog h2 { margin: 0 0 0.4em; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+  fieldset { border: 1px solid #333; border-radius: 6px; margin: 0.6em 0; padding: 0.4em 0.9em 0.6em; }
+  legend { color: var(--accent); padding: 0 0.4em; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 1em; margin: 0.25em 0; }
+  .row > span:first-child { flex: 1; }
+  .hint { color: var(--dim); font-size: 12px; margin: 0.2em 0 0.4em; }
+  .grey { opacity: 0.45; }
+  .row .file { font-size: 12px; padding: 0.1em 0.6em; }
+  table.keys { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.keys td { padding: 0.15em 0.3em; border-bottom: 1px solid #262626; }
+  table.keys td:nth-child(2) { color: var(--fg); }
+  table.keys td:last-child { text-align: right; white-space: nowrap; }
+  .kbd { display: inline-block; border: 1px solid #555; border-radius: 3px; padding: 0 0.35em; margin: 0 0.1em;
+         background: #262626; font-size: 12px; }
+  .capturing { background: #e8c86f !important; color: #111 !important; }
+  /* the touch controls: over the picture, on phones and tablets */
+  #touch { position: absolute; inset: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  #touch .tb { position: absolute; pointer-events: auto; touch-action: none; display: flex; align-items: center;
+               justify-content: center; color: rgba(255, 255, 255, 0.75); background: rgba(255, 255, 255, 0.13);
+               border: 2px solid rgba(255, 255, 255, 0.28); box-sizing: border-box; font: 600 16px system-ui, sans-serif; }
+  #touch .tb.on { background: rgba(111, 176, 232, 0.45); }
+  #touch .round { border-radius: 50%; }
+  #touch .dp, #touch .sh { border-radius: 8px; }
+  #touch .mid { border-radius: 13px; }
+  #touch .sw { border-radius: 8px; color: #e8c86f; border-color: rgba(232, 200, 111, 0.5); }
+  #touch .half { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; }
+  #touch .half + .half { left: 50%; border-left: 1px dashed rgba(255, 255, 255, 0.18); }
+  #touch .who { position: absolute; top: 14px; font: 600 13px system-ui, sans-serif; color: #e8c86f; opacity: 0.7; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas" tabindex="-1"></canvas>
+  <div id="intro">
+    <h1>C20H25N3O</h1>
+    <p>A port of N2O: Nitrous Oxide (Gremlin Interactive, PlayStation, 1998), built from its decompilation.</p>
+    <p class="note">Nothing of the game is in this page: bring your own disc.<br>
+      Choose the image of your N2O disc (American or European): the <b>.zip</b>, or the <b>.cue</b> and all its
+      <b>.bin</b> files (select them together). It stays in this browser's storage;
+      nothing is sent anywhere.</p>
+    <p id="disc"></p>
+  </div>
+  <div id="touch" hidden></div>
+</div>
+<div id="panel">
+  <div id="start">
+    <label class="file">Choose the disc (.zip, or .cue + .bin files)<input type="file" id="pick" multiple accept=".cue,.bin,.zip"></label>
+    <button id="play" hidden>Play</button>
+    <button id="forget" class="quiet" hidden>Forget the disc</button>
+  </div>
+  <button id="opensettings" class="quiet">Settings</button>
+  <button id="full" class="quiet" hidden>Full screen</button>
+  <div id="status">Loading...</div>
+  <div id="keys"></div>
+</div>
+
+<dialog id="settings">
+<form method="dialog">
+  <h2>Settings <button class="quiet small" value="close">Close</button></h2>
+  <div class="hint" id="restart" hidden>The game is running: these take effect the next time it starts (reload the
+    page), except the volume and the touch controls.</div>
+
+  <fieldset>
+    <legend>Picture</legend>
+    <div class="row"><span>All of it</span><span>
+      <button type="button" class="quiet small" id="original">The original</button>
+      <button type="button" class="quiet small" id="enhanced">Every enhancement</button></span></div>
+    <div class="row"><span>Renderer</span><select id="renderer">
+      <option value="soft">software (the PlayStation's picture)</option><option value="gl">WebGL 2</option></select></div>
+    <div class="hint" id="glnote"></div>
+    <div class="row"><span>Resolution</span><select id="scale">
+      <option value="1">1x (the PlayStation's)</option><option value="2">2x</option><option value="3">3x</option>
+      <option value="4">4x</option><option value="6">6x</option><option value="8">8x</option>
+      <option value="0">the window's</option></select></div>
+    <div class="row"><span>Edges smoothed (above 1x)</span><select id="msaa">
+      <option value="0">off</option><option value="2">2x</option><option value="4">4x</option></select></div>
+    <div class="row"><span>Textures without the PlayStation's warping (above 1x)</span><input type="checkbox" id="perspective"></div>
+    <div class="row"><span>Corners not cut to whole pixels (above 1x)</span><input type="checkbox" id="nowobble"></div>
+    <div class="row"><span>Textures smoothed (above 1x)</span><input type="checkbox" id="bilinear"></div>
+    <div class="row"><span>Smooth shades in place of the dither pattern</span><input type="checkbox" id="nodither"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Memory card</legend>
+    <div class="row"><span>Slot 1</span><span>
+      <button type="button" class="quiet small" id="cardexport">Download (.mcd)</button>
+      <label class="file">Load a card<input type="file" id="cardimport" accept=".mcd,.mcr,.srm,.gme,.mem,.vgs"></label></span></div>
+    <div class="hint">A card image from an emulator (128 KiB: .mcd, .mcr, .srm; DexDrive's .gme) in place of this
+      browser's card: download that first to keep it. Loaded while playing, it goes in as a new card.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Sound</legend>
+    <div class="row"><span>Sound</span><input type="checkbox" id="sound" checked></div>
+    <div class="row"><span>Volume</span><input type="range" id="volume" min="0" max="100" value="100"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Controls</legend>
+    <div class="hint">The keyboard (click the picture first). "Set" waits for a key (Escape to cancel),
+      "Add" adds another.</div>
+    <table class="keys" id="keytable"></table>
+    <div class="row"><span></span><button type="button" class="quiet small" id="keyreset">Default keys</button></div>
+    <div class="row"><span>The keyboard is</span><select id="keyboard">
+      <option value="1">pad 1</option><option value="2">pad 2</option></select></div>
+    <div class="hint" id="pads">Game controllers are pads 1 and 2: the d-pad, A = &#x2715;, B = &#x25CB;, X = &#x25A1;,
+      Y = &#x25B3;, the shoulders L1 R1, the triggers L2 R2, Start, Back = Select; the sticks are a DualShock's.
+      Press a button for the browser to show it.<span id="padlist"></span></div>
+    <div class="row"><span>Controllers' sticks</span><input type="checkbox" id="sticks" checked></div>
+    <div class="row"><span>Controllers' motors</span><input type="checkbox" id="rumble" checked></div>
+    <div class="row"><span>On-screen buttons (touch)</span><select id="touchmode">
+      <option value="auto">on touch screens</option><option value="on">always</option><option value="off">never</option></select></div>
+    <div class="row"><span>On-screen pads</span><select id="touchpads">
+      <option value="one">one, pad 1 or 2 (its 1|2 button)</option><option value="two">two side by side (two players)</option></select></div>
+    <div class="hint">One pad's buttons drive pad 1, or pad 2 after a tap on its 1|2 button (pad 2 is then
+      connected until the page is reloaded); two side by side are both pads, for two people at one tablet.</div>
+  </fieldset>
+  <div class="row"><span class="hint">Kept in this browser.</span><button type="button" class="quiet small" id="resetall">All to their defaults</button></div>
+</form>
+</dialog>
+<template>{{{ SCRIPT }}}</template>
+<script>
+@PAGE_SCRIPT@
+</script>
+</body>
+</html>

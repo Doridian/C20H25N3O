@@ -26,9 +26,7 @@ SIZE_CHECK(TapBuffer, 0x22);
 typedef struct NewState {
     /* 0x00000 */ u32 buttons;     /* 1: held */
     /* 0x00004 */ u32 lastButtons;
-    /* 0x00008 */ u8 unk8[0x22];
-    /* 0x0002A */ u8 tapSendB[0x22];
-    /* 0x0004C */ u8 tapSendA[0x44];
+    /* 0x00008 */ u8 tapSend[4][0x22];    /* what the ports are sent: [2] and, in us, [1], in eu [3] */
     /* 0x00090 */ TapBuffer tap[2];
     /* 0x000D4 */ volatile s16 strip;     /* the strip being decoded */
     /* 0x000D6 */ volatile s16 buffer;    /* the one of draw[] and disp[] on show */

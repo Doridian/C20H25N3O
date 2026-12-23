@@ -8,14 +8,16 @@
 #include "psyq/libsnd.h"
 #include "psyq/libtap.h"
 
-/* the pads' bits, as they come (0: pressed), port 1 in the high half */
-#define PAD_CROSS 0x4000
-#define PAD_CIRCLE 0x2000
-#define PAD_START 0x0008
-
 /* a movie's sectors begin with its frame's width and height */
 #define STHEADER_WIDTH 8
 #define STHEADER_HEIGHT 9
+
+/* the frames of a movie before a button ends it: three seconds */
+#if VERSION_EU
+#define SKIP_AFTER 150
+#else
+#define SKIP_AFTER 180
+#endif
 
 #define SPIN_LIMIT 0x7FFFFF
 
@@ -37,11 +39,19 @@ s32 D_new_8005EB98[2] = { 0 };
 void func_new_80022120(NewState *state) {
     InitTAP((u8 *) &state->tap[0], sizeof(TapBuffer), (u8 *) &state->tap[1], sizeof(TapBuffer));
     StartTAP();
-    state->tapSendA[0] = 1;
-    state->tapSendA[1] = 0x73;
-    state->tapSendA[3] = 0;
-    state->tapSendA[2] = 0;
-    SendTAP(state->tapSendA, 7, state->tapSendB, sizeof(TapBuffer));
+    state->tapSend[2][0] = 1;
+    state->tapSend[2][1] = 0x73;
+    state->tapSend[2][3] = 0;
+    state->tapSend[2][2] = 0;
+#if VERSION_EU
+    state->tapSend[3][0] = 1;
+    state->tapSend[3][1] = 0x73;
+    state->tapSend[3][3] = 0;
+    state->tapSend[3][2] = 0;
+    SendTAP(state->tapSend[2], 7, state->tapSend[3], 7);
+#else
+    SendTAP(state->tapSend[2], 7, state->tapSend[1], sizeof(TapBuffer));
+#endif
 }
 
 void func_new_8002218C(void) {
@@ -59,9 +69,11 @@ u32 func_new_800221AC(NewState *state) {
         switch (state->tap[0].id >> 4) {
         case 4:
             low = state->tap[0].buttons;
+#if VERSION_US
             if (!(low & PAD_CIRCLE)) {
                 low &= ~PAD_CROSS & 0xFFFF;
             }
+#endif
             break;
         case 7:
             low = state->tap[0].buttons;
@@ -140,7 +152,7 @@ void func_new_80022350(s32 unused, NewState *state) {
         state->lastButtons = state->buttons;
         state->buttons = func_new_800221AC(state);
         pressed = state->buttons & ~state->lastButtons;
-        if (D_new_8005EB94 > 180 && (pressed & (PAD_CROSS | PAD_START))) {
+        if (D_new_8005EB94 > SKIP_AFTER && (pressed & (PAD_CROSS | PAD_START))) {
             state->skipped = 1;
         }
         if (D_new_8005EB8C == 3 && D_new_8005EB90 >= 288) {

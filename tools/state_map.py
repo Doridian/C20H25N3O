@@ -84,6 +84,7 @@ def psyq_types():
     make("OTTag", ("u32", "tag", []))
     make("RECT", ("s16", "x", []), ("s16", "y", []), ("s16", "w", []), ("s16", "h", []))
     make("SVECTOR", ("s16", "vx", []), ("s16", "vy", []), ("s16", "vz", []), ("s16", "pad", []))
+    make("CVECTOR", ("u8", "r", []), ("u8", "g", []), ("u8", "b", []), ("u8", "cd", []))
     make("MATRIX", ("s16", "m", [3, 3]), ("s32", "t", [3]))
     make("DR_ENV", ("u32", "tag", []), ("u32", "code", [15]))
     make("DRAWENV", ("RECT", "clip", []), ("s16", "ofs", [2]), ("RECT", "tw", []),
