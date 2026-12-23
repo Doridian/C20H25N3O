@@ -100,8 +100,18 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 - [ ] Frame for frame the emulator's (`make port-check`), deterministic.
 - [ ] Loads as fast as possible; only gameplay speed is timed as on the
       console, and no lag frames.
-- [ ] Enhancements, each optional: widescreen, resolution, interpolated
-      frame rates, artefacts off, the memory limits lifted.
+- [ ] Enhancements: widescreen, resolution, interpolated frame rates,
+      artefacts off, the memory limits lifted. **On by default**, each with an
+      option to turn it off, and one option for all of the original's
+      (which `port-check` and the tests against the emulator use).
+- [ ] Mouse and keyboard as controls of their own, not a pad's buttons on
+      keys: the mouse moves the ship, a click shoots; and the keyboard alone:
+      WASD to move, keys for the rest. Both work without setting anything up,
+      in the menus too, natively and in the browser. What they do is part of
+      the recorded input, so that runs repeat and online games stay in step.
+- [ ] Where the game asks for text (the name of a high score), the keyboard
+      types it: letters, backspace, enter; the original's table of letters
+      still works with a pad.
 
 ## Phase 7: WebAssembly, packages, online
 

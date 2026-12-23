@@ -2972,14 +2972,17 @@ static inline void scalePoint(SVECTOR *to, RingPoint *point, s16 scale) {
 }
 
 #ifdef NON_MATCHING
-/* 28 differing words (us 28, eu 28): registers */
+/* 3 differing words (us 3, eu 3): the place of the +0x20 */
 /* Projects a segment's ring of points to `at`, with two waves over them
    when the state asks for it (unk278 is 3 or 4).  Returns the ring's place in
    the ordering table. */
 s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
     Segment *ring = &state->segments[segment];
     s16 scale = ring->scale;
-    s32 depth;
+    union {
+        RingPoint *last;
+        s32 depth;
+    } u; /* one word of the stack for both */
     RingPoint *points;
     u16 i;
     u32 count;
@@ -2987,30 +2990,22 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
     u32 time;
     s32 *table;
 
-#ifdef TARGET_PC
-    D_8008F56C = D_8008F568;
-#else
-    depth = (s32) D_8008F568;
-    D_8008F56C = (RingPoint *) depth;
-#endif
-    depth = ring->shapes;
+    u.last = D_8008F568;
+    D_8008F56C = u.last;
+    u.depth = ring->shapes;
     at = to;
     D_8008F568 = (RingPoint *) at;
-    points = state->ringPoints[depth & 0xF];
+    points = state->ringPoints[u.depth & 0xF];
     if (scale == 0) {
-        u32 z;
-        for (i = 0, z = 0xFE00; i < 5; i++) {
-            gte_ldvxy3c(points);
-            gte_ldvz0(z);
-            gte_ldvz1(z);
-            gte_ldvz2(z);
+        for (i = 0; i < 5; i++) {
+            gte_ldvxy3cz(points, 0xFE00);
             gte_rtpt();
             points += 3;
             gte_stsxy3c(at);
             at += 3;
         }
         gte_ldvxy0(points);
-        gte_ldvz0(z);
+        gte_ldvz0(0xFE00);
         gte_rtps();
         gte_stsxy(at);
     } else {
@@ -3029,14 +3024,14 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
         gte_rtps();
         gte_stsxy(at);
     }
-    gte_stsz(&depth);
-    depth >>= 5;
-    if (depth < 0) {
-        depth = 0;
+    gte_stsz(&u.depth);
+    u.depth >>= 5;
+    if (u.depth < 0) {
+        u.depth = 0;
     }
-    depth += 0x20;
-    if (depth > 0x1B7) {
-        depth = 0x1B7;
+    u.depth += 0x20;
+    if (u.depth > 0x1B7) {
+        u.depth = 0x1B7;
     }
     switch (state->unk278) {
     case 4:
@@ -3049,7 +3044,7 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
         at = (u32 *) D_8008F568;
         break;
     default:
-        return depth;
+        return u.depth;
     }
     time = D_8008F604;
     table = D_80085D9C;
@@ -3067,7 +3062,7 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
         *at = x | y;
         at++;
     }
-    return depth;
+    return u.depth;
 }
 #else
 INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800407E8);

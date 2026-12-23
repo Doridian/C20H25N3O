@@ -154,6 +154,12 @@ and `func_8008DAEC` unpacks a level into a primitive buffer.
 camera from `faces` to `shownFaces`, darker with the distance; lights are
 then added there.
 
+`viewTurns` has, for each view, how far the camera's segment turns
+(`turnX`, `turnY`, twice `turnZ`). The functions that draw the tunnel
+(`func_80040D44`, `func_80042FC0`, `func_800440DC`) set it. Without
+`splitScreen` they use the first for the whole picture, except
+`func_800440DC`, which takes the second for view 2.
+
 ### Models
 
 `models` is SHIP.TMD (docs/ASSETS.md, "Models"), 147 objects in us, 149 in eu.
