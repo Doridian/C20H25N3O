@@ -2782,9 +2782,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             s32 bottom = 240 - i * 30;
             s32 left = i * 46;
             s32 right = 368 - i * 46;
+            s32 y = top * 2;
 
             bottom <<= 16;
-            LINE_PRIM(p, entry, color, top << 17, (top << 17) | 367);
+            y <<= 16;
+            LINE_PRIM(p, entry, color, y, y | 367);
             LINE_PRIM(p, entry, color, bottom, bottom | 367);
             LINE_PRIM(p, entry, color, left, left | (239 << 16));
             LINE_PRIM(p, entry, color, right, right | (239 << 16));
@@ -3455,8 +3457,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 for (level = 0;;) {
                     s32 value;
 
-                    value = (seed * 0x5E5 + 0x29) & 0xFFFF;
-                    seed = value;
+                    seed = seed * 0x5E5 + 0x29;
+                    seed &= 0xFFFF;
+                    value = seed;
                     if (!(value & 0xC000)) {
                         value += 0x8000;
                     }
@@ -4569,7 +4572,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             title = D_80090D08[3];
             speed = 0x100 - speed;
             if ((s32) speed < 0) {
-                speed = state->unk2F8 - 0x100;
+                speed = state->unk2F8;
+                speed -= 0x100;
                 if ((s32) speed < 0) {
                     speed = 0;
                 }
@@ -4584,7 +4588,6 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         if (state->unk34C == 0) {
             u32 place;
             char *name;
-            char *number;
             s32 shownLevel;
 
             D_80090BD8 = beside;
@@ -4593,17 +4596,16 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 place -= 15;
             }
             name = D_80090BDC[place];
-            number = (char *) state->text;
             shownLevel = D_80091250;
             if (count == 7) {
                 shownLevel = of;
             }
-            func_800567AC(number, D_80090AB4, shownLevel + 1);
+            func_800567AC((char *) state->text, D_80090AB4, shownLevel + 1);
             if ((u32) of >= 15) {
                 func_800567AC((char *) &state->text[0x10], D_80090B88, name);
                 name = (char *) &state->text[0x10];
             }
-            prim = func_8005FA04(name, prim, &buffer->ot[2], number, place, dim2 >> 2, 0, state);
+            prim = func_8005FA04(name, prim, &buffer->ot[2], (char *) state->text, place, dim2 >> 2, 0, state);
         }
         if (state->unk2FC != 0) {
             D_80090BD8 = (u32) (0x1000 - state->unk2FC) >> 3;
