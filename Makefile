@@ -120,7 +120,7 @@ each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VER
 	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
 	move-check always \
 	shift-build shift-check \
-	progress nonmatching-check nonmatching-check-prog structs \
+	progress nonmatching-check nonmatching-check-prog equiv structs \
 	port port-test port-record web web-test
 
 all: disc
@@ -178,6 +178,21 @@ nonmatching-check: exes
 
 nonmatching-check-prog:
 	$(PYTHON) $(TOOLS_DIR)/nonmatching.py --check $(VERSION)
+
+# the near misses do what the original does: both run from the same states,
+# real ones and changed ones (tools/equiv.py).  EQUIV_FLAGS: more for it
+# (--check, --self-test, --cases N, functions)
+equiv: disc build/equiv/equiv build/equiv/psx_run
+	$(PYTHON) $(TOOLS_DIR)/equiv.py -v $(VERSION) $(EQUIV_FLAGS)
+
+build/equiv/equiv: $(TOOLS_DIR)/src/equiv.c port/tests/r3000.c port/tests/r3000.h port/gte/gte.c port/gte/gte.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -Wextra -o $@ $(filter %.c,$^) -I port/tests -I port/gte
+
+# (one of its own: build/tools/ may be shared by worktrees, with an older one)
+build/equiv/psx_run: $(TOOLS_DIR)/src/psx_run.c | $(PSX_CORE)
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -Wall -o $@ $< -I build/tools/pcsx_rearmed -ldl -lm
 
 # every struct defined once and checked for size, the headers compile together
 structs:
