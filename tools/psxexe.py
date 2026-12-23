@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the PS-X EXE from the linked ELF (docs/LAYOUT.md, "The executable").
 
-    [PROG=<p>] psxexe.py <v> <elf> <out> [--fit]
+    [PROG=<p>] psxexe.py <v> <elf> <out> [--fit] [--area <name>]
 
 The header is the one splat disassembled (the ELF's `.header`), with the
 fields that depend on the code filled in from the link: the entry point
@@ -10,7 +10,8 @@ then the zeros the original carries past the bss start (`exe: tail:` in
 config/<prog>/<v>.yaml), rounded up to a whole 2048-byte sector.  With --fit (the
 shifted build) the tail shrinks to keep the original's size, as long as the
 image fits: the disc's files can't move yet, and those zeros land in the bss,
-which crt0 clears anyway.
+which crt0 clears anyway.  --area names another area in the header than the
+version's (us's leftover SLES_008.09, "Europe").
 """
 
 import os
@@ -25,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AREA, AREA_SIZE = 0x4C, 0x40  # the licence text
 CROSS = os.environ.get("CROSS", "mips-linux-gnu-")
 
 
@@ -50,6 +52,10 @@ def main():
     tail = cfg["exe"]["tail"]
     header = bytearray(section(elf, ".header"))
     assert len(header) == 0x800 and header[:8] == b"PS-X EXE"
+    if "--area" in sys.argv[4:]:
+        text = f"Sony Computer Entertainment Inc. for {sys.argv[sys.argv.index('--area') + 1]} area".encode()
+        assert header[AREA:AREA + 37] == text[:37], "no area's text in the header"
+        header[AREA:AREA + AREA_SIZE] = text.ljust(AREA_SIZE, b"\0")
     image = section(elf, ".main")
     size = (len(image) + tail + 0x7FF) & ~0x7FF
     if "--fit" in sys.argv[4:]:

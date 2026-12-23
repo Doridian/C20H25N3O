@@ -224,14 +224,9 @@ def c_source(name):
 # under TARGET_PC, docs/DECOMPILING.md "Handwritten code").
 PORT_ONLY_C = ()
 
-# Objects whose C is only us's so far: the other version keeps their asm.
-# {(program, version): objects}
-NOT_YET_C = {("new", "eu"): ("AEC", "1420", "1E54")}
-
-
-def has_c(v, name):
+def has_c(name):
     """Whether the PlayStation build takes the object from its C."""
-    return name not in PORT_ONLY_C and name not in NOT_YET_C.get((PROG, v), ()) and os.path.exists(c_source(name))
+    return name not in PORT_ONLY_C and os.path.exists(c_source(name))
 
 
 DATA_SPLIT = cfg("data_split.txt")
@@ -289,7 +284,7 @@ def subsegments(v, a, objs, placed=()):
         assert all(x[0] < y[0] for x, y in zip(pieces[s], pieces[s][1:])), f"{s}: two pieces start together"
     ends = {"data": a["rodata"], "rdata": a["sdata"], "sdata": a["bss_start"],
             "sbss": pieces["bss"][0][0], "bss": a["bss_end"]}
-    c_objs = {name for _, name in texts if has_c(v, name)}
+    c_objs = {name for _, name in texts if has_c(name)}
     kinds = {s: cut_placed(s, pieces[s], ends[s], [p for p in placed if p[1] == s], c_objs)
              for s in SECTIONS}
     lines = []

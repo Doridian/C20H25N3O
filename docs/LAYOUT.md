@@ -180,14 +180,17 @@ proven: a much changed function may be paired wrongly.
 
 ### us's leftover `SLES_008.09`
 
-us's disc has a `SLES_008.09` that isn't eu's. Next to `SLUS_006.37`:
+us's disc has a `SLES_008.09` that isn't eu's. It is built from `boot`'s
+source too: the same objects as `SLUS_006.37`, but for `src/boot/2F1C.c`
+compiled again with `LEFTOVER` (`make PROG=boot VERSION=us leftover`; its sha1
+is in `config/boot/leftover.us.sha1`). Next to `SLUS_006.37`:
 
 - the code is the same functions but for addresses, except
   `func_boot_800132F8`, which shows the picture: 167 instructions for us's
-  129. It draws in a loop of 240 steps with a colour that changes with each
-  step (a fade, by the look of it), where us draws once;
-- the packed picture, `.data` and `.rdata` are the same but for addresses;
-- the header says "for Europe area".
+  129. It draws in a loop of 240 steps, as eu's does, where us draws once;
+- the packed picture, `.data` and `.rdata` are the same but for addresses and
+  the code's size in crt0's table (`main_CODE_SIZE`, the linker's);
+- the header says "for Europe area" (`tools/psxexe.py --area`).
 
 eu's own `SLES_008.09` differs from it in four functions
 (`func_boot_8001322C`, `800132F8`, `800134FC` and `800136F8`, us's names) and
@@ -198,7 +201,8 @@ NTSC, as us's does; eu's calls `SetVideoMode(1)`, PAL.
 
 `tools/postsplit.py` runs after splat, so that nothing in the images is an
 absolute address: the unpacker's table and loads (in `n2o`, in `.rdata`),
-the bss end, the word that says where `n2o`'s free memory starts, words of
+the bss end, the word that says where `n2o`'s free memory starts, the code's
+size in `boot`'s crt0 table, words of
 data that are addresses spimdisasm left as numbers, constants it took for
 addresses. The packed pictures stay bytes, whatever their words look like.
 `make find-abs` lists what is left: nothing, in all six programs. It also
