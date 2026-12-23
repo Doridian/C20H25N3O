@@ -2778,10 +2778,10 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         dark += (dark & 0xFE) << 7;
         for (i = 1; i < 5; i++) {
+            s32 right = 368 - i * 46;
+            s32 left = i * 46;
             s32 top = i * 15;
             s32 bottom = 240 - i * 30;
-            s32 left = i * 46;
-            s32 right = 368 - i * 46;
             s32 y = top * 2;
 
             bottom <<= 16;
@@ -3194,8 +3194,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         x += space;
                         x += 9;
                     }
-                    entry = *ot;
-                    p = func_800288E4(D_80084020[what], y, 0x808080, p, entry, x);
+                    xy = *ot;
+                    p = func_800288E4(D_80084020[what], y, 0x808080, p, xy, x);
                     width += 2;
                     xy = ((y - 2) << 16) | ((x - 2) & 0xFFFF);
                     entry = D_8008EB68;
@@ -5011,7 +5011,10 @@ shownNames:
             bright = way + 0x400;
             way -= 0x400;
             way &= 0xFFF;
-            front = (u32) way + 0x45 < 0x8B;
+            front = 0;
+            if ((u32) way + 0x45 < 0x8B) {
+                front = 1;
+            }
             way += 0x400;
             if (bright & 0x800) {
                 bright = ~bright;
