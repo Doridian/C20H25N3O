@@ -369,6 +369,11 @@
 #define gte_ncct() GTE_COMMAND(0x4B18043F)     /* ... of V0-V2 */
 #define gte_dpcs() GTE_COMMAND_3(0x4A780010)   /* RGB towards the far colour by IR0 */
 #define gte_dpct() GTE_COMMAND_3(0x4AF8002A)   /* ... RGB0-RGB2 */
+/* Those two as one statement: GCC moves func_8002B554's jump table address out
+   of its loop only when the loop is 25 instructions shorter than with
+   gte_dpcs and gte_dpct. */
+#define gte_dpcs_1() GTE_COMMAND(0x4A780010)
+#define gte_dpct_1() GTE_COMMAND(0x4AF8002A)
 
 /* ---- storing results ---- */
 
@@ -630,6 +635,8 @@
 #define gte_ncct(...) port_gte_ncct(__VA_ARGS__)
 #define gte_dpcs(...) port_gte_dpcs(__VA_ARGS__)
 #define gte_dpct(...) port_gte_dpct(__VA_ARGS__)
+#define gte_dpcs_1(...) port_gte_dpcs(__VA_ARGS__)
+#define gte_dpct_1(...) port_gte_dpct(__VA_ARGS__)
 
 #else /* M2CTX: no GTE */
 
@@ -712,6 +719,8 @@
 #define gte_ncct(...)
 #define gte_dpcs(...)
 #define gte_dpct(...)
+#define gte_dpcs_1(...)
+#define gte_dpct_1(...)
 
 #endif
 

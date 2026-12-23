@@ -484,13 +484,13 @@ s32 func_8006DE24(SavedOptions *options) {
     }
     state->scores[2].score = options->highScores[0];
     func_80027C84(state, 2, 0);
-    D_8008E886 = options->unk29[0];
-    D_8008E888 = options->unk29[1];
-    D_8008E88A = options->unk29[2];
-    D_8008E88C = options->unk29[3];
-    D_8008E88E = options->unk29[4];
+    D_8008E884.values[SETTING_SFX] = options->unk29[0];
+    D_8008E884.values[SETTING_AMBIENT] = options->unk29[1];
+    D_8008E884.values[SETTING_MUSIC] = options->unk29[2];
+    D_8008E884.values[SETTING_MODE] = options->unk29[3];
+    D_8008E884.values[SETTING_TRACK] = options->unk29[4];
     hintsOff = options->hintsOff & 1;
-    D_8008E884 = hintsOff;
+    D_8008E884.values[SETTING_HINTS] = hintsOff;
     if (hintsOff) {
         state->hint = -1;
     } else if (state->hint == -1) {
@@ -527,11 +527,11 @@ void func_8006E0F0(u8 *block) {
     options->unk2F = state->unk37C;
     memcpy(options->unkE, D_80090404, sizeof(options->unkE));
     memcpy(options->unk6, D_800909EC, sizeof(options->unk6));
-    options->unk29[0] = D_8008E886;
-    options->unk29[1] = D_8008E888;
-    options->unk29[2] = D_8008E88A;
-    options->unk29[3] = D_8008E88C;
-    options->unk29[4] = D_8008E88E;
+    options->unk29[0] = D_8008E884.values[SETTING_SFX];
+    options->unk29[1] = D_8008E884.values[SETTING_AMBIENT];
+    options->unk29[2] = D_8008E884.values[SETTING_MUSIC];
+    options->unk29[3] = D_8008E884.values[SETTING_MODE];
+    options->unk29[4] = D_8008E884.values[SETTING_TRACK];
     if (state->hint == -1) {
         options->hintsOff = 1;
     } else {

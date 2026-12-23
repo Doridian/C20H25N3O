@@ -128,12 +128,19 @@ extern char *D_80084180;
 extern char *D_8008418C;
 extern char *D_80084190;
 extern char *D_800841E4;
+extern char *D_80084150;
+extern char *D_80084154;
+extern char *D_80084158;
+extern char *D_8008415C;
+extern char *D_80084160;
+extern char *D_800841E8;
 extern s32 D_800903C0;
 extern u8 D_80090404[0x18];
 extern HighScore D_80090528[8];
 extern s32 D_800908D8;
 extern s32 D_800908DC;
 extern u8 D_800909EC[8];
+extern s32 D_80090BD8; /* added to where func_800630A4's texts are */
 extern UnkStruct_80090C1C D_80090C1C[4];
 
 #endif /* N2O_3EA70_H */

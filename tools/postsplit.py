@@ -11,7 +11,8 @@ the label, so those would never move.  This:
 - drops from undefined_syms_auto.<v>.txt and undefined_funcs_auto.<v>.txt
   every symbol asm/ defines;
 - makes the bss end (crt0 clears the bss up to it) the linker's
-  `main_BSS_END`;
+  `main_BSS_END`, and where n2o's C has the variable the bss starts with,
+  its start (`main_SBSS_START`);
 - writes the constants spimdisasm took for addresses (a lui/addiu pair
   making a mask such as 0x7FFFFF) as numbers;
 - rewrites a data word holding an address in the image that spimdisasm
@@ -380,6 +381,9 @@ def main():
             name, val = m.group(1), int(m.group(2), 16)
             if name in defined or name in ALIASES or name in dropped:
                 continue
+            if val == a["bss_start"] and a["sdata"] < a["bss_start"]:
+                rename[name] = "main_SBSS_START"
+                continue
             if any(b <= val < e for b, e in c_data):
                 keep.append(line)
                 continue
@@ -401,7 +405,9 @@ def main():
     names = fdiff.name_addresses(v)
     for name in sorted(refs - listed - defined - set(ALIASES)):
         val = fdiff.original_address(v, name, names)
-        if val is not None and any(b <= val < e for b, e in c_data):
+        if val == a["bss_start"] and a["sdata"] < a["bss_start"]:
+            rename[name] = "main_SBSS_START"
+        elif val is not None and any(b <= val < e for b, e in c_data):
             keep.append(f"{name} = 0x{val:08X};\n")
     with open(path, "w") as f:
         f.writelines(keep)
