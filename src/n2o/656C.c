@@ -150,7 +150,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                     case 7:
                     case KIND_COCOON:
                         break;
-                    case 0x23:
+                    case KIND(0x23):
                         D_8008EB70 = 6;
                         pads |= 0x4000;
                         break;

@@ -514,6 +514,13 @@ static uint32_t changed(uint32_t v, int size) {
     return size == 1 ? (uint8_t)s : size == 2 ? (uint16_t)s : (uint32_t)s;
 }
 
+/* an argument as a caller passes it: extended from its type */
+static uint32_t as_arg(int k, uint32_t v) {
+    int w = args[k] < 0 ? -args[k] : args[k];
+    v = changed(v, w);
+    return args[k] == -1 ? (uint32_t)(int8_t)v : args[k] == -2 ? (uint32_t)(int16_t)v : v;
+}
+
 static void mutate(struct seed *s) {
     int n = 1 + below(3);
     while (n-- && s->n < MAX_PATCHES) {
@@ -522,18 +529,20 @@ static void mutate(struct seed *s) {
         if (k < (uint32_t)nreads) {
             const struct read *from = nown && below(3) ? &own_reads[below(nown)] : &reads[k];
             p.addr = from->addr, p.size = from->size;
-            uint32_t v = get_mem(p.addr & ~3u, 4);
-            if (v - 0x80010000u < 0x1F0000 || (p.addr >= base_r[29] && p.addr < base_r[29] + 4 * nargs
-                                               && !args[(p.addr - base_r[29]) / 4]))
+            uint32_t v = get_mem(p.addr & ~3u, 4), slot = (p.addr - base_r[29]) / 4;
+            int is_arg = p.addr >= base_r[29] && slot < (uint32_t)nargs;
+            if (v - 0x80010000u < 0x1F0000 || (is_arg && !args[slot]))
                 continue; /* a pointer */
-            p.value = changed(get_mem(p.addr, p.size), p.size);
+            if (is_arg)
+                p.addr &= ~3u, p.size = 4, p.value = as_arg(slot, v);
+            else
+                p.value = changed(get_mem(p.addr, p.size), p.size);
         } else {
             k = (k - nreads) % nargs;
             if (!args[k] || k >= 4)
                 continue;
             p.addr = 4 + k;
-            uint32_t v = changed(base_r[4 + k], args[k] < 0 ? -args[k] : args[k]);
-            p.value = args[k] == -1 ? (uint32_t)(int8_t)v : args[k] == -2 ? (uint32_t)(int16_t)v : v;
+            p.value = as_arg(k, base_r[4 + k]);
         }
         int i = 0;
         while (i < s->n && s->p[i].addr != p.addr)

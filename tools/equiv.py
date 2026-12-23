@@ -515,24 +515,22 @@ def reach_(prog, v, fn):
                 os.link(st, out)
                 open(out + ".from", "w").write(f"{other}'s: nothing calls it, and that takes the same")
                 return out, open(out + ".from").read()
-    for depth in (1, 2):
-        froms = prog.callers(fn)
-        if depth == 2:
-            froms = sorted({c for f in froms for c in prog.callers(f)} - set(froms) - {fn})
-        for caller in froms:
-            st = f"{base}/{caller}.states"
-            if not os.path.exists(st) or not os.path.getsize(st):
-                continue
-            at = prog.at[caller]
-            job = f"{base}/{fn}.reach.job"
-            lines = [f"orig {at:x} {prog.end(at) - at:x}", f"lib {prog.lib[0]:x} {prog.lib[1]:x}",
-                     f"fixed {prog.text[0]:x} {prog.text[1]:x}", f"fixed {prog.rodata[0]:x} {prog.rodata[1]:x}",
-                     f"states {st}", "cases 60000", "seed 1", f"reach {prog.at[fn]:x} {STATES} {out}", *library(prog, v)]
-            open(job, "w").write("\n".join(lines) + "\n")
-            subprocess.run(["nice", "-n", "10", f"{ROOT}/build/equiv/equiv", job], capture_output=True, text=True)
-            if os.path.getsize(out):
-                open(out + ".from", "w").write(f"changed ones of {caller}'s: no script gets to it")
-                return out, open(out + ".from").read()
+    direct = prog.callers(fn)
+    above = sorted({c for f in direct for c in prog.callers(f)} - set(direct) - {fn})
+    for caller, seed in [(c, i) for i in range(1, 4) for c in direct] + [(c, 1) for c in above]:
+        st = f"{base}/{caller}.states"
+        if not os.path.exists(st) or not os.path.getsize(st):
+            continue
+        at = prog.at[caller]
+        job = f"{base}/{fn}.reach.job"
+        lines = [f"orig {at:x} {prog.end(at) - at:x}", f"lib {prog.lib[0]:x} {prog.lib[1]:x}",
+                 f"fixed {prog.text[0]:x} {prog.text[1]:x}", f"fixed {prog.rodata[0]:x} {prog.rodata[1]:x}",
+                 f"states {st}", "cases 100000", f"seed {seed}", f"reach {prog.at[fn]:x} {STATES} {out}", *library(prog, v)]
+        open(job, "w").write("\n".join(lines) + "\n")
+        subprocess.run(["nice", "-n", "10", f"{ROOT}/build/equiv/equiv", job], capture_output=True, text=True)
+        if os.path.exists(out) and os.path.getsize(out):
+            open(out + ".from", "w").write(f"changed ones of {caller}'s: no script gets to it")
+            return out, open(out + ".from").read()
     open(out, "w").close()
     open(out + ".from", "w").close()
     return None, None
