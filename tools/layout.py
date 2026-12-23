@@ -397,7 +397,7 @@ options:
   ld_gp_expression: {gp_expr}  # $gp is .sdata's start
   find_file_boundaries: False
   use_legacy_include_asm: False
-  migrate_rodata_to_functions: False
+  migrate_rodata_to_functions: True
   asm_jtbl_label_macro: jlabel
   asm_data_macro: dlabel
   asm_function_macro: glabel

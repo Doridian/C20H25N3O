@@ -1,0 +1,328 @@
+# Decompiling
+
+How the C is written and checked (docs/ROADMAP.md, phase 4). `boot` (2F1C)
+and us's `new` (AEC, 1420, 1E54) are C whole, with their data, and show every
+step; `n2o` has its first functions in C7F0, 35FAC, 38494 and 4C7E8.
+
+`PROG=boot|new|n2o` in front of a tool chooses the program; without it, it is
+`n2o`. `make` does all three.
+
+## The compiler
+
+| program | GCC | flags | ASPSX |
+| --- | --- | --- | --- |
+| `boot` | 2.7.2 | `-O2 -G0` | 2.34 |
+| `new` | 2.7.2 | `-O2 -G0 -fsigned-char` | 2.34 |
+| `n2o` | 2.7.2 | `-O2 -G128` | 2.34 |
+
+GCC is Psy-Q's (decompals' `gcc-2.7.2-psx`), ASPSX is played by maspsx
+(`--aspsx-version=2.34 --use-comm-section`, no `--expand-div`). The settings
+are in `tools/cc_flags.mk`, which the Makefile and `tools/cc.sh` read.
+**`char` is unsigned in `boot` and `n2o`** (the compiler's default) and signed
+in `new`.
+
+How sure it is: `boot`'s 13 functions in both versions and `new`'s 29 in us
+match with these, no function with a setting of its own. For `n2o` it is 16
+functions, and features of the whole program's code that only these settings
+give (below).
+
+### The evidence
+
+Functions that match, each with one part of the setting changed:
+
+| | `boot` (11 tried) | `new`'s 1E54 (11) | `n2o` (16) |
+| --- | ---: | ---: | ---: |
+| **2.7.2, ASPSX 2.34** | **11** | **11** | **16** |
+| GCC 2.6.3 | 11 | 9 | 15 |
+| GCC 2.6.0 | 10 | 9 | |
+| GCC 2.5.7 | 0 | 1 | |
+| GCC 2.7.2-cdk (Sony's) | 4 | 2 | 14 |
+| GCC 2.8.1 | 0 | 2 | 11 |
+| ASPSX 2.21 | 11 | 10 | |
+| ASPSX 2.56, 2.81 | 2 | 3 | |
+
+(`n2o`'s with ASPSX 2.21: C7F0's 5 of 5, 4C7E8's 7 of 8; with 2.56 and 2.81:
+2 of 5 and 2 of 8.)
+
+- **GCC 2.7.2, not 2.6.3**: `func_new_80022CCC`, `func_new_80022EC8` and
+  `func_8005AEA8` match only with 2.7.2. In all of `n2o`, a 32-bit variable
+  stored to a halfword or a byte is loaded with `lw` (15 places, 8003CA80
+  the first); 2.6.3 narrows the load to `lhu` or `lbu`.
+- **ASPSX 2.34**: before 2.56 a small constant is `ori $v0, $zero, 5`, as in
+  all three programs; from 2.56 on it is `addiu`. 2.21 fails where an array is
+  indexed (`lui $at; addu $at, $at, $v0; lw $v0, %lo(x)($at)`:
+  `func_8006F508`'s jump table, `func_new_80022EC8`), which `n2o` has 363
+  times. maspsx knows no version between 2.21 and 2.34 that behaves
+  otherwise, so a number between them is possible.
+- **No `--expand-div`**: no division has ASPSX's checks for zero.
+- **-G128 in `n2o`**: `.sdata` has objects of up to exactly 128 bytes, the
+  larger ones are in `.data` and `.bss`. **-G0 in `boot` and `new`**: neither
+  has an `.sdata`, and with -G4 `boot`'s functions don't match.
+- **-fsigned-char in `new`**: the file search is the same source in `boot`
+  (`func_boot_80012F9C`), `new` (`func_new_800217EC`) and `n2o`
+  (`func_80055294`). `new`'s compares a character sign-extended (`sll 24; sra
+  24`), the others' unsigned (`andi 0xFF`).
+
+A function that seems to need another setting is a reason to look again at
+its C first.
+
+The libraries are Psy-Q's (docs/LIBRARIES.md) and stay asm.
+
+## The pipeline
+
+- **`src/<prog>/<object>.c`** is an object of `config/<prog>/objects.us.txt`,
+  with its functions in address order. A function that isn't C yet is
+  `INCLUDE_ASM("asm/n2o/nonmatchings/<object>", <function>);`, and splat
+  writes `asm/n2o/nonmatchings/<object>/<function>.s` for it. All 15 objects
+  of `n2o` have their file, so C goes in function by function and the build
+  matches at each step. For an object without a file, write one with an
+  `INCLUDE_ASM` for each function, in the order of `asm/<prog>/<object>.s`,
+  and its `rdata` line in `config/<prog>/data_split.txt`, then `make configs`
+  (splat writes such a file itself, if the config says `c` and there is none).
+- **The rule** (Makefile): `cpp | cc1 | maspsx | as`, `-DVERSION_US=1` or
+  `-DVERSION_EU=1`. An object with flags of its own would get a line in the
+  Makefile's "Per-file flags"; none has.
+- **The tree holds one version.** `make clean && make VERSION=eu extract &&
+  make VERSION=eu` changes it. The default is us.
+- **A function's `.rodata`** (its jump tables, its strings) is in its `.s`
+  while it is asm, and comes from the compiler once it is C: nothing to do.
+  `INCLUDE_RODATA` is for what only `.data` points at.
+- **All other data** stays in `asm/n2o/data/` until the object is C whole
+  ("Data").
+- **eu** builds from the same C. `vermap.eu.txt` gives eu's functions and
+  data us's names (us's addresses); what only eu has ends in `_eu`.
+- `nonmatchings/` is written at `make extract`. When a C function goes back
+  to `INCLUDE_ASM`, extract again.
+
+## The loop
+
+`config/n2o/callgraph.us.txt` has the work packages and each function's
+callees; do leaves first (`tools/callgraph.py <function>`: its callers and
+callees). us extracted and built, for a function of object `X`:
+
+1. **Its prototype** goes into `include/n2o/X.h` first (functions in address
+   order, one header for each object). This is what types the draft: with
+   `void func_8002D714(Object *object, s32 shift, u32 tunnelLength);` there,
+   m2c writes `object->flags`, without it `arg0->unk6`. The same goes for the
+   functions it calls: look at their asm for what they take and return.
+   `tools/state_map.py --uses <field>` shows who uses a field of the state
+   (docs/STATE.md).
+2. **A draft**: `tools/m2c.sh func_X` (every header is its context).
+3. **The C** replaces the function's `INCLUDE_ASM` line. Include `common.h`,
+   then the headers of what it uses. Then
+
+       make && tools/fdiff.py func_X
+
+   `make` ends with an error while the program's sha1 is wrong; that is
+   expected here. `fdiff.py` compares the function's words with the
+   original's, addresses masked (`-a`: with the bytes). `func_X: OK` is a
+   match.
+4. **Close but not the same**: "Pitfalls" below, then the permuter:
+
+       tools/permute.sh func_X            # the C that is in src/
+       tools/permute.sh func_X draft.c    # or: the C in draft.c
+       nice -n 10 .env/bin/python3 tools/decomp-permuter/permuter.py -j8 \
+           --stop-on-zero --best-only permuter/nonmatchings/func_X
+
+   Take the idea from what it finds, not its code. The directory holds all
+   that the job needs but `tools/` and `include/` (`$ROOT`), so an optional
+   remote runner can do long searches.
+5. **eu**: `make clean && make VERSION=eu extract && make VERSION=eu`.
+   `tools/vermap.py --functions X` lists what eu changed: `identical`, or
+   `numbers` (only constants), or `changed`. `tools/fdiff.py func_X` works
+   there too. Do this once for a group of functions.
+6. **What resists** stays `INCLUDE_ASM`, its C beside it ("Near misses").
+7. **Before a commit**, both versions from `make clean`: `make extract`,
+   `make` (all `OK`), `make find-abs` (0 found), `make nonmatching-check`;
+   then `make layout-check` and `make progress`.
+
+`tools/asm-differ/diff.py` is configured too (`diff_settings.py`), but its
+Levenshtein module doesn't load on NixOS (`libstdc++.so.6`); `fdiff.py` needs
+nothing.
+
+### eu's differences
+
+- `#if VERSION_EU ... #else ... #endif` in the function, as small as possible.
+  An asm function that only one version has stands in an `#if` too.
+- **Speeds.** us runs at 60 frames a second, eu at 50, so many constants are
+  6/5 as large in eu: `PER_FRAME(0x28)` (include/game/timing.h).
+- **Kinds of objects.** eu has one more, 0x2E: write `KIND_...` or
+  `KIND(0x58)` with us's number (include/game/object.h).
+- An object whose C is only us's yet is named in `NOT_YET_C`
+  (tools/layout.py): eu's build takes its asm. Now that is `new`'s three.
+
+## Data
+
+Read-only data that functions use comes with them. For the rest, while an
+object has asm functions left, the storage stays in `asm/n2o/data/`, and the C
+only declares it. **How it is declared decides the code**:
+
+- `s32 D_80091404;` at the top of the C file, without `extern`: reached
+  through `$gp`, if it is 128 bytes or less. The linker joins it with the
+  asm's.
+- `extern s32 D_8008E87C;` (in the owner's header): reached with `lui`.
+
+So the asm says which an object needs: `%gp_rel(D_...)` means that the
+original's file defined it, `%hi(D_...)` that it was `extern` there, or
+larger than 128 bytes, or an array indexed by a variable.
+
+When all of an object's functions are C, its data becomes C (done for `boot`
+and `new`; no object of `n2o` has got there):
+
+1. Define each piece in the C file, in address order, with its type.
+   `tools/data_c.py D_...` prints a first initializer. A global needs an
+   initializer (`= { 0 }`), or it is a common, which the object doesn't own.
+2. `tools/data_split.py us --add X` prints the lines for
+   `config/<prog>/data_split.txt` (object, section, size, address in us and in
+   eu; `us=0x1C0,eu=0x1D0` where they differ, `-` for none). The size is the
+   compiler's, and the link fails when it isn't.
+3. `make configs`, extract, build, `find-abs`; `make SHIFT=1` shows that
+   everything moves with the program.
+
+`.sbss` and `.bss` are an object's own only for `static` variables.
+
+A packed picture or the like, which can't be in git, is
+`INCLUDE_BIN("assets/exe/new/<name>.bin", <name>)` in its place among the
+data; `config/<prog>/bins.txt` has the sizes, and `make extract` writes the
+files.
+
+## Types
+
+- **Everything is typed**: no byte offsets, no `*(s32 *) (p + 0x40)`, no
+  `u8 *` or `void *` in place of an object. The state is `GameState *`
+  (include/game/state.h, docs/STATE.md), an object `Object *`. A field that
+  turns out to be something else is changed in the header, for all.
+- A field's signedness shows in its load (`lh`, `lhu`), but a value that is
+  stored in 16 bits again is loaded with `lhu` in either case.
+- **One definition for each struct**: shared ones in
+  `include/game/<topic>.h`, an object's own in `include/n2o/<object>.h`, each
+  followed by `SIZE_CHECK(type, size)`. `make structs` checks that, and that
+  all headers compile together.
+- A struct with an unknown meaning is `UnkStruct_<address>`, a field `unkXX`
+  by its offset, with a comment for what is known.
+- `include/psyq/` declares Psy-Q's libraries as documented. Add what a
+  function needs, with Sony's names.
+- Nothing absolute in C: only named macros for memory placed by number
+  (`SHARED_MEM`).
+
+## Names
+
+A name needs evidence, on the line above it in
+`config/<prog>/symbol_addrs.<v>.txt` (both versions), above the marker line;
+below it `tools/gen_symbols.py` writes the libraries'. Then `make configs`,
+and the name in the C. Everything else keeps its address name
+(`func_8002D714`, `D_80091404`), us's address in both versions. A comment
+above a function says what it does as far as that is certain.
+
+## GTE code
+
+`include/psyq/gte.h` has macros as Psy-Q's inline ones:
+
+    gte_ldv0(v);
+    gte_rtv0();
+    gte_stsv(v);
+
+(`func_8005AEA8`). The macros use `$t4` to `$t6`, and a command has two `nop`s
+before it, so asm with `$t4`..`$t6` and `lwc2`/`mtc2`/`ctc2` is one of them.
+Read the sequence off the asm and look for it in the header; splat's
+`handwritten instruction` comments mean nothing here. What to know:
+
+- The rotation matrix is loaded in two orders: `gte_SetRotMatrix` and
+  `gte_SetRotMatrix2`. `gte_SetRotTransMatrix` loads all eight registers.
+- `gte_stsxy3_at(p, 12, 16, 20)` and `gte_strgb3_at(p, 4, 16, 28)` store
+  through one pointer at the asm's offsets; `gte_stsxy3(&a, &b, &c)` takes
+  three registers.
+- `gte_ldrgb(&color)` is `lwc2`, `gte_ldrgb_v(color)` `mtc2`.
+- The macros for all sequences found in `n2o` are there, but only those of
+  `func_80056CAC` and `func_8005AEA8` have been matched so far. If one is
+  wrong, `fdiff.py` shows it. A new one goes in three lists: the asm, the
+  port's, and the empty ones for m2c.
+
+m2c's draft has an `M2C_ERROR(/* unknown instruction: rtps */)` for each such
+instruction: put the macros in their place.
+
+## Near misses
+
+    #ifdef NON_MATCHING
+    /* 4 differing words (us 4, eu 4): the multiply's register */
+    s32 func_8002E664(...) { ... }
+    #else
+    INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002E664);
+    #endif
+
+`make nonmatching-check` compiles these with `-DNON_MATCHING` and fails when a
+function differs in more words than the comment says. There is none yet.
+
+## Fakes
+
+C that nobody would have written (a dead statement, a variable only there to
+move a register) may go in when nothing else matches, marked where it is:
+
+    /* fake: <what it does and why only it matches> */
+
+`make progress` counts them, so that they can be removed later. A fake never
+changes what the program does; if it would on a PC, the correct code stands
+beside it under `#ifdef TARGET_PC`. There is none yet.
+
+## Pitfalls
+
+Found in this game's functions:
+
+- **`n *= 2` or `n <<= 1`** on an `s16` in memory: the first loads with `lh`,
+  the second with `lhu` (`func_80059CA4`).
+- **A computed value stored in 16 bits and returned**: the steps in a `u32`,
+  one statement each, `& 0xFFFF` at the end (`func_8002D534`). `return
+  state->layoutSeed = ...` came out otherwise.
+- **`&&` as a value.** `playing = a != 1 && b == 0; if (!playing) break;`
+  makes a 0 or 1 in a register (`sltiu`, then `beqz`); the condition in the
+  `if` itself only branches (`func_new_80022350`).
+- **A loop with its test at the top**, a `j` back at the end: `for (i = 0;;
+  i++) { if (i >= 2) return; ... }`, pointers computed inside
+  (`func_new_800231F0`). A `for (i = 0; i < 2; i++)` has its test at the end.
+- **The order of assignments is the order of registers and of instructions.**
+  Before anything else, try the asm's order of stores
+  (`func_new_80021B8C`), and declarations in the order the registers are set.
+- **`count++; entry++;`** after the copy or `*entry++ = file;`: another order
+  of the `addiu`s (`func_new_800218F0`).
+- **A variable used for a second value.** Reusing one (`x` for the position,
+  then for the distance: `func_8002D714`) gives the original's registers where
+  a new local gets another. The other way round too: two values in one
+  register's lifetime may want two variables.
+- **`high = (high << 16) | low; return ~high;`** and `high <<= 16; high |=
+  low;` differ in registers (`func_new_800221AC`).
+- **A pointer to a local struct** in a variable of its own (`NewState
+  *statePtr = &state;`) keeps the address in a saved register
+  (`new`'s `main`).
+- **An aggregate initialised late**: where the initialiser of a second struct
+  comes after some code, it is in a block of its own
+  (`func_new_80021C78`'s `clut`).
+- **Constants fold.** `x = D; x += 42;` in two statements keeps GCC from
+  folding `x - 60` into it. `last = 0xFFFFFF; p[0] = last | 0x01000000;` folds
+  the store's value but keeps the mask in its register
+  (`func_new_80022EC8`).
+- **Primitives are written as words** in `boot` and `new`: `p[0] = last |
+  0x04000000;`, a tag linked by hand. There, `last = (u32) p & 0xFFFFFF;`
+  after the primitive's words, just before `p += 5;`.
+- **Chained assignment** `D = mode.code[0] = X;` decides which store is first.
+- **`volatile`**: a field that is loaded again after each store, with `lhu;
+  sll 16; sra 16`, is a `volatile s16` (`NewState`'s `strip`): interrupts
+  write it.
+- **The same statement in several `case`s**: GCC joins the ends, wholly where
+  they are alike. us's code can hide that `case 2`, `6` and `7` were written
+  one by one, and eu's, where one of them does more, shows it
+  (`func_8006F508`).
+- **Struct copies**: `lwl`/`lwr` and `swl`/`swr` are an assignment of a struct
+  that is aligned to less than 4 (a `CdlLOC`, a `RECT`); several loads, then
+  several stores are one of a larger struct.
+- **Empty and constant functions** are real: `s32 printf(char *, ...) {
+  return 0; }`.
+- **An initializer's strings come out last to first.** Name them, in order,
+  `static const char D_...[] = "...";`, and let the table point at the names
+  (AEC, 1420).
+- **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
+  call of the wrong function shows only in the sha1.
+- **`conflicting types for built-in function`** warnings are harmless.
+
+The siblings' lists (docs/DECOMPILING.md of FutureTankSR and MechaJudgeLA)
+are for GCC 2.7.2 as well: inline functions, `do { } while (0)`, products
+halved, the scheduler and globals.
