@@ -36,6 +36,8 @@ enum {
     PORT_PLACE_BORDER    /* its outer corners at the picture's edges */
 };
 void port_scene_place(u32 *prim, s32 place);
+/* The mouse can click here (port_area()): it is where what is drawn now is. */
+void port_scene_area(s32 x, s32 y, s32 w, s32 h);
 
 /* main's loop: the frame's list is there, and the wait for the vertical
    blank begins; the wait is over; the list is being drawn */

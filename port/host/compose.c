@@ -22,12 +22,21 @@ int host_far;
 double host_aspect;
 double host_fps;
 
+#define SHAPE (4.0 / 3.0)
+
+/* where fx, fy is in a picture as wide as `aspect` in the middle of a window */
+static void in_window(double fx, double fy, int w, int h, double aspect, double *x, double *y) {
+    double width = h * aspect < w ? h * aspect : w, height = width / aspect;
+
+    *x = (fx - (w - width) / 2) / width;
+    *y = (fy - (h - height) / 2) / height;
+}
+
 #if defined(PORT_HAVE_SDL) && defined(PORT_HAVE_GL)
 #include "gpu_gl.h"
 #include "port_scene.h"
 #include "../n2o/scene.h"
 
-#define SHAPE (4.0 / 3.0)
 #define WIDEST 1000  /* the GPU's triangles are less than 1024 wide and 512 high */
 #define HIGHEST 480
 
@@ -116,14 +125,12 @@ static double go(const Way *w, double x) {
     return x + (x <= w->lo ? w->low : x >= w->hi ? w->high : w->rest);
 }
 
-static void ways(int place, const double box[4], Way *x, Way *y) {
+/* second: for PORT_PLACE_VIEW, whether it is in the second player's */
+static void ways(int place, const double box[4], int second, Way *x, Way *y) {
     const SceneFrame *f = pic.f;
     double ox = pic.ox;
 
     if (place == PORT_PLACE_VIEW) {
-        /* (the drawing area says which, or else where it is) */
-        int second = front.st.clip_x1 < 256 ? 0 : front.st.clip_x0 >= 256 ? 1 : box[0] + box[2] >= 512;
-
         ox = !f->split ? ox : pic.vox[second];
     }
     memset(x, 0, sizeof(*x));
@@ -413,7 +420,8 @@ static void flat_command(const uint32_t *w, int len, const uint32_t *next, int p
         box[2] += rw;
         box[3] += rh;
     }
-    ways(place, box, &wx, &wy);
+    /* (the drawing area says which view, or else where it is) */
+    ways(place, box, front.st.clip_x1 < 256 ? 0 : front.st.clip_x0 >= 256 ? 1 : box[0] + box[2] >= 512, &wx, &wy);
     if (kind == 3) {
         double x0 = go(&wx, x[0]), y0 = go(&wy, y[0]), x1 = go(&wx, x[0] + rw), y1 = go(&wy, y[0] + rh);
         int tex = c[0] >> 26 & 1;
@@ -649,6 +657,48 @@ double host_scene_aspect(void) {
     return f ? SHAPE * pic.w / f->w * f->h / pic.h : SHAPE;
 }
 
+static double wanted_shape(int w, int h) {
+    return !host_wide ? SHAPE : host_aspect > 0 ? host_aspect : (double) w / h;
+}
+
+void host_scene_point(double fx, double fy, int w, int h, double *x, double *y) {
+    const SceneFrame *f = host_scene ? scene_frame(0) : NULL;
+    const SceneArea *a;
+    double px, py;
+    int i, n;
+
+    if (!f) {
+        in_window(fx, fy, w, h, SHAPE, x, y);
+        return;
+    }
+    pic.f = f;
+    shape(wanted_shape(w, h));
+    in_window(fx, fy, w, h, host_scene_aspect(), &px, &py);
+    px *= pic.w;
+    py *= pic.h;
+    *x = px - pic.ox;
+    *y = py - pic.oy;
+    for (a = scene_areas(&n), i = 0; i < n; i++, a++) {
+        double box[4] = { a->x, a->y, a->x + a->w, a->y + a->h };
+        Way wx, wy;
+
+        if (a->place == PORT_PLACE_MIDDLE) {
+            continue;
+        }
+        ways(a->place, box, box[0] + box[2] >= 512, &wx, &wy);
+        if (px >= go(&wx, box[0]) && px < go(&wx, box[2]) && py >= go(&wy, box[1]) && py < go(&wy, box[3])) {
+            *x = box[0] + (px - go(&wx, box[0])) * a->w / (go(&wx, box[2]) - go(&wx, box[0]));
+            *y = box[1] + (py - go(&wy, box[1])) * a->h / (go(&wy, box[3]) - go(&wy, box[1]));
+            break;
+        }
+        if (*x >= box[0] && *x < box[2] && *y >= box[1] && *y < box[3]) {
+            *y = -f->h; /* (it was there, and isn't now) */
+        }
+    }
+    *x /= f->w;
+    *y /= f->h;
+}
+
 /* the picture at t of the way; for one shown dw by dh pixels large */
 static int put_together(double t, int dw, int dh) {
     const SceneFrame *f = scene_frame(0), *g = scene_waiting() ? scene_frame(1) : NULL;
@@ -656,7 +706,7 @@ static int put_together(double t, int dw, int dh) {
     static const ScenePrim **kept;
     static int kept_most;
     int n[2] = { 0, 0 }, at[2] = { 0, 0 }, i, v, scale, now = 1 << 20, list = 0, due = 0;
-    double aspect = !host_wide ? SHAPE : host_aspect > 0 ? host_aspect : (double) dw / dh;
+    double aspect = wanted_shape(dw, dh);
     static unsigned paired;
     static const uint8_t black[3];
 
@@ -820,6 +870,10 @@ uint32_t host_state_hash(void) {
 #include "../n2o/scene.h"
 
 int host_scene;
+
+void host_scene_point(double fx, double fy, int w, int h, double *x, double *y) {
+    in_window(fx, fy, w, h, SHAPE, x, y);
+}
 
 uint32_t host_state_hash(void) {
     return scene_state_hash();

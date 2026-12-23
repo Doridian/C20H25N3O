@@ -29,6 +29,8 @@ function start(): void {
   }
   if (!on('sound')) args.push('--no-sound');
   if (val('keyboard') !== '1') args.push('--keyboard', val('keyboard'));
+  if (val('mousespeed') !== '100') args.push('--mouse-speed', val('mousespeed'));
+  if (on('mouseinvert')) args.push('--mouse-invert');
   if (!on('sticks')) args.push('--digital');
   if (!on('rumble')) args.push('--no-rumble');
   args.push(...keyArgs(), ...MORE, image);

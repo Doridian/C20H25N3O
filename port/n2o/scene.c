@@ -93,6 +93,9 @@ static struct Place {
 } places[64];
 static int nplaces;
 
+static SceneArea areas[2][64]; /* the frame's that is made now, and the one before */
+static int nareas[2];
+
 static const PortGameVar *const *game_vars;
 static size_t vars_size;
 
@@ -155,6 +158,7 @@ static Record *next_record(void) {
         r->frame.view[0].on = r->frame.view[1].on = 0;
         r->whole = 0;
         nplaces = 0;
+        nareas[0] = 0;
     }
     return r;
 }
@@ -170,6 +174,28 @@ void port_scene_place(u32 *prim, s32 place) {
     next_record();
     places[nplaces].from = prim;
     places[nplaces++].place = place;
+}
+
+void port_scene_area(s32 x, s32 y, s32 w, s32 h) {
+    SceneArea *a;
+
+    if (!scene_wanted || drawing) {
+        return;
+    }
+    next_record();
+    if (nareas[0] < (int) (sizeof(areas[0]) / sizeof(areas[0][0]))) {
+        a = &areas[0][nareas[0]++];
+        a->x = x;
+        a->y = y;
+        a->w = w;
+        a->h = h;
+        a->place = nplaces ? places[nplaces - 1].place : PORT_PLACE_MIDDLE;
+    }
+}
+
+const SceneArea *scene_areas(int *n) {
+    *n = nareas[1];
+    return areas[1];
 }
 
 void port_scene_tunnel(GameState *state, u32 *prim, const MATRIX *matrix, s32 kind, u32 deep) {
@@ -364,6 +390,8 @@ void port_scene_built(GameState *state, DisplayBuffer *buffer, u32 *prim) {
         count++;
     }
     making = 0;
+    memcpy(areas[1], areas[0], sizeof(areas[1]));
+    nareas[1] = nareas[0];
     waiting = 1;
     scene_pairs++;
 }

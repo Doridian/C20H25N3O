@@ -4,6 +4,8 @@
    button), or both pads' side by side (port/host/web.c reads
    Module.touchButtons and touchButtons2 each vertical blank; input.c's
    bits; Module.touchPad2 says pad 2 is connected) ---- */
+type PadButton = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'CROSS' | 'CIRCLE' | 'SQUARE' | 'TRIANGLE' |
+                 'L1' | 'R1' | 'L2' | 'R2' | 'START' | 'SELECT';
 const PAD: Record<PadButton, number> =
   { SELECT: 1, START: 8, UP: 16, RIGHT: 32, DOWN: 64, LEFT: 128, L2: 256, R2: 512, L1: 1024, R1: 2048,
     TRIANGLE: 4096, CIRCLE: 8192, CROSS: 16384, SQUARE: 32768 };

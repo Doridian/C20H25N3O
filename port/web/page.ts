@@ -77,7 +77,8 @@ var Module: PortModule = {
 /* ---- the settings (localStorage): the program's options, its defaults
    the defaults here ---- */
 const SETTINGS = ['renderer', 'scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither',
-                  'interpolate', 'aspect', 'distance', 'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
+                  'interpolate', 'aspect', 'distance', 'sound', 'volume', 'keyboard', 'mousespeed', 'mouseinvert',
+                  'sticks', 'rumble', 'touchmode', 'touchpads'];
 const GL_ONLY = ['scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'aspect', 'distance'];
 type Preset = Record<string, string>;
 /* --original and --enhanced (port/host/main.c) */

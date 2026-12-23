@@ -16,6 +16,7 @@
 #include "psyq/libc.h"
 #include "psyq/gte.h"
 #ifdef TARGET_PC
+#include "port_controls.h"
 #include "port_scene.h"
 #endif
 
@@ -824,6 +825,17 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                 w = func_800280A0(text);
                 item->width = w | (language << 12);
             }
+#ifdef TARGET_PC
+            {
+                char *drawn = port_text(text, &w);
+
+                if (drawn != text) {
+                    item->width = w | (language << 12);
+                }
+                port_text_drawn(text, drawn, (width - (w & 0xFFF)) >> 1, y >> 16, w & 0xFFF);
+                text = drawn;
+            }
+#endif
             s = text;
             w &= 0xFFF;
             len = w;
@@ -1360,6 +1372,9 @@ void func_80028BF0(GameState *state) {
         return;
     }
     option = D_8008EC84;
+#ifdef TARGET_PC
+    option = port_row(option);
+#endif
     max = 6;
     if (option > max) {
         option = 0;
@@ -1441,6 +1456,16 @@ void func_80028BF0(GameState *state) {
             }
             break;
         default:
+#ifdef TARGET_PC
+            switch (port_bar(value)) {
+            case -1:
+                pads |= 0x80;
+                break;
+            case 1:
+                pads |= 0x20;
+                break;
+            }
+#endif
             if (pads & 0x80) {
                 if (value != 0) {
                     value--;
@@ -1723,6 +1748,10 @@ u32 *func_80029694(u32 *prim, DisplayBuffer *buffer, s32 x, s32 y, s32 y2) {
     tag = PRIM_ADDR(prim);
     prim += 2;
     buffer->ot[2] = tag;
+#ifdef TARGET_PC
+    port_area(x - 6, y - 4, 29, 18, PORT_AREA_BUTTON, 0x10);
+    port_area(x - 6, y2 - 3, 29, 18, PORT_AREA_BUTTON, 0x40);
+#endif
     return prim;
 }
 
@@ -1800,6 +1829,11 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         }
         width = (u8) item->width;
         xy = bottom | 0x20;
+#ifdef TARGET_PC
+        port_area(0x20, SCREEN_HEIGHT - 38, width + 30, 24, PORT_AREA_BUTTON, 0x1000);
+        port_text_area(PORT_AREA_BUTTON, 0x1000);
+        port_text_key(PORT_KEY_BACK);
+#endif
         D_8008EB68 = tag;
         prim = func_800282E8(item, out + SCREEN_HEIGHT - 32, 0x808080, prim, tag, 0, width + 100);
         tag = D_8008EB68;
@@ -1808,6 +1842,14 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         ((PrimSprt *) prim)->xy0 = xy;
         ((PrimSprt *) prim)->clut = 0x4DB30F90;
         ((PrimSprt *) prim)->size = (17 << 16) | 19;
+#ifdef TARGET_PC
+        port_text_area(PORT_AREA_NONE, 0);
+        if (port_keys_shown()) { /* (the bar's end without the button) */
+            ((PrimSprt *) prim)->xy0 = xy + 15;
+            ((PrimSprt *) prim)->clut = 0x4D730F70;
+            ((PrimSprt *) prim)->size = (17 << 16) | 4;
+        }
+#endif
         tag = PRIM_ADDR(prim);
         prim += 5;
         xy += 19;
@@ -1843,6 +1885,11 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         width = (u8) item->width;
         xy = bottom | 0x150;
         xy -= 19;
+#ifdef TARGET_PC
+        port_area(0x140 - width - 8, SCREEN_HEIGHT - 38, width + 30, 24, PORT_AREA_BUTTON, 0x4000);
+        port_text_area(PORT_AREA_BUTTON, 0x4000);
+        port_text_key(PORT_KEY_CONFIRM);
+#endif
         D_8008EB68 = tag;
         prim = func_800282E8(item, out + SCREEN_HEIGHT - 32, 0x808080, prim, tag, 0, 0x27E - width);
         tag = D_8008EB68;
@@ -1851,6 +1898,13 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
         ((PrimSprt *) prim)->xy0 = xy;
         ((PrimSprt *) prim)->clut = 0x4D730F7D;
         ((PrimSprt *) prim)->size = (17 << 16) | 19;
+#ifdef TARGET_PC
+        port_text_area(PORT_AREA_NONE, 0);
+        if (port_keys_shown()) {
+            ((PrimSprt *) prim)->clut = 0x4DB30FAC;
+            ((PrimSprt *) prim)->size = (17 << 16) | 4;
+        }
+#endif
         tag = PRIM_ADDR(prim);
         prim += 5;
         xy -= width;
@@ -1894,6 +1948,10 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
             u32 left = arrows * 2;
             u32 right = slide + 0xF0;
             xy = (left + right) | (BY_VERSION(0x5C, 0x64) << 16);
+#ifdef TARGET_PC
+            port_area(left + right - 6, BY_VERSION(0x5C, 0x64) - 6, 29, 20, PORT_AREA_BUTTON, 0x10);
+            port_area(left + right - 6, BY_VERSION(0x5C, 0x64) + 0x26 - 3, 29, 20, PORT_AREA_BUTTON, 0x40);
+#endif
         }
         SET_TAG(prim, tag, 4);
         ((PrimSprt *) prim)->color = 0x64808080;
@@ -1918,6 +1976,10 @@ u32 *func_80029744(u32 *prim, GameState *state, DisplayBuffer *buffer, u32 flags
     if (flags & 8) {
         xy = (24 - slide) | (BY_VERSION(0x6B, 0x73) << 16);
         for (i = 0; i < 2; i++) {
+#ifdef TARGET_PC
+            port_area((xy & 0xFFFF) - 6, BY_VERSION(0x6B, 0x73) - 6, 29, 20, PORT_AREA_BUTTON, 0x10);
+            port_area((xy & 0xFFFF) - 6, BY_VERSION(0x6B, 0x73) + 15, 29, 20, PORT_AREA_BUTTON, 0x40);
+#endif
             SET_TAG(prim, tag, 4);
             ((PrimSprt *) prim)->color = 0x64808080;
             ((PrimSprt *) prim)->xy0 = xy;
@@ -2482,6 +2544,14 @@ u32 *func_8002A7C4(GameState *state, u32 *prim, u32 tag, s32 width, s32 shift) {
         time += PER_FRAME(5) << shift;
         state->unk426 = time;
     }
+#ifdef TARGET_PC
+    {
+        s32 left = D_80090BD8 + 0xB8 - 60;
+
+        port_area(left, 0x64, 120, 16, PORT_AREA_THEN, 0x10);
+        port_area(left, 0x74, 120, 16, PORT_AREA_THEN, 0x40);
+    }
+#endif
     if (!(state->unk424 & 2)) {
         prim = func_800630A4(time, prim, &tag, 0x64, first, D_80084150);
         tag = D_8008EB68;
@@ -2534,6 +2604,37 @@ u32 *func_8002A7C4(GameState *state, u32 *prim, u32 tag, s32 width, s32 shift) {
     }
     return prim;
 }
+
+#ifdef TARGET_PC
+/* the settings' rows as they are drawn, and the bar under them */
+static void clickSettings(s32 middle) {
+    s32 y = BY_VERSION(58, 62);
+    s32 row = 0;
+    TextItem *item;
+
+    for (item = D_8007EA4C; item->kind != TEXT_END; item++) {
+        s32 w = item->width & 0xFFF;
+
+        if (item->kind == TEXT_NEWLINE) {
+            y += 17;
+        }
+        if (item->kind != TEXT_STRING || !*item->u.text) {
+            continue;
+        }
+        if (row < SETTING_SFX || row == SETTING_MODE || row == SETTING_TRACK) {
+            port_area(middle - w / 2 - 8, y, w + 16, 17, PORT_AREA_ROW, row | PORT_AREA_NEXT);
+        } else if (row == 6) {
+            port_area(middle - w / 2 - 8, y, w + 16, 17, PORT_AREA_ROW, row | PORT_AREA_CROSS);
+        } else if (row < 6) {
+            port_area(middle - w / 2 - 8, y, w + 16, 17, PORT_AREA_ROW, row);
+        } else {
+            port_area(middle - w / 2, y, w, 17, PORT_AREA_BAR, D_8008EC84);
+        }
+        row++;
+        y += 17;
+    }
+}
+#endif
 
 /* what stands over the game: a new game's text, "Paused", the pause menu */
 u32 *func_8002AA54(u32 *prim, GameState *state, DisplayBuffer *buffer, s32 shift) {
@@ -2635,6 +2736,9 @@ counted:
                 if (D_8008EC34 == 0x10) {
                     func_800289C8(4);
                     prim = func_800282E8(D_8007EA4C, BY_VERSION(58, 62), 0x801010, prim, D_8008EB68, 0, width - 4);
+#ifdef TARGET_PC
+                    clickSettings(width >> 1);
+#endif
                 }
                 D_8008E95C = 17;
                 tag = D_8008EB68;
@@ -3680,6 +3784,9 @@ void func_8002C774(HintText *hint, char *text) {
     line->width = D_80091194[0];
     line->kind = HINT_LINE_CHOICE1;
     line->length = 80;
+#ifdef TARGET_PC
+    port_hint_choice(line, PORT_KEY_CONFIRM);
+#endif
     line++;
     which = 1;
     if (D_8008E87C->unk34C) {
@@ -3689,6 +3796,12 @@ void func_8002C774(HintText *hint, char *text) {
     line->width = CHOICE_WIDTH(which);
     line->kind = HINT_LINE_CHOICE2;
     line->length = 80;
+#ifdef TARGET_PC
+    port_hint_choice(line, PORT_KEY_BACK);
+    if (port_keys_shown() && widest < (u32) (line[-1].width + line->width)) {
+        widest = line[-1].width + line->width; /* (the second is a line lower) */
+    }
+#endif
     hint->count = count + 2;
     hint->width = widest;
     hint->height = height;
@@ -3761,6 +3874,11 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
             tag = PRIM_ADDR(p);
             sprite = (PrimSprt *) p;
             p += 5;
+#ifdef TARGET_PC
+            if (port_keys_shown()) {
+                sprite->size = 0; /* (the text has the key's name) */
+            }
+#endif
             if (hint & 0x100) {
                 sprite->clut = 0x3BA05950;
                 count--;
@@ -3779,6 +3897,13 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                 }
                 ((PrimSprt *) p)->clut = 0x3BA05940;
                 ((PrimSprt *) p)->size = (16 << 16) | 16;
+#ifdef TARGET_PC
+                if (port_keys_shown()) {
+                    ((PrimSprt *) p)->size = 0;
+                }
+                port_area(x + width - 24 - line[count - 1].width, (y >> 16) + height + 8, line[count - 1].width + 32, 18,
+                    PORT_AREA_BUTTON, 0x1000);
+#endif
                 tag = PRIM_ADDR(p);
                 p += 5;
             }
@@ -4074,8 +4199,15 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
     if (D_800914B8.hint != number) {
         D_800914B8.hint = number;
         D_8009117C = 25;
+#ifdef TARGET_PC
+        func_8002C774(&D_800914B8, port_hint_text(D_8007EB6C[number - 1]));
+    } else if (port_hint_stale()) {
+        func_8002C774(&D_800914B8, port_hint_text(D_8007EB6C[number - 1]));
+    }
+#else
         func_8002C774(&D_800914B8, D_8007EB6C[number - 1]);
     }
+#endif
     if (number < HINT_COUNT) {
         state->hintShown[number] = 1;
     }

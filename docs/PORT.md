@@ -46,7 +46,8 @@ refuses the other's disc. Options, given in `PORT_FLAGS`:
 | `spu/` | the SPU, LIBSPU |
 | `mdec/`, `xa/` | the MDEC, LIBPRESS; XA audio |
 | `psyq/` | LIBETC, LIBAPI, LIBCD with the streaming and CD audio, LIBCARD and the `bu` files, LIBTAP |
-| `host/` | the executable: window, sound, pads, disc, cards, pace, `programs.c` |
+| `host/` | the executable: window, sound, input, disc, cards, pace, `programs.c` |
+| `game/` | n2o's part of the port: the keyboard and the mouse (`controls.c`) |
 | `n2o/` | the port's own pictures, the game's side: what n2o's frames were made from, and its tunnel drawn once more |
 | `net/` | the online transport: session, WebRTC, link |
 | `web/` | the page (TypeScript only: `port/tools/no_js_check.py`) |
@@ -174,9 +175,67 @@ worth off for each (`SPINS_A_BLANK`, `src/new/1420.c`).
 
 ## Controls
 
-`--help` lists the options, F11 or Alt+Enter is the full screen. The first
-game controller and the keyboard are pad 1, the second controller pad 2;
-`--key BUTTON=KEY` sets a key.
+`--help` lists the options, F11 or Alt+Enter is the full screen. Mouse,
+keyboard and game controllers all work without being set up, together too.
+
+| In play | Mouse | Keys | `--key` |
+| --- | --- | --- | --- |
+| Turn | move | A D, Left Right | `LEFT` `RIGHT` |
+| Laser | left button | Space | `LASER` |
+| Special weapon | right button | Shift | `WEAPON` |
+| Firewall | middle button | E | `FIREWALL` |
+| Shield | button 5 | F, Ctrl (not in the browser, where Ctrl+W closes the tab) | `SHIELD` |
+| The other weapon | wheel | Q | `SWITCH` |
+| Jump off the wall | button 4 | W, Up | `UP` |
+| Brake | | S, Down | `DOWN` |
+| Camera nearer, farther | | Z X, Page Up, Page Down | `ZOOM-IN` `ZOOM-OUT` |
+| Pause | | Escape (with "continue" and "quit"), P (without; Enter or a click goes on, E bends the picture) | `PAUSE` |
+| Settings | | Tab | `OPTIONS` |
+
+| In the menus | Mouse | Keys | `--key` |
+| --- | --- | --- | --- |
+| Choose | click on it; wheel | WASD, arrows | |
+| Confirm | click | Enter, Space | `CONFIRM` |
+| Back | right button | Escape, Backspace | `BACK` |
+| Change (what is SQUARE on a pad) | click on its text | E | `CHANGE` |
+| Help | | F1, H | `HELP` |
+
+`--key USE=KEY` sets a key or a mouse button (SDL's names, `Mouse Left`,
+`Wheel Up`...; `none`); the first for a use replaces its keys, more add to
+them. USE is a word of the tables, or a pad's button (`CROSS`, `L1`...). Keys go
+by their place, so WASD is the same four keys on every keyboard; the names on
+the screen are those the player's keyboard has there.
+
+**The mouse** turns the ship by its own way, a count a step of the angle
+(4096 all the way round) at `--mouse-speed 100`, in the same frame and not
+smoothed; `--mouse-invert` turns it round. A frame's turn is at most four times
+a held button's: that is the factor the game's own camera has for the
+neGcon, the PlayStation's analog wheel, and it keeps the mouse from being
+anywhere in the tunnel at once. What is more is lost, not made up for later. As
+with the pad, the ship doesn't turn while it jumps, and the camera follows a
+mouse as fast as a neGcon. The mouse is held in the window in play and free in
+the menus and in pause; a window that loses the keyboard (or in the browser the
+mouse: Escape) pauses the game, unless a pad plays it.
+
+**Text**: a high score's name is typed, with Backspace and Enter; the letters
+with a glyph in the game's font, digits and accents too. The table still works
+with the pad, the arrows (Enter then takes the letter chosen) and clicks. A
+code is typed as 1 2 3 4 for its four signs, which the screen shows. Meanwhile
+no letter is a control.
+
+**Two players** at one computer: two controllers, or the keyboard and mouse
+and one controller. The controller is then the second player's in a game of two
+and works in the menus before it; `--keyboard 2` swaps them.
+
+**Texts** name a key in place of a button's picture where the keyboard or the
+mouse was used last. "Start button" and "select button", spelled out on the
+screen for a pad's layout, stay: they would need a text of their own in each
+language. There E or Tab is START and Escape SELECT.
+
+`port/host/input.c` has the keys, `port/game/controls.c` what they do in n2o:
+in play the button that the player's layout gives an action, in the menus the
+d-pad's and the four buttons, and what a pad has no button for. The drawing
+code tells it what can be clicked (`port_area()`), and where.
 
 ## Settings
 
@@ -232,6 +291,8 @@ OpenGL renderer draws them in an image of their own (`gpu/gl_scene.c`):
   the scores and the lower displays at the picture's edges, lets the menus'
   grounds grow over all of it, and keeps the rest in the middle. What went
   over the whole screen still does.
+  `host_scene_point()` goes the other way, for the mouse: what `port_area()`
+  says can be clicked is where it is drawn.
 
 The picture between frames k and k + 1 is shown while the console shows
 frame k, so nothing comes later than on the PlayStation, and nothing in the
@@ -251,9 +312,28 @@ segments ahead, and those come out of the dark.
 
 ## Input
 
-`--input FILE` plays the pads by frame: lines `FRAME BUTTON...`, held until
-the next line (`-` for none, `2:` before a button for pad 2);
-`--record-input` writes them.
+Everything a player does in a frame is one `PortInput`
+(`include/port_input.h`): 24 bytes, integers alone, the pad's buttons and
+sticks, the keys by what they are for, the mouse's way, place and wheel, and
+what was typed. The settings are already in it (a mouse's way is in the game's
+angle). The game gets nothing else, so a run repeats from its records.
+
+`--input FILE` plays them by frame: lines `FRAME WORD...`, held until the next
+line (`-` for none, `2:` before a word for player 2); `--record-input` writes
+them. The words are a pad's buttons, `LX=N` (`LY`, `RX`, `RY`), `UNPLUGGED`, and
+for the keyboard and mouse
+
+| | |
+| --- | --- |
+| `KEY=USE` | held: a word of the tables above, `CLICK`, `CLICK2` (the mouse's left and right button in the menus) |
+| `POINT=X,Y` | where the mouse points, 0 to 4096 across the picture and down it |
+| `MOUSE=X,Y` | the same as a pixel of the window (`--window`), wherever its shape puts the picture's parts |
+| `TURN=N` | its way, in 1/16 of a step of the angle; that frame alone, as the next two |
+| `WHEEL=N` | |
+| `TYPED=HEX` | characters of Latin-1, two digits each, 4 at most (`08` Backspace, `0D` Enter) |
+| `KEYS` | nothing held, but the keyboard was used last |
+
+`--controls-log` writes where the game is and what came of the input.
 
 ## Tests
 
@@ -271,9 +351,10 @@ the next line (`-` for none, `2:` before a button for pad 2);
 | `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
 | `game` | n2o on the player's disc: the title and the demo, and a one-player level flown by a script, 6000 frames of each. Each twice, with the same pictures, sound and card |
 | `enhanced` | n2o with `--original` and with everything on, in the attract loop, a level and the split screen: the game's state and the software renderer's picture are the same in every frame |
+| `controls` | n2o by the keyboard alone and by the mouse alone, through the menus and into a level: every screen reached in its order, a level's code typed, the ship turned as far as it has to; the mouse's run again from its record, with the same pictures, sound and card; a game lost, with a name typed into the high scores; and the mouse's again by the windows' pixels at 16:9, 21:9, 2:3 and with `--aspect`, and with the screen split |
 | `replay` | N2O's own GPU and SPU streams through both renderers and the SPU, whose output has to equal the recording to the last sample. Needs `make port-record` |
 
-The last five hold or read the game's data, and are skipped without it.
+The last six hold or read the game's data, and are skipped without it.
 
 On Mesa's software driver (llvmpipe) up to 13 pixels in a frame differ, and
 `replay` allows 32 there; on a graphics card none.

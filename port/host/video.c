@@ -145,7 +145,6 @@ static int soft_window(void) {
 static void set_fullscreen(int on) {
     host_fullscreen = on;
     SDL_SetWindowFullscreen(win, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-    SDL_ShowCursor(on ? SDL_DISABLE : SDL_ENABLE);
 }
 #endif
 

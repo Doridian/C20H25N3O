@@ -23,6 +23,7 @@
 #include "psyq/libgte.h"
 #include "psyq/libtap.h"
 #ifdef TARGET_PC
+#include "port_controls.h"
 #include "port_scene.h"
 #endif
 
@@ -193,6 +194,9 @@ u32 func_8002153C(GameState *state) {
     state->padStatus = status;
     buttons2 <<= 16;
     buttons2 |= buttons1;
+#ifdef TARGET_PC
+    return port_controls(state, ~buttons2);
+#endif
     return ~buttons2;
 }
 

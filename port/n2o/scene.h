@@ -65,6 +65,13 @@ void scene_foreign(void);
 /* main itself is drawing its list, which the port's pictures are in place of */
 int scene_mains(void);
 
+/* what the mouse can click in the frame that is shown next, and where that
+   goes in the picture (PORT_PLACE_*) */
+typedef struct SceneArea {
+    int x, y, w, h, place;
+} SceneArea;
+const SceneArea *scene_areas(int *n);
+
 /* the game's state set aside, for the pictures of one wait, and given back */
 void scene_begin(void);
 void scene_end(void);
