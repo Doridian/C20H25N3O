@@ -141,7 +141,10 @@ u8 D_8008F170[16] = { 8, 12, 17, 16, 12, 13, 8, 4, 12, 5, 9, 7, 12, 8, 8, 6 };
 u8 D_8008F180[16] = { 19, 12, 4, 19, 16, 12, 13, 2, 7, 12, 5, 6, 9, 12, 3, 19 };
 u8 D_8008F190[16] = { 11, 12, 17, 16, 12, 13, 4, 7, 12, 6, 9, 9, 12, 11, 19, 11 };
 
-static s32 D_80091198;
+#ifndef TARGET_PC /* (656C writes over it) */
+static
+#endif
+s32 D_80091198;
 static s32 D_8009119C;
 static s32 D_800911A0;
 static s32 D_800911A4;
@@ -3256,6 +3259,7 @@ void func_80031BF8(Object *object, GameState *state, s32 shift) {
                 new->angle = newAngle;
             }
         }
+        object->unkA = frames | (trail << 8);
     } else {
         if ((u32) frames >= BY_VERSION(6, 5)) {
             unk5 += 0x10;
@@ -3265,10 +3269,8 @@ void func_80031BF8(Object *object, GameState *state, s32 shift) {
             }
             object->unk5 = unk5;
         }
-    }
-    do {
         object->unkA = frames | (trail << 8);
-    } while (0); /* fake: keeps the load of speed behind the store */
+    }
     position += speed;
     turn = state->tunnelLength;
     if (shift != 0) {
@@ -3435,7 +3437,6 @@ void func_800321F0(GameState *state, s32 wave, Object *object) {
     s32 number;
     s32 position;
     s32 angle;
-    s32 partHits;
     s32 random;
     s32 offset;
     u8 *kinds;
@@ -3528,7 +3529,6 @@ void func_800321F0(GameState *state, s32 wave, Object *object) {
     case 4:
         offset = OBJECT_OFFSET(state->objects, object);
         i = 1;
-        hard = 10 << hard;
         number = state->unk27E;
         object->kind = KIND_ANT;
         number &= 0xFF;
@@ -3547,16 +3547,14 @@ void func_800321F0(GameState *state, s32 wave, Object *object) {
             }
             if (hits != 0) {
                 object->unkE = 1;
-                hits += hard;
-                object->unkF = hard;
+                hits += 10 << hard;
+                object->unkF = 10 << hard;
             }
             object->kind = KIND_ANT;
             object->model = 0x46;
             object->flags = OBJECT_USED | 0x82B;
             object->position = position;
             object->unk1A = offset;
-            wave = offset; /* fake: these two: the loop is too long to have the 1 moved out of it */
-            wave = hard;
             object->unk8 = number | (i << 8);
             object->unk5 = 0;
             object->angle = angle;
@@ -3666,7 +3664,6 @@ void func_800321F0(GameState *state, s32 wave, Object *object) {
         }
         number = 10;
         i = 0;
-        partHits = 2 << hard;
         angle = object->angle;
         position = object->position;
         object->unkF = 5 << hard;
@@ -3679,8 +3676,6 @@ void func_800321F0(GameState *state, s32 wave, Object *object) {
                 object->unkE = 1;
             }
             object->kind = KIND(0x2C);
-            wave = left; /* fake: as above */
-            wave = hits;
             random = D_8009119C;
             object->unk5 = number;
             number += 10;
@@ -3689,7 +3684,7 @@ void func_800321F0(GameState *state, s32 wave, Object *object) {
             object->position = position;
             object->unk10 = 0;
             object->unk8 = 0x4000;
-            object->unkF = partHits;
+            object->unkF = 2 << hard;
             object->angle = angle;
             object->unkA = random;
             i++;
@@ -3765,8 +3760,6 @@ s32 func_800329F4(RingPoint *points) {
     return total;
 }
 
-#ifdef NON_MATCHING
-/* 15 differing words (us 15, eu 15): the difference and what is made of it in a0 and a1 after the loop (mine the other way) */
 s32 func_80032AA8(RingPoint *points, Ring *ring) {
     s32 total = 0;
     Ring *from = ring;
@@ -3776,8 +3769,6 @@ s32 func_80032AA8(RingPoint *points, Ring *ring) {
     s32 nextX;
     s32 nextY;
     s32 length;
-    s16 step;
-    s16 wrapped;
 
     for (i = 0; i < RING_POINTS; i++) {
         nextX = points[i].x;
@@ -3825,27 +3816,34 @@ s32 func_80032AA8(RingPoint *points, Ring *ring) {
         }
         from->unk80[i + 1] = -wrapped;
     }
-    step = from->unkC0[0] - from->unkC0[15];
-    wrapped = step;
-    if (step < -0x800) {
-        wrapped = step + 0x1000;
-    } else if (step > 0x800) {
-        wrapped = step - 0x1000;
+    {
+        s16 step;
+        s16 wrapped;
+
+        step = from->unkC0[0] - from->unkC0[15];
+        wrapped = step;
+        if (step < -0x800) {
+            wrapped = step + 0x1000;
+        } else if (step > 0x800) {
+            wrapped = step - 0x1000;
+        }
+        from->unkA0[0] = wrapped;
     }
-    from->unkA0[0] = wrapped;
-    step = from->normal[0] - from->normal[15];
-    wrapped = step;
-    if (step < -0x800) {
-        wrapped = step + 0x1000;
-    } else if (step > 0x800) {
-        wrapped = step - 0x1000;
+    {
+        s16 step;
+        s16 wrapped;
+
+        step = from->normal[0] - from->normal[15];
+        wrapped = step;
+        if (step < -0x800) {
+            wrapped = step + 0x1000;
+        } else if (step > 0x800) {
+            wrapped = step - 0x1000;
+        }
+        from->unk80[0] = -wrapped;
     }
-    from->unk80[0] = -wrapped;
     return total << 1;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80032AA8);
-#endif
 
 s32 func_80032D54(RingPoint *points, Ring *ring, Ring *like) {
     Ring *from = ring;
@@ -4117,7 +4115,7 @@ void func_800333E4(Tmd *models) {
     do {
         object = objects;
         object += D_8008EDB4[i];
-        vertices = object->vertices;
+        vertices = TMD_AT(SVECTOR, object->vertices);
         if (i == 0) {
             vertices -= 2;
         }
@@ -4427,23 +4425,17 @@ void func_80033690(GameState *state, s32 shift) {
                 object->angle -= 8;
             }
             {
-                s32 next;
-                s16 now;
-                s16 value;
+                s16 value = object->unk5;
 
-                time = object->unk5;
-                step = time - 0x7F;
-                time = step; /* fake: the sum below is made from step, not from unk5 */
-                object->unk8 += step;
-                next = time + 0x7E;
-                value = next;
-                if (next < 0x5F) {
-                    value = step + 0xBE;
+                value -= 0x7F;
+                object->unk8 += value;
+                value += 0x7E;
+                if (value < 0x5F) {
+                    value += 0x40;
                 }
                 object->unk5 = value;
-                now = object->unkA;
-                value = now;
-                if (now < 0) {
+                value = object->unkA;
+                if (value < 0) {
                     object->flags = 0;
                 }
                 value += 0x190;
@@ -4597,10 +4589,8 @@ void func_80033690(GameState *state, s32 shift) {
         case KIND_SHOT_6:
             turn = object->unkA;
             position = object->position;
-            do { /* fake: keeps the load behind the two above */
-                position += (state->unk7C + PER_FRAME(0x5A)) << shift;
-            } while (0);
             turn <<= shift;
+            position += (state->unk7C + PER_FRAME(0x5A)) << shift;
             if ((u32) position >= (u32) tunnelLength) {
                 position -= tunnelLength;
             }
@@ -5273,7 +5263,7 @@ void func_80034D54(Tmd *models, u32 number) {
         objects = models->objects;
         if (number < (u32) models->objectCount) {
             objects += number;
-            vertices = objects->vertices;
+            vertices = TMD_AT(SVECTOR, objects->vertices);
             for (vertex = D_8007EC1C, i = 0; i < 64; i++, vertex++) {
                 index = *(u8 *) vertex;
                 from = vertices;
@@ -5301,7 +5291,7 @@ void func_80034DD4(TmdObject *objects, s32 number, u8 *vertices) {
 
     place = D_8008EE08;
     objects += number;
-    model = (TexturedVertex *) objects->vertices;
+    model = (TexturedVertex *) TMD_AT(SVECTOR, objects->vertices);
     left = D_8008EE08[0];
     do {
         vertex = &model[*vertices];
@@ -5336,7 +5326,7 @@ void func_80034E70(TmdObject *objects, s32 number, u8 *vertices) {
     s32 v;
 
     objects += number;
-    model = (TexturedVertex *) objects->vertices;
+    model = (TexturedVertex *) TMD_AT(SVECTOR, objects->vertices);
     left = D_8008EE7C[0];
     do {
         vertex = &model[*vertices];
@@ -5365,7 +5355,7 @@ void func_80034F08(TmdObject *objects, s32 number, u8 *vertices) {
     s32 u;
 
     objects += number;
-    model = (TexturedVertex *) objects->vertices;
+    model = (TexturedVertex *) TMD_AT(SVECTOR, objects->vertices);
     half = 0;
     while (1) {
         if (half >= 2) {
@@ -5441,7 +5431,7 @@ void func_80035050(GameState *state, Object *object) {
     }
     objects = state->models->objects;
     objects += number;
-    model = objects->vertices;
+    model = TMD_AT(SVECTOR, objects->vertices);
     if (model->pad != angle) {
         model->pad = angle;
         angle <<= 5;
@@ -5478,7 +5468,7 @@ void func_80035050(GameState *state, Object *object) {
 }
 
 void func_800351B8(GameState *state) {
-    SVECTOR *model = state->models->objects[0x4A].vertices;
+    SVECTOR *model = TMD_AT(SVECTOR, state->models->objects[0x4A].vertices);
     s32 angle = state->unk2C0;
     u8 *vertices = D_8008EE14;
     TexturedVertex *vertex;
@@ -5530,7 +5520,7 @@ void func_800351B8(GameState *state) {
 }
 
 void func_800352B0(GameState *state) {
-    SVECTOR *model = state->models->objects[0x4B].vertices;
+    SVECTOR *model = TMD_AT(SVECTOR, state->models->objects[0x4B].vertices);
     s32 angle = state->unk2C0;
     u8 *vertices = D_8008EE2C;
     TexturedVertex *vertex;

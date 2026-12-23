@@ -109,12 +109,18 @@ static u32 D_80091190;
 /* the widths of D_8008ED44's texts; the third is written past the end, on
    C7F0's D_80091198 */
 static u16 D_80091194[2];
+#ifdef TARGET_PC
+extern s32 D_80091198;
+#define CHOICE_WIDTH(i) (*((i) < 2 ? &D_80091194[i] : (u16 *) &D_80091198))
+#else
+#define CHOICE_WIDTH(i) D_80091194[i]
+#endif
 static HintText D_800914B8;    /* the hint shown */
 
 /* the demo's steering: which way to go round and whether to fire, from what
    is in front.  The ring is 32 sectors, a bit each. */
 #ifdef NON_MATCHING
-/* 41 differing words (us 40, eu 41): registers only */
+/* 40 differing words (us 40, eu 40): registers only */
 s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 angle, s32 pads) {
     u16 turn = 0;
     u16 why = 0;
@@ -150,7 +156,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                     case 7:
                     case KIND_COCOON:
                         break;
-                    case 0x23:
+                    case KIND(0x23):
                         D_8008EB70 = 6;
                         pads |= 0x4000;
                         break;
@@ -1075,7 +1081,7 @@ void func_800289C8(u32 brightness) {
 
 /* a shade behind what is chosen, following it: D_80091180 goes to D_8008EC2C */
 #ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6): the order of the second primitive's stores */
+/* 2 differing words (us 2, eu 2): the order of the second primitive's last two stores */
 u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     u32 last;
     u32 color;
@@ -1124,13 +1130,13 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     SET_TAG(prim, last, 8);
     last = PRIM_ADDR(prim);
     ((PrimG4 *) prim)->color0 = 0x3A000000;
-    ((PrimG4 *) prim)->color1 = color;
-    ((PrimG4 *) prim)->color2 = 0;
-    ((PrimG4 *) prim)->color3 = 0;
     ((PrimG4 *) prim)->xy0 = xy;
+    ((PrimG4 *) prim)->color1 = color;
     ((PrimG4 *) prim)->xy1 = middle;
-    ((PrimG4 *) prim)->xy2 = y1 | x0;
+    ((PrimG4 *) prim)->color2 = 0;
     ((PrimG4 *) prim)->xy3 = corner;
+    ((PrimG4 *) prim)->color3 = 0;
+    ((PrimG4 *) prim)->xy2 = y1 | x0;
     prim += 9;
     ((PrimPage *) prim)->page = D_8008F6AC | 0x5C;
     SET_TAG(prim, last, 1);
@@ -2553,13 +2559,8 @@ counted:
             textWidth = 0x100;
         }
     } else {
-        if (tag) { /* fake: both branches are the same */
-            textWidth = 0x170;
-            fullWidth = 0x170;
-        } else {
-            textWidth = 0x170;
-            fullWidth = 0x170;
-        }
+        textWidth = 0x170;
+        fullWidth = 0x170;
         if (state->unk31A & 1) {
             width = 0x2E0;
         }
@@ -2615,7 +2616,8 @@ counted:
                     prim = func_800282E8(D_8007EA4C, BY_VERSION(58, 62), 0x801010, prim, D_8008EB68, 0, width - 4);
                 }
                 D_8008E95C = 17;
-                prim = func_80028A78(D_8008EC34, prim, D_8008EB68);
+                tag = D_8008EB68;
+                prim = func_80028A78(D_8008EC34, prim, tag);
                 tag = D_8008EB68;
             }
         } else if (D_8008EC34 != 0) {
@@ -2734,7 +2736,7 @@ void func_8002AED0(GameState *state, u32 *prim, s32 shift) {
                 break;
             }
         }
-        prim = (u32 *) (next & addrMask);
+        prim = PRIM_AT_MASK(next, addrMask);
     }
 }
 
@@ -2837,7 +2839,7 @@ void func_8002B554(GameState *state, u32 *ot, s32 shift) {
             angle -= 10;
             angle &= 0xFFF;
         }
-        prim = (u32 *) (next & 0xFFFFFF);
+        prim = PRIM_AT_MASK(next, 0xFFFFFF);
     }
 }
 
@@ -3654,7 +3656,7 @@ void func_8002C774(HintText *hint, char *text) {
         which = 2;
     }
     line->text = D_8008ED44[which];
-    line->width = D_80091194[which];
+    line->width = CHOICE_WIDTH(which);
     line->kind = HINT_LINE_CHOICE2;
     line->length = 80;
     hint->count = count + 2;
@@ -4035,7 +4037,7 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
         func_8002C774(&D_800914B8, D_8008ED44[0]);
         D_80091194[0] = D_800914B8.width ? D_800914B8.width : 1;
         func_8002C774(&D_800914B8, D_8008ED44[2]);
-        D_80091194[2] = D_800914B8.width ? D_800914B8.width : 1;
+        CHOICE_WIDTH(2) = D_800914B8.width ? D_800914B8.width : 1;
         func_8002C774(&D_800914B8, D_8008ED44[1]);
         D_80091194[1] = D_800914B8.width ? D_800914B8.width : 1;
     }

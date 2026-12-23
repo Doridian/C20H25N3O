@@ -191,7 +191,11 @@ u8 D_8008F4B4[26] = {
 s16 D_8008F4CE = 0; /* the turn from a ship to what it last hit (func_80039BC0) */
 s32 D_8008F4D0[2] = { 800, 2000 }; /* not used */
 
+#ifdef TARGET_PC
+#define D_8007F9B6 (D_8007F928[17].pitch)
+#else
 extern u16 D_8007F9B6; /* in the sounds' table */
+#endif
 
 /* Which of the first ring's sides an angle is on: `unkC0` says where on the
    circumference each starts. */
@@ -2618,9 +2622,9 @@ void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
         amount = 0x80;
         distance = 0;
     } else {
-        amount = 0x80;
         distance -= 0xF;
         distance *= 2;
+        amount = 0x80;
     }
     step = 1;
     part = &state->shownFaces[0][0].color.c.r;
@@ -2635,7 +2639,6 @@ void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
             if ((u32) at < 0x18) {
                 u8 *p = part + at * sizeof(FaceRow);
 
-                do { /* fake: the loop round this one is for the registers only */
                 for (k = 0; k < 16; k++) {
                     u32 n = *p;
 
@@ -2646,7 +2649,6 @@ void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
                     *p = n;
                     part += sizeof(Face);
                 }
-                } while (0);
             }
             amount -= less;
             at += step;
@@ -2797,12 +2799,12 @@ s32 func_8003908C(GameState *state, s32 a1) {
     if (a1) {
         first = second;
     }
-again:
-    if (first < length) {
-        return first;
+    for (;;) {
+        if (first < length) {
+            return first;
+        }
+        first -= length;
     }
-    first -= length;
-    goto again;
 }
 
 s32 func_80039150(GameState *state, u32 a1) {
@@ -2815,8 +2817,7 @@ s32 func_80039150(GameState *state, u32 a1) {
     case 0:
     case 1:
     case 3:
-        length = state->scores[1].lives == 0; /* fake: `length` for the registers only */
-        if (length) {
+        if (state->scores[1].lives == 0) {
             second = first;
             a1 = 0;
         } else {
@@ -2863,12 +2864,12 @@ s32 func_80039150(GameState *state, u32 a1) {
         first = firstEnd;
     }
     state->unk180 = a1;
-again:
-    if (first < length) {
-        return first;
+    for (;;) {
+        if (first < length) {
+            return first;
+        }
+        first -= length;
     }
-    first -= length;
-    goto again;
 }
 
 void func_80039258(Object *object, GameState *state) {
@@ -2937,7 +2938,7 @@ void func_80039408(Object *object, GameState *state, s32 a2) {
             new->model = 0x1C;
             new->unkF = 2;
             a2 = 0xA;
-            if ((s32) object < (s32) new) {
+            if ((intptr_t) object < (intptr_t) new) {
                 a2 = 9;
             }
             func_8002EB50(object, state, a2);
@@ -2993,7 +2994,7 @@ done:
             new->model = 0x1C;
             new->unkF = 2;
             a2 = 0xA;
-            if ((s32) object < (s32) new) {
+            if ((intptr_t) object < (intptr_t) new) {
                 a2 = 9;
             }
             func_8002EB50(object, state, a2);
@@ -4413,8 +4414,7 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
             state->scores[player].unk16++;
         }
     }
-    other = object; /* fake: `other` set again below, so that it keeps a register of its own */
-    model = other->model;
+    model = object->model;
     if (model == 0x74) {
         state->players[player].shields++;
     } else if (model == 0x7F) {

@@ -89,11 +89,16 @@ static void unpack(const u8 *in, u8 *out) {
 /* each program has it at an address of its own */
 void func_boot_80010974(u32 *packed, u32 *out);
 void func_new_800215F4(u32 *packed, u32 *out);
+void func_8008DAEC(u32 *packed, u32 *out);
 
 void func_boot_80010974(u32 *packed, u32 *out) {
     unpack((const u8 *) packed, (u8 *) out);
 }
 
 void func_new_800215F4(u32 *packed, u32 *out) {
+    unpack((const u8 *) packed, (u8 *) out);
+}
+
+void func_8008DAEC(u32 *packed, u32 *out) {
     unpack((const u8 *) packed, (u8 *) out);
 }

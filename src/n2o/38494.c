@@ -73,7 +73,11 @@ extern MATRIX D_8008E780;
 
 /* A Ring is a row of lists, a u16 for each side: from a side's entry in the
    first one, its entry in another. */
+#ifdef TARGET_PC
+#define OF_SIDE(side, list) ((side)[(offsetof(Ring, list) - offsetof(Ring, radius)) / sizeof(u16)])
+#else
 #define OF_SIDE(side, list) ((side)[(u16 *) ((Ring *) 0)->list - ((Ring *) 0)->radius])
+#endif
 
 static inline void copyWords(void *to, void *from, s32 count) {
     u32 *target = to;
@@ -386,6 +390,11 @@ void func_80059F20(MATRIX *matrix, MATRIX *light, s32 brightness, s32 player) {
     gte_rtv0();
     v.vx = light->m[1][0];
     v.vy = light->m[1][1];
+#ifdef TARGET_PC
+    /* never set: on the PlayStation func_80045214 has kept func_8005AF88's
+       `lean` there, when it drew the ship's shadow */
+    v.vz = D_8008E87C->players[player != 1].unk20 * 2;
+#endif
     gte_stsv(&to->m[0][0]);
     gte_ldv0(&v);
     gte_rtv0();
@@ -574,7 +583,7 @@ s32 func_8005A404(Object *object, Tmd *tmd) {
 
         i = (func_800566D4(angle) >> 3) + 0x840;
         y = (SIN(i) * 25 >> 8) - 0x70;
-        points = tmd->objects[model].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
         x = (COS(i) * 25 >> 8) + 0x2C;
         points[0x80].vx = -x;
         points[0x7C].vx = x;
@@ -614,7 +623,7 @@ s32 func_8005A540(Object *object, Tmd *tmd) {
         i = func_800566D4(angle) >> 3;
         i += 0x908;
         y = (SIN(i) * 120 >> 11) - 0x49;
-        points = tmd->objects[model].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
         x = (COS(i) * 120 >> 11) + 0x22;
         points[0x7D].vx = -x;
         points[0x77].vx = x;
@@ -656,7 +665,7 @@ s32 func_8005A674(Object *object, Tmd *tmd) {
         i = func_800566D4(angle) >> 3;
         i += 0x908;
         y = (SIN(i) * 16 >> 8) - 0x17;
-        points = tmd->objects[model].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
         x = (COS(i) * 16 >> 8) + 0x1E;
         points[0x41].vx = -x;
         points[0x25].vx = x;
@@ -693,7 +702,7 @@ s32 func_8005A788(Object *object, Tmd *tmd) {
 
         i = (func_800566D4(angle) >> 3) + 0x908;
         y = (SIN(i) * 16 >> 8) - 0x2B;
-        points = tmd->objects[0x7A].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[0x7A].vertices);
         x = (COS(i) * 16 >> 8) + 0x1E;
         points[0x10].vx = -x;
         points[0x3D].vx = x;
@@ -728,7 +737,7 @@ void func_8005A86C(Object *object, Tmd *tmd) {
     if (time & 8) {
         length >>= 1;
     }
-    tmd->objects[0x22].vertices[9].vz = -length;
+    TMD_AT(SVECTOR, tmd->objects[0x22].vertices)[9].vz = -length;
 }
 
 /* a model's first points on two lines at an angle, open the wider the nearer
@@ -742,7 +751,7 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
     if (model < tmd->objectCount) {
         part += model;
         angle &= 0xFFF;
-        points = part->vertices;
+        points = TMD_AT(SVECTOR, part->vertices);
         if (angle > 0x800) {
             angle = 0xFFF - angle;
         }
@@ -764,19 +773,16 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3): the place of `right = pair >> 8` */
-
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
-    SVECTOR *points = tmd->objects[0x54].vertices;
+    SVECTOR *points = TMD_AT(SVECTOR, tmd->objects[0x54].vertices);
     s32 size = object->unk8;
     s32 i;
     s32 x, y;
     u32 places;
     u32 pair;
     u32 left;
-    u16 right;
+    u32 right;
     s32 n;
 
     if (size > 0x10) {
@@ -806,7 +812,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         points[n].vx = -x;
         points[n].vy = y;
         right = pair >> 8;
-        n = right;
+        n = (u16) right;
         if (n != 0) {
             points[n].vx = x;
             points[n].vy = y;
@@ -822,7 +828,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         n++;
         points[n].vx = -x;
         points[n].vy = y;
-        n = right;
+        n = (u16) right;
         if (n != 0) {
             n++;
             if (n == 0x40) {
@@ -833,9 +839,6 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A9A8);
-#endif
 
 /* three points of an object that stands on the wall, put on it: there and to
    both sides.  unk5 lets it sink in near its end. */
@@ -848,7 +851,7 @@ void func_8005AB20(Object *object, u16 scale, u16 nextScale, u16 position, Ring 
     if (value < tmd->objectCount) {
         part += value;
         middle = object->angle;
-        points = part->vertices;
+        points = TMD_AT(SVECTOR, part->vertices);
         left = (s16) func_8005A36C(middle - 0x20, ring);
         right = (s16) func_8005A36C(middle + 0x20, ring);
         middle = (s16) func_8005A36C(middle, ring);
@@ -896,7 +899,7 @@ void func_8005AD2C(Tmd *tmd, s32 middle, s32 left, s32 right) {
     u32 model = 0x36;
 
     if (model < tmd->objectCount) {
-        SVECTOR *points = tmd->objects[model].vertices;
+        SVECTOR *points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
 
         points[0].vy = ((left - middle) >> 1) - 0x20;
         points[1].vy = ((right - middle) >> 1) - 0x20;
@@ -1796,19 +1799,18 @@ placed:
                     case KIND(0x5F): {
                         u32 time = object->unkA;
                         s32 size;
-                        s32 length;
+                        s32 n; /* the model, then how much smaller it is */
 
                         p = EFFECT(func_8004F960, object);
-                        /* fake: the model's number in `length`, for the register of both */
-                        length = 0x4A;
+                        n = 0x4A;
                         if (time > 90) {
-                            length = 0x61;
+                            n = 0x61;
                         }
-                        p = func_80045214(ot, models, p, length);
+                        p = func_80045214(ot, models, p, n);
                         p = EFFECT(func_8004F0F8, object, v.vx);
                         time += time >> 1;
-                        length = time << 2;
-                        size = 0x1000 - length;
+                        n = time << 2;
+                        size = 0x1000 - n;
                         if (size >= 0) {
                             func_80059CCC(matrix, size, size, (time << 6) + 0x1000);
                             gte_SetRotMatrix(matrix);

@@ -269,6 +269,35 @@ instruction: put the macros in their place.
 `make nonmatching-check` compiles these with `-DNON_MATCHING` and fails when a
 function differs in more words than the comment says.
 
+**`make equiv`** asks what the words can't tell: does the near miss do what
+the original does? `tools/equiv.py` runs both from the same states and
+compares the memory they leave, what they return, the GTE's registers and
+their calls to the hardware's library functions (its head has the details).
+
+    make VERSION=us equiv                                # every near miss
+    make VERSION=us equiv EQUIV_FLAGS="func_80060930"    # one, matching ones too
+    make VERSION=us equiv EQUIV_FLAGS="--cases 100000 func_80060930"
+    make VERSION=us equiv EQUIV_FLAGS=--check            # fails for a difference
+    make VERSION=us equiv EQUIV_FLAGS=--self-test        # is the tool right?
+
+- The states are recorded while the emulator plays (scripts of `tools/inputs/`
+  and random players), at the functions' entries; then they are changed at
+  random where the function reads them, for the code that play doesn't get to.
+  A function that no script gets to is reached from its callers' states.
+- **`DIFFERENT ... in a recorded state`** is an error of the C: the game gets
+  there. The lines below say which word came out otherwise, or which argument.
+  `in a changed state` with the changes made: read whether the game can ever
+  have such values (a kind of object that doesn't exist, say). A store into
+  free memory that nothing reads is harmless, but is a hint to the original's
+  order.
+- **`ran 40 of its 44 blocks`**: nothing is known about the other four, which
+  `never ran` lists by the original's addresses. Compare those with the C by
+  eye, or try more `--cases`.
+- After a change to a near miss run it again, in both versions: a search that
+  merges variables (the permuter, `web.py`) can change what the code does, and
+  the difference looks like registers in the words. eu has heights, sounds and
+  kinds of its own.
+
 ## Fakes
 
 C that nobody would have written (a dead statement, a variable only there to
@@ -502,6 +531,25 @@ Found in this game's functions:
   vector an initializer or `static`.
 - **A parameter on the stack** changed in a variable of its own avoids a
   temporary in v0.
+- **A constant that the original keeps in its loop**: the loop may be too short
+  here. Write sums that don't change inside the loop (`hits += 10 << hard;`):
+  they are moved out, but count when that is decided (`func_800321F0`).
+- **Each value its own variable**, or its own block, rather than a parameter or
+  a counter used again (`func_80032AA8`, `func_80070B1C`); but one `s16` for a
+  value and all its changes can replace several temporaries
+  (`func_80033690`).
+- **`addu x,a,x`**: `x = a + x` always gives `x,x,a`; the part that is shifted
+  has to be a temporary: `base = inset + (inset << 8) + 0x100;`.
+- **A `u32` with `(u16)` where it is used** is scheduled otherwise than a `u16`
+  variable (`func_8005A9A8`).
+- **A statement at the end of both arms of an `if`** keeps a later load behind
+  it (`func_80031BF8`).
+- **Try deleting an old fake first**, and check both versions: what matches us
+  can be 34 words off in eu (`func_8002AA54`).
+- **A near miss right in us can be wrong in eu**: heights (8 or 16 lines),
+  kinds from 0x22 on (`KIND()`), sounds at half volume (`func_8004C4E0`). Run
+  `make equiv` for both.
+- **A stack argument read as a whole word** and never narrowed is an `s32`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a

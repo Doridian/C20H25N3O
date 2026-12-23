@@ -32,8 +32,7 @@ Checksum D_8007E94C[CHECKSUM_COUNT] = { { 0 } };
 
 s32 D_8008E5A4[2] = { 0x200000, 0x80 + sizeof(GameState) }; /* for the start-up code: the memory's size and the stack's */
 #ifdef TARGET_PC
-static u8 freeMemory[0x81000];
-u8 *D_8008E5AC = freeMemory;
+u8 *D_8008E5AC = RAM_PTR(u8, FREE_START);
 #else
 extern u8 main_BSS_END[];
 u8 *D_8008E5AC = main_BSS_END + 4;
@@ -603,7 +602,11 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 }
 
 int main(void) {
+#ifdef TARGET_PC
+#define state (*MAIN_STATE)
+#else
     GameState state;
+#endif
     RECT rect;
     s32 *word;
     s32 i;
@@ -621,7 +624,7 @@ int main(void) {
 
     ResetCallback();
     oldFree = D_8008E5AC;
-    D_8008E5AC = (u8 *) FREE_END;
+    D_8008E5AC = RAM_PTR(u8, FREE_END);
     D_8008E880 = oldFree;
     func_80045154();
     SetGraphDebug(0);
@@ -873,6 +876,7 @@ int main(void) {
     VSync(2);
     EnterCriticalSection();
     return 0;
+#undef state
 }
 
 static inline void copyWords(u32 count, u32 *to, u32 *from) {
@@ -909,8 +913,8 @@ void func_80022E68(GameState *state, LevelFile *file, s32 mirrored, s32 level) {
     s32 best;
     s32 weaker; /* then how far the point is from the middle */
 
-    asm("" : : "r"(shape)); /* fake: keeps the pointer's copy */
-    map = (LevelMap *) shape;
+    src = (u32 *) shape;
+    map = (LevelMap *) src;
     count = map->segmentCount;
     shape = (u8 *) map->shapes;
     state->tunnelLength = count * SEGMENT_LENGTH;
@@ -1252,22 +1256,16 @@ void func_80023684(GameState *state, DisplayBuffer *buffer, u8 *prims) {
 }
 
 /* loads the sounds */
-#ifdef NON_MATCHING
-/* 19 differing words (us 19, eu 19): one instruction short: the pointer is
-   rounded up in another register and copied */
 void func_80023728(GameState *state) {
-    uintptr_t buffer = (uintptr_t) state->prims[0];
-    SoundFileEntry *sounds;
+    SoundFileEntry *sounds = (SoundFileEntry *) state->prims[0];
+    void *buffer = (void *) (((uintptr_t) sounds + 7) & ~7);
 
-    buffer = (buffer + 7) & ~7;
-    sounds = (SoundFileEntry *) buffer;
-    if (func_800555C8(&D_8008E6AC, sounds, 0x96000, 0)) {
+    sounds = buffer;
+    buffer = func_800555C8(&D_8008E6AC, sounds, 0x96000, 0);
+    if (buffer != NULL) {
         func_8004BCE4(sounds);
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/83C", func_80023728);
-#endif
 
 /* the level's start, a model that comes nearer and goes, then the HUD */
 u32 *func_8002378C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift) {

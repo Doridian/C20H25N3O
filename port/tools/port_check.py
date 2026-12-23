@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The original in the emulator against the port: `make port-check
-PROG=boot|new` (docs/PORT.md, "Against the emulator").
+PROG=boot|new` (docs/PORT.md, "Checking the port against the emulator").
 
     port_check.py --version us|eu --prog boot|new --port BINARY
                   --pictures gpu_pictures --runner psx_run --core CORE
@@ -15,7 +15,7 @@ left out.  How long each is on show is compared too, and the sound.
 
 For `new` a second pair of runs plays the ending: the emulator with the
 number of the run (Shared's runCount) set before new reads it, the port with
-START in n2o's placeholder.
+--test-ending, which does the same.
 
 BINARY is the port built with the emulator's own MDEC arithmetic
 (PORT_MDEC_PCSX): with the port's, which is the console's, the movies'
@@ -93,12 +93,11 @@ def run_emulator(args, name, frames, poke):
                                  stdout=subprocess.DEVNULL, stderr=(out / 'log.txt').open('w'))
 
 
-def run_port(args, name, frames, pads):
+def run_port(args, name, frames, *more):
     out = args.work / ('port-' + name)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    (out / 'pads.txt').write_text(pads)
-    r = subprocess.run([args.port, '--headless', '--drive-timing', '--frames', str(frames), '--input', str(out / 'pads.txt'),
+    r = subprocess.run([args.port, '--headless', '--drive-timing', '--frames', str(frames), *more,
                         '--gpulog', str(out / 'gpulog'), '--wav', str(out / 'sound.wav'), args.disc],
                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     (out / 'log.txt').write_text(r.stderr)
@@ -278,7 +277,7 @@ def main():
     ap.add_argument('--keep', action='store_true', help='the recordings kept')
     args = ap.parse_args()
     if args.prog not in ('boot', 'new'):
-        fail('PROG is boot or new: the port has a placeholder in n2o\'s place')
+        fail('PROG is boot or new (n2o: state_check.py)')
     for name in ('port', 'pictures', 'runner', 'core', 'disc'):
         setattr(args, name, str(Path(getattr(args, name)).resolve()))
     args.work.mkdir(parents=True, exist_ok=True)
@@ -286,7 +285,7 @@ def main():
 
     n = frames['boot' if args.prog == 'boot' else 'intro']
     emu_dir, emu = run_emulator(args, args.prog, n, False)
-    port_dir, starts, ends = run_port(args, args.prog, n + 400, '')
+    port_dir, starts, ends = run_port(args, args.prog, n + 400)
     again = None
     if args.prog == 'new':
         again = run_emulator(args, 'ending', frames['ending'], True)
@@ -298,14 +297,13 @@ def main():
         if 'new' not in ends:
             fail('new has not ended in the port\'s %d frames' % (n + 400))
         check.compare('the introduction', emu_dir, port_dir, starts['new'][0], ends['new'][0], n + 400)
-        at = starts['n2o'][0] + 30
-        total = at + frames['ending']
-        port_dir2, starts, ends = run_port(args, 'ending', total, '%d START\n%d\n' % (at, at + 10))
+        total = frames['ending']
+        port_dir2, starts, ends = run_port(args, 'ending', total, '--test-ending')
         if again[1].wait():
             fail('the emulator\'s run failed: %s' % (again[0] / 'log.txt'))
-        if len(ends.get('new', [])) < 2:
+        if 'new' not in ends:
             fail('the ending has not ended in the port\'s %d frames' % total)
-        check.compare('the ending', again[0], port_dir2, starts['new'][1], ends['new'][1], total)
+        check.compare('the ending', again[0], port_dir2, starts['new'][0], ends['new'][0], total)
     if not args.keep:
         for path in args.work.glob('*/*log'):
             path.unlink()

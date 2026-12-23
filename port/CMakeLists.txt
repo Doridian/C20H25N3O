@@ -8,8 +8,7 @@
 # The game's three programs, the port's Psy-Q libraries (port/psyq, port/gte,
 # port/gpu, port/spu, port/mdec, port/xa) and the host (port/host) are
 # compiled as ordinary C by the host's compiler, clang or gcc, with its
-# pointer size, into one program.  Of the three, n2o isn't linked in yet (a
-# stand-in, port/standin/game, is in its place).  Adapted from
+# pointer size, into one program.  Adapted from
 # MechaJudgeLA's and FutureTankSR's port/CMakeLists.txt (the same author:
 # NOTICES.md).
 cmake_minimum_required(VERSION 3.20)
@@ -33,6 +32,7 @@ option(PORT_STATIC "SDL2 and libepoxy linked into the program (Windows' way)" ${
 option(PORT_SANITIZE "AddressSanitizer and UndefinedBehaviorSanitizer, for the game and the host" OFF)
 option(PORT_MSAN "MemorySanitizer (clang, PORT_SDL=OFF): what is read and was never set; it goes on after a report" OFF)
 set(PORT_MDEC_PCSX "" CACHE PATH "PCSX-ReARMed's libpcsxcore, for the emulator's own MDEC in the port (make port-check only)")
+option(PORT_TIMING "--timing and --state-check: n2o against a run in an emulator (docs/PORT.md)" OFF)
 option(PORT_GAME "the program itself; off: the libraries and their tests only" ON)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
@@ -260,6 +260,9 @@ if(NOT EMSCRIPTEN)
     add_executable(gpu_pictures gpu/tools/gpu_pictures.c)
     target_link_libraries(gpu_pictures PRIVATE psx_gpu)
     target_compile_options(gpu_pictures PRIVATE -std=gnu11 -O2 -Wall)
+    # (what two recordings' GPUs were fed, for tools/state_check.py)
+    add_executable(gpu_stream gpu/tools/gpu_stream.c)
+    target_compile_options(gpu_stream PRIVATE -std=gnu11 -O2 -Wall)
     add_executable(spu_replay spu/tools/spu_replay.c)
     target_link_libraries(spu_replay PRIVATE psx_spu) # (for the include path: spu.c is inside)
     target_compile_options(spu_replay PRIVATE -std=gnu11 -O2 -Wall)
@@ -274,7 +277,7 @@ set(GAME_DEFS ${PORT_DEFS} NON_MATCHING)
 set(GAME_INCLUDES ${PORT_GAME_INCLUDE} ${PORT}/include ${PORT}/gte)
 set(GAME_FLAGS -std=gnu89 ${PORT_C_FLAGS} -include ${PORT}/include/program_names.h
     -Wall -Wno-unused -Wno-missing-braces -Wno-uninitialized
-    -Wno-parentheses -Wno-pointer-sign -Wno-tautological-compare -Wno-array-bounds -Wno-return-type
+    -Wno-parentheses -Wno-pointer-sign -Wno-tautological-compare -Wno-array-bounds -Wno-return-type -Wno-char-subscripts
     -Werror=incompatible-pointer-types -Werror=int-conversion -Werror=implicit-function-declaration
     -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -307,7 +310,13 @@ function(port_program name file)
         get_filename_component(base ${src} NAME)
         list(APPEND vars ${GEN}/vars/${name}/${base})
     endforeach()
-    set(flags -std=gnu89 -Wno-return-type -fsigned-char -DPORT_PROGRAM=${name}
+    # (as the game's own compiler: docs/DECOMPILING.md)
+    if(name STREQUAL new)
+        set(char -fsigned-char)
+    else()
+        set(char -funsigned-char)
+    endif()
+    set(flags -std=gnu89 -Wno-return-type ${char} -DPORT_PROGRAM=${name}
         -include ${PORT}/include/program_names.h)
     if(WIN32)
         list(APPEND flags -mno-ms-bitfields)
@@ -325,7 +334,7 @@ function(port_program name file)
     add_library(program_${name} OBJECT ${vars} ${GEN}/vars/${name}/tables.c)
     target_compile_definitions(program_${name} PRIVATE ${GAME_DEFS} PORT_PROGRAM=${name})
     target_include_directories(program_${name} PRIVATE ${GAME_INCLUDES})
-    target_compile_options(program_${name} PRIVATE ${GAME_FLAGS})
+    target_compile_options(program_${name} PRIVATE ${GAME_FLAGS} ${char})
     set(PROGRAMS ${PROGRAMS} ${name} PARENT_SCOPE)
     if(file STREQUAL "")
         set(file NULL)
@@ -346,8 +355,13 @@ endfunction()
 set(SRC ${ROOT}/src)
 port_program(boot "" ${SRC}/boot/2F1C.c)
 port_program(new "NEW.EXE$<SEMICOLON>1" ${SRC}/new/AEC.c ${SRC}/new/1420.c ${SRC}/new/1E54.c)
-port_program(n2o "N2O.EXE$<SEMICOLON>1" ${PORT}/standin/game/main.c)
+file(GLOB N2O_SOURCES CONFIGURE_DEPENDS ${SRC}/n2o/*.c)
+port_program(n2o "N2O.EXE$<SEMICOLON>1" ${N2O_SOURCES})
 # (--standins: for the tests, which have no disc of the game's)
+if(PORT_TIMING)
+    # (where in the game's work an interrupt came: host/timing.c)
+    target_compile_options(program_n2o PRIVATE -finstrument-functions)
+endif()
 port_program(standin_boot "" ${PORT}/standin/boot/main.c)
 port_program(standin_new "NEW.EXE$<SEMICOLON>1" ${PORT}/standin/new/main.c)
 port_program(standin_n2o "N2O.EXE$<SEMICOLON>1" ${PORT}/standin/n2o/main.c)
@@ -361,7 +375,7 @@ const int port_programs_count = sizeof(port_programs) / sizeof(port_programs[0])
 ")
 
 # the programs' data that is no C: where it is on the disc
-file(GLOB PROGRAM_CONFIGS CONFIGURE_DEPENDS ${ROOT}/config/boot/*.txt ${ROOT}/config/new/*.txt)
+file(GLOB PROGRAM_CONFIGS CONFIGURE_DEPENDS ${ROOT}/config/boot/*.txt ${ROOT}/config/new/*.txt ${ROOT}/config/n2o/*.txt)
 add_custom_command(OUTPUT ${GEN}/program_data.c
     COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/program_data.py --version ${PORT_VERSION} --config ${ROOT}/config
         --out ${GEN}/program_data.c
@@ -376,6 +390,10 @@ foreach(p ${PROGRAMS})
     target_sources(c20h25n3o PRIVATE $<TARGET_OBJECTS:program_${p}>)
 endforeach()
 target_compile_options(c20h25n3o PRIVATE -std=gnu11 ${PORT_C_FLAGS} -Wall -Wextra -Wno-unused-parameter)
+if(PORT_TIMING)
+    target_sources(c20h25n3o PRIVATE host/timing.c host/state_check.c)
+    target_compile_definitions(c20h25n3o PRIVATE PORT_TIMING)
+endif()
 if(WIN32)
     # (n2o's main() alone has 0xE4EA8 bytes of locals)
     target_link_options(c20h25n3o PRIVATE -Wl,--stack,0x800000)
@@ -421,6 +439,10 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
         add_test(NAME intro COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/intro_check.py --version ${PORT_VERSION}
             --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/intro-check -- $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(intro PROPERTIES SKIP_RETURN_CODE 77)
+        # (n2o's)
+        add_test(NAME game COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_check.py --version ${PORT_VERSION}
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/game-check -- $<TARGET_FILE:c20h25n3o>)
+        set_tests_properties(game PROPERTIES SKIP_RETURN_CODE 77)
         # (the recordings make port-record makes: skipped without)
         add_test(NAME replay COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/replay_check.py
             --logs ${ROOT}/build/port-rec/${PORT_VERSION} --bin ${CMAKE_CURRENT_BINARY_DIR})

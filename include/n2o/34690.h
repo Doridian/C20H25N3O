@@ -11,6 +11,14 @@
 /* what func_800555C8 shows while it waits: D_8008FFDC's elements */
 enum { MESSAGE_NO_DISC, MESSAGE_SCANNING, MESSAGE_LOADING, MESSAGE_ERROR, MESSAGE_RETRY, MESSAGE_COUNT };
 
+/* the arguments of a `...` function: on the PlayStation words in a row */
+#ifdef TARGET_PC
+#include <stdarg.h>
+typedef va_list FormatArgs;
+#else
+typedef u32 FormatArgs;
+#endif
+
 s32 func_80055390(LoadFile *file);
 s32 func_800553F0(u32 *tims);
 TIM_IMAGE *func_800553FC(TIM_IMAGE *image);
@@ -27,7 +35,7 @@ s32 func_800566D4(s32 angle);
 s32 func_800566F0(s32 angle);
 s32 func_8005670C(s32 y, s32 x);
 s32 func_800567AC(char *out, char *format, ...);
-s32 func_800567DC(char *out, char *format, u32 *args);
+s32 func_800567DC(char *out, char *format, FormatArgs *args);
 
 extern char *D_8008FFDC[MESSAGE_COUNT];
 #if VERSION_EU
