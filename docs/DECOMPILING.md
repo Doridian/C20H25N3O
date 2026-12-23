@@ -293,10 +293,10 @@ their calls to the hardware's library functions (its head has the details).
 - **`ran 40 of its 44 blocks`**: nothing is known about the other four, which
   `never ran` lists by the original's addresses. Compare those with the C by
   eye, or try more `--cases`.
-- After a change to a near miss run it again: searches that merge variables
-  (the permuter, `web.py`) make exactly the errors it finds. `state->demo =
-  demo + demo` in `func_80060930`, where one `demo` was the frame's step, had
-  93 differing words and looked like registers.
+- After a change to a near miss run it again, in both versions: a search that
+  merges variables (the permuter, `web.py`) can change what the code does, and
+  the difference looks like registers in the words. eu has heights, sounds and
+  kinds of its own.
 
 ## Fakes
 
