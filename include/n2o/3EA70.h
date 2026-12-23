@@ -152,7 +152,7 @@ extern char *D_80084190;
 extern char *D_800841E4;
 extern char *D_800841E8;
 extern s32 D_800903C0;
-extern u8 D_80090404[0x18];
+extern u8 D_80090404[]; /* 0x18; without its size, or GCC takes the second half's address anew (func_8006761C) */
 extern HighScore D_80090528[8];
 extern s32 D_800908D8;
 extern s32 D_800908DC;
