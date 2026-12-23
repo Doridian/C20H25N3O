@@ -26,7 +26,8 @@ def main():
     (w / 'bin').mkdir(parents=True)
     # the dialog: each call takes the next line of `answers`; none left: cancelled
     zenity = w / 'bin/zenity'
-    zenity.write_text('#!/bin/sh\necho asked >> "%s/asked"\nl=$(/usr/bin/head -n 1 "%s/answers")\n'
+    # (some of SDL's versions show their messages with it as well: those aren't counted)
+    zenity.write_text('#!/bin/sh\n[ "$1" = --file-selection ] || exit 0\necho asked >> "%s/asked"\nl=$(/usr/bin/head -n 1 "%s/answers")\n'
                       '/usr/bin/tail -n +2 "%s/answers" > "%s/rest"; /usr/bin/mv "%s/rest" "%s/answers"\n'
                       '[ -n "$l" ] || exit 1\nprintf "%%s\\n" "$l"\n' % ((w,) * 6))
     zenity.chmod(0o755)

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=C20H25N3O
+Comment=A port of N2O: Nitrous Oxide (needs your own disc image)
+Exec=c20h25n3o %f
+Icon=c20h25n3o
+Categories=Game;
+Terminal=false

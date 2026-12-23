@@ -69,7 +69,8 @@ jobs:
             ctest --test-dir build/port-$v --output-on-failure
           done
 
-  # The same as WebAssembly: node's build tested, the page's linked
+  # The same as WebAssembly: node's build tested, and the page in Chromium
+  # (its pace isn't: WebGL is the processor's here)
   web:
     runs-on: ubuntu-26.04
     steps:
@@ -100,4 +101,21 @@ jobs:
             ctest --test-dir build/web-node-$v --output-on-failure
             emcmake cmake -S port -B build/web-$v -G Ninja -DPORT_VERSION=$v -DPORT_WASM_TARGET=web
             cmake --build build/web-$v
+          done
+
+      - name: The page, with made-up discs
+        run: |
+          npx playwright-core install --with-deps chromium
+          export CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome)
+          for v in us eu; do
+            cmake -S port -B build/port-$v -G Ninja -DPORT_VERSION=$v -DPORT_SDL=OFF
+            cmake --build build/port-$v
+            mkdir -p build/web-$v/site
+            cp build/web-$v/c20h25n3o-$v.html build/web-$v/site/index.html
+            cp build/web-$v/c20h25n3o-$v.js build/web-$v/c20h25n3o-$v.wasm build/web-$v/site/
+            python3 port/tools/disc_free_check.py --package build/web-$v/site
+            python3 port/tools/make_disc.py --version $v build/web-discs-$v
+            python3 port/tools/make_disc.py --version $v --zip build/web-discs-$v
+            node port/tools/web_check.mts --version $v --page build/web-$v/site --native build/port-$v/c20h25n3o \
+              --discs build/web-discs-$v --only disc,same,keys,card,storage
           done
