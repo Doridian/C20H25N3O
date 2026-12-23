@@ -77,14 +77,14 @@ var Module: PortModule = {
 /* ---- the settings (localStorage): the program's options, its defaults
    the defaults here ---- */
 const SETTINGS = ['renderer', 'scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither',
-                  'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
-const GL_ONLY = ['scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither'];
+                  'interpolate', 'aspect', 'distance', 'sound', 'volume', 'keyboard', 'sticks', 'rumble', 'touchmode', 'touchpads'];
+const GL_ONLY = ['scale', 'msaa', 'perspective', 'nowobble', 'bilinear', 'nodither', 'interpolate', 'aspect', 'distance'];
 type Preset = Record<string, string>;
 /* --original and --enhanced (port/host/main.c) */
 const ORIGINAL: Preset = { renderer: 'soft', scale: '1', msaa: '0', perspective: '0', nowobble: '0',
-                           bilinear: '0', nodither: '0' };
+                           bilinear: '0', nodither: '0', interpolate: '0', aspect: '4:3', distance: 'original' };
 const ENHANCED: Preset = { renderer: 'gl', scale: '0', msaa: '4', perspective: '1', nowobble: '1',
-                           bilinear: '1', nodither: '1' };
+                           bilinear: '1', nodither: '1', interpolate: '1', aspect: 'window', distance: '48' };
 const defaults: Record<string, string> = {};
 /* a setting's element: an <input> (a checkbox, the volume's range) or a <select> */
 function field(id: string): HTMLInputElement | HTMLSelectElement {
@@ -176,3 +176,11 @@ const glInfo: GlInfo = (function (): GlInfo {
 })();
 $('glnote').textContent = glInfo.ok ? 'WebGL 2 here: ' + (glInfo.name || 'yes') + '.' :
   'WebGL 2 isn\'t for this browser: ' + glInfo.why + '.';
+/* every enhancement is on, as in the program, where the GPU draws */
+if (glInfo.ok) {
+  for (const id in ENHANCED) {
+    defaults[id] = ENHANCED[id];
+    if (localStorage.getItem('c20h25n3o.' + id) === null) setVal(id, ENHANCED[id]);
+  }
+  greyOut();
+}

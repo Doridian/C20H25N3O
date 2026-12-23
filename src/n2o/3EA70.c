@@ -21,6 +21,9 @@
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#ifdef TARGET_PC
+#include "port_scene.h"
+#endif
 
 /* a sprite linked in before tag: its words are worked out first */
 #define PUT_SPRITE(p, tag, rgb, xy, uv, size) \
@@ -1428,6 +1431,9 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     if (time == 0 || time >= 0xFF) {
         return prim;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_BORDER);
+#endif
     time >>= 1;
     time = 0x80 - time;
     glow = clock;
@@ -1615,6 +1621,9 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
         u2 = u + 0x20;
         dx2 = (SCREEN_HEIGHT - (y2 >> 15)) << 13;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
     return prim;
 }
 #else
@@ -1907,6 +1916,9 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     } else {
         last = *entry;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_ALL);
+#endif
     clock = state->frames;
     shift = 4;
     a = clock;
@@ -2055,6 +2067,9 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     prim[13] = a + clut;
     prim[14] = (SCREEN_HEIGHT / 2 + 8) << 16 | 0xC0;
     *entry = last;
+#ifdef TARGET_PC
+    port_scene_place(prim + 20, PORT_PLACE_MIDDLE);
+#endif
     return prim + 20;
 }
 #else
@@ -2105,6 +2120,9 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
     s32 innerX;
     s32 innerY;
 
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_ALL);
+#endif
     state->unk36A = 0;
     clock = state->frames;
     a = clock;
@@ -2225,6 +2243,9 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
     prim[2] = (innerX - 8) | ((innerY - 8) << 16);
     prim[3] = 0x100010;
     *entry = last;
+#ifdef TARGET_PC
+    port_scene_place(prim + 4, PORT_PLACE_MIDDLE);
+#endif
     return prim + 4;
 }
 #else

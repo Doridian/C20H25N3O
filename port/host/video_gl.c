@@ -34,32 +34,71 @@ static PsxGl *gl;
 
 static PsxRenderer two[2]; /* the software one, the GL one */
 
-static void tee_polygon(void *ctx, const PsxPrim *p) {
+/* The port's own pictures (compose.c) are shown in the place of n2o's frames,
+   so the GL renderer isn't given those: it gets what the software one has of
+   them when something else is drawn or shown. */
+static int behind;
+static PsxSoft *software;
+
+static void catch_up(void) {
+    if (!behind) {
+        return;
+    }
+    behind = 0;
+    /* (the two buffers the game draws to) */
+    static uint16_t px[512 * 512];
+    int y;
+
+    for (y = 0; y < 512; y++) {
+        memcpy(&px[y * 512], (const uint16_t *) software->vram + y * 1024, 1024);
+    }
+    two[1].vram_write(two[1].ctx, 0, 0, 512, 512, px, 0, 0);
+}
+
+/* whether the GL renderer draws what comes now */
+static int both(void) {
+    if (host_scene_mains()) {
+        behind = 1;
+        return 0;
+    }
     host_scene_foreign();
+    catch_up();
+    return 1;
+}
+
+static void tee_polygon(void *ctx, const PsxPrim *p) {
     two[0].polygon(two[0].ctx, p);
-    two[1].polygon(two[1].ctx, p);
+    if (both()) {
+        two[1].polygon(two[1].ctx, p);
+    }
 }
 
 static void tee_line(void *ctx, const PsxPrim *p) {
     two[0].line(two[0].ctx, p);
-    two[1].line(two[1].ctx, p);
+    if (both()) {
+        two[1].line(two[1].ctx, p);
+    }
 }
 
 static void tee_rect(void *ctx, const PsxPrim *p) {
-    host_scene_foreign();
     two[0].rect(two[0].ctx, p);
-    two[1].rect(two[1].ctx, p);
+    if (both()) {
+        two[1].rect(two[1].ctx, p);
+    }
 }
 
 static void tee_fill(void *ctx, int x, int y, int w, int h, uint16_t color) {
-    host_scene_foreign();
+    int gl_too = both(); /* (before: catching up takes what the software one has) */
+
     two[0].fill(two[0].ctx, x, y, w, h, color);
-    two[1].fill(two[1].ctx, x, y, w, h, color);
+    if (gl_too) {
+        two[1].fill(two[1].ctx, x, y, w, h, color);
+    }
 }
 
 static void tee_write(void *ctx, int x, int y, int w, int h, const uint16_t *data, uint16_t set, uint16_t check) {
-    if (x < 320) { /* (what is shown is there) */
-        host_scene_foreign();
+    if (x < 512) { /* (what is shown is there) */
+        both();
     }
     two[0].vram_write(two[0].ctx, x, y, w, h, data, set, check);
     two[1].vram_write(two[1].ctx, x, y, w, h, data, set, check);
@@ -71,7 +110,9 @@ static void tee_read(void *ctx, int x, int y, int w, int h, uint16_t *out) {
 
 static void tee_copy(void *ctx, int sx, int sy, int dx, int dy, int w, int h, uint16_t set, uint16_t check) {
     two[0].vram_copy(two[0].ctx, sx, sy, dx, dy, w, h, set, check);
-    two[1].vram_copy(two[1].ctx, sx, sy, dx, dy, w, h, set, check);
+    if ((sx == dx && sy == dy) || both()) { /* (every list's end is a copy onto itself) */
+        two[1].vram_copy(two[1].ctx, sx, sy, dx, dy, w, h, set, check);
+    }
 }
 
 static PsxDisplay shown;
@@ -81,6 +122,7 @@ static void tee_display(void *ctx, const PsxDisplay *d) {
     two[1].display(two[1].ctx, d);
     if (d->off || d->mode != shown.mode) {
         host_scene_foreign();
+        catch_up();
     }
     if (d->x != shown.x || d->y != shown.y) {
         host_interp_flip();
@@ -177,6 +219,7 @@ void *host_gl_init(PsxSoft *soft) {
         host_precise_attach(gl);
     }
     two[0] = psxsoft_renderer(soft);
+    software = soft;
     two[1] = psxgl_renderer(gl);
     libgpu_port_init(&tee);
     return win;
@@ -351,13 +394,13 @@ void host_gl_frame(const PsxSoft *soft) {
     his = host_gl_check ? psxgl_display_rgba(gl, &gw, &gh) : NULL;
     if (host_gl_shots && port_vblanks % host_shot_every == 0) {
         char path[1024];
-
+        const uint32_t *px;
         int sw = 0, sh = 0;
 
         snprintf(path, sizeof(path), "%s/%06u.bmp", host_gl_shots, port_vblanks);
-        shot(path, shown_picture(&sw, &sh), sw, sh);
+        px = shown_picture(&sw, &sh);
+        shot(path, px, sw, sh);
         for (i = 1; i < host_shot_parts && host_interp_ready(); i++) {
-            const uint32_t *px;
 
             host_interp_draw(host_interp_at((double) i / host_shot_parts));
             px = psxgl_scene_rgba(gl, &sw, &sh);

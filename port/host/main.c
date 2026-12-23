@@ -152,20 +152,25 @@ static void usage(int code) {
     fputs("C20H25N3O, a port of N2O: Nitrous Oxide\n"
           "usage: c20h25n3o [options] [DISC]\n"
           "DISC: the zip or the .cue; without one, the disc played last, or it asks\n"
-          "  --enhanced           every enhancement: --scale 0 --msaa 4 --perspective\n"
-          "                       --no-wobble --bilinear --no-dither\n"
-          "  --original           none of them (the default); options after either change it\n"
+          "  --enhanced           every enhancement of the picture (the default in a window)\n"
+          "  --original           none of them: the PlayStation's picture (the default of\n"
+          "                       --headless); options after either change it\n"
           "Picture:\n"
           "  --fullscreen         (F11 or Alt+Enter changes it)\n"
-          "  --renderer soft|gl   the software renderer (the default) or OpenGL 3.3's;\n"
-          "                       the options below need gl, and choose it:\n"
+          "  --window WxH         the window's size (with --headless, the picture's)\n"
+          "  --renderer soft|gl   OpenGL 3.3's, which every enhancement needs, or the software\n"
+          "                       renderer: the PlayStation's own picture\n"
           "  --scale N            the resolution, 1 to 8 times the PlayStation's; 0: the window's\n"
-          "  --msaa N             edges smoothed, 2 to 8 samples (above scale 1)\n"
-          "  --perspective        textures without the PlayStation's warping (above scale 1)\n"
-          "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
-          "  --bilinear           textures smoothed (above scale 1)\n"
-          "  --no-dither          smooth shades in place of the dither pattern\n"
-          "                       (--no-perspective, --wobble, --no-bilinear, --dither: off)\n"
+          "  --msaa N             edges smoothed, 2 to 8 samples; 0: not (above scale 1)\n"
+          "  --perspective, --no-perspective   textures without the PlayStation's warping\n"
+          "  --no-wobble, --wobble             corners not cut to whole pixels\n"
+          "  --bilinear, --no-bilinear         the tunnel's textures smoothed\n"
+          "  --no-dither, --dither             smooth shades in place of the dither pattern\n"
+          "  --interpolate, --no-interpolate   pictures between the game's, at the display's rate\n"
+          "  --fps N              no more than N pictures a second (0: the display's rate)\n"
+          "  --aspect window|W:H  the picture's shape: the window's, or its own, such as 16:9;\n"
+          "                       4:3 is the PlayStation's\n"
+          "  --draw-distance original|N   the tunnel seen so many segments ahead (24 to 64)\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
@@ -191,6 +196,8 @@ static void usage(int code) {
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
           "  --gl-hash            a hash of it each frame, on stdout\n"
           "  --gl-shots DIR       a BMP of it, as often\n"
+          "  --shot-parts N       and of the pictures between it and the next, N - 1 of them\n"
+          "  --state-hash         a hash of n2o's state each frame, on stdout\n"
           "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  the pads' buttons written so, to play them again\n"
           "  --card-event ...     a card in or out at a frame (host/cards.c)\n"
@@ -437,7 +444,11 @@ int main(int argc, char **argv) {
         port_fatal("this build has no window (PORT_SDL): --headless\n");
     }
 #endif
-    /* (a headless run is a test: the same whatever the user's settings) */
+    /* (a headless run is a test: the original's, and the same whatever the
+       user's settings) */
+    if (!host_headless) {
+        enhancements(1);
+    }
     if (!no_settings && (settings || !host_headless)) {
         char **args = host_settings_read(settings, &n);
 

@@ -62,6 +62,9 @@ extern unsigned scene_pairs;
 /* something else has been shown or drawn: no picture of the frames kept */
 void scene_foreign(void);
 
+/* main itself is drawing its list, which the port's pictures are in place of */
+int scene_mains(void);
+
 /* the game's state set aside, for the pictures of one wait, and given back */
 void scene_begin(void);
 void scene_end(void);

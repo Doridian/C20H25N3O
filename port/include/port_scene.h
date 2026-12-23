@@ -28,6 +28,7 @@ void port_scene_near(s32 near);
    than the PlayStation's. */
 enum {
     PORT_PLACE_MIDDLE,   /* where it is, in the middle */
+    PORT_PLACE_VIEW,     /* the same of the view it is in, with a view for each player */
     PORT_PLACE_LEFT,     /* at the picture's left edge */
     PORT_PLACE_RIGHT,    /* its right edge */
     PORT_PLACE_ALL,      /* round the middle, grown to cover the picture */

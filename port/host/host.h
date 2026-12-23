@@ -150,6 +150,7 @@ void host_scene_size(int w, int h); /* the window's, in pixels */
 double host_scene_aspect(void);   /* the picture's shape, as shown */
 int host_interp_drawn(void);      /* host_interp_draw() has drawn one */
 void host_scene_foreign(void);    /* something not of a frame has been drawn or is shown */
+int host_scene_mains(void);       /* what is drawn now is a frame of n2o's, which this has already */
 uint32_t host_state_hash(void);   /* of all of n2o's state (--state-hash) */
 extern int host_window_w, host_window_h; /* --window */
 extern int host_shot_parts;       /* --shot-parts: pictures a frame, for --gl-shots */

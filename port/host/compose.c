@@ -120,8 +120,11 @@ static void ways(int place, const double box[4], Way *x, Way *y) {
     const SceneFrame *f = pic.f;
     double ox = pic.ox;
 
-    if (f->split) { /* (what is in one half stays with that view) */
-        ox = box[2] <= 258 ? pic.vox[0] : box[0] >= 252 ? pic.vox[1] : ox;
+    if (place == PORT_PLACE_VIEW) {
+        /* (the drawing area says which, or else where it is) */
+        int second = front.st.clip_x1 < 256 ? 0 : front.st.clip_x0 >= 256 ? 1 : box[0] + box[2] >= 512;
+
+        ox = !f->split ? ox : pic.vox[second];
     }
     memset(x, 0, sizeof(*x));
     memset(y, 0, sizeof(*y));
@@ -176,7 +179,7 @@ static void ways(int place, const double box[4], Way *x, Way *y) {
     } else if (box[1] >= f->h * 0.64) {
         y->rest = pic.h - f->h;
     }
-    if (place == PORT_PLACE_MIDDLE) {
+    if (place == PORT_PLACE_MIDDLE || place == PORT_PLACE_VIEW) {
         y->rest = pic.oy;
     }
 }
@@ -202,7 +205,7 @@ static int corners(const uint32_t *w, int len, int *first, int *step) {
             return code & 8 ? 4 : 3;
         case 2:
             *step = 1 + (int) (code >> 4 & 1);
-            return code & 8 ? (len - 1 + *step - 1) / *step : 2;
+            return code & 8 ? (len - 3 + *step) / *step : 2; /* (the last word is its end) */
         case 3:
             return 1;
         default:
@@ -333,13 +336,45 @@ static uint32_t mixed(uint32_t a, uint32_t b, double t) {
     return c;
 }
 
-/* A 2D primitive; next: the same one of the next frame, or NULL. */
-static void flat_prim(const SceneItem *item, const uint32_t *next) {
-    const uint32_t *w = pic.f->words + item->at;
+/* how many words the command at w has, of the len left */
+static int command(const uint32_t *w, int len) {
+    unsigned code = w[0] >> 24;
+    int n = 1;
+
+    switch (code >> 5) {
+        case 1:
+            n = (code & 8 ? 4 : 3) * (1 + (int) (code >> 2 & 1) + (int) (code >> 4 & 1)) + (code & 0x10 ? 0 : 1);
+            break;
+        case 2:
+            n = code & 0x10 ? 4 : 3;
+            if (code & 8) {
+                while (n < len && (w[n] & 0xF000F000) != 0x50005000) {
+                    n++;
+                }
+                n++;
+            }
+            break;
+        case 3:
+            n = 2 + (int) (code >> 2 & 1) + (code & 0x18 ? 0 : 1);
+            break;
+        case 4:
+            n = 4;
+            break;
+        case 0:
+            n = code == 2 ? 3 : 1;
+            break;
+        default:
+            break;
+    }
+    return n > len ? len : n;
+}
+
+/* A command of the 2D; next: the same one of the next frame, or NULL. */
+static void flat_command(const uint32_t *w, int len, const uint32_t *next, int place) {
     uint32_t c[16];
     float x[8], y[8], px[4], py[4];
     double box[4] = { 1e9, 1e9, -1e9, -1e9 };
-    int len = item->len, first, step, n, i, rw = 0, rh = 0, whole = 1;
+    int first, step, n, i, rw = 0, rh = 0, whole = 1;
     unsigned kind = w[0] >> 29;
     Way wx, wy;
 
@@ -376,7 +411,7 @@ static void flat_prim(const SceneItem *item, const uint32_t *next) {
         box[2] += rw;
         box[3] += rh;
     }
-    ways(item->place, box, &wx, &wy);
+    ways(place, box, &wx, &wy);
     if (kind == 3) {
         double x0 = go(&wx, x[0]), y0 = go(&wy, y[0]), x1 = go(&wx, x[0] + rw), y1 = go(&wy, y[0] + rh);
         int tex = c[0] >> 26 & 1;
@@ -436,6 +471,25 @@ static void flat_prim(const SceneItem *item, const uint32_t *next) {
 
         memset(&h, 0, sizeof(h));
         h.flat = 1;
+        if ((c[0] & 0x04000000) && (place == PORT_PLACE_ALL || place == PORT_PLACE_BORDER)) {
+            /* (a ground, grown: its texels filtered) */
+            int last = first + step - 1 - (int) (c[0] >> 28 & 1);
+
+            h.flat = 0;
+            h.has_uv = 1;
+            h.range[0] = h.range[2] = 255;
+            for (i = 0; i < n; i++) {
+                uint32_t uv = c[last + i * step];
+                uint8_t u = (uint8_t) uv, v = (uint8_t) (uv >> 8);
+
+                h.u[i] = u;
+                h.v[i] = v;
+                h.range[0] = u < h.range[0] ? u : h.range[0];
+                h.range[1] = u > h.range[1] ? u : h.range[1];
+                h.range[2] = v < h.range[2] ? v : h.range[2];
+                h.range[3] = v > h.range[3] ? v : h.range[3];
+            }
+        }
         polygon(c, len, n, first, step, x, y, &h);
     } else {
         for (i = 0; i + 1 < n; i++) {
@@ -446,19 +500,29 @@ static void flat_prim(const SceneItem *item, const uint32_t *next) {
     }
 }
 
+/* a primitive may have several (the hints' box) */
+static void flat_prim(const SceneItem *item, const uint32_t *next) {
+    const uint32_t *w = pic.f->words + item->at;
+    int i, n;
+
+    for (i = 0; i < item->len; i += n) {
+        n = command(w + i, item->len - i);
+        flat_command(w + i, n, next ? next + i : NULL, item->place);
+    }
+}
+
 /* ---- the same primitive in the next frame ---- */
 
 #define ITEMS 24000
 static int16_t partner[ITEMS]; /* by the frame's item: the next's, or -1 */
 
-static int alike(const SceneFrame *f, const SceneItem *a, const SceneFrame *g, const SceneItem *b) {
-    const uint32_t *p = f->words + a->at, *q = g->words + b->at;
+static int alike_command(const uint32_t *p, const uint32_t *q, int len, int place) {
     int first, step, n, i, tex;
 
-    if (a->len != b->len || p[0] >> 24 != q[0] >> 24 || a->place != b->place || a->len > 16) {
+    if (p[0] >> 24 != q[0] >> 24) {
         return 0;
     }
-    n = corners(p, a->len, &first, &step);
+    n = corners(p, len, &first, &step);
     if (n == 0) {
         return p[0] == q[0];
     }
@@ -471,7 +535,7 @@ static int alike(const SceneFrame *f, const SceneItem *a, const SceneFrame *g, c
     }
     tex = (p[0] >> 29 == 1 || p[0] >> 29 == 3) && (p[0] >> 26 & 1);
     if (tex) {
-        uint32_t mask = a->place == PORT_PLACE_ALL ? 0xFFFF0000 : 0xFFFFFFFF;
+        uint32_t mask = place == PORT_PLACE_ALL ? 0xFFFF0000 : 0xFFFFFFFF;
 
         if ((p[2] ^ q[2]) & mask) {
             return 0;
@@ -479,6 +543,22 @@ static int alike(const SceneFrame *f, const SceneItem *a, const SceneFrame *g, c
     }
     if (p[0] >> 29 == 3 && !(p[0] >> 27 & 3) && p[2 + tex] != q[2 + tex]) {
         return 0;
+    }
+    return 1;
+}
+
+static int alike(const SceneFrame *f, const SceneItem *a, const SceneFrame *g, const SceneItem *b) {
+    const uint32_t *p = f->words + a->at, *q = g->words + b->at;
+    int i, n;
+
+    if (a->len != b->len || a->place != b->place) {
+        return 0;
+    }
+    for (i = 0; i < a->len; i += n) {
+        n = command(p + i, a->len - i);
+        if (n != command(q + i, a->len - i) || !alike_command(p + i, q + i, n, a->place)) {
+            return 0;
+        }
     }
     return 1;
 }
@@ -723,6 +803,10 @@ void host_interp_blank(void) {
 /* the display or VRAM's part of it changed */
 void host_scene_foreign(void) {
     scene_foreign();
+}
+
+int host_scene_mains(void) {
+    return host_scene && scene_mains();
 }
 
 uint32_t host_state_hash(void) {

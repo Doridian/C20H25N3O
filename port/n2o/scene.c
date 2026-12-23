@@ -340,14 +340,21 @@ void port_scene_built(GameState *state, DisplayBuffer *buffer, u32 *prim) {
         /* the title's window over the demo, which main draws after the wait:
            now, to be there in it, and once more then */
         static DisplayBuffer keep;
+        static u32 before[0x1800]; /* what its primitives are written over */
+        u32 *end;
 
         memcpy(&keep, buffer, sizeof(keep));
+        memcpy(before, prim, sizeof(before));
         scene_begin();
         drawing = 0; /* (its places are wanted) */
-        func_80060930(state, prim, buffer, 1);
+        end = func_80060930(state, prim, buffer, 1);
         drawing = 1;
         keep_list(r, buffer);
         scene_end();
+        if ((size_t) (end - prim) > sizeof(before) / sizeof(before[0])) {
+            port_fatal("the title's window: %d words\n", (int) (end - prim));
+        }
+        memcpy(prim, before, sizeof(before));
         memcpy(buffer, &keep, sizeof(keep));
     } else {
         keep_list(r, buffer);
@@ -374,6 +381,10 @@ void scene_foreign(void) {
     if (!waiting && !mains) {
         count = 0;
     }
+}
+
+int scene_mains(void) {
+    return mains && scene_wanted;
 }
 
 int scene_waiting(void) {
@@ -725,7 +736,7 @@ static int corners(const u32 *w, int len, int *first, int *step) {
         if (!(code & 8)) {
             return 2;
         }
-        return (len - 1 + (*step - 1)) / *step > 4 ? 4 : (len - 1 + (*step - 1)) / *step;
+        return (len - 3 + *step) / *step > 4 ? 4 : (len - 3 + *step) / *step; /* (the last word is its end) */
     }
     if ((code & 0xE0) == 0x60) { /* rectangles */
         return 1;

@@ -24,6 +24,8 @@ function start(): void {
     if (on('nowobble')) args.push('--no-wobble');
     if (on('bilinear')) args.push('--bilinear');
     if (on('nodither')) args.push('--no-dither');
+    if (on('interpolate')) args.push('--interpolate');
+    args.push('--aspect', val('aspect'), '--draw-distance', val('distance'));
   }
   if (!on('sound')) args.push('--no-sound');
   if (val('keyboard') !== '1') args.push('--keyboard', val('keyboard'));
