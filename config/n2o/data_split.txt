@@ -19,6 +19,8 @@ C7F0      sbss     0x14                 0x80091198  0x80093028
 146A4     sbss     0x4                  0x800911AC  0x8009303C
 146A4     bss      0x920                0x80091640  0x800935E0
 1AE4C     rdata    us=0x13C,eu=0x184    0x8008BE98  0x8008D880
+1AE4C     sdata    0x1B4                0x8008F4D8  0x800910C0
+1AE4C     sbss     0x1C                 0x800911B0  0x80093040
 24454     rdata    0xCC                 0x8008BFD4  0x8008DA04
 24454     sdata    0x24                 0x8008F68C  0x80091274
 2AE10     data     0x238                0x8007F928  0x80081254
