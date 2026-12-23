@@ -8507,8 +8507,6 @@ void func_8006C8FC(s16 turnZ, s16 turnY, s16 turnX, MATRIX *m) {
 #define LINE(p) ((PrimLineG3 *) (p))
 #define FACE(p) ((PrimF4 *) (p))
 
-#ifdef NON_MATCHING
-/* 92 differing words (us 92, eu 92): the order of the first face's words */
 /* The tunnel behind the menus, as lines over see-through faces: from
    `distance` on, `speed` further along than in the last frame. */
 u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 distance, u32 a4, s32 speed) {
@@ -8526,12 +8524,17 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
     u32 entry;
     u32 length;
     u32 segment;
-    s32 marked;
     u32 *words; /* prim's */
     s32 *near;
     s32 *far;
     s32 *other;
+    s32 marked;
     u32 first, others;
+    u32 word;
+    u32 xy;
+    s32 shown;
+    s32 past;       /* how far into the segment, from its end */
+    s32 rest;
     u8 i;
 
     func_80033608(state);
@@ -8558,45 +8561,45 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
     state->objects[1].position = segment;
     state->players[0].position = segment;
     state->players[1].position = segment;
-    speed = ~segment;
+    rest = ~segment;
     segment /= SEGMENT_LENGTH;
     near = D_8008F608;
     far = D_8008F648;
-    speed &= SEGMENT_LENGTH - 1;
     count = 0;
-    part = speed;
+    past = rest & (SEGMENT_LENGTH - 1);
+    part = past;
     gte_SetRotTransMatrix(&m);
     func_8006C4D0(near, state, v, segment);
     segment++;
     if ((s32) segment >= segments) {
         segment = 0;
     }
-    func_8006C708(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX, &m, speed);
+    func_8006C708(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX, &m, past);
     other = near;
     near = far;
     far = other;
     depth = (((u32) distance >> 4) - 0x100) * 4;
     gte_lddp(depth);
     gte_ldrgb_v(0x404040);
-    gte_dpcs();
+    gte_dpcs_1();
     gte_strgb(&rgb);
     entryAt = &buffer->ot[0x1B1];
     bright = rgb;
     entry = *entryAt;
     do {
-        before = bright;
         depth += 200;
+        before = bright;
         gte_lddp(depth);
         gte_ldrgb_v(0x404040);
-        gte_dpcs();
+        gte_dpcs_1();
         gte_strgb(&rgb);
         bright = rgb;
         gte_ldrgb_v(tint);
-        gte_dpcs();
+        gte_dpcs_1();
         gte_strgb(&rgb);
         others = rgb;
         gte_ldrgb_v(0x7070);
-        gte_dpcs();
+        gte_dpcs_1();
         gte_strgb(&rgb);
         first = rgb;
         gte_SetTransMatrix(&m);
@@ -8604,17 +8607,19 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
         marked = segment & 0xF;
         words = prim;
         for (i = 0; i < RING_POINTS; i++) {
-            u32 xy;
-            u32 next = i;
+            u16 at;
+            u32 next;
 
-            next++;
+            next = i + 1;
             if (next >= RING_POINTS) {
                 next = 0;
             }
-            if ((s32) state->faces[segment][i].color.word >= 0) {
-                words[1] = (before & 0xFFFFFF) | 0x5A000000;
+            at = i;
+            shown = state->faces[segment][at].color.word;
+            words[1] = (before & 0xFFFFFF) | 0x5A000000;
+            if (shown >= 0) {
+                xy = far[at];
                 words[3] = before;
-                xy = far[i];
                 words[10] = xy;
                 words[2] = xy;
                 xy = far[next];
@@ -8622,16 +8627,18 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
                 words[11] = xy;
                 words[4] = xy;
                 xy = near[next];
+                word = near[at];
                 words[7] = 0x55555555;
-                words[12] = near[i];
+                words[12] = word;
+                word = entry | 0x07000000;
                 words[13] = xy;
                 words[6] = xy;
-                words += 8;
-                SET_TAG(prim, entry, 7);
+                prim[0] = word;
                 entry = PRIM_ADDR(prim);
+                words += 8;
                 prim += 8;
                 SET_TAG(prim, entry, 5);
-                if (i == marked) {
+                if (at == marked) {
                     words[1] = first | 0x2A000000;
                 } else {
                     words[1] = others | 0x2A000000;
@@ -8660,9 +8667,6 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
     gte_stsxy(&D_800913AC);
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CAB0);
-#endif
 
 #ifdef NON_MATCHING
 /* 191 differing words (us 191, eu 191): the masks loaded in the loop, one move */
