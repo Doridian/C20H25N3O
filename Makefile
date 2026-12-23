@@ -380,13 +380,13 @@ web-test: web port
 # recorded in the shift check's emulator for the port's test `replay`.  They
 # hold the game's data: never committed
 PORT_REC_attract_us   = 200-240,1000-1040,2650-2690,3000-3040,5000-5060
-PORT_REC_attract_eu   = 200-240,1000-1040,2650-2690,3000-3040,5000-5060
+PORT_REC_attract_eu   = 200-240,1000-1040,7000-7040,8700-8740,11000-11060
 PORT_REC_oneplayer_us = 900-960,2400-2460,3600-3660,4300-4400
 PORT_REC_oneplayer_eu = 900-960,2000-2060,2900-2960,3400-3500
 PORT_REC_twoplayer_us = 2000-2060,2600-2660,3200-3300
 PORT_REC_twoplayer_eu = 1700-1760,2200-2260,2700-2800
 PORT_REC_LAST_attract_us   = 5100
-PORT_REC_LAST_attract_eu   = 5100
+PORT_REC_LAST_attract_eu   = 11100
 PORT_REC_LAST_oneplayer_us = 4950
 PORT_REC_LAST_oneplayer_eu = 3900
 PORT_REC_LAST_twoplayer_us = 3800

@@ -152,14 +152,14 @@ the next line (`-` for none, `2:` before a button for pad 2);
 
 The last two hold or read the game's data, and are skipped without it.
 
-What `replay` shows for us (732 frames of the attract loop, one player and
-two): the OpenGL renderer's VRAM equals the software renderer's at every
-frame. Against the emulator (PCSX-ReARMed) 1379 pixels differ, all of them
-drawn by gouraud lines. FutureTankSR found the same emulator wrong there with
+What `replay` shows (732 frames of each version: the attract loop, one player
+and two): the OpenGL renderer's VRAM equals the software renderer's at every
+frame. Against the emulator (PCSX-ReARMed) 1379 pixels differ in us and 397
+in eu, all of them where a line was drawn (N2O's are gouraud lines). FutureTankSR found the same emulator wrong there with
 Mednafen as a third opinion; that check hasn't been made for N2O. The SPU's
 sample memory equals the emulator's at every checkpoint. Its output isn't
-compared for a pass: it differs by 6 to 9 dB below the signal. Where a stretch
-can be lined up (10 to 13 samples), it agrees to 38-54 dB; the rest, where
+compared for a pass: the difference is only 6 to 13 dB below the signal. In us's
+one-player run, stretches that line up at 10 to 13 samples agree to 38-54 dB; the rest, where
 voices overlap or the reverb sounds, isn't explained voice by voice.
 
 ## In the browser
