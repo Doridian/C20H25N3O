@@ -22,6 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 # where main() has its GameState, on its stack (include/n2o/83C.h's MAIN_STATE)
+# include/game/shared.h's Shared
+SHARED = 0x80010000, 0x80010430
 STATE = {'us': '0x8011B160', 'eu': '0x8011A960'}
 
 
@@ -34,7 +36,7 @@ def call(*command, **more):
 
 def ranges(layout):
     """RAM to log: the program's variables, and main()'s state up to where it
-    reads files"""
+    reads files, and what the programs share"""
     data, state, base = [], [], None
     for line in layout.read_text().splitlines():
         parts = line.split()
@@ -43,7 +45,7 @@ def ranges(layout):
         elif parts[3] != '-':
             size = 4 if parts[3] == 'p' else int(parts[2], 16)
             (state if own else data).append((base + int(parts[0], 16), base + int(parts[0], 16) + size))
-    return ','.join('%x-%x' % (min(a for a, _ in r) & ~3, (max(b for _, b in r) + 3) & ~3) for r in (data, state))
+    return ','.join('%x-%x' % (min(a for a, _ in r) & ~3, (max(b for _, b in r) + 3) & ~3) for r in (data, state, [SHARED]))
 
 
 def pictures(args, work, port_first, first):
@@ -83,7 +85,7 @@ def main():
     version = 'VERSION_%s=1' % args.version.upper()
     files = sorted((ROOT / 'src/n2o').glob('*.c'))
     inc = ROOT / 'include'
-    host = ['-std=gnu89', '-fsigned-char', '-DPORT_PROGRAM=n2o', '-include', ROOT / 'port/include/program_names.h',
+    host = ['-std=gnu89', '-funsigned-char', '-DPORT_PROGRAM=n2o', '-include', ROOT / 'port/include/program_names.h',
             '-DTARGET_PC', '-DNON_MATCHING', '-D' + version, '-I%s' % inc, '-I%s' % (ROOT / 'port/include'),
             '-I%s' % (ROOT / 'port/gte')]
     psx = ['-std=gnu89', '--target=mipsel-linux-gnu', '-nostdinc', '-DNON_MATCHING', '-D' + version, '-I%s' % inc]

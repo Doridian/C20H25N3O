@@ -12,11 +12,9 @@
 
 #include "host.h"
 #include "programs.h"
+#include "game/shared.h"
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
-
-/* Shared's runCount (include/game/shared.h) */
-#define SHARED_RUN_COUNT (*RAM_PTR(s32, 0x80010388))
 
 void *port_ram(u32 addr) {
     return RAM_PTR(void, addr);
@@ -79,10 +77,11 @@ static s32 run(int which, s32 argc, char **argv) {
 #ifdef PORT_TIMING
     if (strcmp(prog->name, "n2o") == 0) {
         host_timing_start();
+        host_state_start();
     }
 #endif
     if (host_test_ending && strcmp(prog->name, "new") == 0) {
-        SHARED_RUN_COUNT = 1; /* (as n2o leaves it: new plays the ending) */
+        SHARED_MEM->runCount = 1; /* (as n2o leaves it: new plays the ending) */
         host_test_ending = 0;
     }
     r = prog->start(argc, argv);

@@ -8,11 +8,13 @@
    of what it points to (one to a constant only as NULL or not: the constants
    aren't in FILE).  Of the primitives, those of the frame.  The first time a value differs it is said, with both
    values; at the end, how many lists were compared and how many differed. */
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "common.h"
+#include "game/shared.h"
 #include "game_vars.h"
 #include "host.h"
 #include "n2o/83C.h"
@@ -179,6 +181,20 @@ static uint32_t number(const unsigned char *p, uint32_t unit) {
 
     memcpy(&v, p, unit > 4 ? 4 : unit);
     return v;
+}
+
+/* n2o starts: `new`, which has run in the port's own time, may have been left
+   with another language than in the emulator (eu's menu) */
+void host_state_start(void) {
+    const unsigned char *shared;
+
+    if (!ram || fseeko(ram, 4 + 8 * (off_t) nranges, SEEK_SET) != 0 || fread(theirs, record, 1, ram) != 1) {
+        return;
+    }
+    shared = psx_bytes(0x80010000, sizeof(Shared));
+    if (shared) {
+        memcpy(&SHARED_MEM->unk380, shared + offsetof(Shared, unk380), 8); /* (and unk384, its turning background) */
+    }
 }
 
 void host_state_point(uint32_t list, uint32_t frame) {

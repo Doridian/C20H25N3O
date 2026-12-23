@@ -220,6 +220,7 @@ void host_timing_start(void);             /* n2o starts, and has ended */
 void host_timing_end(void);
 void host_state_check(const char *layout, const char *ram); /* --state-layout, --state-check */
 /* the game draws its list `list`, in the emulator's frame `frame` */
+void host_state_start(void);
 void host_state_point(uint32_t list, uint32_t frame);
 
 #endif /* HOST_H */

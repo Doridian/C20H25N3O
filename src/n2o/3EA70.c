@@ -4186,17 +4186,17 @@ u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         page2 = D_8008F6AC;
         chosen = 2 - D_80090D84[which & 1];
         far = 0x7F - fade - far;
-        at = 0x3C0000;
+        at = BY_VERSION(0x3C0000, 0x440000);
         switch (which) {
         case 2:
-            at = 0x1E0000;
+            at = BY_VERSION(0x1E0000, 0x260000);
             /* fallthrough */
         default:
             at += 0x1A7;
             at -= far;
             break;
         case 3:
-            at = 0x640000;
+            at = BY_VERSION(0x640000, 0x6C0000);
             /* fallthrough */
         case 1:
             at -= 0x5F;
@@ -4265,17 +4265,17 @@ u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
 
         entry = &buffer->ot[2];
         far = 0x7F - fade - far;
-        at = 0x6E0000;
+        at = BY_VERSION(0x6E0000, 0x760000);
         switch (which) {
         case 2:
-            at = 0x500000;
+            at = BY_VERSION(0x500000, 0x580000);
             /* fallthrough */
         default:
             at += 0x197;
             at -= far;
             break;
         case 3:
-            at = 0x960000;
+            at = BY_VERSION(0x960000, 0x9E0000);
             /* fallthrough */
         case 1:
             at -= 0x4F;
