@@ -29,6 +29,8 @@ s32 D_800911A4;
 extern u16 D_8008EEC0[2]; /* by player: frames the laser button is held */
 s32 D_8008EEC4;
 s32 D_80091198;
+u16 D_800911A8;
+extern s32 D_80084144[]; /* func_8003C390 takes [0] */
 extern u16 D_8008ED8C[3];
 extern u16 D_8008EEC8[6];
 s32 D_8008EFBC;
@@ -70,7 +72,34 @@ s32 func_8002D534(GameState *state) {
 }
 
 #if VERSION_EU
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002D898_eu);
+/* eu's alone: an object that swings before the ship */
+void func_8002D898_eu(Object *object, GameState *state) {
+    s32 turn;
+    s32 place;
+    s32 wave;
+    s32 position;
+    s32 tunnelLength;
+
+    turn = object->unk8;
+    object->angle += turn;
+    if (object->unk5 != 4) {
+        place = object->unkA;
+        position = state->objects[0].position;
+        wave = D_80085D9C[place & 0xFFF];
+        place += 0x36;
+        object->unkA = place;
+        tunnelLength = state->tunnelLength;
+        position += state->unk3AC << 5;
+        position += 0x8B0 + (wave >> 18);
+        if (position < 0) {
+            position += tunnelLength;
+        }
+        if ((u32) position >= (u32) tunnelLength) {
+            position -= tunnelLength;
+        }
+        object->position = position;
+    }
+}
 #endif
 
 void func_8002D568(GameState *state, Object *object, s32 tunnelLength) {
@@ -3839,7 +3868,7 @@ none:
 /* 7 differing words (us 7, eu 7): i and the product in a2 and a3 (mine the other way) */
 void func_80033060(GameState *state) {
     s32 count = RING_POINTS;
-    s32 pad[2];
+    s32 pad[2]; /* not used: the frame has room for it */
     RingPointWord *to = (RingPointWord *) state->ringPoints[0];
     s32 phase = D_8008EFB8;
     RingPointWord *from = D_8008EF70;
@@ -3882,7 +3911,7 @@ void func_80033144(GameState *state, s32 ring) {
     RingPointWord *target;
     s32 x;
     s32 y;
-    s32 pad[2];
+    s32 pad[2]; /* not used: the frame has room for it */
     u8 i;
 
     do {
@@ -3925,7 +3954,7 @@ void func_80033258(GameState *state, s32 ring) {
     s32 word;
     s32 x;
     s32 y;
-    s32 pad[2];
+    s32 pad[2]; /* not used: the frame has room for it */
     u8 i;
 
     do {
@@ -4083,7 +4112,1072 @@ void func_80033608(GameState *state) {
     }
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033690);
+/* what each object does in a frame */
+void func_80033690(GameState *state, s32 shift) {
+    s32 enemies;
+    u32 i;
+    u16 j;
+    u32 number;
+    s32 stings;
+    u32 clock;
+    s32 tunnelLength;
+    Object *object;
+    Object *hit;
+    s32 time;
+    s32 position;
+    s32 step;
+    s32 turn;
+    s32 wait;
+
+    func_800333E4(state->models);
+    switch (state->unk278) {
+    case 5:
+        func_80033580(state);
+        func_80033144(state, 14);
+        break;
+    case 1:
+        func_80033258(state, 0);
+        break;
+    case 2:
+        func_80033144(state, 14);
+        break;
+    }
+    j = state->unk192;
+    tunnelLength = state->tunnelLength;
+    position = state->unk256;
+    position += 2 << shift;
+    state->unk254 += shift + 1;
+    D_8008EEDC = j;
+    D_8008EEDE = j + (j >> 1);
+    D_8008EEE0 = j << 2;
+    enemies = 0;
+    if ((u32) position <= 4 + VERSION_EU) {
+        state->unk256 = position;
+    } else {
+        WallTexture *texture = &state->textures[0xE0];
+        u32 *far = &state->texturesFar[0xE0];
+
+        state->unk256 = 0;
+        for (i = 0; i < 8; i++) {
+            position = texture->page; /* the word to move to the end, here and for the far textures */
+
+            if (position != 0) {
+                u32 clut = texture->clut;
+                u32 *word = (u32 *) texture;
+
+                for (j = 0; j < 6; j++) {
+                    word[0] = word[2];
+                    word++;
+                }
+                word[0] = position;
+                word[1] = clut;
+                word = (u32 *) &texture[0x100];
+                position = texture[0x100].page;
+                clut = texture[0x100].clut;
+                for (j = 0; j < 6; j++) {
+                    word[0] = word[2];
+                    word++;
+                }
+                word[0] = position;
+                word[1] = clut;
+                position = *far;
+                for (j = 0; j < 3; j++) {
+                    far[0] = far[1];
+                    far++;
+                }
+                *far = position;
+                far++;
+            } else {
+                far += 4;
+            }
+            texture += 4;
+        }
+    }
+    object = state->objects;
+    i = 0;
+    stings = 0;
+    clock = state->unk33C;
+    state->unk324 = 0;
+    clock += 2 << shift;
+    while (1) {
+        if (i >= OBJECT_COUNT) {
+            break;
+        }
+    again:
+        if (!(object->flags & OBJECT_USED)) {
+            object++;
+            i++;
+            goto check;
+        }
+        switch (object->kind) {
+        case KIND_SHIP1:
+            func_80030D20(object, state, shift);
+            goto next;
+        case KIND_SHIP2:
+            func_80030D00(object, state, shift);
+            goto next;
+        case KIND_PLAYER1_SHOT:
+            func_800311E4(object, state, shift, 0);
+            goto next;
+        case KIND_PLAYER2_SHOT:
+            func_800311E4(object, state, shift, 1);
+            goto next;
+        case KIND(0x3A):
+            object->unk5 += 3;
+            enemies |= 0x80;
+            object->model = clock & 4 ? 3 : 0x14;
+            if ((u16) object->unkA >= clock) {
+                object++;
+                i++;
+                goto check;
+            }
+            if ((u32) state->unk3FC >= (u32) state->unk1C0) {
+                if (state->unk39C == 0 && state->unk3CC != 0) {
+                    if (state->unk1C0 < 2) {
+                        u32 wait = state->unk40C;
+
+                        if (wait & 0x4000) {
+                            if (wait < 0x42D0) {
+                                state->unk40C = wait + (PER_FRAME(5) << shift);
+                                clock -= 3;
+                                break;
+                            }
+                        } else {
+                            if (wait < 0x2D0) {
+                                wait += PER_FRAME(5) << shift;
+                            } else {
+                                func_800357E4(state, 0, 0x1A);
+                                func_800357E4(state, 4, 0x1A);
+                                func_800357E4(state, 8, 0x1A);
+                                func_800357E4(state, 0xC, 0x1A);
+                                func_8004C504(0x41);
+#if VERSION_EU
+                                func_8003C800(state, 2);
+#endif
+                                if (state->splitScreen) {
+                                    s32 *sound = D_80084144;
+
+                                    func_8003C390(state, *sound, 0x1E00, 1);
+                                    func_8003C390(state, *sound, 0x1E00, 2);
+                                } else {
+                                    func_8003C390(state, D_80084144[0], 0x1E00, 0);
+                                }
+                                wait = 0x4000;
+                            }
+                            state->unk40C = wait;
+                            goto hold;
+                        }
+                    } else {
+                    hold:
+                        clock -= 3;
+                        break;
+                    }
+                }
+                object->kind = KIND(0x3B);
+                object->model = 0x15;
+                state->unk1C0++;
+                object->unkA = 5;
+                goto next;
+            } else {
+                goto hold;
+            }
+        next:
+            object++;
+            i++;
+        check:
+            if (i < OBJECT_COUNT) {
+                goto again;
+            }
+            goto done;
+        case 0xC:
+            enemies++;
+            func_8002E84C(object, state);
+            if (shift != 0) {
+                func_8002E84C(object, state);
+            }
+            break;
+        case KIND(0x5D):
+            time = (u16) object->unk8;
+            step = PER_FRAME(5) << shift;
+            time += step;
+            if ((u32) time > 0x78) {
+                object->flags = 0;
+            }
+            object->unk8 = time;
+            break;
+        case 0x5:
+        case 0x7:
+        case KIND(0x27):
+            func_80030D40(object, tunnelLength);
+            if (shift != 0) {
+                func_80030D40(object, tunnelLength);
+            }
+            break;
+        case KIND(0x40):
+            for (j = 0; j <= (u32) shift; j++) {
+                object->unk8 += 3;
+                if (object->unk8 > 0x30) {
+                    object->unk5 += 3;
+                    if (object->unk5 >= 0x40) {
+                        object->flags = 0;
+                        func_8004D2EC(object);
+                    } else {
+                        object->model = (object->unk5 >> 3) + 0x24;
+                    }
+                }
+            }
+            break;
+        case KIND(0x36):
+            time = object->unk8;
+            {
+                s32 slower = 1 << shift;
+
+                slower = PER_FRAME(5) << slower;
+                time += slower;
+            }
+            if ((u32) time > 0xF0) {
+                object->flags = 0;
+            }
+            object->unk8 = time;
+            break;
+        case KIND(0x41):
+            if (object->position & 6) {
+                object->angle += 8;
+            } else {
+                object->angle -= 8;
+            }
+            {
+                s32 next;
+                s16 now;
+                s16 value;
+
+                time = object->unk5;
+                step = time - 0x7F;
+                time = step; /* fake: the sum below is made from step, not from unk5 */
+                object->unk8 += step;
+                next = time + 0x7E;
+                value = next;
+                if (next < 0x5F) {
+                    value = step + 0xBE;
+                }
+                object->unk5 = value;
+                now = object->unkA;
+                value = now;
+                if (now < 0) {
+                    object->flags = 0;
+                }
+                value += 0x190;
+                object->unkA = value;
+            }
+            break;
+        case KIND(0x52):
+        case KIND(0x6C):
+            time = object->unk8;
+            time += PER_FRAME(5) << shift;
+            if ((u32) time > 0x100) {
+                object->flags = 0;
+            }
+            object->unk8 = time;
+            break;
+        case KIND(0x42):
+            func_80031744(object, state, shift);
+            break;
+        case 0xD:
+            enemies++;
+            func_8002F800(object);
+            if (shift != 0) {
+                func_8002F800(object);
+            }
+            break;
+        case KIND_COIN:
+            enemies |= 0x80;
+            func_80030D64(object, state);
+            if (shift != 0) {
+                func_80030D64(object, state);
+            }
+            break;
+        case KIND_WEAPON:
+            func_80030E38(object, state, shift);
+            break;
+        case 0x6:
+        case 0xE:
+            enemies++;
+            object->unk8 -= PER_FRAME(0x28);
+            object->position -= BY_VERSION(0x2E, 0x38);
+            if (object->position < 0) {
+                object->position += tunnelLength;
+            }
+            if (shift != 0) {
+                object->unk8 -= PER_FRAME(0x28);
+                object->position -= BY_VERSION(0x2E, 0x38);
+                if (object->position < 0) {
+                    object->position += tunnelLength;
+                }
+            }
+            break;
+        case KIND(0x28):
+            object->unkA += PER_FRAME(10);
+            break;
+        case KIND(0x4C):
+            object->unkA += PER_FRAME(5);
+            object->unk8 += PER_FRAME(5);
+            if (shift != 0) {
+                object->unkA += PER_FRAME(5);
+                object->unk8 += PER_FRAME(5);
+            }
+            if (object->unkA < 0x96) {
+                position = object->position;
+                position += state->players[0].speed;
+                if (position >= tunnelLength) {
+                    position -= tunnelLength;
+                }
+                object->position = position;
+            } else if (object->unkA > 300) {
+                object->flags = 0;
+            }
+            break;
+        case KIND(0x2D):
+            enemies++;
+            time = object->position;
+            step = BY_VERSION(0x2E, 0x38) << shift;
+            time -= step;
+            if (time < 0) {
+                time += tunnelLength;
+            }
+            object->position = time;
+            time = object->unkA;
+            time -= PER_FRAME(0x28) << shift;
+            object->unkA = time;
+            break;
+        case KIND(0x49):
+#if VERSION_EU
+            {
+                s32 next;
+
+                time = object->unkA;
+                position = object->position;
+                next = time + 1;
+                time = next + shift;
+            }
+            if ((u32) time > 200) {
+                object->flags = 0;
+            }
+            object->unkA = time;
+#else
+            position = object->position;
+#endif
+            position -= PER_FRAME(0x32);
+            if (shift != 0) {
+                position -= PER_FRAME(0x32);
+            }
+            if (position < 0) {
+                position += tunnelLength;
+            }
+            object->position = position;
+            break;
+        case KIND(0x3E):
+        case KIND(0x56):
+            time = object->unkA;
+            step = 4 << shift;
+            time += step;
+            object->unkA = time;
+            if ((u32) time > 100) {
+                func_8004D2EC(object);
+                object->flags = 0;
+            }
+            break;
+        case KIND_FIREWALL:
+            position = object->unk8;
+            if (shift != 0) {
+                position += PER_FRAME(10);
+            }
+            position += PER_FRAME(10);
+            object->unk8 = position;
+            if ((u32) position > 0x80) {
+                position = object->position;
+                if (shift != 0) {
+                    position += 0x100;
+                }
+                position += 0x100;
+            } else {
+                position = object->position;
+                if (shift != 0) {
+                    position += state->unk7C;
+                }
+                position += state->unk7C;
+            }
+            if ((u32) position >= (u32) tunnelLength) {
+                position -= tunnelLength;
+            }
+            object->position = position;
+            if (!(object->unk5 & 2)) {
+                func_8002E69C(state, object);
+            }
+            break;
+        case KIND_SHOT_6:
+            turn = object->unkA;
+            position = object->position;
+            do { /* fake: keeps the load behind the two above */
+                position += (state->unk7C + PER_FRAME(0x5A)) << shift;
+            } while (0);
+            turn <<= shift;
+            if ((u32) position >= (u32) tunnelLength) {
+                position -= tunnelLength;
+            }
+            object->position = position;
+            if (turn != 0) {
+                object->angle -= turn;
+            }
+            hit = func_80030FB0(object, &state->objects[32], 0x68, D_8008EEDE, 0x20, 1);
+            if (hit != NULL) {
+                func_8003CF7C(state, hit, (object->unk5 & 1) | 4);
+                object->kind = KIND(0x6C);
+                object->model = 0;
+                object->unkA = 0;
+                object->unk8 = 0;
+            }
+            break;
+        case KIND_SHOT_7:
+            func_80031118(object, state, D_8008EEDE);
+            if (shift != 0) {
+                func_80031118(object, state, D_8008EEDE);
+            }
+            break;
+        case 0x14:
+            enemies++;
+            func_8002DB00(object, shift + 1, tunnelLength, state);
+            break;
+        case KIND_TERMITE:
+            enemies++;
+            func_8002DD7C(state, object, shift + 1);
+            break;
+        case KIND(0x6D):
+            enemies++;
+            func_8002DC50(state, object, shift + 1);
+            break;
+        case KIND(0x3F):
+            time = object->unkA;
+            step = 4 << shift;
+            time += step;
+            if ((u32) time < 0x28) {
+                object->unk8 += step * 2;
+            } else if ((u32) time > 0x30) {
+                object->position += 0x200;
+                if (object->position >= tunnelLength) {
+                    object->position -= tunnelLength;
+                }
+            } else {
+                object->flags = 0x1011;
+            }
+            if ((u32) time > 100) {
+                object->flags = 0;
+            }
+            object->unkA = time;
+            break;
+        case KIND(0x3D):
+            object->unk8 -= 0x1E;
+            object->unkA--;
+            if (object->unkA == 0) {
+                object->flags = 0;
+            }
+            object->position += (state->unk7C >> 2) - (object->unk8 >> 2);
+            if (shift != 0) {
+                object->unk8 -= 0x1E;
+                object->unkA--;
+                if (object->unkA == 0) {
+                    object->flags = 0;
+                }
+                object->position += (state->unk7C >> 1) - (object->unk8 >> 3);
+            }
+            if (object->position >= tunnelLength) {
+                object->position -= tunnelLength;
+            }
+            break;
+        case KIND(0x37):
+            enemies++;
+            func_8002EC84(object, state);
+            if (shift != 0) {
+                func_8002EC84(object, state);
+            }
+            break;
+        case KIND_BUTTERFLY:
+            enemies++;
+            func_8002EE94(object, state);
+            if (shift != 0) {
+                func_8002EE94(object, state);
+            }
+            break;
+        case KIND(0x44):
+            object->unkA += 4;
+            break;
+        case KIND_YELLOW_BEETLE:
+            enemies++;
+            func_8002EF98(object, state);
+            if (shift != 0) {
+                func_8002EF98(object, state);
+            }
+            break;
+#if VERSION_EU
+        case 0x22:
+            enemies++;
+            func_8002D898_eu(object, state);
+            if (shift != 0) {
+                func_8002D898_eu(object, state);
+            }
+            break;
+#endif
+        case KIND_WASP:
+            enemies++;
+            func_8002F2A4(object, state, shift);
+            break;
+        case KIND_ANT:
+            time = object->unk8 >> 8;
+            if (!(time & 7)) {
+                s32 number;
+                s32 wave;
+
+                time = object->position;
+                step = PER_FRAME(5) << shift;
+                time += step;
+                enemies++;
+                if (time >= tunnelLength) {
+                    time -= tunnelLength;
+                }
+                object->position = time;
+                number = object->unk12;
+                time = object->angle;
+                wave = D_80085D9C[number << 4];
+                wave >>= 22;
+                object->unk12 = number + 1;
+                object->unkA = wave;
+                wave >>= 2;
+                if (wave < 0) {
+                    wave++;
+                }
+                time += wave;
+                object->angle = time;
+            } else {
+                enemies |= 0x80;
+                if (time & 1) {
+                    enemies++;
+                }
+                func_8002DF0C(object, state, tunnelLength);
+                if (shift != 0) {
+                    func_8002DF0C(object, state, tunnelLength);
+                }
+            }
+            break;
+        case KIND_FLY:
+            enemies++;
+            func_8002F4F8(object, state, shift);
+            break;
+        case KIND_MOSQUITO:
+            enemies++;
+            func_8002F0BC(object, state, shift, stings);
+            break;
+        case KIND(0x26):
+            stings++;
+            time = object->position;
+            step = PER_FRAME(0x32) << shift;
+            time -= step;
+            if (time < 0) {
+                time += tunnelLength;
+            }
+            object->position = time;
+            time = object->unk8;
+            time += PER_FRAME(5) << shift;
+            if ((u32) time > 0x14) {
+                Object *new = func_8002D4F0(&state->objects[22], 0x72);
+
+                if (new != NULL) {
+                    new->unk5 = 2;
+                    new->position = object->position;
+                    new->angle = object->angle;
+                    new->unk8 = 0x10;
+                    new->flags = OBJECT_USED;
+                    new->kind = KIND(0x57);
+                    new->model = 0;
+                }
+                time = 0;
+            }
+            object->unk8 = time;
+        case 0x22 + VERSION_EU:
+        count:
+            enemies++;
+            break;
+        case KIND_BLACK_WIDOW:
+            func_8002F678(object, state, shift);
+            goto count;
+        case 0x21:
+            func_8002D7A0(object, tunnelLength, shift);
+            break;
+        case 0x20:
+            enemies++;
+            func_8002D804(object, state, tunnelLength);
+            if (shift != 0) {
+                func_8002D804(object, state, tunnelLength);
+            }
+            break;
+        case KIND_FIREFLY:
+            enemies++;
+            func_8002E560(object);
+            if (shift != 0) {
+                func_8002E560(object);
+            }
+            break;
+        case KIND_DRILL:
+            object->unkA += PER_FRAME(0x19);
+            break;
+        case KIND(0x2F):
+            enemies++;
+            func_8002E314(object, state, tunnelLength);
+            if (shift != 0) {
+                func_8002E314(object, state, tunnelLength);
+            }
+            break;
+        case KIND_TARANTULA:
+            enemies++;
+            func_8002E1B0(object, state, tunnelLength);
+            if (shift != 0) {
+                func_8002E1B0(object, state, tunnelLength);
+            }
+            break;
+        case 0x8:
+            func_8002D714(object, shift, tunnelLength);
+            break;
+        case KIND_COLORADO_BEETLE:
+            enemies++;
+            func_8002D568(state, object, tunnelLength);
+            break;
+        case 0xA:
+        case 0xB:
+            enemies++;
+            func_8002F844(object, state);
+            if (shift != 0) {
+                func_8002F844(object, state);
+            }
+            break;
+        case KIND_CATERPILLAR:
+            enemies++;
+        case KIND(0x2C):
+            state->unk324++;
+            func_8002EB50(object, state, shift + 1);
+            break;
+        case KIND(0x39):
+            object->unk1A -= 8;
+            object->position -= 0x34;
+            object->unk8 += 0x456;
+            if (object->position < 0) {
+                object->position += tunnelLength;
+            }
+            break;
+        case KIND(0x3B):
+#if VERSION_EU
+            if (state->unk430 != 0) {
+                break;
+            }
+#endif
+            enemies++;
+            object->unkA--;
+            if (object->unkA == 0) {
+                object->kind = KIND(0x3C);
+                object->model = 0x16;
+                object->unkA = 0x1E;
+                object->unk8 = 0x10;
+                object->flags = OBJECT_USED | 0x200;
+                func_8004DB58(state, 8, object, 3);
+            }
+            break;
+        case KIND_WOOD_LOUSE:
+            enemies++;
+            if (object->unkA & 0x80) {
+                s32 next;
+
+                step = object->unk5;
+                next = step + 1;
+                step = next + shift;
+                if ((u32) step > 8) {
+                    step = 0;
+                    object->model++;
+                    if (object->model == 0x6B) {
+                        object->kind = 0x1C;
+                    }
+                }
+                object->unk5 = step;
+            }
+            step = PER_FRAME(10) << shift;
+            time = object->angle;
+            if (object->unkA & 2) {
+                time += step;
+            } else {
+                time -= step;
+            }
+            object->angle = time;
+            break;
+        case 0x1C:
+            enemies++;
+            time = object->unk5;
+            time += PER_FRAME(5) << shift;
+            if ((u32) time > 0x36) {
+                object->unk5 = 0;
+                func_80033518(state, object);
+            } else {
+                object->unk5 = time;
+            }
+            time = object->unk8;
+            time -= PER_FRAME(0x1E);
+            object->unk8 = time;
+            time = object->position;
+            step = PER_FRAME(0x32) << shift;
+            time -= step;
+            if (time < 0) {
+                time += tunnelLength;
+            }
+            object->position = time;
+            time = object->angle;
+            step = (u32) step >> 3;
+            if (object->unkA & 2) {
+                time += step;
+            } else {
+                time -= step;
+            }
+            object->angle = time;
+            break;
+        case KIND(0x53):
+            time = (u16) object->unk8;
+            step = PER_FRAME(5) << shift;
+            time += step;
+            if ((u32) time > 0xB4) {
+                object->model = 0x4F;
+                object->kind = KIND(0x54);
+            }
+            object->unk8 = time;
+            break;
+        case KIND(0x33):
+            {
+                s32 way;
+                s32 place;
+
+                step = PER_FRAME(5) << shift;
+                way = (u16) object->unk8;
+                time = (u16) object->unkA;
+                place = object->position;
+                turn = object->angle;
+                way -= step;
+                if (object->unk5 & 1) {
+                    turn += step;
+                } else {
+                    turn -= step;
+                }
+                object->angle = turn;
+                if (way < 0) {
+                    u32 seed = state->seed * 1509 + 41;
+                    u32 random = (u16) seed;
+
+                    state->seed = seed;
+                    object->unk5 = random >> 15;
+                    way = random & 0x1FF;
+                }
+                time -= step;
+                object->unk8 = way;
+                if (time < 0) {
+                    time = 0;
+                }
+                place += time;
+                object->unkA = time;
+                if (place >= tunnelLength) {
+                    place -= tunnelLength;
+                }
+                object->position = place;
+            }
+            break;
+        case KIND(0x60):
+            time = object->unk8;
+            step = PER_FRAME(5) << shift;
+            time -= step;
+            if (time < 0) {
+                u32 seed;
+
+                object->flags = OBJECT_USED | 0x800;
+                object->kind = KIND(0x33);
+                object->model = 0x62;
+                seed = state->seed * 1509 + 41;
+                step = (u16) seed;
+                state->seed = seed;
+                object->unk8 = step & 0x1FF;
+                object->unk5 = (u32) step >> 15;
+            }
+            object->unk8 = time;
+            break;
+        case KIND(0x64):
+            time = object->position;
+            step = state->unk78 << shift;
+            time += step;
+            if ((u32) time >= (u32) tunnelLength) {
+                time -= tunnelLength;
+            }
+            object->position = time;
+            time = (u16) object->unk8;
+            step = PER_FRAME(5) << shift;
+            time += step;
+            if ((u32) time > 600) {
+                object->flags = 0;
+            }
+            object->unk8 = time;
+            break;
+        case KIND(0x34):
+            step = PER_FRAME(5) << shift;
+            time = object->unkA;
+            object->angle += (u32) time >> 2;
+            time = (u16) object->unk8;
+            time += step;
+            object->unk8 = time;
+            if ((u32) time > 0x100) {
+                time = object->position;
+                time -= PER_FRAME(0x4B) << shift;
+                object->unkA = object->unk10;
+                if (time < 0) {
+                    time += tunnelLength;
+                }
+                object->position = time;
+            }
+            break;
+        case KIND(0x32):
+        case KIND(0x59):
+        case KIND(0x5C):
+        case KIND(0x5F):
+        case KIND(0x61):
+        case KIND(0x63):
+            time = (u16) object->unkA;
+            step = PER_FRAME(5) << shift;
+            time += step;
+            object->unkA = time;
+            break;
+        case KIND(0x71):
+            step = state->unk78;
+            time = object->position;
+            step -= 0x28;
+            if (step < 10) {
+                step = 10;
+            }
+            step <<= shift;
+            time += step;
+            if ((u32) time >= (u32) tunnelLength) {
+                time -= tunnelLength;
+            }
+            object->position = time;
+        case KIND(0x38):
+        case KIND(0x4D):
+        case KIND(0x4F):
+        case KIND(0x58):
+        case KIND(0x67):
+        case KIND(0x68):
+        case KIND(0x6E):
+        case KIND(0x70):
+        case KIND(0x75):
+            time = (u16) object->unkA;
+            step = PER_FRAME(5) << shift;
+            time += step;
+            if ((u32) time > 300) {
+                object->flags = 0;
+                object->unkE = 0;
+            }
+            object->unkA = time;
+            break;
+        case KIND(0x69):
+        case KIND(0x6F):
+            time = (u16) object->unkA;
+            step = PER_FRAME(10) << shift;
+            time += step;
+            if ((u32) time > 300) {
+                object->flags = 0;
+            }
+            object->unkA = time;
+            break;
+        case KIND(0x4E):
+        case KIND(0x55):
+        case KIND(0x5B):
+        case KIND(0x65):
+        case KIND(0x72):
+            time = (u16) object->unk8;
+            step = PER_FRAME(5) << shift;
+            time += step;
+            if ((u32) time > 300) {
+                object->flags = 0;
+            }
+            object->unk8 = time;
+            break;
+        case KIND(0x4B):
+            func_80031F48(object, state, shift);
+            break;
+        case KIND(0x45):
+            func_80031FA8(object, state, shift);
+            break;
+        case KIND(0x46):
+            func_80032138(object, shift);
+            break;
+        case KIND(0x47):
+            func_80032194(object, state, shift);
+            break;
+        case KIND_SHOT_3:
+            func_800318D0(object, state, shift);
+            break;
+        case KIND_SHOT_5:
+            func_80031A04(object, state, shift);
+            break;
+        case KIND(0x66):
+            func_80031B38(object, shift);
+            break;
+        case KIND_SHOT_4:
+            func_80031BF8(object, state, shift);
+            break;
+        case KIND_SHOT_1:
+            func_8003130C(object, state, shift);
+            break;
+        case KIND_SHOT_2:
+            func_8003145C(object, state, shift);
+            break;
+        case KIND(0x57):
+            step = object->unk8;
+            step += PER_FRAME(15) << shift;
+            if (object->unk5 != 2) {
+                u32 place = object->position;
+
+                place += state->unk7C;
+                if (place >= (u32) state->tunnelLength) {
+                    place -= state->tunnelLength;
+                }
+                object->position = place;
+            }
+            object->unk8 = step;
+            if ((u32) step > 0xFF) {
+                object->flags = 0;
+            }
+            break;
+        case KIND(0x3C):
+            enemies++;
+            if (state->splitScreen) {
+                if (object->unk13 & 0xC) {
+                    object->unkA = 1;
+                } else {
+                    s32 half;
+
+                    step = state->unk3F8;
+                    object->position = func_80039150(state, step & 2);
+                    state->unk3F8 += 2;
+                    object->unkA = 1;
+                    half = state->unk180;
+                    switch (half) {
+                    case 0:
+                        half = 0x20;
+                        break;
+                    case 1:
+                        half = 0x10;
+                        break;
+                    default:
+                        half = 0;
+                        break;
+                    }
+                    func_800357E4(state, (s16) func_80032FDC(object->angle, state->rings) | half, object->kind);
+                }
+            } else {
+                s32 apart = object->position - state->cameraPosition;
+
+                if (apart < 0) {
+                    apart += tunnelLength;
+                }
+                if (apart > 0x3400) {
+                    apart = state->cameraPosition + 0x4000;
+                    if (apart >= tunnelLength) {
+                        apart -= tunnelLength;
+                    }
+                    object->position = apart;
+                    object->unkA = 1;
+                    func_800357E4(state, (s16) func_80032FDC(object->angle, state->rings), object->kind);
+                }
+            }
+            {
+                s32 level = state->level;
+                s16 now;
+
+                object->unkA--;
+                object->unk8 += 2;
+                now = object->unkA;
+                step = now;
+                if (now == 0) {
+                    func_800321F0(state, level, object);
+                } else if (shift != 0 && now > 1) {
+                    object->unkA = now - 1;
+                    object->unk8 += 2;
+                }
+            }
+            break;
+        }
+        object++;
+        i++;
+    }
+done:
+    state->unk33C = clock;
+    if (enemies != 0) {
+        enemies &= 0x7F;
+        enemies++;
+    } else {
+        enemies = state->flags & 0x20;
+    }
+    state->unk1C0 = enemies;
+    wait = state->unk328;
+    state->unk2E8 = stings;
+    if (wait != 0) {
+        wait--;
+        if (shift != 0 && wait != 0) {
+            wait--;
+        }
+    } else if (state->unk3C8 != 0) {
+        object = func_8002D4F0(&state->objects[32], 0x68);
+        if (object != NULL) {
+            u16 angle = state->objects[0].angle;
+            s32 player;
+            u32 place;
+
+            D_800911A8++;
+            player = 2;
+            if (D_800911A8 & 1) {
+                if (state->objects[1].flags & OBJECT_USED) {
+                    player = 1;
+                }
+            } else if (!(state->objects[0].flags & OBJECT_USED)) {
+                player = 1;
+            }
+            if (player == 1) {
+                angle = state->objects[1].angle;
+            }
+            if (state->splitScreen) {
+                place = func_80039150(state, player);
+            } else {
+                place = state->cameraPosition;
+                place += 0x3400;
+            }
+            if (place >= (u32) tunnelLength) {
+                place -= tunnelLength;
+            }
+            object->kind = KIND_DRILL;
+            object->model = 0x7D;
+            object->position = place;
+            object->unkE = 0;
+            object->flags = OBJECT_USED | 0x82B;
+            object->unkA = 0;
+            object->angle = angle;
+            place = state->unk334;
+            state->unk338 = 1;
+            wait = place;
+            place -= 10;
+            if (place > BY_VERSION(60, 50)) {
+                state->unk334 = place;
+            }
+        }
+    }
+    state->unk328 = wait;
+}
 
 void func_80034D54(Tmd *models, u32 number) {
     TmdObject *objects;
