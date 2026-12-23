@@ -398,7 +398,7 @@ void func_8003C544(GameState *state) {
                 level -= 15;
             }
             text = state->text;
-            func_800567AC(text, D_80085AC0_eu.format, state->level + 1, D_80085AC0_eu.names[level]);
+            func_800567AC(text, D_80085AC0_eu, state->level + 1, D_80085AC4_eu[level]);
         }
     } else {
         text = state->text;

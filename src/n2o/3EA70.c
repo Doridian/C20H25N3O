@@ -61,18 +61,6 @@
         p += 10;                                                      \
     }
 
-/* A struct or array of this file's while its storage is in asm still: maspsx
-   reaches a field of one through $gp only when the file defines it, and not
-   when it is a common.  Tells it so; nothing of this is assembled. */
-#if !defined(M2CTX) && !defined(TARGET_PC)
-#define DEFINED_IN_ASM(NAME, SIZE)                        \
-    void __maspsx_include_asm_hack_defined_##NAME(void) { \
-        __asm__(".sdata\n" #NAME ":\n\t.space " #SIZE "\n\t.text"); \
-    }
-#else
-#define DEFINED_IN_ASM(NAME, SIZE)
-#endif
-
 extern u32 D_80083CE0[0x30];
 extern UnkStruct_80061C50 D_80083DA0[0x20];
 extern u32 D_80083F20[0x40]; /* the colours of func_80065394 */
@@ -80,67 +68,51 @@ extern MATRIX D_8008E7A0;
 extern MATRIX D_8008E7C0;
 extern MATRIX D_8008E7E0;
 extern u8 D_80090020[8]; /* the ships' models */
-s32 D_800901EC;
-s32 D_800901F0;
+extern s32 D_800901EC;
+extern s32 D_800901F0;
 extern u8 D_800901F4[8]; /* by ship: what goes with its model */
 extern char *D_8009027C[15]; /* the levels' numbers in D_80083CE0's glyphs, from 0x30 on: the end */
 extern u32 D_800902B8[27]; /* the big letters: x, y, width, height, how far down and
    how far from the next one */
 extern u32 D_80090324[10]; /* the digits for the big letters, the same way */
-s32 D_800903C0;
-s32 D_800903C4;
-extern u8 D_800903C8[7][12]; /* the control layouts: & 0xF: what each of D_80090428's buttons does, 1 to 11 in Player's order */
+extern s32 D_800903C0;
+extern s32 D_800903C4;
+extern u8 D_800903C8[8][12]; /* the control layouts: & 0xF: what each of D_80090428's buttons does, 1 to 11 in Player's order */
 extern u32 D_8009034C[28]; /* the letters of func_80064A50's table: how high, how wide, how far down, v and u */
-extern u16 D_80090428[12];
+extern u16 D_80090428[16];
 extern s32 D_80090448[5]; /* by ship */
 extern UnkStruct_8009045C D_8009045C;
-DEFINED_IN_ASM(D_8009045C, 36)
 extern RECT D_80090484[2]; /* the window of func_80060930, by which half of the memory is drawn to */
-DEFINED_IN_ASM(D_80090484, 16)
 extern RECT D_80090494[2]; /* and the whole picture */
-s32 D_800904A4;
-HighScore D_80090528[8];
+extern s32 D_800904A4;
+extern HighScore D_80090528[8];
 extern UnkStruct_80090568 D_80090568[14];
 extern char D_800905D8[]; /* "%d:%s;%s" */
 extern UnkStruct_80090624 D_80090624;
-DEFINED_IN_ASM(D_80090624, 20)
 extern TextStyle D_800906A8[2];
 extern TextStyle D_800906C8[2];
 extern TextStyle D_800906E8[4];
 extern TextItem D_800907F8[2];
-DEFINED_IN_ASM(D_800907F8, 16)
 extern TextStyle D_80090808;
-DEFINED_IN_ASM(D_80090808, 16)
 extern TextStyle D_80090828;
 extern TextStyle D_80090868;
-DEFINED_IN_ASM(D_80090868, 16)
 #if VERSION_EU
-extern TextStyle D_800931CC_eu; /* the style of a text in two lines' first or second */
-DEFINED_IN_ASM(D_800931CC_eu, 16)
-extern char *D_80085B2C_eu;   /* a text of func_8005FA04, before D_80085AA4_eu */
 extern char D_800921E8_eu[];
-extern char *D_80085B1C_eu[]; /* func_80063E58's texts: the heads of its columns, the total */
-extern char *D_80085B00_eu[]; /* the texts of func_80063A00_eu */
 extern TextStyle D_80092638_eu[2];
 extern TextStyle D_80092658_eu[2];
 extern TextStyle D_80092678_eu[2];
 extern TextStyle D_80092708_eu;
-DEFINED_IN_ASM(D_80092708_eu, 16)
-extern char D_800931DC_eu[0x80]; /* a text in two lines: the first */
-extern char D_8009325C_eu[];     /* and the second */
 #endif
 extern TextStyle D_80090878;
-DEFINED_IN_ASM(D_80090878, 16)
 extern TextStyle D_80090888;
-DEFINED_IN_ASM(D_80090888, 16)
 extern TextStyle D_80090898;
 extern TextStyle D_80090900;
 extern TextStyle D_80090910;
 extern TextStyle D_80090920[4];
 extern TextStyle D_80090960[4];
 extern TextStyle D_800909A0[4];
-extern s32 D_800909F4[31]; /* the levels' bonus */
-s32 D_80090BD8;
+extern s32 D_800909F4[30]; /* the levels' bonus */
+extern s32 D_80090BD8;
 extern u8 D_80090A6C[0x18]; /* the models of what is shot, by kind; 0: none */
 extern char D_80090A84[];
 extern char D_80090A8C[];
@@ -152,54 +124,84 @@ extern char D_80090AC4[];
 extern TextStyle D_80090AC8[2];
 extern TextStyle D_80090AE8;
 extern TextStyle D_80090AF8;
-extern u8 D_80090B08[32]; /* the letters of func_80064A50's table */
+extern u8 D_80090B08[33]; /* the letters of func_80064A50's table */
 extern u8 D_80090B2C[8]; /* the ships' two bars */
 extern u8 D_80090B34[8];
 extern char *D_80090CCC[8];
-s32 D_80090CEC;
-s32 D_80090CF0;
-extern char *D_80090CF4[8]; /* the ships' names */
-s32 D_80090D80;
+extern s32 D_80090CEC;
+extern s32 D_80090CF0;
+extern char *D_80090CF4[5]; /* the ships' names */
+extern s32 D_80090D80;
 extern s32 D_80090D84[2]; /* the colour chosen, by player */
 extern u8 D_80090D8C[2][3]; /* how far the parts at the sides are out of the picture, by player */
-s32 D_80090D94;
-s32 D_80091214;
-extern s32 D_80091218[2]; /* func_80063218: the text about what is bought, sliding to the next */
-s32 D_80091220; /* the models' turn */
-s32 D_80091224;
-s32 D_80091228;
-s32 D_8009122C;
-s32 D_80091230;
-extern u8 D_80091234[2][2]; /* the bars as they are shown */
-extern s32 D_80091248[2];
-s32 D_80091250;
-s32 D_8009126C; /* where func_8005FA04's text is, and its number: they glide to the middle */
-s32 D_80091270;
-s32 D_80091274[2];
-extern MATRIX D_8009127C;
-DEFINED_IN_ASM(D_8009127C, 32)
-extern SVECTOR D_8009129C;
-DEFINED_IN_ASM(D_8009129C, 8)
+extern s32 D_80090D94;
 #if VERSION_EU
 extern Score D_80092A58_eu; /* player 1's, kept while the demo runs */
-s32 D_80093134_eu; /* the hint, while the demo runs */
 #endif
-s32 D_800912FC;
-s32 D_8009133C;
-extern s32 D_80091340[2];
-DEFINED_IN_ASM(D_80091340, 8)
-extern s32 D_80091348[2]; /* frames until the next of func_80063218's is counted */
-DEFINED_IN_ASM(D_80091348, 8)
-extern s16 D_80091350[2][8];
-extern s32 D_80091370[2];
-DEFINED_IN_ASM(D_80091370, 8)
-extern u32 D_8009138C[2];
-extern u32 D_80091394[2]; /* func_80065394's page, by player */
-DEFINED_IN_ASM(D_80091394, 8)
-DEFINED_IN_ASM(D_8009138C, 8)
-s32 D_80091378;
-extern UnkStruct_8009137C D_8009137C[2];
-DEFINED_IN_ASM(D_8009137C, 16)
+
+/* A row of D_800903C8, copied whole. */
+typedef struct ControlLayout {
+    u8 buttons[12];
+} ControlLayout;
+SIZE_CHECK(ControlLayout, 12);
+
+/* what only this file uses, zero at the start */
+static s32 D_80091214;
+static s32 D_80091218[2]; /* func_80063218: the text about what is bought, sliding to the next */
+static s32 D_80091220; /* the models' turn */
+static s32 D_80091224;
+static s32 D_80091228;
+static s32 D_8009122C;
+static s32 D_80091230;
+static u8 D_80091234[2][2]; /* the bars as they are shown */
+static s32 D_80091238;
+static s32 D_8009123C;
+static s32 D_80091240;
+static s32 D_80091244;
+static s32 D_80091248[2];
+static s32 D_80091250;
+static s32 D_80091254;
+static u32 D_80091258;
+static s32 D_8009125C;
+static s32 D_80091260;
+static s32 D_80091264;
+static s32 D_80091268;
+static s32 D_8009126C; /* where func_8005FA04's text is, and its number: they glide to the middle */
+static s32 D_80091270;
+static s32 D_80091274[2];
+static MATRIX D_8009127C;
+static SVECTOR D_8009129C;
+#if VERSION_EU
+static s32 D_80093134_eu; /* the hint, while the demo runs */
+#endif
+static ControlLayout D_800912A4[2];
+static struct {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8[2];
+} D_800912BC[4];
+static s32 D_800912FC;
+static u16 D_80091300[0x1C]; /* by screen: how far its ring is turned */
+#if VERSION_EU
+static TextStyle D_800931CC_eu; /* the style of a text in two lines' first or second */
+static char D_800931DC_eu[0x80]; /* a text in two lines: the first */
+static char D_8009325C_eu[0x80]; /* and the second */
+#endif
+static s32 D_80091338;
+static s32 D_8009133C;
+static s32 D_80091340[2];
+static s32 D_80091348[2]; /* frames until the next of func_80063218's is counted */
+static s16 D_80091350[2][8];
+static s32 D_80091370[2];
+static s32 D_80091378;
+static UnkStruct_8009137C D_8009137C[2];
+static u32 D_8009138C[2];
+static u32 D_80091394[2]; /* func_80065394's page, by player */
+static s32 D_8009139C;
+static u8 D_800913A0[8];
+static u32 D_800913A8;
+static s32 D_800913AC;
+static s32 D_800913B0;
 
 /* One of the menus' names in big letters, drawn twice: the second time, 4 dots to the right and 3 down, is what lies
  * behind the first. The text slides to the middle. */
@@ -2412,8 +2414,8 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
         matrix.t[1] = 0;
         matrix.t[2] = 500;
         gte_SetRotTransMatrix(&matrix);
-        prim = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) prim, 0x94);
-        prim = (u32 *) func_80045214(&buffer->ot[1]7, state->models, (Prim *) prim, 0x94);
+        prim = (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x94);
+        prim = (u32 *) func_80045214(ot + 0x1D7, state->models, (Prim *) prim, 0x94);
     }
     if (wait == 0) {
         u32 lives;
@@ -2439,8 +2441,8 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                 state->flags = flags & ~0x400;
                 return prim;
             case 2:
-                prim = func_80062A28(D_80085B00_eu[3], prim, &buffer->ot[2], lives2, &D_80092638_eu[0]);
-                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, &buffer->ot[2], lives2, &D_80092658_eu[0]);
+                prim = func_80062A28(D_80085B00_eu[3], prim, ot + 0x1E, lives2, &D_80092638_eu[0]);
+                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, ot + 0x1E, lives2, &D_80092658_eu[0]);
             asked:
                 if (lives2 != 0) {
                     lives2 -= 1 << shift;
@@ -2514,9 +2516,9 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                 }
                 return prim;
             case 1:
-                prim = func_80062A28(D_80085B00_eu[2], prim, &buffer->ot[2], lives2, &D_80092638_eu[1]);
+                prim = func_80062A28(D_80085B00_eu[2], prim, ot + 0x1E, lives2, &D_80092638_eu[1]);
                 pads >>= 16;
-                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, &buffer->ot[2], lives2, &D_80092658_eu[1]);
+                prim = func_80062A28(D_80085B00_eu[4 + lives], prim, ot + 0x1E, lives2, &D_80092658_eu[1]);
                 goto asked;
             }
         }
@@ -2539,7 +2541,7 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                     func_8004C504(0x1B);
                 }
             }
-            prim = func_80062A28(text, prim, &buffer->ot[2], 0, &D_80092678_eu[0]);
+            prim = func_80062A28(text, prim, ot + 0x1E, 0, &D_80092678_eu[0]);
             state->hud[0].hidden = 0x3A;
         }
         if (lives2 == 0) {
@@ -2554,7 +2556,7 @@ u32 *func_80063A00_eu(GameState *state, u32 *ot, u32 *prim, s32 shift) {
                     func_8004C504(0x1B);
                 }
             }
-            prim = func_80062A28(text, prim, &buffer->ot[2], 0, &D_80092678_eu[1]);
+            prim = func_80062A28(text, prim, ot + 0x1E, 0, &D_80092678_eu[1]);
             state->hud[1].hidden = 0x3A;
         }
     }
@@ -2610,7 +2612,7 @@ u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink) {
     D_80091214 += step;
     D_80090868.y = D_80091214;
     D_80090868.x = (u32) (state->screenWidth - 0x170) >> 1;
-    return func_80062A28(text, prim, &buffer->ot[2], 0x8000, &D_80090868);
+    return func_80062A28(text, prim, ot + 0x1E, 0x8000, &D_80090868);
 }
 #else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062D48);
@@ -2621,7 +2623,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062D48);
 u32 *func_800640EC_eu(u32 *ot, u32 *prim, char *text, s32 y) {
     if (text != NULL) {
         D_80092708_eu.y = y;
-        prim = func_80062A28(text, prim, &buffer->ot[2], 0x8000, &D_80092708_eu);
+        prim = func_80062A28(text, prim, ot + 0x1E, 0x8000, &D_80092708_eu);
     }
     return prim;
 }
@@ -2684,7 +2686,7 @@ u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player) {
         }
     }
     D_80090808.x = (u32) (state->screenWidth - 0x170) >> 1;
-    return func_80062A28(text, prim, &buffer->ot[2], ((u32) time >> 3) | 0x8000, &D_80090808);
+    return func_80062A28(text, prim, ot + 0x1E, ((u32) time >> 3) | 0x8000, &D_80090808);
 }
 
 /* One of four texts, fading in.  Its caller gives a tag, the address of the
@@ -3867,7 +3869,7 @@ void func_80065090(GameState *state) {
 }
 
 #ifdef NON_MATCHING
-/* 819 differing words (us 819, eu 819): registers and how many constants are kept on the stack */
+/* 943 differing words (us 943, eu 943), half of them only moved by one nop: registers and how many constants are kept on the stack */
 /* A player's choice of the ship and its three colours: the ship turns between the two sides' bars, the buttons go to
  * the next ship (row 0), change a colour (rows 1 to 3) or turn the ship (row 4); & 0x8000 is the next page. */
 u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, u32 which) {
@@ -4474,44 +4476,25 @@ void func_8006665C(GameState *state) {
 
 /* ---- from here on: the menus' state machine and what it uses ---- */
 
-s32 D_80090480;
-u32 D_80090B5C;
-s32 D_80091254;
+extern s32 D_80090480;
+extern u32 D_80090B5C;
 
 /* titles of the options, each with its choices, some in one array */
-extern char *D_80084210;
-extern char *D_80084214[];
-extern char *D_80084220;
-extern char *D_80084224[];
-extern char *D_80084230[];
-extern char *D_8008424C[];
-extern char *D_80084258[];
-extern struct {
-    s32 unk0;
-    s32 unk4;
-    s32 unk8[2];
-} D_800912BC[4];
-
 extern TextItem D_8007EA4C[14]; /* the pause menu's texts */
 extern char *D_8008EBC4[4];     /* the sound's modes */
 extern char *D_8008EC18;        /* "Track %d" */
 extern char *D_8008EC1C;        /* "Play random" */
 extern char *D_8008EC20;        /* "Play in order" */
 extern s32 D_8008FA7C;          /* the CD's track */
-extern u32 D_80083F20[64];      /* the colours a ship can have */
 extern s32 D_8008F608[RING_POINTS]; /* two rings' points on the screen */
 extern s32 D_8008F648[RING_POINTS];
 extern TextStyle D_80090B3C;
-DEFINED_IN_ASM(D_80090B3C, 16)
 extern TextStyle D_80090B4C;
-DEFINED_IN_ASM(D_80090B4C, 16)
-u32 D_80090B60;
+extern u32 D_80090B60;
 extern u8 D_80090B64[4]; /* by the sound's mode: which loudspeakers are on, a bit each */
 extern u16 D_80090B90[0x24]; /* by a face's kind: & 0x3F its bytes, >> 8 what func_8006CF4C changes in it */
 extern char *D_80090D98[]; /* by track, 12: who made it, and */
 extern char *D_80090DC8[12]; /* what it is called */
-s32 D_80091238;
-s32 D_800913AC;
 
 /* a part of the texture page, of any size (0x64) */
 typedef struct PrimSpriteSized {
@@ -5137,84 +5120,8 @@ void func_80067574(GameState *state, s32 shift) {
 }
 
 /* the texts func_8006761C shows (ELANG.TXT's) */
-extern char *D_80084020[12]; /* what the buttons do */
-extern char *D_8008404C;
-extern char *D_80084050;
-extern char *D_80084054;
-extern char *D_80084058;
-extern char *D_8008405C;
-extern char *D_80084060;
-extern char *D_80084064;
-extern char *D_80084068;
-extern char *D_8008406C;
-extern char *D_80084070;
-extern char *D_80084074;
-extern char *D_80084078;
-extern char *D_8008407C;
-extern char *D_80084080;
-extern char *D_80084084;
-extern char *D_80084088;
-extern char *D_8008408C;
-extern char *D_80084090;
-extern char *D_80084094;
-extern char *D_80084098;
-extern char *D_8008409C;
-extern char *D_800840A0;
-extern char *D_800840A4;
-extern char *D_800840A8;
-extern char *D_800840AC;
-extern char *D_800840B0;
-extern char *D_800840B4;
-extern char *D_800840B8;
-extern char *D_800840BC;
-extern char *D_800840C0;
-extern char *D_800840C4;
-extern char *D_800840C8;
-extern char *D_800840CC;
-extern char *D_800840D8;
-extern char *D_800840DC;
-extern char *D_800840E0;
-extern char *D_800840E4;
-extern char *D_800840E8;
-extern char *D_800840EC;
-extern char *D_800840F0;
-extern char *D_800840F4;
-extern char *D_800840F8;
-extern char *D_800840FC;
-extern char *D_80084100;
-extern char *D_80084104;
-extern char *D_80084108;
-extern char *D_80084110;
-extern char *D_80084118;
-extern char *D_8008411C;
-extern char *D_80084120;
-extern char *D_80084124;
-extern char *D_80084128;
-extern char *D_8008412C;
-extern char *D_80084130;
-extern char *D_80084134;
-extern char *D_80084138;
-extern char *D_8008413C;
-extern char *D_80084140;
-extern char *D_80084164;
-extern char *D_80084168;
-extern char *D_8008416C;
 #if VERSION_EU
-extern char *D_80085A70_eu;
-extern char *D_80085A74_eu;
-extern char *D_80085B30_eu;
-extern char *D_80085B34_eu;
-extern char *D_80085B38_eu;
 #endif
-extern char *D_80084198;
-extern char *D_800841C4[7]; /* by difficulty; + 4 when the level begins */
-extern char *D_800841D0;
-extern char *D_800841F8;
-extern char *D_80084204;
-extern char *D_80084208;
-extern char *D_8008420C;
-extern char *D_80084248;
-extern char *D_80084264;
 
 /* and where */
 extern TextStyle D_80090638;
@@ -5239,7 +5146,6 @@ extern TextStyle D_80090848;
 extern TextStyle D_80090858;
 extern TextStyle D_80090648[3];
 extern TextStyle D_80090698;
-DEFINED_IN_ASM(D_80090698, 16)
 extern TextStyle D_800908E0[2];
 
 /* a point on the screen, its halves unsigned (func_8006761C loads them so) */
@@ -5256,53 +5162,25 @@ typedef struct MenuName {
 } MenuName;
 SIZE_CHECK(MenuName, 8);
 
-/* A row of D_800903C8, copied whole. */
-typedef struct ControlLayout {
-    u8 buttons[12];
-} ControlLayout;
-SIZE_CHECK(ControlLayout, 12);
-
-DEFINED_IN_ASM(D_80090C1C, 64)
-DEFINED_IN_ASM(D_800909F4, 124)
-s32 D_800903BC;
-s32 D_800908D8;
-s32 D_800908DC;
-extern MATRIX D_8008E7C0;
-extern MATRIX D_8008E7E0;
-extern char D_800901E4[4];      /* the codes' four signs */
-s32 D_800901F0;
+extern s32 D_800903BC;
+extern s32 D_800908D8;
+extern s32 D_800908DC;
+extern char D_800901E4[5];      /* the codes' four signs */
 extern MenuName D_800904A8[8];  /* the memory card's slots */
 extern MenuName D_800904E8[8];  /* the main menu */
 extern MenuName D_800905E4[8];  /* the options */
 extern u8 D_800908A8[16];       /* by a pad's bit: the layout's button, from 1 */
-extern u8 D_800908B8[12];       /* what the buttons are given, in turn */
-s32 D_800908C8;
+extern u8 D_800908B8[16];       /* what the buttons are given, in turn */
+extern s32 D_800908C8;
 extern u32 D_800908CC[3];
 extern char D_800909E0[];
-extern char D_80090AB4[];
-s32 D_80090B68;
+extern s32 D_80090B68;
 extern char D_80090B6C[];
 extern char D_80090B84[];
 extern char D_80090B88[];
 extern char *D_80090BDC[15];    /* the levels' names */
 extern char *D_80090D08[5];
-DEFINED_IN_ASM(D_80090D08, 20)
 extern SVECTOR D_80090D20[12];  /* the buttons of the pad's model */
-s32 D_8009123C;
-s32 D_80091240;
-s32 D_80091244;
-u32 D_80091258;
-s32 D_8009125C;
-s32 D_80091260;
-s32 D_80091264;
-s32 D_80091268;
-extern ControlLayout D_800912A4[2];
-extern u16 D_80091300[0x1C];    /* by screen: how far its ring is turned */
-s32 D_80091338;
-s32 D_8009139C;
-extern u8 D_800913A0[8];
-u32 D_800913A8;
-s32 D_800913B0;
 
 /* the code that leads to a level: that many steps of the random numbers */
 static inline u32 LevelCode(u32 level) {
@@ -8984,3 +8862,403 @@ void func_8006D4B0(GameState *state) {
     func_800607C4(state, 0);
     func_800607C4(state, 1);
 }
+
+/* ---- the data ----
+   At the end, as the functions above have been compiled knowing some arrays
+   without their sizes. */
+
+/* eu's picture is 16 lines higher */
+#define FROM_MIDDLE(y) (SCREEN_HEIGHT / 2 + (y))
+#define FROM_BOTTOM(y) (SCREEN_HEIGHT - (y))
+
+#if VERSION_EU
+u32 D_80083CE0[53] = {
+    0x78B8000, 0x48CC00E, 0x48C0022, 0x7840032, 0x7840046, 0x87B80D6, 0x87C406E, 0x3ACC880, 0x3AC0894,
+    0x3ABC8A4, 0x1B6C834, 0x1B5C850, 0xC4C7E8, 0x1B49380, 0x1B59312, 0xBD9328, 0xBD933E, 0x1B713D4, 0x49413F0,
+    0xB241AF0, 0x3AC9E80, 0x49BDF12, 0x3A41EA2, 0x3A39EB2, 0x3A3DEC0, 0x3A31ED0, 0x3A41EDC, 0x58CA06C,
+    0x49C6900, 0x3A66892, 0x3A428AC, 0x49DA93C, 0x49B2956, 0x3A428E2, 0x3A5B280, 0x4A47296, 0x3A4F2A8,
+    0x3A4F2BC, 0x39C32D0, 0x3A4B2E0, 0x49C3C80, 0x49C3C90, 0x49C3CA0, 0x49C3CB0, 0x49D3CC0, 0x49C3CD4,
+    0x49BBCE4, 0xA6AFCF2, 0x86B00E2, 0x812D25C, 0x49BA972, 0x49BBCC0, 0x783B472,
+};
+#else
+u32 D_80083CE0[48] = {
+    0x78B8000, 0x48CC00E, 0x48C0022, 0x67CC0B2, 0x7840046, 0x87B00D8, 0x87C406C, 0x3ACC880, 0x3AC0894,
+    0x3ABC8A4, 0x1B6C834, 0x1B5C850, 0xC4C7E8, 0x1B49380, 0x1B59312, 0xBD9328, 0xBD933E, 0x1B713D4, 0x49413F0,
+    0xB241AF0, 0x3AC9E80, 0x49BDF12, 0x3A41EA2, 0x3A39EB2, 0x3A3DEC0, 0x3A31ED0, 0x3A41EDC, 0x58CA06C,
+    0x49C6900, 0x3A66892, 0x3A568AC, 0x49DA942, 0x49C2958, 0x3A4A8E8, 0x3A5B280, 0x4A47296, 0x3A4F2A8,
+    0x3A4F2BC, 0x3A5F2D0, 0x3A4F2E8, 0x49C3C80, 0x49C3C90, 0x49C3CA0, 0x49C3CB0, 0x49D3CC0, 0x49C3CD4,
+    0x49BBCE4, 0xA6AFCF2,
+};
+#endif
+UnkStruct_80061C50 D_80083DA0[32] = {
+    { 64, 0x808080, 0x71C, 0xAAA },
+    { 57, 0x808080, 0x71C, 0x638 },
+    { 64, 0x808080, 0xAAA, 0xAAA },
+    { 67, 0x808080, 0xAAA, 0xAAA },
+    { 70, 0x808080, 0xAAA, 0xAAA },
+    { 72, 0x808080, 0xAAA, 0xAAA },
+    { 74, 0x808080, 0xAAA, 0xAAA },
+    { 57, 0x808080, 0x71C, 0x71C },
+    { 61, 0x808080, 0x71C, 0x71C },
+    { 59, 0x808080, 0x71C, 0x71C },
+    { 50, 0x808080, 0x800, 0xA71 },
+    { 62, 0x202020, 0x6AA, 0x5C7 },
+    { 40, 0x202020, 0x638, 0x11C7 },
+    { 42, 0x202020, 0x638, 0x638 },
+    { 44, 0x202020, 0x638, 0x638 },
+    { 46, 0x202020, 0x638, 0x638 },
+    { 48, 0x202020, 0x638, 0x638 },
+    { 42, 0x202020, 0x1C7, 0x1C7 },
+    { 44, 0x202020, 0x1C7, 0x1C7 },
+    { 46, 0x202020, 0x1C7, 0x1C7 },
+    { 48, 0x202020, 0x1C7, 0x1C7 },
+    { 50, 0x202020, 0x1C7, 0x2AA },
+    { 63, 0x202020, 0x200, 0x2AA },
+    { 59, 0x202020, 0x200, 0x2AA },
+    { 50, 0x202020, 0x555, 0x638 },
+    { 55, 0x202020, 0x1000, 0xC00 },
+    { 59, 0x202020, 0xE38, 0x1071 },
+    { 61, 0x202020, 0x71, 0x71 },
+    { 63, 0x202020, 0x71, 0x155 },
+    { 70, 0x202020, 0x1000, 0xDBB },
+    { 70, 0x202020, 0xD1C, 0xC00 },
+    { 100, 0x80808, 0x0, 0x1000 },
+};
+u32 D_80083F20[64] = {
+    0, 0x555555, 0xAAAAAA, 0xFFFFFF, 0xAAFFFF, 0x55FFFF, 0xFFC9, 0xAAFFAA, 0x7FFFAA, 0x55FFAA, 0x94FF74,
+    0xAAFF55, 0x55FF55, 0xFF55, 0x55FF00, 0xDF5F, 0x55C9AA, 0xAAAA, 0x55AA55, 0xAA55, 0x9F00, 0x557F00,
+    0x555500, 0x5500, 0x5555, 0x55, 0x550055, 0x94, 0x5500AA, 0xAA00AA, 0x55AA, 0x5555AA, 0x5500DF, 0xFF,
+    0x55FF, 0x557FFF, 0x559FFF, 0x6AAAFF, 0xAAAAFF, 0xFFAAFF, 0xFF55FF, 0xFF00FF, 0xAA55FF, 0xAA00FF, 0xFF55AA,
+    0xAA55AB, 0xFF00AA, 0xAA0055, 0x550000, 0xAA0000, 0xFF0000, 0xD43F55, 0xAA5555, 0xAA5500, 0xDF5500,
+    0xFF5555, 0xAA8A55, 0xAAAA00, 0xFFAA00, 0xFFAA7F, 0xFFAAAA, 0xFFE900, 0xFFFF55, 0xFFFFAA,
+};
+char *D_80084020[BY_VERSION(146, 181)] = { 0 };
+char D_800901E4[5] = "^#@%";
+s32 D_800901EC = 128;
+s32 D_800901F0 = 1;
+u8 D_800901F4[8] = { 0x70, 0x71, 0x72, 0x73, 0x83, 0, 0, 0 };
+#if VERSION_EU
+u8 D_80092028_eu[5] = { 0xC, 0x13, 0x19, 0x22, 0xFF };
+u8 D_80092030_eu[5] = { 0x0, 0x24, 0x13, 0x1C, 0xFF };
+u8 D_80092038_eu[7] = { 0x23, 0x0, 0x13, 0x7, 0x14, 0x1C, 0xFF };
+u8 D_80092040_eu[6] = { 0x8, 0x23, 0x18, 0x13, 0x19, 0xFF };
+u8 D_80092048_eu[9] = { 0x10, 0x2D, 0x6, 0x24, 0x2B, 0x2F, 0xD, 0x2B, 0xFF };
+u8 D_80092054_eu[8] = { 0x21, 0xB, 0x2F, 0x13, 0x11, 0x13, 0xD, 0xFF };
+u8 D_8009205C_eu[7] = { 0x2B, 0x6, 0xD, 0x2D, 0x2B, 0x23, 0xFF };
+u8 D_80092064_eu[4] = { 0x1E, 0x1C, 0x19, 0xFF };
+u8 D_80092068_eu[6] = { 0x32, 0x25, 0x7, 0x2D, 0x13, 0xFF };
+u8 D_80092070_eu[4] = { 0x26, 0x23, 0x2C, 0xFF };
+u8 D_80092074_eu[6] = { 0x11, 0x25, 0x33, 0x2D, 0x1A, 0xFF };
+u8 D_8009207C_eu[4] = { 0x33, 0x2D, 0x1A, 0xFF };
+u8 D_80092080_eu[6] = { 0x25, 0x2D, 0x1C, 0x19, 0x2D, 0xFF };
+u8 D_80092088_eu[9] = { 0x33, 0x3, 0x1A, 0x1E, 0x13, 0x33, 0x2D, 0x1A, 0xFF };
+u8 D_80092094_eu[10] = { 0x0, 0x30, 0x2D, 0xD, 0x31, 0xC, 0x13, 0x19, 0x22, 0xFF };
+u8 D_800920A0_eu[1] = { 0xFF };
+char *D_800920A4_eu[16] = {
+    (char *) D_80092028_eu, (char *) D_80092030_eu, (char *) D_80092038_eu, (char *) D_80092040_eu,
+    (char *) D_80092048_eu, (char *) D_80092054_eu, (char *) D_8009205C_eu, (char *) D_80092064_eu,
+    (char *) D_80092068_eu, (char *) D_80092070_eu, (char *) D_80092074_eu, (char *) D_8009207C_eu,
+    (char *) D_80092080_eu, (char *) D_80092088_eu, (char *) D_80092094_eu, (char *) D_800920A0_eu,
+};
+#else
+u8 D_800901FC[6] = { 0x18, 0x2D, 0x15, 0x19, 0x23, 0xFF };
+u8 D_80090204[8] = { 0x23, 0x7, 0x2D, 0x2D, 0x6, 0x24, 0x23, 0xFF };
+u8 D_8009020C[4] = { 0xC, 0x22, 0xF, 0xFF };
+u8 D_80090210[6] = { 0x1D, 0x12, 0x16, 0x1A, 0xD, 0xFF };
+u8 D_80090218[11] = { 0x16, 0x1A, 0x0, 0xA, 0x1A, 0x11, 0x13, 0x1F, 0x5, 0x1C, 0xFF };
+u8 D_80090224[8] = { 0x1A, 0x1C, 0x9, 0x24, 0x27, 0x5, 0x1C, 0xFF };
+u8 D_8009022C[12] = { 0x2, 0x1C, 0xB, 0x2F, 0x11, 0x17, 0x23, 0x2A, 0x6, 0x24, 0x23, 0xFF };
+u8 D_80090238[7] = { 0x2, 0x17, 0xE, 0x15, 0x1C, 0x19, 0xFF };
+u8 D_80090240[9] = { 0x1, 0x23, 0x29, 0x2F, 0x21, 0x6, 0x24, 0x23, 0xFF };
+u8 D_8009024C[7] = { 0x2, 0x12, 0x20, 0x24, 0x27, 0x23, 0xFF };
+u8 D_80090254[7] = { 0x2, 0x12, 0x19, 0x17, 0x4, 0x1B, 0xFF };
+u8 D_8009025C[7] = { 0x2A, 0x29, 0x2F, 0x28, 0x13, 0x22, 0xFF };
+u8 D_80090264[8] = { 0x14, 0x13, 0xC, 0x19, 0x4, 0x20, 0x17, 0xFF };
+u8 D_8009026C[3] = { 0x24, 0x2D, 0xFF };
+u8 D_80090270[9] = { 0x1D, 0x1C, 0xB, 0x2, 0x12, 0x20, 0x6, 0x24, 0xFF };
+char *D_8009027C[15] = {
+    (char *) D_800901FC, (char *) D_80090204, (char *) D_8009020C, (char *) D_80090210, (char *) D_80090218,
+    (char *) D_80090224, (char *) D_8009022C, (char *) D_80090238, (char *) D_80090240, (char *) D_8009024C,
+    (char *) D_80090254, (char *) D_8009025C, (char *) D_80090264, (char *) D_8009026C, (char *) D_80090270,
+};
+#endif
+u32 D_800902B8[27] = {
+    0x3858800, 0x3854816, 0x384882C, 0x3858842, 0x3848858, 0x3858000, 0x3858016, 0x785402C, 0x3830042,
+    0x383086E, 0x2785004E, 0x10BC2000, 0x386D05C, 0x24C4A028, 0x3855800, 0x3A5AB80, 0x7A56C16, 0x3859816,
+    0x384982C, 0x784C062, 0x7855000, 0x3859016, 0x386902C, 0x7855046, 0x7A56C2C, 0xBDE010, 0xF8FEDC2,
+};
+u32 D_80090324[10] = {
+    0x4FEE080, 0xF4609C, 0x8F75000, 0x8F720AE, 0x4F720E4, 0xCF6A0CA, 0x4FE901E, 0x4F69038, 0x8FF1052, 0xF68000,
+};
+u32 D_8009034C[28] = {
+    0xC914, 0x2A091A, 0x96C814, 0x142A089A, 0x1096C914, 0x262A061A, 0x60C91A, 0x342A091A, 0x582A041A,
+    0x74000521, 0x462A089A, 0x602A041A, 0x3600CC14, 0x4E00C914, 0x2000CA14, 0x1460C91A, 0x2860C91A, 0x1400C594,
+    0x688AC614, 0x682A061A, 0x6000C914, 0x4E60C914, 0x6260CC14, 0x2296C914, 0x3C60C89A, 0x3496C914, 0x4E896C0C,
+    0x4EA36C0C,
+};
+#if VERSION_EU
+char D_800921E8_eu[2] = "0";
+#endif
+s32 D_800903BC = 1;
+s32 D_800903C0 = BY_VERSION(1, 5);
+s32 D_800903C4 = 1;
+u8 D_800903C8[8][12] = {
+    { 7, 0x11, 3, 0x14, 5, 0x10, 0x12, 6, 8, 0x19, 0xA, 0x1B },
+    { 1, 0x11, 3, 0x14, 5, 0x10, 0x16, 6, 8, 0x19, 0xA, 0x1B },
+    { 7, 0x11, 3, 0x14, 5, 0x10, 0x12, 6, 0xB, 0x19, 0xA, 0x18 },
+    { 7, 0x18, 3, 0x14, 5, 0x10, 0x12, 9, 0xB, 0x11, 0xA, 0x16 },
+    { 7, 0x11, 3, 0x14, 5, 0x10, 0x12, 8, 9, 0x1A, 6, 0x1B },
+    { 1, 0x12, 3, 0x14, 5, 0x10, 0x16, 7, 8, 0x19, 0xA, 0x1B },
+    { 1, 0x12, 3, 0x14, 5, 0x10, 0x16, 7, 8, 0x19, 0xA, 0x1B },
+    { 0, 0x11, 3, 0x14, 5, 0x10, 0x10, 6, 0xA, 0x19, 0xB, 0x18 },
+};
+u16 D_80090428[16] = {
+    0x100, 0x400, 0x10, 0x80, 0x20, 0x40, 0x200, 0x800, 0x1000, 0x8000, 0x2000, 0x4000, 0, 0, 0, 0,
+};
+s32 D_80090448[5] = { 4000, 5000, 3500, 2500, 5000 };
+UnkStruct_8009045C D_8009045C = { 1, 0, 0, 0, 3800, 80, 0, 0, 0, 0 };
+s32 D_80090480 = 0;
+RECT D_80090484[2] = {
+    { 80, 50, 208, SCREEN_HEIGHT - 100 },
+    { 80, 306, 208, SCREEN_HEIGHT - 100 },
+};
+RECT D_80090494[2] = {
+    { 0, 0, 368, SCREEN_HEIGHT },
+    { 0, 256, 368, SCREEN_HEIGHT },
+};
+s32 D_800904A4 = 0;
+MenuName D_800904A8[8] = {
+    { 0x0, 0, NULL },
+    { 0x200, 0, NULL },
+    { 0x400, 0, NULL },
+    { 0x600, 0, NULL },
+    { 0x800, 0, NULL },
+    { 0xA00, 0, NULL },
+    { 0xC00, 0, NULL },
+    { 0xE00, 0, NULL },
+};
+MenuName D_800904E8[8] = {
+    { 0x0, 0, NULL },
+    { 0x8200, 0, NULL },
+    { 0x8400, 0, NULL },
+    { 0x600, 0, NULL },
+    { 0x800, 0, NULL },
+    { 0xA00, 0, NULL },
+    { 0xC00, 0, NULL },
+    { 0xE00, 0, NULL },
+};
+HighScore D_80090528[8] = {
+    { 10000, "RAT" },
+    { 7000, "PD" },
+    { 6000, "IRA" },
+    { 5000, "NIK" },
+    { 4000, "PAT" },
+    { 3000, "" },
+    { 2000, "" },
+    { 1000, "" },
+};
+UnkStruct_80090568 D_80090568[14] = {
+    { 0, NULL },
+    { 1000, NULL },
+    { 5000, NULL },
+    { BY_VERSION(10000, 15000), NULL },
+    { BY_VERSION(15000, 40000), NULL },
+    { BY_VERSION(30000, 80000), NULL },
+    { BY_VERSION(50000, 100000), NULL },
+    { BY_VERSION(100000, 200000), NULL },
+    { BY_VERSION(150000, 400000), NULL },
+    { BY_VERSION(200000, 700000), NULL },
+    { BY_VERSION(300000, 1000000), NULL },
+    { BY_VERSION(500000, 1500000), NULL },
+    { BY_VERSION(800000, 2000000), NULL },
+    { BY_VERSION(1000000, 3000000), NULL },
+};
+char D_800905D8[9] = "%d:%s;%s";
+MenuName D_800905E4[8] = {
+    { 0x0, 0, NULL },
+    { 0x200, 0, NULL },
+    { 0x400, 0, NULL },
+    { 0x600, 0, NULL },
+    { 0x800, 0, NULL },
+    { 0xA00, 0, NULL },
+    { 0xC00, 0, NULL },
+    { 0xE00, 0, NULL },
+};
+UnkStruct_80090624 D_80090624 = { 0 };
+TextStyle D_80090638 = { FROM_MIDDLE(80), 0, 0x2026, 0xA0FF };
+TextStyle D_80090648[3] = {
+    { FROM_MIDDLE(-58), 0, 0x2020, 0xA0A0 },
+    { FROM_MIDDLE(-38), 0, 0x2020, 0xA0A0 },
+    { FROM_MIDDLE(-18), 0, 0x2020, 0xA0A0 },
+};
+TextStyle D_80090678 = { FROM_MIDDLE(-80), 0, 0x101030, 0x5050FF };
+TextStyle D_80090688 = { FROM_MIDDLE(-80), 0, 0x301010, 0xFF5050 };
+TextStyle D_80090698 = { FROM_MIDDLE(-60), 0, 0x404040, 0xA0A0A0 };
+TextStyle D_800906A8[2] = {
+    { FROM_MIDDLE(-80), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(-80), 0, 0x301010, 0xFF5050 },
+};
+TextStyle D_800906C8[2] = {
+    { FROM_MIDDLE(-60), 0, 0x202020, 0xA0A0A0 },
+    { FROM_MIDDLE(-60), 0, 0x202020, 0xA0A0A0 },
+};
+TextStyle D_800906E8[4] = {
+    { FROM_MIDDLE(64), 0, 0x101040, 0x5050FF },
+    { FROM_MIDDLE(64), 0, 0x401010, 0xFF5050 },
+    { FROM_MIDDLE(-95), 0, 0x101040, 0x5050FF },
+    { FROM_MIDDLE(80), 0, 0x401010, 0xFF5050 },
+};
+TextStyle D_80090728 = { FROM_MIDDLE(-78), 0, 0x401010, 0xFF7070 };
+TextStyle D_80090738 = { 38, 0, 0x2020, 0xA0A0 };
+TextStyle D_80090748 = { FROM_BOTTOM(39), 0, 0x1030, 0x50FF };
+TextStyle D_80090758 = { 56, 0, 0x1830, 0x20A0FF };
+TextStyle D_80090768 = { FROM_BOTTOM(38), 0, 0x102010, 0x50A050 };
+TextStyle D_80090778 = { FROM_BOTTOM(70), 0, 0x301010, 0xFF5050 };
+TextStyle D_80090788 = { FROM_MIDDLE(-90), 0, 0x301010, 0xFF5050 };
+TextStyle D_80090798 = { FROM_MIDDLE(-90), 0, 0x101030, 0x5050FF };
+TextStyle D_800907A8 = { FROM_BOTTOM(70), 0, 0x101030, 0x5050FF };
+TextStyle D_800907B8 = { FROM_BOTTOM(52), 0, 0x301010, 0xFF5050 };
+TextStyle D_800907C8 = { FROM_BOTTOM(52), 0, 0x101030, 0x5050FF };
+TextStyle D_800907D8 = { FROM_MIDDLE(-16), 24, 0x101030, 0x5050FF };
+TextStyle D_800907E8 = { FROM_MIDDLE(0), -24, 0x301010, 0xFF5050 };
+TextItem D_800907F8[2] = {
+    { 0x1, 0, { NULL } },
+    { 0x0, 0, { NULL } },
+};
+#if VERSION_EU
+TextStyle D_80092638_eu[2] = {
+    { 80, -56, 0x121820, 0x6090E0 },
+    { 80, 200, 0x121820, 0x6090E0 },
+};
+TextStyle D_80092658_eu[2] = {
+    { 110, -56, 0x121820, 0x6090E0 },
+    { 110, 200, 0x121820, 0x6090E0 },
+};
+TextStyle D_80092678_eu[2] = {
+    { 208, -56, 0x121820, 0x6090E0 },
+    { 208, 200, 0x121820, 0x6090E0 },
+};
+#endif
+TextStyle D_80090808 = { FROM_MIDDLE(-40), 0, 0x202020, 0xFFFFFF };
+TextStyle D_80090818 = { FROM_MIDDLE(12), 0, 0x1530, 0x80E0 };
+TextStyle D_80090828 = { FROM_MIDDLE(-8), 0, 0x1530, 0x80FF };
+TextStyle D_80090838 = { FROM_MIDDLE(-28), 0, 0x301515, 0xE08080 };
+TextStyle D_80090848 = { FROM_MIDDLE(12), 0, 0x301515, 0xE08080 };
+TextStyle D_80090858 = { FROM_MIDDLE(32), 0, 0x301530, 0xE080E0 };
+TextStyle D_80090868 = { FROM_MIDDLE(-80), 0, 0x202020, 0xFFFFFF };
+#if VERSION_EU
+TextStyle D_80092708_eu = { 100, 0, 0x301530, 0xE080E0 };
+#endif
+TextStyle D_80090878 = { FROM_MIDDLE(-40), 0, 0x101020, 0x6090E0 };
+TextStyle D_80090888 = { FROM_MIDDLE(-40), 0, 0x101020, 0x6090E0 };
+TextStyle D_80090898 = { FROM_BOTTOM(32), 0, 0x20, 0xF0 };
+u8 D_800908A8[16] = { 0, 0, 0, 0, 3, 5, 6, 4, 1, 7, 2, 8, 9, 0xB, 0xC, 0xA };
+u8 D_800908B8[16] = { 0, 4, 5, 0xB, 0xA, 9, 8, 3, 1, 6, 2, 7, 0, 0, 0, 0 };
+s32 D_800908C8 = 0;
+u32 D_800908CC[3] = { 0x67, 0x8A, 0x8B };
+s32 D_800908D8 = 4;
+s32 D_800908DC = BY_VERSION(2, 20);
+TextStyle D_800908E0[2] = {
+    { FROM_MIDDLE(-88), 0, 0x102020, 0x509090 },
+    { BY_VERSION(22, 25), 0, 0x102020, 0x509090 },
+};
+TextStyle D_80090900 = { FROM_MIDDLE(-68), 0, 0x102020, 0x509090 };
+TextStyle D_80090910 = { FROM_MIDDLE(-18), 0, 0x102020, 0x509090 };
+TextStyle D_80090920[4] = {
+    { FROM_MIDDLE(47), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(47), 0, 0x301010, 0xFF5050 },
+    { FROM_MIDDLE(-13), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(7), 0, 0x301010, 0xFF5050 },
+};
+TextStyle D_80090960[4] = {
+    { FROM_MIDDLE(67), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(67), 0, 0x200808, 0xFF5050 },
+    { FROM_MIDDLE(-33), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(87), 0, 0x200808, 0xFF5050 },
+};
+TextStyle D_800909A0[4] = {
+    { FROM_MIDDLE(87), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(87), 0, 0x200808, 0xFF5050 },
+    { FROM_MIDDLE(-53), 0, 0x80820, 0x5050FF },
+    { FROM_MIDDLE(67), 0, 0x200808, 0xFF5050 },
+};
+char D_800909E0[11] = "X %d, Y %d";
+u8 D_800909EC[8] = { 2, 0x1E, 0x2E, 0, 0x3C, 0xB, 0x32, 0 };
+s32 D_800909F4[30] = {
+    0, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000,
+    80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000, 125000, 130000, 135000, 140000, 145000,
+};
+u8 D_80090A6C[24] = {
+    0, 0x2C, 0x2D, 0x2E, 0x53, 0x47, 0, 0x6C, 0x77, 0x19, 0x2F, 0x68, 0x5E, 0x35, 0x30, 0x5A, 0x7C, 0x5F, 0x57,
+    0x6E, 0x6F, 0, 0, 0,
+};
+#if VERSION_US
+char D_80090A84[7] = "INSECT";
+char D_80090A8C[6] = "KILLS";
+char D_80090A94[6] = "BONUS";
+#endif
+char D_80090A9C[21] = "--------------------";
+char D_80090AB4[3] = "%d";
+#if VERSION_US
+char D_80090AB8[10] = "BONUS- %d";
+#endif
+char D_80090AC4[4] = "---";
+TextStyle D_80090AC8[2] = {
+    { FROM_MIDDLE(54), 0, 0x101030, 0x5050FF },
+    { FROM_MIDDLE(54), 0, 0x301010, 0xFF5050 },
+};
+TextStyle D_80090AE8 = { FROM_MIDDLE(-88), 0, 0x203030, 0x509090 };
+TextStyle D_80090AF8 = { FROM_MIDDLE(72), 0, 0x203030, 0x509090 };
+u8 D_80090B08[33] = "ABCDEFG.HIJKLMN.OPQRSTU.VWXYZ...";
+u8 D_80090B2C[8] = { 0x3C, 0x4C, 0x35, 0x26, 0x4C, 0, 0, 0 };
+u8 D_80090B34[8] = { 0x3F, 0x32, 0x45, 0x4C, 0x4C, 0, 0, 0 };
+TextStyle D_80090B3C = { FROM_MIDDLE(50), -64, 0x101040, 0x5050FF };
+TextStyle D_80090B4C = { FROM_MIDDLE(67), -64, 0x202030, 0x7070A0 };
+u32 D_80090B5C = 0;
+u32 D_80090B60 = 0;
+u8 D_80090B64[4] = { 0x1F, 0xA, 4, 0x1F };
+s32 D_80090B68 = 0;
+char D_80090B6C[24] = "no bonus reset on death";
+char D_80090B84[4] = "...";
+char D_80090B88[5] = "%s [";
+u16 D_80090B90[36] = {
+    0, 0x10C, 0x110, 0x110, 0x410, 0x518, 0x61C, 0x118, 0x110, 0x110, 0x118, 0x11C, 0x21C, 0x320, 0x724, 0x82C,
+    0x110, 0x114, 0x518, 0x620, 0x18, 0x20, 0x724, 0x830, 0x114, 0x118, 0x51C, 0x624, 0x1C, 0x24, 0x728, 0x834,
+    0x21C, 0x324, 0x220, 0x328,
+};
+s32 D_80090BD8 = 0;
+#if VERSION_EU
+Score D_80092A58_eu = { 0 };
+#endif
+char *D_80090BDC[15] = { 0 };
+s32 D_80090C18 = 0; /* unused */
+UnkStruct_80090C1C D_80090C1C[2] = { 0 };
+s32 D_80090C3C[4] = { 0 }; /* unused */
+char *D_80090C4C[20] = { 0 }; /* texts that nothing here reads */
+s32 D_80090C9C[12] = { 0 }; /* unused */
+char *D_80090CCC[8] = { 0 };
+s32 D_80090CEC = 0;
+s32 D_80090CF0 = 0;
+char *D_80090CF4[5] = { 0 };
+char *D_80090D08[5] = { 0 };
+s32 D_80090D1C = 0; /* unused */
+SVECTOR D_80090D20[12] = {
+    { 250, 64, -237, 0 },
+    { 250, -13, -237, 0 },
+    { 252, -88, -59, 0 },
+    { 300, -88, -8, 0 },
+    { 204, -88, 0, 0 },
+    { 250, -88, 54, 0 },
+    { -255, 62, -237, 0 },
+    { -255, -13, -237, 0 },
+    { -251, -93, -72, 0 },
+    { -179, -93, 4, 0 },
+    { -323, -93, 2, 0 },
+    { -251, -93, 79, 0 },
+};
+s32 D_80090D80 = 0;
+s32 D_80090D84[2] = { 0 };
+u8 D_80090D8C[2][3] = { 0 };
+s32 D_80090D94 = 0;
+char *D_80090D98[12] = { 0 };
+char *D_80090DC8[12] = { 0 };

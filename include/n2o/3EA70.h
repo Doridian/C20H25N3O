@@ -153,58 +153,143 @@ void func_8006D3BC(GameState *state, s32 model, s32 model2);
 void func_8006D488(GameState *state);
 void func_8006D4B0(GameState *state);
 
-/* texts of the language file (func_8006F644) */
-extern char *D_800840D0;
-extern char *D_800840D4;
-extern char *D_8008410C;
-extern char *D_80084114;
-extern char *D_80084148;
+/* The texts, which the loader points into the language's file (4E944); one
+   array, declared without its size, which would change the code.
+   Its entries go by us's addresses, or eu's where only eu has them. */
+extern char *D_80084020[];
+#define D_8008404C D_80084020[11]
+#define D_80084054 D_80084020[13]
+#define D_80084058 D_80084020[14]
+#define D_8008405C D_80084020[15]
+#define D_80084060 D_80084020[16]
+#define D_80084064 D_80084020[17]
+#define D_80084068 D_80084020[18]
+#define D_8008406C D_80084020[19]
+#define D_80084070 D_80084020[20]
+#define D_80084074 D_80084020[21]
+#define D_80084078 D_80084020[22]
+#define D_8008407C D_80084020[23]
+#define D_80084080 D_80084020[24]
+#define D_80084084 D_80084020[25]
+#define D_80084088 D_80084020[26]
+#define D_80084090 D_80084020[28]
+#define D_80084094 D_80084020[29]
+#define D_80084098 D_80084020[30]
+#define D_8008409C D_80084020[31]
+#define D_800840A0 D_80084020[32]
+#define D_800840A4 D_80084020[33]
+#define D_800840A8 D_80084020[34]
+#define D_800840AC D_80084020[35]
+#define D_800840B0 D_80084020[36]
+#define D_800840B4 D_80084020[37]
+#define D_800840B8 D_80084020[38]
+#define D_800840BC D_80084020[39]
+#define D_800840C0 D_80084020[40]
+#define D_800840C4 D_80084020[41]
+#define D_800840C8 D_80084020[42]
+#define D_800840CC D_80084020[43]
+#define D_800840D0 D_80084020[44]
+#define D_800840D4 D_80084020[45]
+#define D_800840D8 D_80084020[46]
+#define D_800840DC D_80084020[47]
+#define D_800840E0 D_80084020[48]
+#define D_800840E4 D_80084020[49]
+#define D_800840E8 D_80084020[50]
+#define D_800840EC D_80084020[51]
+#define D_800840F0 D_80084020[52]
+#define D_800840F4 D_80084020[53]
+#define D_800840F8 D_80084020[54]
+#define D_800840FC D_80084020[55]
+#define D_80084100 D_80084020[56]
+#define D_80084104 D_80084020[57]
+#define D_80084108 D_80084020[58]
+#define D_8008410C D_80084020[59]
+#define D_80084110 D_80084020[60]
+#define D_80084114 D_80084020[61]
+#define D_80084118 D_80084020[62]
+#define D_8008411C D_80084020[63]
+#define D_80084120 D_80084020[64]
+#define D_80084124 D_80084020[65]
+#define D_80084128 D_80084020[66]
+#define D_8008412C D_80084020[67]
+#define D_80084134 D_80084020[BY_VERSION(69, 27)]
+#define D_80084138 D_80084020[70]
+#define D_8008413C D_80084020[71]
+#define D_80084140 D_80084020[72]
+#define D_80084144 (&D_80084020[73]) /* func_8003C390 takes [0] */
+#define D_80084148 D_80084020[74]
+#define D_8008414C D_80084020[75]
+#define D_80084150 D_80084020[76]
+#define D_80084154 D_80084020[77]
+#define D_80084158 D_80084020[78]
+#define D_8008415C D_80084020[79]
+#define D_80084160 D_80084020[80]
+#define D_80084168 D_80084020[BY_VERSION(82, 12)]
+#define D_80084170 (&D_80084020[BY_VERSION(84, 119)])
+#define D_80084180 D_80084020[BY_VERSION(88, 123)]
+#define D_80084184 D_80084020[BY_VERSION(89, 124)]
+#define D_80084188 D_80084020[BY_VERSION(90, 125)]
+#define D_8008418C D_80084020[BY_VERSION(91, 126)]
+#define D_80084190 D_80084020[BY_VERSION(92, 127)]
+#define D_80084194 D_80084020[BY_VERSION(93, 128)]
+#define D_80084198 D_80084020[BY_VERSION(94, 129)]
+#define D_800841A0 D_80084020[BY_VERSION(96, 131)]
+#define D_800841A4 D_80084020[BY_VERSION(97, 132)]
+#define D_800841A8 D_80084020[BY_VERSION(98, 133)]
+#define D_800841AC D_80084020[BY_VERSION(99, 134)]
+#define D_800841B0 D_80084020[BY_VERSION(100, 135)]
+#define D_800841B4 D_80084020[BY_VERSION(101, 136)]
+#define D_800841B8 D_80084020[BY_VERSION(102, 137)]
+#define D_800841BC D_80084020[BY_VERSION(103, 138)]
+#define D_800841C0 D_80084020[BY_VERSION(104, 139)]
+#define D_800841C4 (&D_80084020[BY_VERSION(105, 140)]) /* by difficulty; + 4 when the level begins */
+#define D_800841D0 D_80084020[BY_VERSION(108, 143)]
+#define D_800841E4 D_80084020[BY_VERSION(113, 148)]
+#define D_800841E8 D_80084020[BY_VERSION(114, 149)]
+#define D_800841EC D_80084020[BY_VERSION(115, 150)]
+#define D_800841F0 (&D_80084020[BY_VERSION(116, 151)])
+#define D_800841F8 D_80084020[BY_VERSION(118, 153)]
+#define D_800841FC D_80084020[BY_VERSION(119, 154)]
+#define D_80084200 D_80084020[BY_VERSION(120, 155)]
+#define D_80084204 D_80084020[BY_VERSION(121, 156)]
+#define D_80084208 D_80084020[BY_VERSION(122, 157)]
+#define D_8008420C D_80084020[BY_VERSION(123, 158)]
+#define D_80084210 D_80084020[BY_VERSION(124, 159)]
+#define D_80084214 (&D_80084020[BY_VERSION(125, 160)])
+#define D_80084220 D_80084020[BY_VERSION(128, 163)]
+#define D_80084224 (&D_80084020[BY_VERSION(129, 164)])
+#define D_80084230 (&D_80084020[BY_VERSION(132, 167)])
+#define D_8008423C (&D_80084020[BY_VERSION(135, 170)])
+#define D_80084248 D_80084020[BY_VERSION(138, 173)]
+#define D_8008424C (&D_80084020[BY_VERSION(139, 174)])
+#define D_80084258 (&D_80084020[BY_VERSION(142, 177)])
+#define D_80084264 D_80084020[BY_VERSION(145, 180)]
 #if VERSION_EU
-/* texts of func_8003F758 */
-extern char *D_80085AA4_eu; /* func_8003C544, func_8005FA04 */
-extern char *D_80085AA8_eu;
-extern char *D_80085AAC_eu;
-extern char *D_80085AB0_eu;
-extern char *D_80085AB4_eu;
-extern char *D_80085AB8_eu;
-extern char *D_80085ABC_eu;
-/* the text at a level's start (func_8003C544) */
-typedef struct LevelTexts {
-    char *format;
-    char *names[15];
-} LevelTexts;
-SIZE_CHECK(LevelTexts, 0x40);
-extern LevelTexts D_80085AC0_eu;
+#define D_80085A70_eu D_80084020[68]
+#define D_80085A74_eu D_80084020[69]
+#define D_80085AA4_eu D_80084020[81] /* func_8003C544, func_8005FA04 */
+#define D_80085AA8_eu D_80084020[82]
+#define D_80085AAC_eu D_80084020[83]
+#define D_80085AB0_eu D_80084020[84]
+#define D_80085AB4_eu D_80084020[85]
+#define D_80085AB8_eu D_80084020[86]
+#define D_80085ABC_eu D_80084020[87]
+#define D_80085B00_eu (&D_80084020[104]) /* the texts of func_80063A00_eu */
+#define D_80085B1C_eu (&D_80084020[111]) /* func_80063E58's texts: the heads of its columns, the total */
+#define D_80085B2C_eu D_80084020[115] /* a text of func_8005FA04, before D_80085AA4_eu */
+#define D_80085B30_eu D_80084020[116]
+#define D_80085B34_eu D_80084020[117]
+#define D_80085B38_eu D_80084020[118]
+#define D_80085AC0_eu D_80084020[88] /* the text at a level's start, */
+#define D_80085AC4_eu (&D_80084020[89]) /* and the levels' names in it (func_8003C544) */
+#else
+#define D_80084050 D_80084020[12]
+#define D_8008408C D_80084020[27]
+#define D_80084130 D_80084020[68]
+#define D_80084164 D_80084020[81]
+#define D_8008416C D_80084020[83]
 #endif
-extern char *D_8008414C;
-extern char *D_80084150;
-extern char *D_80084154;
-extern char *D_80084158;
-extern char *D_8008415C;
-extern char *D_80084160;
-extern char *D_80084170[4];
-extern char *D_80084180;
-extern char *D_80084184;
-extern char *D_80084188;
-extern char *D_8008418C;
-extern char *D_80084190;
-extern char *D_80084194;
-extern char *D_800841A0;
-extern char *D_800841A4;
-extern char *D_800841A8;
-extern char *D_800841AC;
-extern char *D_800841B0;
-extern char *D_800841B4;
-extern char *D_800841B8;
-extern char *D_800841BC;
-extern char *D_800841C0;
-extern char *D_800841E4;
-extern char *D_800841EC;
-extern char *D_800841F0[2];
-extern char *D_800841FC;
-extern char *D_80084200;
-extern char *D_800841E8;
-extern char *D_8008423C[3];
+
 extern s32 D_800903C0;
 extern u8 D_80090404[]; /* 0x18; without its size, or GCC takes the second half's address anew (func_8006761C) */
 extern HighScore D_80090528[8];
