@@ -134,6 +134,7 @@ extern u16 D_8008EB6C;  /* the language of the texts (func_8006F644) */
 extern TextItem D_8008EA40[2];
 extern u32 D_8008EA50[32];
 extern u32 D_8008EC7C;  /* not 0: func_800282E8's buttons light up */
+extern u32 D_8008EC88;
 
 /* the fonts, by character: its glyph, 0: none; */
 extern const u8 D_8008AB10[0x100];

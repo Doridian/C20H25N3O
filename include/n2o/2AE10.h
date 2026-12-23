@@ -25,6 +25,7 @@ void func_8004D038(void);
 #if VERSION_EU
 void func_8004D12C(void);
 #endif
+void func_8004D1C0(s32 a0);
 void func_8004D2EC(Object *object);
 void func_8004D384(GameState *state);
 void func_8004D72C(GameState *state, s32 sound, Object *object);

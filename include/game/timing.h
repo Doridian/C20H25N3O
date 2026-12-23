@@ -13,6 +13,13 @@
 #define PER_FRAME(n) (n)
 #endif
 
+/* a time in frames */
+#if VERSION_EU
+#define SECONDS(n) ((n) * 50)
+#else
+#define SECONDS(n) ((n) * 60)
+#endif
+
 /* a time in frames, us's number given: eu's 50 a second take 5/6 of it (many
    timers are PER_FRAME() in eu instead: they last longer there) */
 #if VERSION_EU
