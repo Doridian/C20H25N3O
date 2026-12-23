@@ -59,14 +59,23 @@ CUTS = {
                      "a cut in 80058718-8005AF88"),
     ),
 }[PROG]
-# Where the other version has data at the start of an object's section that us
-# doesn't have, which the mapping (map_objects) can't show:
-# {(version, object): {section: start}}.
+# Where an object's part of a section starts, when the evidence misses it (it
+# is data that the C shows to be the object's: nothing in its text refers to
+# it), or when only the other version has it, which the mapping (map_objects)
+# can't show: {(version, object): {section: start}}.
 STARTS = {
     "new": {
         # eu's language menu (docs/LAYOUT.md, "Versions"): what these hold is
         # only used from 1E54's functions
         ("eu", "1E54"): {"data": 0x80034770, "rdata": 0x8004BB60, "bss": 0x8004C59C},
+    },
+    "n2o": {
+        # 80091198 follows 656C's last (D_80091194), and only C7F0 uses it (8002FA80)
+        ("us", "C7F0"): {"sbss": 0x80091198},
+        ("eu", "C7F0"): {"sbss": 0x80093028},
+        # two lists of D_8008F2A4's, past the end of D_8007ED1C's 64 objects
+        ("us", "146A4"): {"data": 0x8007F51C},
+        ("eu", "146A4"): {"data": 0x80080E40},
     },
 }.get(PROG, {})
 # Objects of handwritten code, by their first function in us: why.
@@ -1149,6 +1158,8 @@ def main():
         sys.exit(msg)
     us = Image("us")
     us_objs, ev = find_objects(us, explain)
+    for o in us_objs:
+        o.starts.update(STARTS.get(("us", o.name), {}))
     if explain is not None:
         print("\n".join(explain))
         print(render("us", us, us_objs), end="")

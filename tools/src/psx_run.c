@@ -77,6 +77,16 @@
  * (tools/pcsx_spulog.patch) is $PSX_RUN_SPULOG_CALLS's too: one or the other.
  * Needs the core built by tools/get_psx_core.sh (tools/pcsx_gpulog.patch).
  *
+ * With $PSX_RUN_ENTRIES set to a file and $PSX_RUN_ENTRY_LIST to a file of
+ * lines ADDR W0 W1 W2 W3 (hex: a function and its first four instructions,
+ * so that another program at the same address isn't taken for it), it writes
+ * the machine's state at some of each function's entries, for
+ * tools/equiv.py: the first two, then each time a third more of them have
+ * passed.  A record is a header (struct entry), the registers r0-r31, lo,
+ * hi, the GTE's 64, the scratchpad (1 KiB) and the 4 KiB pages of main RAM
+ * that changed since the record before (all, in the first), each after its
+ * number.  The interpreter's hook again: not with the recorders above.
+ *
  * With $PSX_RUN_SPULOG set to a file, it records what the SPU is fed from
  * the first frame to the last, for an SPU's replay test,
  * the core's SPU set to Gaussian
@@ -221,6 +231,8 @@ static void core_log(enum retro_log_level level, const char *fmt, ...) {
     va_end(ap);
 }
 
+static const uint8_t *scratchpad; /* the core's (its memory map) */
+
 static bool environment(unsigned cmd, void *data) {
     switch (cmd) {
     case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
@@ -263,11 +275,88 @@ static bool environment(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
     case RETRO_ENVIRONMENT_SET_GEOMETRY:
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
-    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS:
         return true;
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS: {
+        const struct retro_memory_map *m = data;
+        for (unsigned i = 0; i < m->num_descriptors; i++)
+            if (m->descriptors[i].start == 0x1F800000)
+                scratchpad = m->descriptors[i].ptr;
+        return true;
+    }
     default:
         return false;
     }
+}
+
+/* ---- $PSX_RUN_ENTRIES: the state at functions' entries ---- */
+#define ENTRY_MAX 1024
+struct entry {
+    uint32_t magic, addr, frame, ordinal, pages;
+};
+static struct {
+    uint32_t addr, code[4], count, next;
+} entries[ENTRY_MAX];
+static int nentries;
+static uint32_t entry_map[0x200000 / 4 / 32];
+static FILE *entry_out;
+static const uint8_t *entry_ram;
+static uint8_t *entry_last;
+static unsigned entry_frame;
+
+static void entry_write(const void *p, size_t n) {
+    if (fwrite(p, 1, n, entry_out) != n)
+        die("$PSX_RUN_ENTRIES: %s", strerror(errno));
+}
+
+static void entry_hook(unsigned int pc, unsigned int cycle, const unsigned int *gpr) {
+    uint32_t i = (pc & 0x1FFFFF) >> 2;
+    (void)cycle;
+    if (!(entry_map[i >> 5] >> (i & 31) & 1))
+        return;
+    int e = 0;
+    while (e < nentries && entries[e].addr != pc)
+        e++;
+    if (e == nentries || memcmp(entry_ram + (pc & 0x1FFFFF), entries[e].code, 16))
+        return;
+    if (++entries[e].count < entries[e].next)
+        return;
+    entries[e].next = entries[e].count + 1 + entries[e].count / 3;
+    struct entry h = {0x52544E45, pc, entry_frame, entries[e].count, 0};
+    static uint8_t changed[512];
+    for (int p = 0; p < 512; p++)
+        h.pages += changed[p] = !entry_last || memcmp(entry_last + p * 4096, entry_ram + p * 4096, 4096) != 0;
+    if (!entry_last)
+        entry_last = malloc(0x200000);
+    entry_write(&h, sizeof h);
+    entry_write(gpr, 34 * 4);
+    entry_write(gpr + 34 + 32, 64 * 4); /* (psxRegisters: GPR, CP0, then the GTE's) */
+    entry_write(scratchpad, 1024);
+    for (uint32_t p = 0; p < 512; p++)
+        if (changed[p]) {
+            memcpy(entry_last + p * 4096, entry_ram + p * 4096, 4096);
+            entry_write(&p, 4);
+            entry_write(entry_last + p * 4096, 4096);
+        }
+}
+
+static void read_entry_list(const char *path) {
+    FILE *f = fopen(path, "r");
+    char line[256];
+    if (!f)
+        die("%s: %s", path, strerror(errno));
+    while (fgets(line, sizeof line, f)) {
+        uint32_t a, w[4];
+        if (sscanf(line, "%x %x %x %x %x", &a, w, w + 1, w + 2, w + 3) != 5)
+            continue;
+        if (nentries == ENTRY_MAX)
+            die("%s: too many functions", path);
+        entries[nentries].addr = a;
+        entries[nentries].next = 1;
+        memcpy(entries[nentries++].code, w, 16);
+        uint32_t i = (a & 0x1FFFFF) >> 2;
+        entry_map[i >> 5] |= 1u << (i & 31);
+    }
+    fclose(f);
 }
 
 static void video_refresh(const void *data, unsigned w, unsigned h, size_t pitch) {
@@ -1032,6 +1121,28 @@ int main(int argc, char **argv) {
         /* all of RAM and the BIOS's ROM */
         p_set_pc_hook(cycles_hook, 0x00000000u, 0xFFFFFFFFu);
     }
+    const char *entries_path = getenv("PSX_RUN_ENTRIES");
+    if (entries_path && *entries_path) {
+        const char *list = getenv("PSX_RUN_ENTRY_LIST");
+        if (!list || !*list)
+            die("$PSX_RUN_ENTRIES needs $PSX_RUN_ENTRY_LIST");
+        if ((cyc_path && *cyc_path) || getenv("PSX_RUN_TRACE") || getenv("PSX_RUN_SPULOG_CALLS"))
+            die("$PSX_RUN_ENTRIES: the core has one interpreter hook");
+        read_entry_list(list);
+        void (*p_set_pc_hook)(void (*)(unsigned int, unsigned int, const unsigned int *), unsigned int,
+                              unsigned int) =
+            (void (*)(void (*)(unsigned int, unsigned int, const unsigned int *), unsigned int, unsigned int))dlsym(
+                core, "srcheck_set_pc_hook");
+        if (!p_set_pc_hook)
+            die("%s: no PC hook (not built by tools/get_psx_core.sh?)", core_path);
+        if (!scratchpad)
+            die("%s: no scratchpad in its memory map", core_path);
+        entry_out = fopen(entries_path, "wb");
+        if (!entry_out)
+            die("%s: %s", entries_path, strerror(errno));
+        entry_ram = p_retro_get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+        p_set_pc_hook(entry_hook, 0x80000000u, 0x200000u);
+    }
     const char *trace_path = getenv("PSX_RUN_TRACE");
     if (trace_path && *trace_path) {
         const char *hooks_path = getenv("PSX_RUN_HOOKS");
@@ -1201,7 +1312,7 @@ int main(int argc, char **argv) {
     for (frame = 1; next < nframes || (ram_at_hook >= 0 && ram_at_next < ram_at_n); frame++) {
         if (next == nframes && frame > frames[nframes - 1] + ram_at_wait)
             die("$PSX_RUN_RAM_AT: no entry of %s in %u frames past the last", hooks[ram_at_hook].name, ram_at_wait);
-        trace_frame = frame;
+        trace_frame = entry_frame = frame;
         while (step < nsteps && steps[step].frame <= frame)
             step++;
         if (step) {
@@ -1272,6 +1383,8 @@ int main(int argc, char **argv) {
     }
     if (trace)
         poll_flush();
+    if (entry_out && fclose(entry_out))
+        die("$PSX_RUN_ENTRIES: %s", strerror(errno));
     if (trace && fclose(trace))
         die("%s: write failed", trace_path);
     if (gpulog && fclose(gpulog))

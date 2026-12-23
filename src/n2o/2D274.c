@@ -2760,8 +2760,8 @@ found:
    between them.  nextPoints and points: the rings behind and ahead of the
    object, distance: where it is between them (of 0x200) */
 #ifdef NON_MATCHING
-/* 421 differing words (us 421, eu 421): registers and the frame */
-u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s16 distance) {
+/* 416 differing words (us 416, eu 416): registers and the frame */
+u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s32 distance) {
     PrimFT4 *p = (PrimFT4 *) prim;
     s32 side;
     s32 time;

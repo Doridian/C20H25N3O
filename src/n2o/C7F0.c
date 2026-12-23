@@ -10,42 +10,142 @@
 #include "n2o/2AE10.h"
 #include "n2o/C7F0.h"
 
-extern UnkStruct_8008ED64 D_8008ED64[8];
-extern s16 D_8008ED94[0x10];
-extern Object *D_8008EEE8[4];
-extern u8 *D_8008EEF8[30];
-extern Object D_8007ED1C[4 * 16];
-extern u16 D_8008EEB8[4];
-s32 D_8008EED8;
-u16 D_8008EEDC;
-u16 D_8008EEDE;
-u16 D_8008EEE0;
-s32 D_8008EEE4;
-s32 D_8009119C;
-s32 D_8008EED4;
-s32 D_8008EFB8;
-s32 D_800911A0;
-s32 D_800911A4;
-extern u16 D_8008EEC0[2]; /* by player: frames the laser button is held */
-s32 D_8008EEC4;
-s32 D_80091198;
-u16 D_800911A8;
-extern u16 D_8008ED8C[3];
-extern u16 D_8008EEC8[6];
-s32 D_8008EFBC;
-s16 D_8008EE08[6];
-s16 D_8008EE7C[8];
-extern s32 D_8008EDB4[3]; /* models */
-extern s16 D_8008EE6C[8];
-extern u8 D_8008EDC0[24];
-extern u8 D_8008EDD8[24];
-extern u8 D_8008EDF0[24];
-extern u8 D_8008EE14[24];
-extern u8 D_8008EE2C[64];
-extern s32 D_8008EE8C[3];
-extern s32 D_8008EE98[4];
-extern s32 D_8008EEA8[4];
-extern s32 D_8007EC1C[64]; /* a vertex's number, and then its z and y */
+/* a vertex's number, and then its z and y too (func_80034D54) */
+s32 D_8007EC1C[64] = {
+    166, 167, 151, 152, 105, 104, 63, 64,
+    138, 136, 175, 172, 56, 57, 95, 97,
+    132, 133, 177, 178, 51, 50, 90, 93,
+    193, 155, 161, 162, 67, 65, 109, 107,
+    115, 116, 185, 184, 79, 77, 80, 81,
+    147, 146, 168, 169, 58, 59, 100, 101,
+    122, 124, 181, 182, 48, 49, 87, 85,
+    191, 190, 159, 156, 68, 75, 114, 112
+};
+Object D_8007ED1C[4 * 16] = { 0 }; /* effects that follow a shot, 16 for each (func_80036584) */
+
+UnkStruct_8008ED64 D_8008ED64[10] = { { 0, 0 }, { 300, 600 }, { -300, 600 }, { 600, 1200 }, { -600, 1200 } };
+s16 D_8008ED8C[3] = { 0, PER_FRAME(-45), PER_FRAME(45) };
+s16 D_8008ED94[0x10] = { 58, 114, 166, 212, 249, 277, 294, 300, 294, 277, 249, 212, 166, 114, 58, 0 };
+s32 D_8008EDB4[3] = { 4, 8, 9 }; /* models */
+/* the numbers of vertices, and places for them (func_80034DD4 to func_800352B0) */
+u8 D_8008EDC0[24] = {
+    49, 45, 36, 44, 65, 64, 54, 61, 63, 74, 62, 75,
+    79, 76, 77, 78, 70, 67, 69, 68, 56, 55, 57, 58
+};
+u8 D_8008EDD8[24] = {
+    26, 25, 17, 18, 51, 50, 43, 49, 9, 8, 7, 10,
+    58, 61, 59, 60, 68, 71, 69, 70, 80, 81, 79, 78
+};
+u8 D_8008EDF0[24] = {
+    51, 52, 53, 54, 63, 64, 65, 66, 57, 56, 55, 58,
+    45, 48, 46, 47, 42, 39, 40, 41, 33, 34, 35, 36
+};
+s16 D_8008EE08[6] = { -121, -175, -59, -110, 58, 115 };
+u8 D_8008EE14[24] = {
+    32, 33, 29, 52, 53, 49, 47, 48, 44, 37, 38, 34,
+    27, 28, 24, 57, 58, 54, 42, 43, 39, 62, 63, 59
+};
+u8 D_8008EE2C[64] = {
+    162, 161, 193, 155, 107, 109, 65, 67, 178, 132, 177, 133, 90, 50, 51, 93,
+    175, 136, 172, 138, 97, 95, 56, 57, 166, 151, 167, 152, 104, 105, 63, 64,
+    191, 190, 159, 156, 114, 68, 112, 75, 124, 181, 122, 182, 85, 48, 87, 49,
+    147, 168, 146, 169, 100, 101, 58, 59, 116, 115, 184, 185, 80, 79, 81, 77
+};
+s16 D_8008EE6C[8] = { -137, -299, -38, -81, 39, 147, 141, 303 };
+s16 D_8008EE7C[8] = { -134, -296, -49, -136, 46, 145, 143, 311 };
+s32 D_8008EE8C[3] = { -70, -26, 26 };
+s32 D_8008EE98[4] = { -45, -10, 15, 49 };
+s32 D_8008EEA8[4] = { -45, -10, 15, 89 };
+u16 D_8008EEB8[4] = { 11, 12, 11, 13 };
+u16 D_8008EEC0[2] = { 0 }; /* by player: frames the laser button is held */
+s32 D_8008EEC4 = 0;
+s16 D_8008EEC8[6] = { 0, -120, -240, 0, 120, 240 };
+s32 D_8008EED4 = 0;
+s32 D_8008EED8 = 0;
+u16 D_8008EEDC = 0;
+u16 D_8008EEDE = 0;
+u16 D_8008EEE0 = 0;
+s32 D_8008EEE4 = 0;
+Object *D_8008EEE8[4] = { NULL };
+extern u8 D_8008EFC0[16];
+extern u8 D_8008EFD0[16];
+extern u8 D_8008EFE0[16];
+extern u8 D_8008EFF0[16];
+extern u8 D_8008F000[16];
+extern u8 D_8008F010[16];
+extern u8 D_8008F020[16];
+extern u8 D_8008F030[16];
+extern u8 D_8008F040[16];
+extern u8 D_8008F050[16];
+extern u8 D_8008F060[16];
+extern u8 D_8008F070[16];
+extern u8 D_8008F080[16];
+extern u8 D_8008F090[16];
+extern u8 D_8008F0A0[16];
+extern u8 D_8008F0B0[16];
+extern u8 D_8008F0C0[16];
+extern u8 D_8008F0D0[16];
+extern u8 D_8008F0E0[16];
+extern u8 D_8008F0F0[16];
+extern u8 D_8008F100[16];
+extern u8 D_8008F110[16];
+extern u8 D_8008F120[16];
+extern u8 D_8008F130[16];
+extern u8 D_8008F140[16];
+extern u8 D_8008F150[16];
+extern u8 D_8008F160[16];
+extern u8 D_8008F170[16];
+extern u8 D_8008F180[16];
+extern u8 D_8008F190[16];
+/* the kinds of a wave, 16 for each (func_80031FC8) */
+u8 *D_8008EEF8[30] = {
+    D_8008EFC0, D_8008EFD0, D_8008EFE0, D_8008EFF0, D_8008F000,
+    D_8008F010, D_8008F020, D_8008F030, D_8008F040, D_8008F050,
+    D_8008F060, D_8008F070, D_8008F080, D_8008F090, D_8008F0A0,
+    D_8008F0B0, D_8008F0C0, D_8008F0D0, D_8008F0E0, D_8008F0F0,
+    D_8008F100, D_8008F110, D_8008F120, D_8008F130, D_8008F140,
+    D_8008F150, D_8008F160, D_8008F170, D_8008F180, D_8008F190
+};
+RingPointWord D_8008EF70[RING_POINTS] = { 0 }; /* the outline that moves, before it does */
+s32 D_8008EFB0[2] = { 0 }; /* not used */
+s32 D_8008EFB8 = 0;
+s32 D_8008EFBC = 0;
+u8 D_8008EFC0[16] = { 0 };
+u8 D_8008EFD0[16] = { 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 };
+u8 D_8008EFE0[16] = { 2, 0, 1, 0, 2, 2, 0, 1, 1, 2, 2, 1, 0, 2, 0, 1 };
+u8 D_8008EFF0[16] = { 5, 0, 1, 2, 5, 1, 2, 5, 0, 1, 2, 5, 0, 1, 2, 5 };
+u8 D_8008F000[16] = { 6, 1, 2, 6, 5, 5, 2, 6, 5, 1, 2, 6, 0, 1, 5, 6 };
+u8 D_8008F010[16] = { 13, 1, 2, 6, 13, 2, 6, 13, 13, 5, 5, 0, 1, 2, 6, 5 };
+u8 D_8008F020[16] = { 17, 13, 2, 17, 13, 17, 2, 6, 5, 17, 5, 0, 1, 2, 6, 5 };
+u8 D_8008F030[16] = { 4, 17, 2, 17, 4, 2, 4, 13, 5, 17, 5, 0, 1, 1, 6, 5 };
+u8 D_8008F040[16] = { 16, 0, 4, 0, 16, 2, 2, 16, 5, 2, 5, 16, 1, 1, 4, 13 };
+u8 D_8008F050[16] = { 7, 17, 4, 7, 1, 2, 2, 4, 5, 17, 5, 7, 13, 1, 7, 6 };
+u8 D_8008F060[16] = { 3, 17, 4, 3, 16, 13, 2, 16, 7, 5, 1, 1, 7, 3, 3, 0 };
+u8 D_8008F070[16] = { 9, 17, 4, 9, 16, 9, 2, 4, 7, 5, 17, 5, 13, 1, 9, 6 };
+u8 D_8008F080[16] = { 8, 17, 4, 16, 13, 8, 4, 7, 5, 9, 5, 9, 3, 8, 8, 6 };
+u8 D_8008F090[16] = { 19, 17, 4, 16, 13, 2, 4, 7, 5, 9, 1, 9, 3, 19, 19, 6 };
+u8 D_8008F0A0[16] = { 11, 17, 4, 16, 13, 2, 4, 7, 5, 9, 1, 9, 11, 19, 11, 6 };
+u8 D_8008F0B0[16] = { 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0, 0, 0, 12, 0, 0 };
+u8 D_8008F0C0[16] = { 1, 12, 1, 0, 1, 12, 1, 0, 1, 12, 1, 0, 1, 12, 1, 0 };
+u8 D_8008F0D0[16] = { 2, 12, 1, 0, 12, 2, 0, 1, 12, 2, 2, 1, 12, 2, 0, 1 };
+u8 D_8008F0E0[16] = { 5, 12, 0, 1, 12, 5, 2, 5, 12, 1, 2, 5, 12, 0, 1, 5 };
+u8 D_8008F0F0[16] = { 6, 12, 1, 5, 12, 5, 2, 5, 12, 2, 6, 0, 12, 1, 6, 6 };
+u8 D_8008F100[16] = { 13, 12, 1, 6, 12, 2, 6, 13, 12, 13, 5, 0, 12, 1, 2, 5 };
+u8 D_8008F110[16] = { 17, 12, 13, 17, 13, 12, 2, 6, 12, 5, 17, 0, 12, 1, 2, 6 };
+u8 D_8008F120[16] = { 4, 12, 17, 17, 12, 4, 2, 4, 12, 5, 13, 0, 12, 1, 1, 6 };
+u8 D_8008F130[16] = { 16, 12, 4, 6, 12, 2, 2, 16, 12, 17, 5, 16, 12, 1, 4, 13 };
+u8 D_8008F140[16] = { 7, 12, 17, 4, 1, 12, 16, 2, 12, 5, 13, 7, 12, 1, 7, 6 };
+u8 D_8008F150[16] = { 3, 12, 17, 4, 16, 12, 13, 2, 7, 12, 5, 1, 3, 12, 3, 3 };
+u8 D_8008F160[16] = { 9, 12, 17, 9, 16, 12, 2, 4, 7, 12, 5, 13, 12, 1, 9, 6 };
+u8 D_8008F170[16] = { 8, 12, 17, 16, 12, 13, 8, 4, 12, 5, 9, 7, 12, 8, 8, 6 };
+u8 D_8008F180[16] = { 19, 12, 4, 19, 16, 12, 13, 2, 7, 12, 5, 6, 9, 12, 3, 19 };
+u8 D_8008F190[16] = { 11, 12, 17, 16, 12, 13, 4, 7, 12, 6, 9, 9, 12, 11, 19, 11 };
+
+static s32 D_80091198;
+static s32 D_8009119C;
+static s32 D_800911A0;
+static s32 D_800911A4;
+static u16 D_800911A8;
 
 /* the first free one of count objects, or 0 */
 Object *func_8002D4F0(Object *object, u32 count) {
@@ -216,8 +316,37 @@ void func_8002D7A0(Object *object, s32 tunnelLength, s32 shift) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 4 differing words (us 4, eu 4): the first sum of the new position in v0 (mine a1) */
+/* the angle of the player that is nearer to `angle`, of those who still live */
+static inline s32 nearerPlayer(GameState *state, s32 angle) {
+    u32 turnFirst;
+    u32 turnSecond;
+
+    if (state->gameMode != 0) {
+        if (state->scores[0].lives == 0) {
+            goto second;
+        }
+        if (state->scores[1].lives != 0) {
+            turnFirst = state->objects[0].angle;
+            turnSecond = state->objects[1].angle;
+            turnFirst -= angle;
+            turnSecond -= angle;
+            turnFirst &= 0xFFF;
+            turnSecond &= 0xFFF;
+            if (turnFirst > 0x800) {
+                turnFirst = 0x1000 - turnFirst;
+            }
+            if (turnSecond > 0x800) {
+                turnSecond = 0x1000 - turnSecond;
+            }
+            if (turnFirst >= turnSecond) {
+            second:
+                return state->objects[1].angle;
+            }
+        }
+    }
+    return state->objects[0].angle;
+}
+
 void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
     s32 timer = object->unk8;
     u32 count = object->unk12;
@@ -226,7 +355,6 @@ void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
     Object *new;
     s32 angle;
     s32 turn;
-    u32 turn1;
     s32 speed;
     s32 number;
     u32 position;
@@ -264,34 +392,8 @@ void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
             timer = 1;
         } else {
             angle = object->angle;
-            if (state->gameMode != 0) {
-                if (state->scores[0].lives == 0) {
-                    goto second;
-                }
-                if (state->scores[1].lives != 0) {
-                    turn1 = state->objects[0].angle;
-                    turn = state->objects[1].angle;
-                    turn1 -= angle;
-                    turn -= angle;
-                    turn1 &= 0xFFF;
-                    turn &= 0xFFF;
-                    if (turn1 > 0x800) {
-                        turn1 = 0x1000 - turn1;
-                    }
-                    if ((u32) turn > 0x800) {
-                        turn = 0x1000 - turn;
-                    }
-                    if (turn1 >= (u32) turn) {
-                    second:
-                        turn = state->objects[1].angle;
-                        turn -= angle;
-                        goto chosen;
-                    }
-                }
-            }
-            turn = state->objects[0].angle;
+            turn = nearerPlayer(state, angle);
             turn -= angle;
-        chosen:
             turn += 0x800;
             turn &= 0xFFF;
             turn -= 0x800;
@@ -318,6 +420,8 @@ void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
         }
         object->unkA -= PER_FRAME(5);
     } else {
+        s32 next;
+
         if (count > 0x14) {
             turn = object->unk10;
             object->unk5 = unk5 & 0xFD;
@@ -328,19 +432,16 @@ void func_8002D804(Object *object, GameState *state, s32 tunnelLength) {
                 object->unk10 = turn;
             }
         }
-        turn1 = object->position;
+        position = object->position;
         object->unkA += PER_FRAME(0xA);
-        timer = turn1 + PER_FRAME(0xF);
-        turn1 = timer + state->unk7C;
-        if ((u32) turn1 >= (u32) tunnelLength) {
-            turn1 -= tunnelLength;
+        next = position + PER_FRAME(0xF);
+        position = next + state->unk7C;
+        if (position >= (u32) tunnelLength) {
+            position -= tunnelLength;
         }
-        object->position = turn1;
+        object->position = position;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_8002D804);
-#endif
 
 void func_8002DB00(Object *object, s32 shift, s32 tunnelLength, GameState *state) {
     s32 angle = object->angle;
@@ -1932,15 +2033,12 @@ void func_8002FFD8(GameState *state, Object *object, s32 right, s32 player) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 9 differing words (us 9, eu 9): padsBefore's stack slot is 8 bytes further: another variable has the one between */
 /* moves a player's ship: the camera's zoom, the way along the tunnel and
    round it, and what the buttons fire */
 void func_80030108(Object *object, GameState *state, s32 shift, s32 player) {
     Player *me = &state->players[player];
     u32 pads = state->pads;
     s32 tunnelLength;
-    u32 padsBefore;
     s32 position;
     s32 speed;
     s32 turnSpeed;
@@ -2063,393 +2161,392 @@ void func_80030108(Object *object, GameState *state, s32 shift, s32 player) {
         }
         object->unk8 = delay;
         me->lag = lag;
-        return;
-    }
-    cooldowns = *(u32 *) me->cooldown;
-    for (i = 0; i < 4; i++) {
-        time = cooldowns & 0xFF;
-        if (time != 0) {
-            left = time - 1;
-            time = left - shift;
-            if (time < 0) {
-                time = 0;
-            }
-            me->cooldown[i] = time;
-        }
-        cooldowns >>= 8;
-    }
-    padsBefore = state->padsBefore;
-    if (player != 0) {
-        turn = state->sticks[1][0];
-        pads >>= 16;
-        padsBefore >>= 16;
     } else {
-        turn = state->sticks[0][0];
-    }
-    time = me->shieldTime;
-    if (time != 0) {
-        time -= PER_FRAME(5) << shift;
-        if (time <= 0) {
-            time = 0;
-            object->flags &= ~OBJECT_SHIELD;
-        }
-        me->shieldTime = time;
-    }
-    turn -= 0x7F;
-    jump = me->jump;
-    lean = 0;
-    if (turn != 0) {
-        if (turn > 0x40) {
-            lean = turn - 0x40;
-        } else if (turn < -0x40) {
-            lean = turn + 0x40;
-        }
-        turn *= turnSpeed;
-        turn >>= 7 - shift;
-    } else {
-        s32 left = me->buttonLeft;
-        s32 right = me->buttonRight;
+        u32 padsBefore;
 
-        if (pads & left) {
-            turn = -turnSpeed << shift;
-            lean = -100;
-        }
-        if (pads & right) {
-            lean = 100;
-            turn = turnSpeed << shift;
-        }
-    }
-    if (jump != 0) {
-        turn = 0;
-        lean = 0;
-    }
-    bank = me->bank;
-    if (lean != 0) {
-        if (lean > 0) {
-            if (bank >= -0xF) {
-                me->bank = bank - 1;
+        cooldowns = *(u32 *) me->cooldown;
+        for (i = 0; i < 4; i++) {
+            time = cooldowns & 0xFF;
+            if (time != 0) {
+                left = time - 1;
+                time = left - shift;
+                if (time < 0) {
+                    time = 0;
+                }
+                me->cooldown[i] = time;
             }
-        } else if (bank < 0x10) {
-            me->bank = bank + 1;
+            cooldowns >>= 8;
         }
-    } else if (bank < 0) {
-        me->bank = bank + 1;
-    } else if (bank != 0) {
-        me->bank = bank - 1;
-    }
-    me->unk1F -= 0x6A;
-    if (lean != 0) {
-        me->unk20 -= lean >> 5;
-    } else if (me->unk20 != 0) {
-        if (me->unk20 < 0) {
-            me->unk20++;
+        padsBefore = state->padsBefore;
+        if (player != 0) {
+            turn = state->sticks[1][0];
+            pads >>= 16;
+            padsBefore >>= 16;
         } else {
-            me->unk20--;
+            turn = state->sticks[0][0];
         }
-    }
-    if (state->bonusPlayer != 0) {
-        angle = me->angle;
-        angle &= 0xFFF;
-        angle -= turn;
-        if (angle < state->angleMin) {
-            angle = state->angleMin;
-            func_8002FFD8(state, object, 0, player);
-        }
-        if ((u32) angle > (u32) state->angleMax) {
-            angle = state->angleMax;
-            func_8002FFD8(state, object, 1, player);
-        }
-        me->angle = angle;
-        object->angle = angle;
-    } else {
-        u32 before;
-
-        if (state->playersInView == 2) {
-            s32 behind = me->lag + me->brakeLag;
-            s32 number = (player + 1) & 1;
-            Player *other = &state->players[number];
-            Object *otherShip = &state->objects[number];
-            s32 otherBehind = other->lag + other->brakeLag;
-            s32 gap;
-
-            if (other->jump == 0) {
-                gap = behind - otherBehind;
-                if (gap <= 0 && turn == 0) {
-                    gap = 0x190;
-                }
-                if (gap < 0x190) {
-                    s32 apart = object->angle;
-                    s32 otherAngle = otherShip->angle;
-
-                    apart -= turn;
-                    otherAngle -= apart;
-                    otherAngle &= 0xFFF;
-                    if (otherAngle < 0xB4) {
-                        turn += turnSpeed << shift;
-                    }
-                    if (otherAngle >= 0xF4C) {
-                        turn -= turnSpeed << shift;
-                    }
-                }
+        time = me->shieldTime;
+        if (time != 0) {
+            time -= PER_FRAME(5) << shift;
+            if (time <= 0) {
+                time = 0;
+                object->flags &= ~OBJECT_SHIELD;
             }
+            me->shieldTime = time;
         }
-        angle = me->angle;
-        before = angle;
-        angle -= turn;
-        me->angle = angle;
-        if (state->unk278 == 1) {
-            before &= 0xFFF;
-            angle &= 0xFFF;
-            if ((u32) D_8008EED4 >= 2) {
-                if (before >= 0x8CD) {
-                    if (angle >= 0x3E9 && angle < 0x8CD) {
-                        angle = 0x8CD;
-                        object->angle = angle;
-                        func_8002FFD8(state, object, 0, player);
-                    }
-                } else if (before < 0x7FA) {
-                    if (angle >= 0x7FA && angle < 0xBB8) {
-                        angle = 0x7F9;
-                        object->angle = angle;
-                        func_8002FFD8(state, object, 1, player);
-                    }
-                } else {
-                    angle = 0x7F9;
-                }
-                me->angle = angle;
+        turn -= 0x7F;
+        jump = me->jump;
+        lean = 0;
+        if (turn != 0) {
+            if (turn > 0x40) {
+                lean = turn - 0x40;
+            } else if (turn < -0x40) {
+                lean = turn + 0x40;
             }
-        }
-        object->angle = angle;
-    }
-    button = me->buttonShield;
-    if ((pads & button) && !(padsBefore & button) && me->shields != 0) {
-        if (!(object->flags & OBJECT_SHIELD)) {
-            object->flags |= OBJECT_SHIELD;
-            me->shieldTime = 0x1194;
-            me->shields--;
-        }
-    }
-    if (state->unkC == 0) {
-        button = me->buttonWeapon;
-        if ((pads & button) && !(padsBefore & button)) {
-            if (me->cooldown[3] != 0) {
-                if (player != 0) {
-                    state->pads -= button << 16;
-                } else {
-                    state->pads -= button;
-                }
-            } else {
-                s32 ammo = me->ammo;
+            turn *= turnSpeed;
+            turn >>= 7 - shift;
+        } else {
+            s32 left = me->buttonLeft;
+            s32 right = me->buttonRight;
 
-                if (ammo != 0) {
-                    s32 weapon = me->weapon;
-
-                    if (!state->infiniteWeapons) {
-                        ammo--;
-                    }
-                    if (ammo != 0) {
-                        me->ammo = ammo;
-                    } else {
-                        s32 weapon2;
-
-                        ammo = me->ammo2;
-                        weapon2 = me->weapon2;
-                        me->ammo2 = 0;
-                        me->ammo = ammo;
-                        me->weapon = weapon2;
-                    }
-                    func_8002FA80(state, weapon, player, 3);
-                }
+            if (pads & left) {
+                turn = -turnSpeed << shift;
+                lean = -100;
             }
-        }
-        button = me->buttonFirewall;
-        if (pads & button) {
-            if (me->cooldown[0] != 0) {
-                if (player != 0) {
-                    state->pads -= button << 16;
-                } else {
-                    state->pads -= button;
-                }
-            } else if (!(padsBefore & button)) {
-                s32 firewalls = me->firewalls;
-
-                if (firewalls != 0) {
-                    Object *new = func_8002D4F0(&state->objects[22], 0x72);
-
-                    if (new != NULL) {
-                        if (!state->infiniteFirewalls) {
-                            me->firewalls = firewalls - 1;
-                        }
-                        me->cooldown[0] = 0x50;
-                        new->position = object->position;
-                        new->angle = object->angle;
-                        new->unk8 = 0;
-                        new->unkA = 0;
-                        new->kind = KIND_FIREWALL;
-                        new->model = 0;
-                        func_8004C110(0xA);
-                        new->flags = OBJECT_USED;
-                        new->unk5 = player;
-                    }
-                }
+            if (pads & right) {
+                lean = 100;
+                turn = turnSpeed << shift;
             }
-        }
-        button = me->buttonSelect;
-        if ((pads & button) && !(padsBefore & button)) {
-            s32 ammo2 = me->ammo2;
-            s32 weapon2 = me->weapon2;
-
-            if (ammo2 != 0) {
-                s32 ammo = me->ammo;
-                s32 weapon = me->weapon;
-
-                me->ammo = ammo2;
-                me->weapon = weapon2;
-                me->ammo2 = ammo;
-                me->weapon2 = weapon;
-            }
-        }
-        button = me->buttonJump;
-        if ((pads & button) && !(padsBefore & button) && jump == 0) {
-            me->jump = 1;
         }
         if (jump != 0) {
-            s32 step = BY_VERSION(0x53, 0x64) << shift;
-
-            jump += step;
-            if (jump > 0x400) {
-                jump -= (u32) step >> 2;
-            }
-            if (jump > 0x800) {
-                jump = 0;
-            }
-            me->jump = jump;
+            turn = 0;
+            lean = 0;
         }
-        button = me->buttonLaser;
-        if (pads & button) {
-            if (!(padsBefore & button) || (D_8008EEC0[player] += shift + 1) >= BY_VERSION(0x13, 0x10)) {
-                if (player != 0) {
-                    if (state->splitScreen) {
-                        state->unk32C = 5;
+        bank = me->bank;
+        if (lean != 0) {
+            if (lean > 0) {
+                if (bank >= -0xF) {
+                    me->bank = bank - 1;
+                }
+            } else if (bank < 0x10) {
+                me->bank = bank + 1;
+            }
+        } else if (bank < 0) {
+            me->bank = bank + 1;
+        } else if (bank != 0) {
+            me->bank = bank - 1;
+        }
+        me->unk1F -= 0x6A;
+        if (lean != 0) {
+            me->unk20 -= lean >> 5;
+        } else if (me->unk20 != 0) {
+            if (me->unk20 < 0) {
+                me->unk20++;
+            } else {
+                me->unk20--;
+            }
+        }
+        if (state->bonusPlayer != 0) {
+            angle = me->angle;
+            angle &= 0xFFF;
+            angle -= turn;
+            if (angle < state->angleMin) {
+                angle = state->angleMin;
+                func_8002FFD8(state, object, 0, player);
+            }
+            if ((u32) angle > (u32) state->angleMax) {
+                angle = state->angleMax;
+                func_8002FFD8(state, object, 1, player);
+            }
+            me->angle = angle;
+            object->angle = angle;
+        } else {
+            u32 before;
+
+            if (state->playersInView == 2) {
+                s32 behind = me->lag + me->brakeLag;
+                s32 number = (player + 1) & 1;
+                Player *other = &state->players[number];
+                Object *otherShip = &state->objects[number];
+                s32 otherBehind = other->lag + other->brakeLag;
+                s32 gap;
+
+                if (other->jump == 0) {
+                    gap = behind - otherBehind;
+                    if (gap <= 0 && turn == 0) {
+                        gap = 0x190;
+                    }
+                    if (gap < 0x190) {
+                        s32 apart = object->angle;
+                        s32 otherAngle = otherShip->angle;
+
+                        apart -= turn;
+                        otherAngle -= apart;
+                        otherAngle &= 0xFFF;
+                        if (otherAngle < 0xB4) {
+                            turn += turnSpeed << shift;
+                        }
+                        if (otherAngle >= 0xF4C) {
+                            turn -= turnSpeed << shift;
+                        }
+                    }
+                }
+            }
+            angle = me->angle;
+            before = angle;
+            angle -= turn;
+            me->angle = angle;
+            if (state->unk278 == 1) {
+                before &= 0xFFF;
+                angle &= 0xFFF;
+                if ((u32) D_8008EED4 >= 2) {
+                    if (before >= 0x8CD) {
+                        if (angle >= 0x3E9 && angle < 0x8CD) {
+                            angle = 0x8CD;
+                            object->angle = angle;
+                            func_8002FFD8(state, object, 0, player);
+                        }
+                    } else if (before < 0x7FA) {
+                        if (angle >= 0x7FA && angle < 0xBB8) {
+                            angle = 0x7F9;
+                            object->angle = angle;
+                            func_8002FFD8(state, object, 1, player);
+                        }
                     } else {
+                        angle = 0x7F9;
+                    }
+                    me->angle = angle;
+                }
+            }
+            object->angle = angle;
+        }
+        button = me->buttonShield;
+        if ((pads & button) && !(padsBefore & button) && me->shields != 0) {
+            if (!(object->flags & OBJECT_SHIELD)) {
+                object->flags |= OBJECT_SHIELD;
+                me->shieldTime = 0x1194;
+                me->shields--;
+            }
+        }
+        if (state->unkC == 0) {
+            button = me->buttonWeapon;
+            if ((pads & button) && !(padsBefore & button)) {
+                if (me->cooldown[3] != 0) {
+                    if (player != 0) {
+                        state->pads -= button << 16;
+                    } else {
+                        state->pads -= button;
+                    }
+                } else {
+                    s32 ammo = me->ammo;
+
+                    if (ammo != 0) {
+                        s32 weapon = me->weapon;
+
+                        if (!state->infiniteWeapons) {
+                            ammo--;
+                        }
+                        if (ammo != 0) {
+                            me->ammo = ammo;
+                        } else {
+                            s32 weapon2;
+
+                            ammo = me->ammo2;
+                            weapon2 = me->weapon2;
+                            me->ammo2 = 0;
+                            me->ammo = ammo;
+                            me->weapon = weapon2;
+                        }
+                        func_8002FA80(state, weapon, player, 3);
+                    }
+                }
+            }
+            button = me->buttonFirewall;
+            if (pads & button) {
+                if (me->cooldown[0] != 0) {
+                    if (player != 0) {
+                        state->pads -= button << 16;
+                    } else {
+                        state->pads -= button;
+                    }
+                } else if (!(padsBefore & button)) {
+                    s32 firewalls = me->firewalls;
+
+                    if (firewalls != 0) {
+                        Object *new = func_8002D4F0(&state->objects[22], 0x72);
+
+                        if (new != NULL) {
+                            if (!state->infiniteFirewalls) {
+                                me->firewalls = firewalls - 1;
+                            }
+                            me->cooldown[0] = 0x50;
+                            new->position = object->position;
+                            new->angle = object->angle;
+                            new->unk8 = 0;
+                            new->unkA = 0;
+                            new->kind = KIND_FIREWALL;
+                            new->model = 0;
+                            func_8004C110(0xA);
+                            new->flags = OBJECT_USED;
+                            new->unk5 = player;
+                        }
+                    }
+                }
+            }
+            button = me->buttonSelect;
+            if ((pads & button) && !(padsBefore & button)) {
+                s32 ammo2 = me->ammo2;
+                s32 weapon2 = me->weapon2;
+
+                if (ammo2 != 0) {
+                    s32 ammo = me->ammo;
+                    s32 weapon = me->weapon;
+
+                    me->ammo = ammo2;
+                    me->weapon = weapon2;
+                    me->ammo2 = ammo;
+                    me->weapon2 = weapon;
+                }
+            }
+            button = me->buttonJump;
+            if ((pads & button) && !(padsBefore & button) && jump == 0) {
+                me->jump = 1;
+            }
+            if (jump != 0) {
+                s32 step = BY_VERSION(0x53, 0x64) << shift;
+
+                jump += step;
+                if (jump > 0x400) {
+                    jump -= (u32) step >> 2;
+                }
+                if (jump > 0x800) {
+                    jump = 0;
+                }
+                me->jump = jump;
+            }
+            button = me->buttonLaser;
+            if (pads & button) {
+                if (!(padsBefore & button) || (D_8008EEC0[player] += shift + 1) >= BY_VERSION(0x13, 0x10)) {
+                    if (player != 0) {
+                        if (state->splitScreen) {
+                            state->unk32C = 5;
+                        } else {
+                            state->unk284 = 5;
+                        }
+                        func_8002F9F4(state->objects, state->models, 0x1A);
+                    } else {
+                        func_8002F968(state->objects, state->models, 1);
                         state->unk284 = 5;
                     }
-                    func_8002F9F4(state->objects, state->models, 0x1A);
+                    me->cooldown[2] = 2;
+                    D_8008EEC0[player] = 0;
+                }
+            }
+        }
+        frame = 0;
+        while (1) {
+            s32 braking;
+            s32 lag;
+            s32 moved;
+
+            if (frame > shift) {
+                break;
+            }
+            braking = me->unk8;
+            lag = me->lag;
+            moved = state->unk78;
+            if (state->splitScreen) {
+                moved = state->unk3DC[player];
+            }
+            if (lag != 0) {
+                lag += 3;
+                lag >>= 2;
+                if (lag > 100) {
+                    lag = 100;
+                }
+                moved += lag;
+                me->lag -= lag;
+            }
+            lag = 0;
+            if (pads & me->buttonBrake) {
+                if (me->brakeLag < (u32) me->brakeMax) {
+                    lag = me->brakeEnd == 0;
                 } else {
-                    func_8002F968(state->objects, state->models, 1);
-                    state->unk284 = 5;
+                    me->brakeEnd = 1;
                 }
-                me->cooldown[2] = 2;
-                D_8008EEC0[player] = 0;
             }
-        }
-    }
-    frame = 0;
-    while (1) {
-        s32 braking;
-        s32 lag;
-        s32 moved;
-
-        if (frame > shift) {
-            break;
-        }
-        braking = me->unk8;
-        lag = me->lag;
-        moved = state->unk78;
-        if (state->splitScreen) {
-            moved = state->unk3DC[player];
-        }
-        if (lag != 0) {
-            lag += 3;
-            lag >>= 2;
-            if (lag > 100) {
-                lag = 100;
-            }
-            moved += lag;
-            me->lag -= lag;
-        }
-        lag = 0;
-        if (pads & me->buttonBrake) {
-            if (me->brakeLag < (u32) me->brakeMax) {
-                lag = me->brakeEnd == 0;
-            } else {
-                me->brakeEnd = 1;
-            }
-        }
-        if (lag) {
-            lag = (u32) (moved * 3) >> 2;
-            if (braking < 0) {
-                braking = 0;
-            }
-            braking += 4;
-            if (lag < braking) {
-                braking = lag;
-            }
-            if ((u32) braking < (u32) moved) {
-                moved -= braking;
-                me->brakeLag += braking;
-            } else {
-                braking = moved;
-                me->brakeLag += moved;
-                moved = 0;
-            }
-            me->unk8 = braking;
-        } else {
-            s32 behind = me->brakeLag;
-
-            if (behind != 0) {
-                s32 next = moved - braking;
-                s32 most = (u32) behind >> 2;
-                s32 least = moved + 0x20;
-
-                lag = moved * 2;
-                if (most < least) {
-                    most = least;
+            if (lag) {
+                lag = (u32) (moved * 3) >> 2;
+                if (braking < 0) {
+                    braking = 0;
                 }
-                if (most < lag) {
-                    lag = most;
+                braking += 4;
+                if (lag < braking) {
+                    braking = lag;
                 }
-                braking -= 0xA;
-                if (lag < next) {
-                    next = lag;
-                }
-                lag = moved - next;
-                if (lag <= 0) {
-                    lag = -lag;
-                    next = moved + (lag >> 2);
-                    if (lag >= behind) {
-                        me->brakeLag = 0;
-                        me->brakeEnd = 0;
-                    } else {
-                        me->brakeLag = behind - lag;
-                    }
+                if ((u32) braking < (u32) moved) {
+                    moved -= braking;
+                    me->brakeLag += braking;
                 } else {
-                    me->brakeLag = behind + lag;
+                    braking = moved;
+                    me->brakeLag += moved;
+                    moved = 0;
                 }
-                moved = next;
                 me->unk8 = braking;
+            } else {
+                s32 behind = me->brakeLag;
+
+                if (behind != 0) {
+                    s32 next = moved - braking;
+                    s32 most = (u32) behind >> 2;
+                    s32 least = moved + 0x20;
+
+                    lag = moved * 2;
+                    if (most < least) {
+                        most = least;
+                    }
+                    if (most < lag) {
+                        lag = most;
+                    }
+                    braking -= 0xA;
+                    if (lag < next) {
+                        next = lag;
+                    }
+                    lag = moved - next;
+                    if (lag <= 0) {
+                        lag = -lag;
+                        next = moved + (lag >> 2);
+                        if (lag >= behind) {
+                            me->brakeLag = 0;
+                            me->brakeEnd = 0;
+                        } else {
+                            me->brakeLag = behind - lag;
+                        }
+                    } else {
+                        me->brakeLag = behind + lag;
+                    }
+                    moved = next;
+                    me->unk8 = braking;
+                }
             }
+            me->speed = moved;
+            frame++;
         }
-        me->speed = moved;
-        frame++;
-    }
-    position -= me->lag;
-    position -= me->brakeLag;
-    if (position < 0) {
-        position += tunnelLength;
-    }
-    speed = position - object->position;
-    if (speed < 0) {
-        speed += tunnelLength;
-    }
-    object->position = position;
-    if (state->bonusPlayer != 0) {
-        state->moved[player] = speed;
+        position -= me->lag;
+        position -= me->brakeLag;
+        if (position < 0) {
+            position += tunnelLength;
+        }
+        speed = position - object->position;
+        if (speed < 0) {
+            speed += tunnelLength;
+        }
+        object->position = position;
+        if (state->bonusPlayer != 0) {
+            state->moved[player] = speed;
+        }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80030108);
-#endif
 
 void func_80030D00(Object *object, GameState *state, s32 shift) {
     func_80030108(object, state, shift, 1);
@@ -3669,7 +3766,7 @@ s32 func_800329F4(RingPoint *points) {
 }
 
 #ifdef NON_MATCHING
-/* 55 differing words (us 55, eu 55): the variables of from and points in s7 and s6 (mine the other way) */
+/* 15 differing words (us 15, eu 15): the difference and what is made of it in a0 and a1 after the loop (mine the other way) */
 s32 func_80032AA8(RingPoint *points, Ring *ring) {
     s32 total = 0;
     Ring *from = ring;
@@ -3683,9 +3780,8 @@ s32 func_80032AA8(RingPoint *points, Ring *ring) {
     s16 wrapped;
 
     for (i = 0; i < RING_POINTS; i++) {
-        nextX = points->x;
-        nextY = points->y;
-        points++;
+        nextX = points[i].x;
+        nextY = points[i].y;
         x -= nextX;
         y -= nextY;
         from->radius[0] = SquareRoot0(nextX * nextX + nextY * nextY);
@@ -3705,11 +3801,13 @@ s32 func_80032AA8(RingPoint *points, Ring *ring) {
         from->unkC0[0] = (u32) (length << 12) / (u32) total;
         from = RING_FROM_NEXT(from);
     }
-    length = (s16) ring->half[0];
-    length += 0x1000;
+    length = (s16) ring->half[0] + 0x1000;
     from->unkC0[0] = length;
     from = ring;
     for (i = 0; i < RING_POINTS - 1; i++) {
+        s16 step;
+        s16 wrapped;
+
         step = from->unkC0[i + 1] - from->unkC0[i];
         wrapped = step;
         if (step < -0x800) {
