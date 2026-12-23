@@ -115,7 +115,7 @@ static HintText D_800914B8;    /* the hint shown */
 /* the demo's steering: which way to go round and whether to fire, from what
    is in front.  The ring is 32 sectors, a bit each. */
 #ifdef NON_MATCHING
-/* 68 differing words (us 67, eu 68): registers only */
+/* 41 differing words (us 40, eu 41): registers only */
 s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 angle, s32 pads) {
     u16 turn = 0;
     u16 why = 0;
@@ -141,7 +141,8 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
             if (near[i].distance > 0x1000) {
                 break;
             }
-            sector = ((object->angle - angle + 0x40) & 0xFFF) >> 7;
+            sector = (object->angle - angle + 0x40) & 0xFFF;
+            sector >>= 7;
             kind = object->kind;
             if (kind != KIND_COIN && kind != KIND_WEAPON && kind != KIND(0x33) && kind != KIND_MUSHROOM) {
                 if (sector == 0 && D_8008EB70 > 12) {
@@ -173,20 +174,21 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                                 D_8008EB70 = 0;
                             }
                             bad |= 1 << sector;
-                        bad |= 1 << ((sector + 1) & 0x1F);
-                        bad |= 1 << ((sector - 1) & 0x1F);
+                            bad |= 1 << ((sector + 1) & 0x1F);
+                            bad |= 1 << ((sector - 1) & 0x1F);
                             if (close) {
                                 bad |= 1 << ((sector + 2) & 0x1F);
-                        bad |= 1 << ((sector - 2) & 0x1F);
+                                bad |= 1 << ((sector - 2) & 0x1F);
                             }
                         }
                         gaps >>= 1;
-                        sector = (sector + 4) & 0x1F;
+                        sector += 4;
+                        sector &= 0x1F;
                     }
                 } else {
                     bad |= 1 << sector;
-                        bad |= 1 << ((sector + 1) & 0x1F);
-                        bad |= 1 << ((sector - 1) & 0x1F);
+                    bad |= 1 << ((sector + 1) & 0x1F);
+                    bad |= 1 << ((sector - 1) & 0x1F);
                     if (near[i].distance < 0xC00) {
                         bad |= 1 << ((sector + 2) & 0x1F);
                         bad |= 1 << ((sector - 2) & 0x1F);
@@ -253,11 +255,11 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                             if (!(gaps & 1)) {
                                 good &= ~(1 << to);
                                 bad |= 1 << to;
-                        bad |= 1 << ((to + 1) & 0x1F);
-                        bad |= 1 << ((to - 1) & 0x1F);
+                                bad |= 1 << ((to + 1) & 0x1F);
+                                bad |= 1 << ((to - 1) & 0x1F);
 
                                 bad |= 1 << ((to + 2) & 0x1F);
-                        bad |= 1 << ((to - 2) & 0x1F);
+                                bad |= 1 << ((to - 2) & 0x1F);
                             }
                             gaps >>= 1;
                             to += 4;
@@ -284,7 +286,8 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                         sector += ahead;
                     }
                 }
-                sector = (sector & 0xFFF) >> 7;
+                sector &= 0xFFF;
+                sector >>= 7;
                 if (sector == 0) {
                     if (D_8008EB70 > 12) {
                         D_8008EB70 = 0;
@@ -295,16 +298,16 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                 }
                 if (((u16) (sector - 9) >= 15 || near[count].distance >= 0x1400) && kind != 5 && kind != 7) {
                     good |= 1 << sector;
-                        good |= 1 << ((sector + 1) & 0x1F);
-                        good |= 1 << ((sector - 1) & 0x1F);
+                    good |= 1 << ((sector + 1) & 0x1F);
+                    good |= 1 << ((sector - 1) & 0x1F);
                 }
                 if (near[count].distance < 0x1000) {
                     bad |= 1 << sector;
-                        bad |= 1 << ((sector + 1) & 0x1F);
-                        bad |= 1 << ((sector - 1) & 0x1F);
+                    bad |= 1 << ((sector + 1) & 0x1F);
+                    bad |= 1 << ((sector - 1) & 0x1F);
 
                     bad |= 1 << ((sector + 2) & 0x1F);
-                        bad |= 1 << ((sector - 2) & 0x1F);
+                    bad |= 1 << ((sector - 2) & 0x1F);
                 }
             }
             if ((good & 0x80000003) != 0x80000003) {
@@ -758,7 +761,7 @@ u32 *func_800280EC(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 /* Draws a list of texts, each in the middle of `width`.  `code` is or'ed to
    the colours: 0x02000000 mixes them with what is behind. */
 #ifdef NON_MATCHING
-/* 50 differing words (us 50, eu 27): registers only */
+/* 15 differing words (us 15, eu 0): registers only, us alone */
 u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 code, s32 width) {
     s32 lineHeight = D_8008E95C << 16;
     u8 rainbow;
@@ -779,6 +782,9 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
     s32 len;
     u32 glyph;
     u32 i;
+
+    u16 wide;
+    u32 place;
     u32 clut = 0x48730000;
 
     if (color != 0) {
@@ -869,13 +875,13 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                     color = t;
                     shade |= 0xFFFFFF;
                 }
-                w = D_8008AF78[glyph];
-                n = D_8008AC10[glyph];
-                if (w == 16) {
+                wide = D_8008AF78[glyph];
+                place = D_8008AC10[glyph];
+                if (wide == 16) {
                     if (D_8008EC7C) {
                         for (i = 0; i < 12; i++) {
                             if (D_8007EADC[i].letter == s) {
-                                D_8007EADC[i].u = n + 1;
+                                D_8007EADC[i].u = place + 1;
                                 D_8007EADC[i].on |= 1;
                                 D_8007EADC[i].xy = x;
                                 D_8008E87C->unk390 = 1;
@@ -884,7 +890,7 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                         }
                         for (i = 0; i < 12; i++) {
                             if (!D_8007EADC[i].u) {
-                                D_8007EADC[i].u = n + 1;
+                                D_8007EADC[i].u = place + 1;
                                 D_8007EADC[i].on = 1;
                                 D_8007EADC[i].letter = s;
                                 D_8007EADC[i].xy = x;
@@ -895,16 +901,16 @@ u32 *func_800282E8(TextItem *item, s32 y, u32 color, u32 *prim, u32 tag, u32 cod
                         }
                     }
                 found:
-                    n = 0x8066;
+                    place = 0x8066;
                 }
                 SET_TAG(prim, tag, 4);
                 ((PrimSprt *) prim)->color = shade | 0x64000000;
                 ((PrimSprt *) prim)->xy0 = x;
-                ((PrimSprt *) prim)->clut = clut | n;
-                ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
+                ((PrimSprt *) prim)->clut = clut | place;
+                ((PrimSprt *) prim)->size = (wide - 1) | (15 << 16);
                 tag = PRIM_ADDR(prim);
                 prim += 5;
-                x += w;
+                x += wide;
             }
             y += lineHeight;
             break;
@@ -2223,176 +2229,176 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         }
         both >>= 2;
         if (both != 0) {
-        xy = (16 << 16) | 0x120;
-        if (state->splitScreen) {
-            xy = (16 << 16) | 0x1B0;
-        }
-        killColor = 0x64000080;
-        scoreColor = 0x64808080;
-        creditColor = 0x64208080;
-        livesColor = 0x64606060;
-        xy -= state->letterbox << 16;
-        start = xy;
-        while (1) {
+            xy = (16 << 16) | 0x120;
+            if (state->splitScreen) {
+                xy = (16 << 16) | 0x1B0;
+            }
+            killColor = 0x64000080;
+            scoreColor = 0x64808080;
+            creditColor = 0x64208080;
+            livesColor = 0x64606060;
+            xy -= state->letterbox << 16;
+            start = xy;
+            while (1) {
 #if VERSION_EU
-            if (state->scores[1].lives != 0) {
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = killColor;
-                ((PrimSprt *) prim)->xy0 = xy + ((-12 << 16) + 20);
-                ((PrimSprt *) prim)->clut = 0x48732B50;
-                ((PrimSprt *) prim)->size = (11 << 16) | 20;
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-            }
-#endif
-            digit = state->scores[1].digits;
-            for (i = 0; i < 7; i++) {
-                glyph = *digit++;
-                if (glyph < 10) {
-                    u = glyph * 8;
+                if (state->scores[1].lives != 0) {
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = scoreColor;
-                    ((PrimSprt *) prim)->xy0 = xy;
-                    ((PrimSprt *) prim)->clut = font + u;
-                    ((PrimSprt *) prim)->size = (16 << 16) | 8;
-                    tag = PRIM_ADDR(prim);
-                    prim += 5;
-                }
-                xy += 9;
-            }
-            n = state->scores[1].unk16;
-            colorIndex = n;
-            if (n >= 5) {
-                colorIndex = n + ((u32) state->unk2C0 >> 5);
-            }
-            xy += (7 << 16) - 71;
-            while (n != 0) {
-                SET_TAG(prim, tag, 4);
-                if (colorIndex < 5) {
                     ((PrimSprt *) prim)->color = killColor;
-                } else {
-                    if (killColor & 0xFF) {
-                        ((PrimSprt *) prim)->color = D_8008E970[colorIndex & 7];
-                    } else {
-                        ((PrimSprt *) prim)->color = killColor;
-                    }
-                    colorIndex++;
-                }
-                n--;
-                ((PrimSprt *) prim)->xy0 = xy;
-                ((PrimSprt *) prim)->clut = font + 0x1D78;
-                ((PrimSprt *) prim)->size = (8 << 16) | 7;
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-                xy -= 8;
-            }
-            xy = start + ((16 << 16) | 51);
-            SET_TAG(prim, tag, 4);
-            ((PrimSprt *) prim)->color = creditColor;
-            ((PrimSprt *) prim)->xy0 = xy;
-            ((PrimSprt *) prim)->clut = font + 0x1C5C;
-            ((PrimSprt *) prim)->size = (15 << 16) | 13;
-            tag = PRIM_ADDR(prim);
-            prim += 5;
-            xy -= 27;
-            for (i = 0; i < 3; i++) {
-                glyph = *digit++;
-                if (glyph < 10) {
-                    u = glyph * 8;
-                    SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = creditColor;
-                    ((PrimSprt *) prim)->xy0 = xy;
-                    ((PrimSprt *) prim)->clut = font + u;
-                    ((PrimSprt *) prim)->size = (16 << 16) | 8;
+                    ((PrimSprt *) prim)->xy0 = xy + ((-12 << 16) + 20);
+                    ((PrimSprt *) prim)->clut = 0x48732B50;
+                    ((PrimSprt *) prim)->size = (11 << 16) | 20;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
+                }
+#endif
+                digit = state->scores[1].digits;
+                for (i = 0; i < 7; i++) {
+                    glyph = *digit++;
+                    if (glyph < 10) {
+                        u = glyph * 8;
+                        SET_TAG(prim, tag, 4);
+                        ((PrimSprt *) prim)->color = scoreColor;
+                        ((PrimSprt *) prim)->xy0 = xy;
+                        ((PrimSprt *) prim)->clut = font + u;
+                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
+                        tag = PRIM_ADDR(prim);
+                        prim += 5;
+                    }
                     xy += 9;
                 }
-            }
-            lives = state->scores[1].lives;
+                n = state->scores[1].unk16;
+                colorIndex = n;
+                if (n >= 5) {
+                    colorIndex = n + ((u32) state->unk2C0 >> 5);
+                }
+                xy += (7 << 16) - 71;
+                while (n != 0) {
+                    SET_TAG(prim, tag, 4);
+                    if (colorIndex < 5) {
+                        ((PrimSprt *) prim)->color = killColor;
+                    } else {
+                        if (killColor & 0xFF) {
+                            ((PrimSprt *) prim)->color = D_8008E970[colorIndex & 7];
+                        } else {
+                            ((PrimSprt *) prim)->color = killColor;
+                        }
+                        colorIndex++;
+                    }
+                    n--;
+                    ((PrimSprt *) prim)->xy0 = xy;
+                    ((PrimSprt *) prim)->clut = font + 0x1D78;
+                    ((PrimSprt *) prim)->size = (8 << 16) | 7;
+                    tag = PRIM_ADDR(prim);
+                    prim += 5;
+                    xy -= 8;
+                }
+                xy = start + ((16 << 16) | 51);
+                SET_TAG(prim, tag, 4);
+                ((PrimSprt *) prim)->color = creditColor;
+                ((PrimSprt *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->clut = font + 0x1C5C;
+                ((PrimSprt *) prim)->size = (15 << 16) | 13;
+                tag = PRIM_ADDR(prim);
+                prim += 5;
+                xy -= 27;
+                for (i = 0; i < 3; i++) {
+                    glyph = *digit++;
+                    if (glyph < 10) {
+                        u = glyph * 8;
+                        SET_TAG(prim, tag, 4);
+                        ((PrimSprt *) prim)->color = creditColor;
+                        ((PrimSprt *) prim)->xy0 = xy;
+                        ((PrimSprt *) prim)->clut = font + u;
+                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
+                        tag = PRIM_ADDR(prim);
+                        prim += 5;
+                        xy += 9;
+                    }
+                }
+                lives = state->scores[1].lives;
 #if VERSION_EU
-            xy = (32 << 16) | 49;
-            xy = start + xy;
-#endif
-            if (lives > 1) {
-                lives--;
-#if VERSION_US
                 xy = (32 << 16) | 49;
                 xy = start + xy;
 #endif
-                if (lives > 6) {
-                    RIGHT_XY = xy - (func_800567AC(number, "%d", lives) - 1) * 9;
-                    s = number;
-                    while ((c = *s++) != 0) {
-                        glyph = c - '0';
-                        u = glyph * 8;
+                if (lives > 1) {
+                    lives--;
+#if VERSION_US
+                    xy = (32 << 16) | 49;
+                    xy = start + xy;
+#endif
+                    if (lives > 6) {
+                        RIGHT_XY = xy - (func_800567AC(number, "%d", lives) - 1) * 9;
+                        s = number;
+                        while ((c = *s++) != 0) {
+                            glyph = c - '0';
+                            u = glyph * 8;
+                            SET_TAG(prim, tag, 4);
+                            ((PrimSprt *) prim)->color = livesColor;
+                            ((PrimSprt *) prim)->xy0 = RIGHT_XY;
+                            ((PrimSprt *) prim)->clut = font + u;
+                            ((PrimSprt *) prim)->size = (16 << 16) | 8;
+                            tag = PRIM_ADDR(prim);
+                            prim += 5;
+                            RIGHT_XY += 9;
+                        }
+                        lives = 1;
+                    }
+#if VERSION_EU
+                    xyNumber = xy;
+#endif
+                    u = 0x48733C50;
+                    for (i = 0; i < lives; i++) {
                         SET_TAG(prim, tag, 4);
                         ((PrimSprt *) prim)->color = livesColor;
-                        ((PrimSprt *) prim)->xy0 = RIGHT_XY;
-                        ((PrimSprt *) prim)->clut = font + u;
-                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
+                        ((PrimSprt *) prim)->xy0 = LIVES_XY;
+                        ((PrimSprt *) prim)->clut = u;
+                        ((PrimSprt *) prim)->size = (14 << 16) | 12;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
-                        RIGHT_XY += 9;
+                        LIVES_XY -= 14;
                     }
-                    lives = 1;
                 }
 #if VERSION_EU
-                xyNumber = xy;
-#endif
-                u = 0x48733C50;
-                for (i = 0; i < lives; i++) {
+                lives = state->scores[1].unk8;
+                if (lives != 0) {
+                    xyNumber = xy + (16 << 16);
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = livesColor;
-                    ((PrimSprt *) prim)->xy0 = LIVES_XY;
-                    ((PrimSprt *) prim)->clut = u;
-                    ((PrimSprt *) prim)->size = (14 << 16) | 12;
+                    ((PrimSprt *) prim)->color = killColor;
+                    ((PrimSprt *) prim)->xy0 = xyNumber;
+                    ((PrimSprt *) prim)->clut = 0x48733C6A;
+                    ((PrimSprt *) prim)->size = (14 << 16) | 11;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
-                    LIVES_XY -= 14;
-                }
-            }
-#if VERSION_EU
-            lives = state->scores[1].unk8;
-            if (lives != 0) {
-                xyNumber = xy + (16 << 16);
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = killColor;
-                ((PrimSprt *) prim)->xy0 = xyNumber;
-                ((PrimSprt *) prim)->clut = 0x48733C6A;
-                ((PrimSprt *) prim)->size = (14 << 16) | 11;
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-                if (lives > 1) {
-                    u32 length = func_800567AC(number, "%d", lives);
-                    u32 end = xyNumber - 4;
-                    xyNumber = end - (length - 1) * 9;
-                    s = number;
-                    while ((c = *s++) != 0) {
-                        glyph = c - '0';
-                        u = glyph * 8;
-                        SET_TAG(prim, tag, 4);
-                        ((PrimSprt *) prim)->color = killColor;
-                        ((PrimSprt *) prim)->xy0 = xyNumber;
-                        ((PrimSprt *) prim)->clut = font + u;
-                        ((PrimSprt *) prim)->size = (16 << 16) | 8;
-                        tag = PRIM_ADDR(prim);
-                        prim += 5;
-                        xyNumber += 9;
+                    if (lives > 1) {
+                        u32 length = func_800567AC(number, "%d", lives);
+                        u32 end = xyNumber - 4;
+                        xyNumber = end - (length - 1) * 9;
+                        s = number;
+                        while ((c = *s++) != 0) {
+                            glyph = c - '0';
+                            u = glyph * 8;
+                            SET_TAG(prim, tag, 4);
+                            ((PrimSprt *) prim)->color = killColor;
+                            ((PrimSprt *) prim)->xy0 = xyNumber;
+                            ((PrimSprt *) prim)->clut = font + u;
+                            ((PrimSprt *) prim)->size = (16 << 16) | 8;
+                            tag = PRIM_ADDR(prim);
+                            prim += 5;
+                            xyNumber += 9;
+                        }
                     }
                 }
-            }
 #endif
-            if (--both == 0) {
-                break;
+                if (--both == 0) {
+                    break;
+                }
+                killColor &= 0xFF000000;
+                creditColor &= 0xFF000000;
+                livesColor &= 0xFF000000;
+                scoreColor &= 0xFF000000;
+                start += (2 << 16) | 2;
+                xy = start;
             }
-            killColor &= 0xFF000000;
-            creditColor &= 0xFF000000;
-            livesColor &= 0xFF000000;
-            scoreColor &= 0xFF000000;
-            start += (2 << 16) | 2;
-            xy = start;
-        }
         }
     }
     if (state->splitScreen) {
@@ -2990,266 +2996,198 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             state->hud[i].unk0 = y;
         }
         if ((u32) y < 57) {
-        y <<= 16;
-        kill = &state->unk238[i];
-        player = &state->players[i];
-        n = kill->b.shown;
-        if ((u8) n != 0) {
-            SET_TAG(prim, tag, 4);
-            ((PrimSprt *) prim)->color = 0x66404040;
-            ((PrimSprt *) prim)->xy0 = D_8008EB10[screen] + y;
-            ((PrimSprt *) prim)->clut = (((u8) n * 64 + 0x48B3) << 16) | 0x2080;
-            ((PrimSprt *) prim)->size = (45 << 16) | 46;
-            tag = PRIM_ADDR(prim);
-            prim += 5;
-            n++;
-            if ((u8) n >= 17) {
-                n = 0;
-            }
-            kill->b.shown = n;
-        } else if (kill->b.kills >= 2 && moved == 0) {
-            func_800567AC(D_8008ECB4, "X%d", kill->b.kills);
-            prim = func_800282E8(D_8008EA40, ((u32) y >> 16) + BY_VERSION(203, 227), D_8008EA50[D_8008ECBC & 0x1F], prim, tag, 0x2000000,
+            y <<= 16;
+            kill = &state->unk238[i];
+            player = &state->players[i];
+            n = kill->b.shown;
+            if ((u8) n != 0) {
+                SET_TAG(prim, tag, 4);
+                ((PrimSprt *) prim)->color = 0x66404040;
+                ((PrimSprt *) prim)->xy0 = D_8008EB10[screen] + y;
+                ((PrimSprt *) prim)->clut = (((u8) n * 64 + 0x48B3) << 16) | 0x2080;
+                ((PrimSprt *) prim)->size = (45 << 16) | 46;
+                tag = PRIM_ADDR(prim);
+                prim += 5;
+                n++;
+                if ((u8) n >= 17) {
+                    n = 0;
+                }
+                kill->b.shown = n;
+            } else if (kill->b.kills >= 2 && moved == 0) {
+                func_800567AC(D_8008ECB4, "X%d", kill->b.kills);
+                prim = func_800282E8(D_8008EA40, ((u32) y >> 16) + BY_VERSION(203, 227), D_8008EA50[D_8008ECBC & 0x1F], prim, tag, 0x2000000,
                                  D_8008EB40[screen]);
-            tag = D_8008EB68;
-        }
-        radius = 12;
-        angle = -clock << 7;
-        if (player->shieldTime != 0) {
-            u32 centre;
-            s32 across;
-            s32 down;
-            s32 at; /* first the sine, and the cosine in the high half */
-            u32 step;
-            u32 corner;
-            u32 color;
-            s32 left;
-
-            color = 0xFFFF04;
-            step = 0x208F2;
-            centre = D_8008EB20[screen];
-            left = player->shieldTime >> 6;
-            centre += y;
-            if (left >= 16) {
-                left = 15;
+                tag = D_8008EB68;
             }
-            at = D_80085D9C[angle & 0xFFF];
-            down = at >> 16;
-            across = (s16) at;
-            across *= radius;
-            down *= radius;
-            across >>= 12;
-                        down >>= 12;
-            down <<= 16;
-            at = down | (across & 0xFFFF);
-            angle += 0xF0;
-            radius++;
-            do {
-                LinePoint *point = (LinePoint *) &((PrimLineG4 *) prim)->xy0;
+            radius = 12;
+            angle = -clock << 7;
+            if (player->shieldTime != 0) {
+                u32 centre;
+                s32 across;
+                s32 down;
+                s32 at; /* first the sine, and the cosine in the high half */
+                u32 step;
+                u32 corner;
+                u32 color;
+                s32 left;
 
-                SET_TAG(prim, tag, 9);
-                ((PrimLineG4 *) prim)->color0 = color | 0x5C000000;
-                for (corner = 0; corner < 3; corner++) {
-                    color -= step;
-                    point->xy = at + centre;
-                    if (left > 0) {
-                        left--;
-                        at = D_80085D9C[angle & 0xFFF];
-                        down = at >> 16;
-                        across = (s16) at;
-                        across *= radius;
-                        down *= radius;
-                        across >>= 12;
-                                                down >>= 12;
-                        down <<= 16;
-                        at = down | (across & 0xFFFF);
-                        angle += 0xF0;
-                        radius++;
-                    }
-                    point->color = color;
-                    point++;
+                color = 0xFFFF04;
+                step = 0x208F2;
+                centre = D_8008EB20[screen];
+                left = player->shieldTime >> 6;
+                centre += y;
+                if (left >= 16) {
+                    left = 15;
                 }
-                left--;
-                tag = PRIM_ADDR(prim);
-                ((PrimLineG4 *) prim)->xy3 = at + centre;
-                ((PrimLineG4 *) prim)->end = 0x55555555;
-                prim += 10;
-            } while (left > 0);
-        }
-        ((PrimPage *) prim)->page = D_8008F6AC | 0x3C;
-        SET_TAG(prim, tag, 1);
-        tag = PRIM_ADDR(prim);
-        prim += 2;
-        total = 12;
-        xy = D_8008EB54[screen];
-        base = xy + y;
-        n = player->firewalls;
-        if (i == 0) {
-            xy = base + ((39 << 16) | 52);
-        } else {
-            xy = base + ((39 << 16) | 7);
-        }
-        if (n != 0) {
-            w = 17;
-            if (n >= 2) {
-                w = 21;
-                if (n >= 10) {
-                    w = 28;
-                }
-            }
-            if (i != 0) {
-                xy -= w;
-            }
-            if (n >= 2) {
-                xyDigit = xy + ((1 << 16) | 10);
-                if (n >= 10) {
-                    u32 tens;
+                at = D_80085D9C[angle & 0xFFF];
+                down = at >> 16;
+                across = (s16) at;
+                across *= radius;
+                down *= radius;
+                across >>= 12;
+                down >>= 12;
+                down <<= 16;
+                at = down | (across & 0xFFFF);
+                angle += 0xF0;
+                radius++;
+                do {
+                    LinePoint *point = (LinePoint *) &((PrimLineG4 *) prim)->xy0;
 
-                    SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = 0x64808080;
-                    ((PrimSprt *) prim)->xy0 = xyDigit;
-                    tens = n / 10;
-                    n -= tens * 10;
-                    if (tens >= 10) {
-                        tens = 9;
+                    SET_TAG(prim, tag, 9);
+                    ((PrimLineG4 *) prim)->color0 = color | 0x5C000000;
+                    for (corner = 0; corner < 3; corner++) {
+                        color -= step;
+                        point->xy = at + centre;
+                        if (left > 0) {
+                            left--;
+                            at = D_80085D9C[angle & 0xFFF];
+                            down = at >> 16;
+                            across = (s16) at;
+                            across *= radius;
+                            down *= radius;
+                            across >>= 12;
+                            down >>= 12;
+                            down <<= 16;
+                            at = down | (across & 0xFFFF);
+                            angle += 0xF0;
+                            radius++;
+                        }
+                        point->color = color;
+                        point++;
                     }
-                    xyDigit += 7;
-                    ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
-                    ((PrimSprt *) prim)->size = (10 << 16) | 8;
+                    left--;
                     tag = PRIM_ADDR(prim);
-                    prim += 5;
-                }
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = 0x64808080;
-                ((PrimSprt *) prim)->xy0 = xyDigit;
-                ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
-                ((PrimSprt *) prim)->size = (10 << 16) | 8;
-                tag = PRIM_ADDR(prim);
-                prim += 5;
+                    ((PrimLineG4 *) prim)->xy3 = at + centre;
+                    ((PrimLineG4 *) prim)->end = 0x55555555;
+                    prim += 10;
+                } while (left > 0);
             }
-            SET_TAG(prim, tag, 4);
-            ((PrimSprt *) prim)->color = 0x64808080;
-            ((PrimSprt *) prim)->xy0 = xy;
-            ((PrimSprt *) prim)->clut = 0x73B249F0;
-            ((PrimSprt *) prim)->size = (16 << 16) | 16;
+            ((PrimPage *) prim)->page = D_8008F6AC | 0x3C;
+            SET_TAG(prim, tag, 1);
             tag = PRIM_ADDR(prim);
-            prim += 5;
-            total += w;
+            prim += 2;
+            total = 12;
+            xy = D_8008EB54[screen];
+            base = xy + y;
+            n = player->firewalls;
             if (i == 0) {
-                xy += w;
-            }
-        }
-        n = player->shields;
-        if (n != 0) {
-            w = 17;
-            if (n >= 2) {
-                w = 21;
-                if (n >= 10) {
-                    w = 28;
-                }
-            }
-            if (i != 0) {
-                xy -= w;
-            }
-            if (n >= 2) {
-                xyDigit = xy + ((1 << 16) | 10);
-                if (n >= 10) {
-                    u32 tens;
-
-                    SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = 0x64808080;
-                    ((PrimSprt *) prim)->xy0 = xyDigit;
-                    tens = n / 10;
-                    n -= tens * 10;
-                    if (tens >= 10) {
-                        tens = 9;
-                    }
-                    xyDigit += 7;
-                    ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
-                    ((PrimSprt *) prim)->size = (10 << 16) | 8;
-                    tag = PRIM_ADDR(prim);
-                    prim += 5;
-                }
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = 0x64808080;
-                ((PrimSprt *) prim)->xy0 = xyDigit;
-                ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
-                ((PrimSprt *) prim)->size = (10 << 16) | 8;
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-            }
-            SET_TAG(prim, tag, 4);
-            ((PrimSprt *) prim)->color = 0x64808080;
-            ((PrimSprt *) prim)->xy0 = xy;
-            ((PrimSprt *) prim)->clut = 0x73F239F0;
-            ((PrimSprt *) prim)->size = (16 << 16) | 16;
-            tag = PRIM_ADDR(prim);
-            prim += 5;
-            if (i == 0) {
-                xy += w;
-            }
-            total += w;
-        }
-        slot = 0;
-        while (1) {
-            u32 weapon;
-            u32 shade;
-            u32 xyCount;
-
-            if (slot >= 2) {
-                break;
-            }
-            if (slot == 0) {
-                n = player->ammo;
-                weapon = player->weapon;
-                shade = 0x64808080;
+                xy = base + ((39 << 16) | 52);
             } else {
-                shade = 0x64202020;
-                n = player->ammo2;
-                weapon = player->weapon2;
+                xy = base + ((39 << 16) | 7);
             }
             if (n != 0) {
                 w = 17;
-                if (n >= 10) {
-                    w = 28;
-                } else if (n >= 2) {
+                if (n >= 2) {
                     w = 21;
+                    if (n >= 10) {
+                        w = 28;
+                    }
                 }
                 if (i != 0) {
                     xy -= w;
                 }
                 if (n >= 2) {
-                    xyCount = xy + ((1 << 16) | 10);
+                    xyDigit = xy + ((1 << 16) | 10);
                     if (n >= 10) {
                         u32 tens;
 
                         SET_TAG(prim, tag, 4);
-                        ((PrimSprt *) prim)->color = shade;
-                        ((PrimSprt *) prim)->xy0 = xyCount;
+                        ((PrimSprt *) prim)->color = 0x64808080;
+                        ((PrimSprt *) prim)->xy0 = xyDigit;
                         tens = n / 10;
                         n -= tens * 10;
                         if (tens >= 10) {
                             tens = 9;
                         }
-                        xyCount += 7;
+                        xyDigit += 7;
                         ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
                         ((PrimSprt *) prim)->size = (10 << 16) | 8;
                         tag = PRIM_ADDR(prim);
                         prim += 5;
                     }
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = shade;
-                    ((PrimSprt *) prim)->xy0 = xyCount;
+                    ((PrimSprt *) prim)->color = 0x64808080;
+                    ((PrimSprt *) prim)->xy0 = xyDigit;
                     ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
                     ((PrimSprt *) prim)->size = (10 << 16) | 8;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
                 }
                 SET_TAG(prim, tag, 4);
-                weapon = D_8008FF0C[weapon];
-                ((PrimSprt *) prim)->color = shade;
+                ((PrimSprt *) prim)->color = 0x64808080;
                 ((PrimSprt *) prim)->xy0 = xy;
-                ((PrimSprt *) prim)->clut = weapon;
+                ((PrimSprt *) prim)->clut = 0x73B249F0;
+                ((PrimSprt *) prim)->size = (16 << 16) | 16;
+                tag = PRIM_ADDR(prim);
+                prim += 5;
+                total += w;
+                if (i == 0) {
+                    xy += w;
+                }
+            }
+            n = player->shields;
+            if (n != 0) {
+                w = 17;
+                if (n >= 2) {
+                    w = 21;
+                    if (n >= 10) {
+                        w = 28;
+                    }
+                }
+                if (i != 0) {
+                    xy -= w;
+                }
+                if (n >= 2) {
+                    xyDigit = xy + ((1 << 16) | 10);
+                    if (n >= 10) {
+                        u32 tens;
+
+                        SET_TAG(prim, tag, 4);
+                        ((PrimSprt *) prim)->color = 0x64808080;
+                        ((PrimSprt *) prim)->xy0 = xyDigit;
+                        tens = n / 10;
+                        n -= tens * 10;
+                        if (tens >= 10) {
+                            tens = 9;
+                        }
+                        xyDigit += 7;
+                        ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
+                        ((PrimSprt *) prim)->size = (10 << 16) | 8;
+                        tag = PRIM_ADDR(prim);
+                        prim += 5;
+                    }
+                    SET_TAG(prim, tag, 4);
+                    ((PrimSprt *) prim)->color = 0x64808080;
+                    ((PrimSprt *) prim)->xy0 = xyDigit;
+                    ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
+                    ((PrimSprt *) prim)->size = (10 << 16) | 8;
+                    tag = PRIM_ADDR(prim);
+                    prim += 5;
+                }
+                SET_TAG(prim, tag, 4);
+                ((PrimSprt *) prim)->color = 0x64808080;
+                ((PrimSprt *) prim)->xy0 = xy;
+                ((PrimSprt *) prim)->clut = 0x73F239F0;
                 ((PrimSprt *) prim)->size = (16 << 16) | 16;
                 tag = PRIM_ADDR(prim);
                 prim += 5;
@@ -3258,240 +3196,308 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 }
                 total += w;
             }
-            slot++;
-        }
-        ((PrimPage *) prim)->page = D_8008F6AC | 0x39;
-        SET_TAG(prim, tag, 1);
-        tag = PRIM_ADDR(prim);
-        prim += 2;
-        n = player->brakeLag;
-        most = player->brakeMax;
-        if (n != 0) {
-            UnkStruct_8008E8C0 *bar;
-            u32 full;
-            u32 light;
-
-            if (most < n) {
-                n = most;
-            }
-            n = n * 40 / most;
-            if (n == 0) {
-                n = 1;
-            }
-            full = n >> 3;
-            bar = D_8008E8C0[i];
-            light = 0x2020FF;
-            if (full >= 5) {
-                full = 4;
-                n = 7;
-            }
-            n &= 7;
+            slot = 0;
             while (1) {
-                if (full == 0) {
-                    u32 red = n * 25;
-                    u32 green = (n << 10) + 0xFFBFBFC0;
+                u32 weapon;
+                u32 shade;
+                u32 xyCount;
 
-                    light = red - green - (n << 18);
-                }
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = light | 0x64000000;
-                ((PrimSprt *) prim)->xy0 = y + base + bar->xy;
-                ((PrimSprt *) prim)->clut = bar->clut;
-                tag = PRIM_ADDR(prim);
-                ((PrimSprt *) prim)->size = bar->size;
-                prim += 5;
-                if (full == 0) {
+                if (slot >= 2) {
                     break;
                 }
-                bar++;
-                full--;
-            }
-        }
-        SET_TAG(prim, tag, 4);
-        ((PrimSprt *) prim)->color = 0x66808080;
-        ((PrimSprt *) prim)->xy0 = base;
-        ((PrimSprt *) prim)->clut = D_8008EB38[i];
-        ((PrimSprt *) prim)->size = (64 << 16) | 54;
-        tag = PRIM_ADDR(prim);
-        prim += 5;
-        SET_TAG(prim, tag, 4);
-        ((PrimSprt *) prim)->color = 0x66808080;
-        if (i == 0) {
-            ((PrimSprt *) prim)->xy0 = base + ((22 << 16) | 14);
-        } else {
-            ((PrimSprt *) prim)->xy0 = base + ((22 << 16) | 7);
-        }
-        ((PrimSprt *) prim)->clut = D_8008EB30[i];
-        ((PrimSprt *) prim)->size = (31 << 16) | 34;
-        tag = PRIM_ADDR(prim);
-        prim += 5;
-        corner = base;
-        width = player->unk37;
-        SET_TAG(prim, tag, 4);
-        ((PrimSprt *) prim)->color = 0x64808080;
-        if (width != total) {
-            player->unk37 = total < width ? width - 1 : width + 1;
-            total = width;
-        }
-        if (total < 27) {
-            total = 27;
-        }
-        if (i == 0) {
-            base += (35 << 16) | 46;
-            ((PrimSprt *) prim)->clut = (0x100 - total) | 0x7A270000;
-            ((PrimSprt *) prim)->xy0 = base;
-        } else {
-            u32 left = total - BY_VERSION(9, 8);
-
-            base = base - left + (35 << 16);
-            ((PrimSprt *) prim)->xy0 = base;
-            ((PrimSprt *) prim)->clut = 0x7A27A128;
-        }
-        ((PrimSprt *) prim)->size = total | (25 << 16);
-        tag = PRIM_ADDR(prim);
-        prim += 5;
-        {
-            u32 page = D_8008F6AC;
-
-            SET_TAG(prim, tag, 1);
-            ((PrimPage *) prim)->page = page | 0x39;
-        }
-        tag = PRIM_ADDR(prim);
-        prim += 2;
-        buffer->ot[2] = tag;
-        if (moved == 0) {
-            switch (state->unk230[i]) {
-            case KIND_FIREFLY:
-            case KIND(0x2F):
-                model = 0x7C;
-                break;
-            case KIND_BUTTERFLY:
-            case KIND(0x37):
-                model = 0x35;
-                break;
-            case KIND_WASP:
-                model = 0x5A;
-                break;
-            case KIND_WOOD_LOUSE:
-            case KIND(0x1C):
-                model = 0x6C;
-                break;
-            case KIND_TARANTULA:
-                model = 0x5E;
-                break;
-            case KIND_FLY:
-                model = 0x30;
-                break;
-            case KIND_BLACK_WIDOW:
-                model = 0x68;
-                break;
-            case KIND_CATERPILLAR:
-                model = 0x6E;
-                break;
-            case KIND_TERMITE:
-                model = 0x19;
-                break;
-            case KIND_COLORADO_BEETLE:
-                model = 0x53;
-                break;
-            case KIND(0x14):
-                model = 0x47;
-                break;
-            case KIND_ANT:
-                model = 0x77;
-                break;
-            case KIND(0x2D):
-                model = 0x6F;
-                break;
-            case KIND_MOSQUITO:
-                model = 0x5F;
-                break;
-            case KIND(0x26):
-                model = 0x57;
-                break;
-            case KIND_YELLOW_BEETLE:
-                model = 0x2C;
-                break;
-            case KIND(0x0A):
-                model = 0x2D;
-                break;
-            case KIND(0x0B):
-                model = 0x2E;
-                break;
-            case KIND_SCORPION:
-                model = 0x2F;
-                break;
-            default:
-                model = 0;
-                break;
-            }
-            if (model != 0) {
-                DVECTOR *centre = (DVECTOR *) &D_8008EB20[screen];
-
-                SetGeomOffset(centre->vx, centre->vy + ((u32) y >> 16));
-                RotMatrix_gte(&D_80091174, &m);
-                m.t[0] = 0;
-                m.t[1] = 0;
-                m.t[2] = 0x1C7;
-                func_80059DBC(&m, &D_8008E780);
-                gte_SetRotTransMatrix(&m);
-                prim = (u32 *) func_80045214(state->splitScreen != 0 && i != 0 ? &buffer->ot2[0] : &buffer->ot[1],
-                                             state->models, (Prim *) prim, model);
-            }
-        } else {
-            u32 rest = moved;
-            u32 clockXy;
-            u32 power;
-            u32 shown;
-            u32 digit;
-
-            #if VERSION_US
-            rest = rest * 6 / 5;
-#endif
-            if (i == 0) {
-                clockXy = corner + ((22 << 16) | 14);
-            } else {
-                clockXy = corner + ((22 << 16) | 7);
-            }
-            xyTime = clockXy + ((13 << 16) | 7);
-            power = 1000;
-            shown = 0;
-            for (j = 0; j < 4; j++) {
-                if (rest >= power) {
-                    digit = rest / power;
-                    rest %= power;
+                if (slot == 0) {
+                    n = player->ammo;
+                    weapon = player->weapon;
+                    shade = 0x64808080;
                 } else {
-                    digit = 0;
-                    if (j == 3) {
-                        shown = 1;
-                    }
+                    shade = 0x64202020;
+                    n = player->ammo2;
+                    weapon = player->weapon2;
                 }
-                power /= 10;
-                if (shown | digit) {
+                if (n != 0) {
+                    w = 17;
+                    if (n >= 10) {
+                        w = 28;
+                    } else if (n >= 2) {
+                        w = 21;
+                    }
+                    if (i != 0) {
+                        xy -= w;
+                    }
+                    if (n >= 2) {
+                        xyCount = xy + ((1 << 16) | 10);
+                        if (n >= 10) {
+                            u32 tens;
+
+                            SET_TAG(prim, tag, 4);
+                            ((PrimSprt *) prim)->color = shade;
+                            ((PrimSprt *) prim)->xy0 = xyCount;
+                            tens = n / 10;
+                            n -= tens * 10;
+                            if (tens >= 10) {
+                                tens = 9;
+                            }
+                            xyCount += 7;
+                            ((PrimSprt *) prim)->clut = (tens * 8 + 0x4020) | 0x4BA10000;
+                            ((PrimSprt *) prim)->size = (10 << 16) | 8;
+                            tag = PRIM_ADDR(prim);
+                            prim += 5;
+                        }
+                        SET_TAG(prim, tag, 4);
+                        ((PrimSprt *) prim)->color = shade;
+                        ((PrimSprt *) prim)->xy0 = xyCount;
+                        ((PrimSprt *) prim)->clut = (n * 8 + 0x4020) | 0x4BA10000;
+                        ((PrimSprt *) prim)->size = (10 << 16) | 8;
+                        tag = PRIM_ADDR(prim);
+                        prim += 5;
+                    }
                     SET_TAG(prim, tag, 4);
-                    ((PrimSprt *) prim)->color = 0x64808080;
-                    ((PrimSprt *) prim)->xy0 = xyTime;
-                    ((PrimSprt *) prim)->clut = digit * 4 + 0x5EB737C4;
-                    ((PrimSprt *) prim)->size = (7 << 16) | 4;
+                    weapon = D_8008FF0C[weapon];
+                    ((PrimSprt *) prim)->color = shade;
+                    ((PrimSprt *) prim)->xy0 = xy;
+                    ((PrimSprt *) prim)->clut = weapon;
+                    ((PrimSprt *) prim)->size = (16 << 16) | 16;
                     tag = PRIM_ADDR(prim);
                     prim += 5;
-                    shown = 1;
+                    if (i == 0) {
+                        xy += w;
+                    }
+                    total += w;
                 }
-                xyTime += 5;
+                slot++;
             }
-            SET_TAG(prim, tag, 4);
-            ((PrimSprt *) prim)->color = 0x64808080;
-            ((PrimSprt *) prim)->xy0 = clockXy;
-            ((PrimSprt *) prim)->clut = 0x5FB700E0;
-            ((PrimSprt *) prim)->size = (32 << 16) | 32;
-            tag = PRIM_ADDR(prim);
-            prim += 5;
-            ((PrimPage *) prim)->page = D_8008F6AC | 0x1C;
+            ((PrimPage *) prim)->page = D_8008F6AC | 0x39;
             SET_TAG(prim, tag, 1);
             tag = PRIM_ADDR(prim);
             prim += 2;
+            n = player->brakeLag;
+            most = player->brakeMax;
+            if (n != 0) {
+                UnkStruct_8008E8C0 *bar;
+                u32 full;
+                u32 light;
+
+                if (most < n) {
+                    n = most;
+                }
+                n = n * 40 / most;
+                if (n == 0) {
+                    n = 1;
+                }
+                full = n >> 3;
+                bar = D_8008E8C0[i];
+                light = 0x2020FF;
+                if (full >= 5) {
+                    full = 4;
+                    n = 7;
+                }
+                n &= 7;
+                while (1) {
+                    if (full == 0) {
+                        u32 red = n * 25;
+                        u32 green = (n << 10) + 0xFFBFBFC0;
+
+                        light = red - green - (n << 18);
+                    }
+                    SET_TAG(prim, tag, 4);
+                    ((PrimSprt *) prim)->color = light | 0x64000000;
+                    ((PrimSprt *) prim)->xy0 = y + base + bar->xy;
+                    ((PrimSprt *) prim)->clut = bar->clut;
+                    tag = PRIM_ADDR(prim);
+                    ((PrimSprt *) prim)->size = bar->size;
+                    prim += 5;
+                    if (full == 0) {
+                        break;
+                    }
+                    bar++;
+                    full--;
+                }
+            }
+            SET_TAG(prim, tag, 4);
+            ((PrimSprt *) prim)->color = 0x66808080;
+            ((PrimSprt *) prim)->xy0 = base;
+            ((PrimSprt *) prim)->clut = D_8008EB38[i];
+            ((PrimSprt *) prim)->size = (64 << 16) | 54;
+            tag = PRIM_ADDR(prim);
+            prim += 5;
+            SET_TAG(prim, tag, 4);
+            ((PrimSprt *) prim)->color = 0x66808080;
+            if (i == 0) {
+                ((PrimSprt *) prim)->xy0 = base + ((22 << 16) | 14);
+            } else {
+                ((PrimSprt *) prim)->xy0 = base + ((22 << 16) | 7);
+            }
+            ((PrimSprt *) prim)->clut = D_8008EB30[i];
+            ((PrimSprt *) prim)->size = (31 << 16) | 34;
+            tag = PRIM_ADDR(prim);
+            prim += 5;
+            corner = base;
+            width = player->unk37;
+            SET_TAG(prim, tag, 4);
+            ((PrimSprt *) prim)->color = 0x64808080;
+            if (width != total) {
+                player->unk37 = total < width ? width - 1 : width + 1;
+                total = width;
+            }
+            if (total < 27) {
+                total = 27;
+            }
+            if (i == 0) {
+                base += (35 << 16) | 46;
+                ((PrimSprt *) prim)->clut = (0x100 - total) | 0x7A270000;
+                ((PrimSprt *) prim)->xy0 = base;
+            } else {
+                u32 left = total - BY_VERSION(9, 8);
+
+                base = base - left + (35 << 16);
+                ((PrimSprt *) prim)->xy0 = base;
+                ((PrimSprt *) prim)->clut = 0x7A27A128;
+            }
+            ((PrimSprt *) prim)->size = total | (25 << 16);
+            tag = PRIM_ADDR(prim);
+            prim += 5;
+            {
+                u32 page = D_8008F6AC;
+
+                SET_TAG(prim, tag, 1);
+                ((PrimPage *) prim)->page = page | 0x39;
+            }
+            tag = PRIM_ADDR(prim);
+            prim += 2;
             buffer->ot[2] = tag;
-        }
+            if (moved == 0) {
+                switch (state->unk230[i]) {
+                case KIND_FIREFLY:
+                case KIND(0x2F):
+                    model = 0x7C;
+                    break;
+                case KIND_BUTTERFLY:
+                case KIND(0x37):
+                    model = 0x35;
+                    break;
+                case KIND_WASP:
+                    model = 0x5A;
+                    break;
+                case KIND_WOOD_LOUSE:
+                case KIND(0x1C):
+                    model = 0x6C;
+                    break;
+                case KIND_TARANTULA:
+                    model = 0x5E;
+                    break;
+                case KIND_FLY:
+                    model = 0x30;
+                    break;
+                case KIND_BLACK_WIDOW:
+                    model = 0x68;
+                    break;
+                case KIND_CATERPILLAR:
+                    model = 0x6E;
+                    break;
+                case KIND_TERMITE:
+                    model = 0x19;
+                    break;
+                case KIND_COLORADO_BEETLE:
+                    model = 0x53;
+                    break;
+                case KIND(0x14):
+                    model = 0x47;
+                    break;
+                case KIND_ANT:
+                    model = 0x77;
+                    break;
+                case KIND(0x2D):
+                    model = 0x6F;
+                    break;
+                case KIND_MOSQUITO:
+                    model = 0x5F;
+                    break;
+                case KIND(0x26):
+                    model = 0x57;
+                    break;
+                case KIND_YELLOW_BEETLE:
+                    model = 0x2C;
+                    break;
+                case KIND(0x0A):
+                    model = 0x2D;
+                    break;
+                case KIND(0x0B):
+                    model = 0x2E;
+                    break;
+                case KIND_SCORPION:
+                    model = 0x2F;
+                    break;
+                default:
+                    model = 0;
+                    break;
+                }
+                if (model != 0) {
+                    DVECTOR *centre = (DVECTOR *) &D_8008EB20[screen];
+
+                    SetGeomOffset(centre->vx, centre->vy + ((u32) y >> 16));
+                    RotMatrix_gte(&D_80091174, &m);
+                    m.t[0] = 0;
+                    m.t[1] = 0;
+                    m.t[2] = 0x1C7;
+                    func_80059DBC(&m, &D_8008E780);
+                    gte_SetRotTransMatrix(&m);
+                    prim = (u32 *) func_80045214(state->splitScreen != 0 && i != 0 ? &buffer->ot2[0] : &buffer->ot[1],
+                                             state->models, (Prim *) prim, model);
+                }
+            } else {
+                u32 rest = moved;
+                u32 clockXy;
+                u32 power;
+                u32 shown;
+                u32 digit;
+
+            #if VERSION_US
+                rest = rest * 6 / 5;
+#endif
+                if (i == 0) {
+                    clockXy = corner + ((22 << 16) | 14);
+                } else {
+                    clockXy = corner + ((22 << 16) | 7);
+                }
+                xyTime = clockXy + ((13 << 16) | 7);
+                power = 1000;
+                shown = 0;
+                for (j = 0; j < 4; j++) {
+                    if (rest >= power) {
+                        digit = rest / power;
+                        rest %= power;
+                    } else {
+                        digit = 0;
+                        if (j == 3) {
+                            shown = 1;
+                        }
+                    }
+                    power /= 10;
+                    if (shown | digit) {
+                        SET_TAG(prim, tag, 4);
+                        ((PrimSprt *) prim)->color = 0x64808080;
+                        ((PrimSprt *) prim)->xy0 = xyTime;
+                        ((PrimSprt *) prim)->clut = digit * 4 + 0x5EB737C4;
+                        ((PrimSprt *) prim)->size = (7 << 16) | 4;
+                        tag = PRIM_ADDR(prim);
+                        prim += 5;
+                        shown = 1;
+                    }
+                    xyTime += 5;
+                }
+                SET_TAG(prim, tag, 4);
+                ((PrimSprt *) prim)->color = 0x64808080;
+                ((PrimSprt *) prim)->xy0 = clockXy;
+                ((PrimSprt *) prim)->clut = 0x5FB700E0;
+                ((PrimSprt *) prim)->size = (32 << 16) | 32;
+                tag = PRIM_ADDR(prim);
+                prim += 5;
+                ((PrimPage *) prim)->page = D_8008F6AC | 0x1C;
+                SET_TAG(prim, tag, 1);
+                tag = PRIM_ADDR(prim);
+                prim += 2;
+                buffer->ot[2] = tag;
+            }
         }
         screen++;
         i++;
@@ -3577,49 +3583,49 @@ void func_8002C774(HintText *hint, char *text) {
         for (;;) {
             c = *text++;
             if (c != 0) {
-            if (c == '\\') {
-                c = *text++;
-                if (c == '0') {
-                    extra = 1;
+                if (c == '\\') {
+                    c = *text++;
+                    if (c == '0') {
+                        extra = 1;
+                        break;
+                    }
+                    switch (c) {
+                    case '1':
+                    case '2':
+                    case '3':
+                    case '4':
+                    case '6':
+                    case '7':
+                    case '8':
+                    case '9':
+                        glyphWidth = 18;
+                        if (kind != HINT_LINE_PICTURES) {
+                            kind = HINT_LINE_PICTURES;
+                            height += 9;
+                        }
+                        width += 18;
+                        break;
+                    case '5':
+                        if (limit == 230) {
+                            limit = 190;
+                        } else {
+                            limit = 230;
+                        }
+                        break;
+                    }
+                } else {
+                    glyphWidth = D_8008AE54[D_8008AB10[c]];
+                    width += glyphWidth;
+                }
+                if (width > limit && space != NULL) {
+                    text = space + 1;
+                    width = spaceWidth;
                     break;
                 }
-                switch (c) {
-                case '1':
-                case '2':
-                case '3':
-                case '4':
-                case '6':
-                case '7':
-                case '8':
-                case '9':
-                    glyphWidth = 18;
-                    if (kind != HINT_LINE_PICTURES) {
-                        kind = HINT_LINE_PICTURES;
-                        height += 9;
-                    }
-                    width += 18;
-                    break;
-                case '5':
-                    if (limit == 230) {
-                        limit = 190;
-                    } else {
-                        limit = 230;
-                    }
-                    break;
+                if (c == ' ') {
+                    space = text - 1;
+                    spaceWidth = width - glyphWidth;
                 }
-            } else {
-                glyphWidth = D_8008AE54[D_8008AB10[c]];
-                width += glyphWidth;
-            }
-            if (width > limit && space != NULL) {
-                text = space + 1;
-                width = spaceWidth;
-                break;
-            }
-            if (c == ' ') {
-                space = text - 1;
-                spaceWidth = width - glyphWidth;
-            }
             } else {
                 break;
             }
@@ -3755,7 +3761,7 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                 {
                     u32 a = xy + ((height + 6) << 16);
                     u32 b = width - 16;
-                ((PrimSprt *) p)->xy0 = a + b;
+                    ((PrimSprt *) p)->xy0 = a + b;
                 }
                 ((PrimSprt *) p)->clut = 0x3BA05940;
                 ((PrimSprt *) p)->size = (16 << 16) | 16;
@@ -3826,39 +3832,39 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                             break;
                         }
                         if (button != 0) {
-                SET_TAG(p, tag, 1);
-                ((PrimPage *) p)->page = page | 0x5C;
-                tag = PRIM_ADDR(p);
-                p += 2;
-                SET_TAG(p, tag, 4);
-                ((PrimSprt *) p)->color = 0x64808080;
-                ((PrimSprt *) p)->xy0 = xy - (8 << 16);
-                ((PrimSprt *) p)->clut = button | 0x3BA00000;
-                ((PrimSprt *) p)->size = (16 << 16) | 16;
-                tag = PRIM_ADDR(p);
-                p += 5;
-                SET_TAG(p, tag, 1);
-                ((PrimPage *) p)->page = page | 0x99;
-                tag = PRIM_ADDR(p);
-                p += 2;
-                xy += 16;
+                            SET_TAG(p, tag, 1);
+                            ((PrimPage *) p)->page = page | 0x5C;
+                            tag = PRIM_ADDR(p);
+                            p += 2;
+                            SET_TAG(p, tag, 4);
+                            ((PrimSprt *) p)->color = 0x64808080;
+                            ((PrimSprt *) p)->xy0 = xy - (8 << 16);
+                            ((PrimSprt *) p)->clut = button | 0x3BA00000;
+                            ((PrimSprt *) p)->size = (16 << 16) | 16;
+                            tag = PRIM_ADDR(p);
+                            p += 5;
+                            SET_TAG(p, tag, 1);
+                            ((PrimPage *) p)->page = page | 0x99;
+                            tag = PRIM_ADDR(p);
+                            p += 2;
+                            xy += 16;
                         } else if (shoulder != 0) {
-                SET_TAG(p, tag, 1);
-                ((PrimPage *) p)->page = page | 0x5C;
-                tag = PRIM_ADDR(p);
-                p += 2;
-                SET_TAG(p, tag, 4);
-                ((PrimSprt *) p)->color = 0x64808080;
-                ((PrimSprt *) p)->xy0 = xy - (7 << 16);
-                ((PrimSprt *) p)->clut = shoulder | 0x57650000;
-                ((PrimSprt *) p)->size = (14 << 16) | 14;
-                tag = PRIM_ADDR(p);
-                p += 5;
-                SET_TAG(p, tag, 1);
-                ((PrimPage *) p)->page = page | 0x19;
-                tag = PRIM_ADDR(p);
-                p += 2;
-                xy += 16;
+                            SET_TAG(p, tag, 1);
+                            ((PrimPage *) p)->page = page | 0x5C;
+                            tag = PRIM_ADDR(p);
+                            p += 2;
+                            SET_TAG(p, tag, 4);
+                            ((PrimSprt *) p)->color = 0x64808080;
+                            ((PrimSprt *) p)->xy0 = xy - (7 << 16);
+                            ((PrimSprt *) p)->clut = shoulder | 0x57650000;
+                            ((PrimSprt *) p)->size = (14 << 16) | 14;
+                            tag = PRIM_ADDR(p);
+                            p += 5;
+                            SET_TAG(p, tag, 1);
+                            ((PrimPage *) p)->page = page | 0x19;
+                            tag = PRIM_ADDR(p);
+                            p += 2;
+                            xy += 16;
                         }
                         length--;
                         if (length <= 0) {
@@ -3870,13 +3876,13 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                     if (glyph != 0) {
                         w = D_8008AE54[glyph];
                         if (c != ' ') {
-                SET_TAG(p, tag, 4);
-                ((PrimSprt *) p)->color = 0x6480A0A0;
-                ((PrimSprt *) p)->xy0 = xy;
-                ((PrimSprt *) p)->clut = clut | D_8008AD34[glyph];
-                ((PrimSprt *) p)->size = (w - 1) | (8 << 16);
-                tag = PRIM_ADDR(p);
-                p += 5;
+                            SET_TAG(p, tag, 4);
+                            ((PrimSprt *) p)->color = 0x6480A0A0;
+                            ((PrimSprt *) p)->xy0 = xy;
+                            ((PrimSprt *) p)->clut = clut | D_8008AD34[glyph];
+                            ((PrimSprt *) p)->size = (w - 1) | (8 << 16);
+                            tag = PRIM_ADDR(p);
+                            p += 5;
                         }
                         xy += w;
                     }
@@ -3902,13 +3908,13 @@ static inline u32 *drawHint(u32 *prim, DisplayBuffer *buffer, s32 hint) {
                 u32 top = (height + 10) << 16;
                 u32 bottom = top + 8;
 
-            SET_TAG(p, tag, 4);
-            ((PrimLineG2 *) p)->color0 = 0x50404040;
-            ((PrimLineG2 *) p)->xy0 = edge + top;
-            ((PrimLineG2 *) p)->color1 = 0xC0D0D0;
-            ((PrimLineG2 *) p)->xy1 = xy + bottom;
-            tag = PRIM_ADDR(p);
-            p += 5;
+                SET_TAG(p, tag, 4);
+                ((PrimLineG2 *) p)->color0 = 0x50404040;
+                ((PrimLineG2 *) p)->xy0 = edge + top;
+                ((PrimLineG2 *) p)->color1 = 0xC0D0D0;
+                ((PrimLineG2 *) p)->xy1 = xy + bottom;
+                tag = PRIM_ADDR(p);
+                p += 5;
             }
             for (i = 0; i < 3; i++) {
                 u32 dx = i - 16;
@@ -4107,34 +4113,34 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
             pressed |= (s32) pressed >> 16;
         }
 #else
-    confirm = 0x20002000;
-    pressed = state->pads & ~state->padsBefore;
-    pressed |= (s32) pressed >> 16;
-    if (!(state->hint & 0x100)) {
+        confirm = 0x20002000;
+        pressed = state->pads & ~state->padsBefore;
+        pressed |= (s32) pressed >> 16;
+        if (!(state->hint & 0x100)) {
 #endif
-        if (pressed & 0x1000) {
-            func_8004C4E0(0x1B);
-            state->hint = -1;
+            if (pressed & 0x1000) {
+                func_8004C4E0(0x1B);
+                state->hint = -1;
+                state->hintObject = NULL;
+                state->flags &= 0xFFF7;
+                if (state->unk34C == 0) {
+                    state->hint = -1;
+                } else {
+                    func_80063D58(state);
+                    state->padsBefore = state->pads;
+                }
+            }
+            confirm = BY_VERSION(0x40004000, 0x4000);
+        }
+        if (pressed & confirm) {
+            if (state->unk34C != 0) {
+                state->hint = 0;
+            } else {
+                state->hint = state->unk350;
+            }
             state->hintObject = NULL;
             state->flags &= 0xFFF7;
-            if (state->unk34C == 0) {
-                state->hint = -1;
-            } else {
-                func_80063D58(state);
-                state->padsBefore = state->pads;
-            }
+            func_8004C4E0(0x3C);
         }
-        confirm = BY_VERSION(0x40004000, 0x4000);
-    }
-    if (pressed & confirm) {
-        if (state->unk34C != 0) {
-            state->hint = 0;
-        } else {
-            state->hint = state->unk350;
-        }
-        state->hintObject = NULL;
-        state->flags &= 0xFFF7;
-        func_8004C4E0(0x3C);
-    }
-    return prim;
+        return prim;
 }
