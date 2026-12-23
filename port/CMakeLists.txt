@@ -264,7 +264,7 @@ if(NOT EMSCRIPTEN)
     add_executable(gpu_stream gpu/tools/gpu_stream.c)
     target_compile_options(gpu_stream PRIVATE -std=gnu11 -O2 -Wall)
     add_executable(spu_replay spu/tools/spu_replay.c)
-    target_link_libraries(spu_replay PRIVATE psx_spu)
+    target_link_libraries(spu_replay PRIVATE psx_spu) # (for the include path: spu.c is inside)
     target_compile_options(spu_replay PRIVATE -std=gnu11 -O2 -Wall)
 endif()
 

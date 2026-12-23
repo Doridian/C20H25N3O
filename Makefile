@@ -440,7 +440,7 @@ PORT_REC_LAST_twoplayer_eu = 3300
 port-record: disc $(PSX_RUN)
 	@set -e; mkdir -p $(addprefix build/port-rec/$(VERSION)/,oneplayer twoplayer attract); $(foreach i,oneplayer twoplayer attract,\
 		PSX_RUN_GPULOG=build/port-rec/$(VERSION)/$(i).gpulog PSX_RUN_GPULOG_FRAMES=$(PORT_REC_$(i)_$(VERSION)) \
-		PSX_RUN_SPULOG=build/port-rec/$(VERSION)/$(i).spulog \
+		PSX_RUN_SPULOG=build/port-rec/$(VERSION)/$(i).spulog PSX_RUN_SPULOG_CD=1 \
 		$(PSX_RUN) $(PSX_CORE) build/$(VERSION)/n2o.$(VERSION).cue build/port-rec/$(VERSION)/$(i) \
 			$(PORT_REC_LAST_$(i)_$(VERSION)) $(TOOLS_DIR)/inputs/$(i).$(VERSION).txt;)
 
