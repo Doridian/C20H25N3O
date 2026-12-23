@@ -1079,8 +1079,6 @@ u32 *func_8004F220(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
 /* twelve pairs of sparks that fly from the object's place on the screen in
    opposite directions, fading with time */
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12): registers: the products for y and z, the scale and the size each one off */
 u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
     u32 color;
     PrimFT4 *p = (PrimFT4 *) prim;
@@ -1092,17 +1090,20 @@ u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 grow;
     s32 left;
     s32 speed;
-    s32 height;
-    s32 width;
-    s32 x; /* and the scale */
-    s32 size;
     s32 screenX;
     s32 screenY;
     s32 time;
-    s32 sine;
     s32 xy;
-    s32 y;
     u32 tag;
+    s32 size; /* and the scale */
+    s32 sine;
+    s32 high;
+    s32 shifted;
+    s32 alongX;
+    s32 alongY;
+    s32 width;
+    s32 x;
+    s32 y;
 
     time = object->unkA;
     if (depth > 0) {
@@ -1119,19 +1120,20 @@ u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
             screenY = object->screenY;
             tag = *ot;
             do {
-                x = grow / depth;
+                size = grow / depth;
                 gte_lddp(fade);
                 gte_ldrgb_v(0xF0D0F0);
                 gte_dpcs();
                 sine = D_80085D9C[angle & 0xFFF];
-                height = (sine >> 16) * x;
-                width = x * left;
-                sine = (s16) sine;
-                sine = sine * x;
-                x = sine;
-                y = height >> 13;
+                high = sine >> 16;
+                shifted = sine << 16;
+                sine = shifted >> 16;
+                alongX = sine * size;
+                alongY = high * size;
+                width = size * left;
+                y = alongY >> 13;
+                x = alongX >> 13;
                 size = (u32) width >> 10;
-                x = x >> 13;
                 gte_strgb(&color);
                 if (color != 0) {
                     j = 0;
@@ -1165,9 +1167,6 @@ u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004F38C);
-#endif
 
 /* rings of flames above the object, as one of three tables has them, that
    grow and burn out with time */
