@@ -1,0 +1,3 @@
+// The Windows program's icon and manifest (port/CMakeLists.txt)
+1 ICON "c20h25n3o.ico"
+1 24 "c20h25n3o.manifest"

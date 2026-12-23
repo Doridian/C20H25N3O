@@ -29,7 +29,8 @@ def defined(nm, underscore, files):
         m = re.match(r'^(\S+) ([A-Za-z])\b', line)
         if m and m.group(2) not in 'UvwN':
             name = m.group(1)[1:] if underscore else m.group(1)
-            if not name.startswith('__'):  # (the compiler's: the sanitizers')
+            # (the compiler's: the sanitizers', MinGW's pointers to shared variables, which its linker makes one)
+            if not name.startswith(('__', '.refptr.')):
                 names.add(name)
     return names
 
