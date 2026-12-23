@@ -1841,8 +1841,6 @@ u32 *func_800504CC(u32 *ot, u32 *prim, Object *object) {
 
 /* two bands of eight quads around the object, one inside the other, whose
    edges rise and fall with time while they fade */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the original loads the table's entry before the last corner */
 u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
     SVECTOR v;
     u32 xy[2];
@@ -1923,7 +1921,7 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
                 v.vy = top;
                 v.vz = az;
                 gte_ldv0(&v);
-                gte_rtps();
+                gte_rtps_1();
                 old0 = xy[0];
                 gte_stsxy(&xy[0]);
                 gte_stsz(&v.vx);
@@ -1934,9 +1932,9 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
                     v.vx = cx;
                     v.vz = cz;
                     gte_ldv0(&v);
-                    gte_rtps();
-                    old1 = xy[1];
+                    gte_rtps_1();
                     tag = *entry;
+                    old1 = xy[1];
                     gte_stsxy(&xy[1]);
                     if (j != 0) {
                         SET_TAG(p, tag, 9);
@@ -1986,9 +1984,6 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80050538);
-#endif
 
 /* a flash: grows and fades, for kind 1 it closes to a line */
 u32 *func_800508B8(u32 *ot, u32 *prim, Object *object, s32 depth) {
