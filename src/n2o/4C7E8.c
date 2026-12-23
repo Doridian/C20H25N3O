@@ -10,6 +10,10 @@ s32 D_80091404;
 s32 D_80091410;
 s32 D_80091414;
 s32 D_80091418;
+#if VERSION_EU
+s32 D_8009339C_eu;
+s32 D_800933A0_eu;
+#endif
 
 INCLUDE_ASM("asm/n2o/nonmatchings/4C7E8", func_8006D4E8);
 
@@ -118,6 +122,9 @@ void func_8006F508(GameState *state, s32 operation) {
     case 1:
         D_800913B8 = func_8006DC80();
         break;
+    case 2:
+        D_800913B8 = func_8006E680(state);
+        break;
     case 3:
         D_800913B8 = func_8006EB58(state);
         break;
@@ -128,9 +135,14 @@ void func_8006F508(GameState *state, s32 operation) {
     case 8:
         D_800913B8 = func_8006EEF0(state);
         break;
-    case 2:
     case 6:
+        D_800913B8 = func_8006E680(state);
+        break;
     case 7:
+#if VERSION_EU
+        D_8009339C_eu = 0;
+        D_800933A0_eu = 0;
+#endif
         D_800913B8 = func_8006E680(state);
         break;
     }

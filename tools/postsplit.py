@@ -227,12 +227,11 @@ SYM_WORD = re.compile(r"^(\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/ \.wor
 
 
 def packed_ranges(v):
-    """[(start, end, label)] of the packed pictures: what the asm calls the
-    unpacker with, up to their end marks, and what the C takes in (bins())."""
-    pieces = [(at, at + size, name) for name, at, size in bins(v)]
+    """[(start, end, label)] of the packed pictures: what the unpacker is
+    called with, up to their end marks."""
     tables = [e for _, e, kind in layout.TEXT_DATA if kind == "table"]
     if not tables:
-        return pieces
+        return []
     text = ""
     for p in asm_files():
         if "/data/" not in p:
@@ -245,9 +244,8 @@ def packed_ranges(v):
         if m.group(1) in unpacker:
             starts.update(x.group(1) for x in HI_LO.finditer(text, max(0, m.start() - 700), m.start()))
     exe, a = layout.exe_bytes(v), layout.analyse(v)
-    known = {n for _, _, n in pieces}
-    return pieces + [(at, (at + packed_size(exe, 0x800 + at - a["t_addr"]) + 3) & ~3, n)
-                     for at, n in labels if n in starts - known and at >= a["text_end"]]
+    return [(at, (at + packed_size(exe, 0x800 + at - a["t_addr"]) + 3) & ~3, n)
+            for at, n in labels if n in starts and at >= a["text_end"]]
 
 
 def fix_packed(ranges):
@@ -288,27 +286,38 @@ def fix_packed(ranges):
     return set(dropped)
 
 
-def bins(v):
-    """[(name, address, size)] of config/<prog>/bins.txt's pieces."""
+def read_bins(v, a):
+    """[(name, bytes)]: config/<prog>/bins.txt's pieces of the image."""
     path = layout.cfg("bins.txt")
     if not os.path.exists(path):
         return []
+    image = layout.exe_bytes(v)
     names = fdiff.name_addresses(v)
     with open(path) as f:
         rows = [line.split() for line in f if line.strip() and not line.startswith("#")]
-    sizes = [(name, size[layout.VERSIONS.index(v)]) for name, *size in rows]
-    return [(name, fdiff.original_address(v, name, names), int(size, 16)) for name, size in sizes if size != "-"]
+    out = []
+    for name, *sizes in rows:
+        size = sizes[layout.VERSIONS.index(v)]
+        if size != "-":
+            start = fdiff.original_address(v, name, names) - a["t_addr"] + 0x800
+            out.append((name, image[start:start + int(size, 16)]))
+    return out
 
 
 def write_bins(v, a):
-    """The pieces of the image the C takes in (INCLUDE_BIN), as files."""
-    image = layout.exe_bytes(v)
+    """bins.txt's pieces as files, for INCLUDE_BIN"""
     out = os.path.join(ROOT, "assets", "exe", layout.PROG)
-    os.makedirs(out, exist_ok=True)
-    for name, at, size in bins(v):
-        start = at - a["t_addr"] + 0x800
+    for name, data in read_bins(v, a):
+        os.makedirs(out, exist_ok=True)
         with open(os.path.join(out, name + ".bin"), "wb") as f:
-            f.write(image[start:start + size])
+            f.write(data)
+
+
+def packed_bins(v):
+    """[(name, size)] of the pieces in bins.txt that are packed pictures,
+    each to its end mark: packed_ranges() for what C calls the unpacker with."""
+    return [(name, packed_size(data, 0)) for name, data in read_bins(v, layout.analyse(v))
+            if layout.PROG != "n2o"]
 
 
 def asm_files():

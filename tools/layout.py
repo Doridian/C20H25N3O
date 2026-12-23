@@ -224,16 +224,14 @@ def c_source(name):
 # under TARGET_PC, docs/DECOMPILING.md "Handwritten code").
 PORT_ONLY_C = ()
 
+# Objects whose C is only us's so far: the other version keeps their asm.
+# {(program, version): objects}
+NOT_YET_C = {("new", "eu"): ("AEC", "1420", "1E54")}
 
-# Objects whose C is us's only so far: eu's build takes their asm.
-US_ONLY_C = {"new": {"AEC", "1420", "1E54"}}
 
-
-def has_c(name, v):
-    """Whether the PlayStation build of the version takes the object from its C."""
-    if v != "us" and name in US_ONLY_C.get(PROG, ()):
-        return False
-    return name not in PORT_ONLY_C and os.path.exists(c_source(name))
+def has_c(v, name):
+    """Whether the PlayStation build takes the object from its C."""
+    return name not in PORT_ONLY_C and name not in NOT_YET_C.get((PROG, v), ()) and os.path.exists(c_source(name))
 
 
 DATA_SPLIT = cfg("data_split.txt")
@@ -291,7 +289,7 @@ def subsegments(v, a, objs, placed=()):
         assert all(x[0] < y[0] for x, y in zip(pieces[s], pieces[s][1:])), f"{s}: two pieces start together"
     ends = {"data": a["rodata"], "rdata": a["sdata"], "sdata": a["bss_start"],
             "sbss": pieces["bss"][0][0], "bss": a["bss_end"]}
-    c_objs = {name for _, name in texts if has_c(name, v)}
+    c_objs = {name for _, name in texts if has_c(v, name)}
     kinds = {s: cut_placed(s, pieces[s], ends[s], [p for p in placed if p[1] == s], c_objs)
              for s in SECTIONS}
     lines = []

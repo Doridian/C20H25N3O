@@ -192,8 +192,8 @@ The first word of `D_8008E5AC` in the file is `800969E0`, just past the bss.
 
 ## Versions
 
-`tools/state_map.py --compare` lines up the instructions of the 490 functions
-of both versions: 3,433 instructions use the state at the same offset. 20
+`tools/state_map.py --compare` lines up the instructions of the 488 functions
+of both versions: 3,352 instructions use the state at the same offset. 20
 don't: 14 are stores or loads the compiler put in another order, 6 are eu's
 loading screen reading its text from `loadBuffer`. So the layout is one, and
 only `loadBuffer` is longer in eu, by 0x800 bytes. eu uses fields that us
@@ -210,10 +210,14 @@ code eu changed.
   `faces`, `buffers`, `prims`, the OTs); each field's offset and width, as far
   as something reads or writes it.
 - **`tools/state_map.py --check`** says how well the headers fit: in us
-  14,737 accesses are of a field with the access's width, 44 of a part of one
+  14,995 accesses are of a field with the access's width, 43 of a part of one
   (a colour's bytes, a flag's low byte), 112 of several at once (structs and
-  points copied by the word). 4 are in a gap: `func_8003573C`, where the tool
+  points copied by the word). 5 are in a gap: `func_8003573C`, where the tool
   takes its index for free though the code keeps it below 0x18.
+- **The counts are a lower bound.** What the tools follow depends on the
+  order they go through sets in (13,490 to 14,995 of us's accesses with
+  eight orders tried; every order leaves only 4 to 6 in a gap).
+  `tools/n2oflow.py` fixes the order, so that runs can be compared.
 - **Named fields** have the reason in their comment (for options and cheats
   the text on the screen, by `D_8008CE10`), or are named for what the
   code does with them. `unkXXX` has no meaning yet; `unk_XXX` is a gap

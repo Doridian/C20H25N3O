@@ -75,7 +75,10 @@ The libraries are Psy-Q's (docs/LIBRARIES.md) and stay asm.
   `INCLUDE_ASM("asm/n2o/nonmatchings/<object>", <function>);`, and splat
   writes `asm/n2o/nonmatchings/<object>/<function>.s` for it. All 15 objects
   of `n2o` have their file, so C goes in function by function and the build
-  matches at each step.
+  matches at each step. For an object without a file, write one with an
+  `INCLUDE_ASM` for each function, in the order of `asm/<prog>/<object>.s`,
+  and its `rdata` line in `config/<prog>/data_split.txt`, then `make configs`
+  (splat writes such a file itself, if the config says `c` and there is none).
 - **The rule** (Makefile): `cpp | cc1 | maspsx | as`, `-DVERSION_US=1` or
   `-DVERSION_EU=1`. An object with flags of its own would get a line in the
   Makefile's "Per-file flags"; none has.
@@ -101,9 +104,9 @@ callees). us extracted and built, for a function of object `X`:
    order, one header for each object). This is what types the draft: with
    `void func_8002D714(Object *object, s32 shift, u32 tunnelLength);` there,
    m2c writes `object->flags`, without it `arg0->unk6`. The same goes for the
-   functions it calls: look at their asm for what they take and return. Find
-   out who passes what with `tools/n2oflow.py`, `tools/state_map.py --uses
-   <field>` (docs/STATE.md).
+   functions it calls: look at their asm for what they take and return.
+   `tools/state_map.py --uses <field>` shows who uses a field of the state
+   (docs/STATE.md).
 2. **A draft**: `tools/m2c.sh func_X` (every header is its context).
 3. **The C** replaces the function's `INCLUDE_ASM` line. Include `common.h`,
    then the headers of what it uses. Then
@@ -145,7 +148,7 @@ nothing.
   6/5 as large in eu: `PER_FRAME(0x28)` (include/game/timing.h).
 - **Kinds of objects.** eu has one more, 0x2E: write `KIND_...` or
   `KIND(0x58)` with us's number (include/game/object.h).
-- An object whose C is only us's yet is named in `US_ONLY_C`
+- An object whose C is only us's yet is named in `NOT_YET_C`
   (tools/layout.py): eu's build takes its asm. Now that is `new`'s three.
 
 ## Data
@@ -235,8 +238,8 @@ Read the sequence off the asm and look for it in the header; splat's
   wrong, `fdiff.py` shows it. A new one goes in three lists: the asm, the
   port's, and the empty ones for m2c.
 
-m2c leaves the macros out of its draft or fails on the instructions: draft
-such a function around them.
+m2c's draft has an `M2C_ERROR(/* unknown instruction: rtps */)` for each such
+instruction: put the macros in their place.
 
 ## Near misses
 
@@ -304,6 +307,10 @@ Found in this game's functions:
 - **`volatile`**: a field that is loaded again after each store, with `lhu;
   sll 16; sra 16`, is a `volatile s16` (`NewState`'s `strip`): interrupts
   write it.
+- **The same statement in several `case`s**: GCC joins the ends, wholly where
+  they are alike. us's code can hide that `case 2`, `6` and `7` were written
+  one by one, and eu's, where one of them does more, shows it
+  (`func_8006F508`).
 - **Struct copies**: `lwl`/`lwr` and `swl`/`swr` are an assignment of a struct
   that is aligned to less than 4 (a `CdlLOC`, a `RECT`); several loads, then
   several stores are one of a larger struct.

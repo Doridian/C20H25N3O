@@ -146,8 +146,8 @@ def read_headers(v):
                     on.pop()
                 elif word == "define" and on[-1]:
                     m = re.match(r"(\w+)\s+(.+)", rest)
-                    names = re.findall(r"\b[A-Za-z_]\w*", m.group(2)) if m else []
-                    if m and re.fullmatch(r"[\w\s+*()-]+", m.group(2)) and all(n in consts for n in names):
+                    if m and re.fullmatch(r"[\w\s+*()-]+", m.group(2)) \
+                            and all(w in consts for w in re.findall(r"\b[A-Za-z_]\w*", m.group(2))):
                         consts[m.group(1)] = value(m.group(2))
                 continue
             if not on[-1] or not line:
