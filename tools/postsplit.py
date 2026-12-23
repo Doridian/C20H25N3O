@@ -85,8 +85,8 @@ def fix_words(lo, hi, packed):
     addrs = [a for a, _ in labels]
     n = 0
     for p in asm_files():
-        if "/data/" not in p:
-            continue
+        if "/data/" not in p and "/nonmatchings/" not in p:
+            continue  # (the rodata of functions the C still includes is with them)
         with open(p) as f:
             lines = f.read().split("\n")
         changed = False

@@ -50,16 +50,17 @@ are what tell us each C function is right.
 ## Phase 3: the compiler and the libraries
 
 - [x] The libraries: Psy-Q 4.1, matched and named (docs/LIBRARIES.md).
-- [ ] The compiler: which GCC, flags and ASPSX. Known so far: the game's code
-      loads small constants with `ori`, so an ASPSX older than 2.56; the three
-      programs needn't have the same settings.
+- [x] The compiler: GCC 2.7.2 and ASPSX 2.34 for all three programs, each
+      with its own `-G` and `char` (docs/DECOMPILING.md, "The compiler").
 - [x] `vermap.eu.txt`: us's names at eu's addresses.
 
 ## Phase 4: decompilation
 
-- [ ] The C pipeline: `INCLUDE_ASM`, `make progress`, m2c, `tools/fdiff.py`,
+- [x] The C pipeline: `INCLUDE_ASM`, `make progress`, m2c, `tools/fdiff.py`,
       the permuter, near misses checked (`make nonmatching-check`).
-- [ ] `boot` and `new`: 2 KB and 8 KB of game code, a good first test.
+- [x] `boot`, with its data, in both versions.
+- [ ] `new`: C whole in us; eu's differs a lot (its own title screen, with a
+      menu for the language) and is still asm.
 - [ ] `n2o`: 493 functions, 331 KB. Five functions are 13 to 21 KB each. A
       good part is GTE code (over 2,500 `lwc2`/`swc2`), inline asm in
       compiled functions.

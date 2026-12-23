@@ -6,9 +6,10 @@ Gremlin Interactive, published by Fox Interactive), aimed at a PC port,
 of the game's code or data is in this repository.
 
 Both releases' discs rebuild byte for byte: the data track from its files,
-and the game's three programs from disassembled code in which every address
-is symbolic. Psy-Q's libraries (4.1) are identified and named. Nothing is
-decompiled yet. docs/ROADMAP.md has the plan.
+and the game's three programs from C and disassembled code in which every
+address is symbolic. Psy-Q's libraries (4.1) are identified and named. The
+two small programs, `boot` and (for us) `new`, are C; the game itself,
+`n2o`, has only its first functions. docs/ROADMAP.md has the plan.
 
 ## Discs
 

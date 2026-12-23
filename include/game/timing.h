@@ -1,0 +1,16 @@
+/* us runs at 60 frames a second, eu at 50: what moves in a frame moves 6/5 as
+   far in eu */
+#ifndef GAME_TIMING_H
+#define GAME_TIMING_H
+
+#include "common.h"
+
+/* a distance (an angle, a count) for each frame, us's number given: only
+   where eu's is 6/5 of it, others are `#if`s */
+#if VERSION_EU
+#define PER_FRAME(n) ((n) * 6 / 5)
+#else
+#define PER_FRAME(n) (n)
+#endif
+
+#endif /* GAME_TIMING_H */
