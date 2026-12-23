@@ -136,11 +136,16 @@ class Image:
         every return's delay slot (past any zero padding) that no branch or
         jump crosses."""
         starts, jals, spans = {self.text}, set(), []
+        taken, prev = set(), 0
         for x, i in self.code():
             op = i >> 26
+            if prev >> 26 == 0x0F and i >> 26 == 9 and (i >> 21) & 31 == (prev >> 16) & 31:
+                taken.add(((prev & 0xFFFF) << 16) + s16(i & 0xFFFF))
+            prev = i
             if op in (2, 3):
                 t = (x & 0xF0000000) | ((i & 0x3FFFFFF) << 2)
-                if op == 3:
+                # (n2o's startup object jumps to main, it doesn't call it)
+                if op == 3 or self.a["entry"] <= x < self.a["entry"] + 0x3C:
                     jals.add(t)
                 else:
                     spans.append((x, t))
@@ -148,6 +153,8 @@ class Image:
                 spans.append((x, x + 4 + 4 * s16(i & 0xFFFF)))
             elif i == JR_RA:
                 starts.add(x + 8)
+        # a callback's address is taken by a lui and an addiu after it
+        jals |= taken & starts
         starts |= {t for t in jals if self.text <= t < self.text_end}
         out = set()
         for x in starts:
@@ -618,15 +625,19 @@ def cut_text(ev, lo, hi, located, explain):
             continue
         # the narrowest pair of functions the evidence puts a boundary between
         why = [(b - a, f"{f[a]:08X}|{f[b]:08X}: {w}") for a, b, w in cuts if a < k <= b]
-        # and how far the glue lets the cut move from here
+        # and how far the glue and what forces only this cut let it move
         a = b = s
         while a - 1 > 0 and a - 1 not in forbid:
             a -= 1
         while b + 1 < hi - lo and b + 1 not in forbid:
             b += 1
+        alone = [(x - lo + 1, y - lo) for x, y, _ in cuts if x < k <= y
+                 and not any(x < t + lo <= y for t in starts if t != s)]
+        a, b = max([a] + [x for x, _ in alone]), min([b] + [y for _, y in alone])
+        can = f"; can be {f[a + lo]:08X}-{f[b + lo]:08X}" if PROG == "n2o" else ""
         link, exp = stats[s]
         why = hand.get(k) or (min(why)[1] if why else "the graph alone")
-        out.append((k, f"{why}; can be {f[a + lo]:08X}-{f[b + lo]:08X}; link {link:.2f}, chance {exp:.2f}"))
+        out.append((k, f"{why}{can}; link {link:.2f}, chance {exp:.2f}"))
     return out
 
 
@@ -885,35 +896,109 @@ def find_objects(im, explain=None):
 # ---------------------------------------------------------------------------
 # us and eu
 
+def similar(a, b):
+    """How much of two functions' masked words is the same, 0 to 1."""
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return sm.ratio() if sm.quick_ratio() > MIN_SIMILAR else 0.0
+
+
+# The least two functions share to be one in both versions, changed
+MIN_SIMILAR = 0.4
+# and out of order
+MIN_MOVED = 0.8
+
+
 def align_functions(us, other):
-    """[(us function index, other's)]: the two lists aligned on their masked
-    bodies (difflib); in a run that differs, paired in order as far as both
-    go."""
+    """{us function index: other's}: the two lists aligned on their masked
+    bodies (difflib); in a run that differs, in order, so that what is
+    paired has the most in common."""
     a = [us.masked(k) for k in range(len(us.funcs))]
     b = [other.masked(k) for k in range(len(other.funcs))]
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
     pairs = {}
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
-        if tag in ("equal", "replace"):
-            for d in range(min(i2 - i1, j2 - j1)):
-                pairs[i1 + d] = j1 + d
+        if tag == "equal":
+            pairs.update((i1 + d, j1 + d) for d in range(i2 - i1))
+        elif tag == "replace":
+            n, m = i2 - i1, j2 - j1
+            best = [[0.0] * (m + 1) for _ in range(n + 1)]
+            sim = {}
+            for i in range(n - 1, -1, -1):
+                for j in range(m - 1, -1, -1):
+                    r = similar(a[i1 + i], b[j1 + j])
+                    # (weighted by size: a long function's match counts more)
+                    r = sim[i, j] = r * min(len(a[i1 + i]), len(b[j1 + j])) if r > MIN_SIMILAR else 0.0
+                    best[i][j] = max(best[i + 1][j], best[i][j + 1], r + best[i + 1][j + 1])
+            i = j = 0
+            while i < n and j < m:
+                if sim[i, j] and best[i][j] == sim[i, j] + best[i + 1][j + 1]:
+                    pairs[i1 + i] = j1 + j
+                    i, j = i + 1, j + 1
+                elif best[i][j] == best[i + 1][j]:
+                    i += 1
+                else:
+                    j += 1
+    # What is left: a function that moved (new's 80022E6C), then one changed
+    # beyond that, where it is the only one left between two pairs in both
+    # versions and a function that calls it calls the other's.
+    def left():
+        back = set(pairs.values())
+        return ([i for i in range(len(a)) if i not in pairs], [j for j in range(len(b)) if j not in back])
+
+    ia, jb = left()
+    for i in ia:
+        r, j = max(((similar(a[i], b[j]), j) for j in jb if j not in pairs.values()), default=(0, 0))
+        if r > MIN_MOVED and len(a[i]) >= 8:
+            pairs[i] = j
+    ia, jb = left()
+
+    def between(k, keys):
+        return bisect.bisect_left(keys, k)
+
+    keys_a = sorted(pairs)
+    keys_b = sorted(pairs.values())
+    calls_a, calls_b = callers(us), callers(other)
+    for i in ia:
+        near_a = [x for x in ia if between(x, keys_a) == between(i, keys_a)]
+        near_b = [j for j in jb if between(j, keys_b) == between(i, keys_a)]
+        if near_a == [i] and len(near_b) == 1:
+            j = near_b[0]
+            if {pairs.get(c) for c in calls_a[i]} & calls_b[j]:
+                pairs[i] = j
     return pairs
+
+
+def callers(im):
+    """{function index: the indices of those that call it}"""
+    index = {x: k for k, x in enumerate(im.funcs)}
+    out = collections.defaultdict(set)
+    for k in range(len(im.funcs)):
+        for _, t, how in im.refs(k):
+            if how == "call" and t in index:
+                out[index[t]].add(k)
+    return out
 
 
 def address_map(us, other, pairs):
     """{us address: other's} for what aligned functions refer to, read off
-    the same instructions in both (the most common answer, where they
-    differ)."""
+    the same instructions in both (those of a changed function lined up
+    too), the most common answer where they differ."""
     votes = collections.defaultdict(collections.Counter)
     for i, j in pairs.items():
-        ra, rb = us.refs(i), other.refs(j)
-        oa = {x - us.funcs[i]: (t, how) for x, t, how in ra}
-        for x, t, how in rb:
-            m = oa.get(x - other.funcs[j])
-            # an answer in another section is a changed instruction, not a
-            # move 
-            if m and m[1] == how and us.sect(m[0]) == other.sect(t):
-                votes[m[0]][t] += 1
+        a, b = us.masked(i), other.masked(j)
+        ra = {(x - us.funcs[i]) // 4: (t, how) for x, t, how in us.refs(i)}
+        rb = {(x - other.funcs[j]) // 4: (t, how) for x, t, how in other.refs(j)}
+        if a == b:
+            blocks = [(0, 0, len(a))]
+        else:
+            blocks = difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()
+        for p, q, size in blocks:
+            for d in range(size):
+                m, o = ra.get(p + d), rb.get(q + d)
+                # an answer in another section is a changed instruction, not
+                # a move
+                if m and o and m[1] == o[1] and us.sect(m[0]) == other.sect(o[0]):
+                    votes[m[0]][o[0]] += 1
     return {a: c.most_common(1)[0][0] for a, c in votes.items()}
 
 
@@ -991,6 +1076,10 @@ def render(v, im, objs):
         "# none cut for it there; what it has there stays with the piece",
         "# before), all in this version; then the evidence for the text's start"
         + (" (us's, mapped here)." if v != "us" else "."),
+        "# In the evidence (us's addresses): \"can be\" is how far the function",
+        "# the object starts at could move without contradicting anything, link",
+        "# what joins it to the object before (tools/objects.py's graph) and",
+        "# chance what would by chance.",
         "#",
         "# name                 text     rdata    data     sdata    sbss     bss",
     ]

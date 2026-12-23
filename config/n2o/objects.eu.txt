@@ -5,24 +5,28 @@
 # it has none), and where its part of each other section starts ("-":
 # none cut for it there; what it has there stays with the piece
 # before), all in this version; then the evidence for the text's start (us's, mapped here).
+# In the evidence (us's addresses): "can be" is how far the function
+# the object starts at could move without contradicting anything, link
+# what joins it to the object before (tools/objects.py's graph) and
+# chance what would by chance.
 #
 # name                 text     rdata    data     sdata    sbss     bss
 none3/none3          80021500 -        -        -        -        -         # Psy-Q's NONE3.OBJ
 83C                  8002153C 8008C3AC 80080270 8009016C -        -         # the game's first function
-2C48                 80023968 8008C454 -        -        -        -         # 80021C9C|800282E8: $gp and lui both reach 8008E87C; can be 8002378C-8002726C; link 0.03, chance 0.78
-656C                 8002728C 8008C4E0 80080370 8009044C 80093004 80093458  # 80023948|80027E90: string 8008AB10 after jump table 8008AA84; can be 8002378C-8002726C; link 0.26, chance 1.11
-C7F0                 8002D820 8008CDC4 80080540 8009094C 8009302C -         # 8002CA04|8002E69C: jump tables 8008B3B0 and 8008B3D4 differ mod 8; can be 8002D4F0-8002E84C; link 1.24, chance 20.09
-146A4                80035880 8008D0E4 80080F88 80090D88 8009303C 800935E0  # 80033690|80035978: jump tables 8008B534 and 8008B708 differ mod 8; can be 800353A4-80036124; link 13.60, chance 15.42
-1AE4C                8003C048 8008D880 -        800910C0 80093040 -         # .sdata: all of what is before's lies below 8008F4D8, all of this one's from there on, each part in an order of its own that starts again with the text; can be 8003B8BC-8003C4D0; link 7.38, chance 9.17
+2C48                 80023968 8008C454 -        -        -        -         # 800223B0|800282E8: $gp and lui both reach 8008E87C; can be 8002378C-8002726C; link 0.03, chance 0.81
+656C                 8002728C 8008C4E0 80080370 8009044C 80093004 80093458  # 80023948|80027E90: string 8008AB10 after jump table 8008AA84; can be 80026C30-8002726C; link 0.26, chance 1.11
+C7F0                 8002D820 8008CDC4 80080540 8009094C 8009302C -         # 8002CA04|8002E69C: jump tables 8008B3B0 and 8008B3D4 differ mod 8; can be 8002D4F0-8002E69C; link 1.24, chance 20.05
+146A4                80035880 8008D0E4 80080F88 80090D88 8009303C 800935E0  # 80033690|80035978: jump tables 8008B534 and 8008B708 differ mod 8; can be 800353A4-80035978; link 13.60, chance 15.39
+1AE4C                8003C048 8008D880 -        800910C0 80093040 -         # .sdata: all of what is before's lies below 8008F4D8, all of this one's from there on, each part in an order of its own that starts again with the text; can be 8003B8BC-8003C4D0; link 7.38, chance 9.15
 24454                80045AAC 8008DA04 -        80091274 -        -         # 800440DC|80045154: $gp and lui both reach 8008F6AC; can be 80045154-80045154; link 0.23, chance 0.90
 2AE10                8004C4E0 -        80081254 80091298 8009305C -         # 8004A46C|8004DF74: $gp and lui both reach 8008F6AC; can be 8004BAFC-8004BBE4; link 0.00, chance 1.37
-2D274                8004E96C 8008DAD0 8008148C 80091680 -        -         # 8004A46C|8004DF74: $gp and lui both reach 8008F6AC; can be 8004DE38-80051034; link 0.00, chance 7.32
-34594                80055C8C 8008DAFC 80084E0C 80091B68 -        -         # .sdata: 8008FF80, the pointer to the memory the programs share, is the first datum of a file and this its first function in boot and new too; can be 80052F38-800553F0; link 0.10, chance 0.80
+2D274                8004E96C 8008DAD0 8008148C 80091680 -        -         # 8004A46C|8004DF74: $gp and lui both reach 8008F6AC; can be 8004DE38-80051034; link 0.00, chance 7.31
+34594                80055C8C 8008DAFC 80084E0C 80091B68 -        -         # .sdata: 8008FF80, the pointer to the memory the programs share, is the first datum of a file and this its first function in boot and new too; can be 80052F38-800553F0; link 0.10, chance 0.79
 35FAC                80057754 8008DCEC -        -        -        -         # the empty printf and puts end the object before, as in boot and new; can be 80055A10-8005AF88; link 0.00, chance 0.12
-38494                80059C3C 8008DD68 -        80091E54 80093064 -         # .sdata starts here; the jump tables of 80056CEC and 80057E90 aren't aligned with 8005AF88's: a cut in 80058718-8005AF88; can be 80055A10-8005AF88; link 5.00, chance 0.62
-3EA70                80060250 8008E3A8 8008560C 80092010 800930A4 -         # 8005F0FC|80060930: jump tables 8008C89C and 8008C958 differ mod 8; can be 8005F770-8005F770; link 7.06, chance 27.21
-4C7E8                8006EA00 8008E788 -        80092C8C 8009335C -         # 8006761C|8006DE24: $gp and lui both reach 800903C0, 800908D8, 800908DC; can be 8006D488-8006D4E8; link 30.84, chance 53.53
-4E944                80070C94 8008E8C0 80085C34 80092E10 800933BC 80093F00  # 8006F508|8006F644: string 8008CE10 after jump table 8008CDF0; can be 8006F43C-800706D8; link 0.00, chance 5.83
+38494                80059C3C 8008DD68 -        80091E54 80093064 -         # .sdata starts here; the jump tables of 80056CEC and 80057E90 aren't aligned with 8005AF88's: a cut in 80058718-8005AF88; can be 80058718-8005AF88; link 5.00, chance 0.62
+3EA70                80060250 8008E3A8 8008560C 80092010 800930A4 -         # 8005F0FC|80060930: jump tables 8008C89C and 8008C958 differ mod 8; can be 8005F770-8005F770; link 7.06, chance 27.15
+4C7E8                8006EA00 8008E788 -        80092C8C 8009335C -         # 8006761C|8006DE24: $gp and lui both reach 800903C0, 800908D8, 800908DC; can be 8006D488-8006D4E8; link 30.84, chance 53.43
+4E944                80070C94 8008E8C0 80085C34 80092E10 800933BC 80093F00  # 8006F508|8006F644: string 8008CE10 after jump table 8008CDF0; can be 8006F5B4-8006F644; link 0.00, chance 5.82
 6CCF8                -        8008F5C0 -        -        -        -         # handwritten: the unpacker, boot's and new's, here in .rdata
 libc2/memset         80073520 -        -        -        -        -         # lib_objects: LIBC2.LIB MEMSET.OBJ
 libc2/rand           80073550 -        -        -        -        80094B60  # lib_objects: LIBC2.LIB RAND.OBJ

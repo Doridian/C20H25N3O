@@ -14,6 +14,7 @@ options:
   ld_script_path: build/eu/new/splat.ld
   symbol_addrs_path:
     - config/new/symbol_addrs.eu.txt
+    - config/new/vermap.eu.txt
   undefined_funcs_auto_path: build/eu/new/undefined_funcs_auto.txt
   undefined_syms_auto_path: build/eu/new/undefined_syms_auto.txt
   section_order: [".text", ".data", ".rodata", ".sdata", ".sbss", ".bss"]
@@ -112,7 +113,7 @@ segments:
       - [0xEC80, asm, libds/dscb]
       - [0xECE0, data, AEC]
       - [0x13A44, data, 1420]
-      - [0x13B74, data, 1E54]
+      - [0x13A74, data, 1E54]
       - [0x13B80, data, libgpu/sys]
       - [0x13CE8, data, libgte/msc00]
       - [0x17D00, data, libetc/vsync]

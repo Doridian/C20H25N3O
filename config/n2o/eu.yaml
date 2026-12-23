@@ -14,6 +14,7 @@ options:
   ld_script_path: build/eu/n2o/splat.ld
   symbol_addrs_path:
     - config/n2o/symbol_addrs.eu.txt
+    - config/n2o/vermap.eu.txt
   undefined_funcs_auto_path: build/eu/n2o/undefined_funcs_auto.txt
   undefined_syms_auto_path: build/eu/n2o/undefined_syms_auto.txt
   section_order: [".text", ".data", ".rodata", ".sdata", ".sbss", ".bss"]

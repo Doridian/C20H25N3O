@@ -14,6 +14,7 @@ options:
   ld_script_path: build/eu/boot/splat.ld
   symbol_addrs_path:
     - config/boot/symbol_addrs.eu.txt
+    - config/boot/vermap.eu.txt
   undefined_funcs_auto_path: build/eu/boot/undefined_funcs_auto.txt
   undefined_syms_auto_path: build/eu/boot/undefined_syms_auto.txt
   section_order: [".text", ".data", ".rodata", ".sdata", ".sbss", ".bss"]

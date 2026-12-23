@@ -5,6 +5,10 @@
 # it has none), and where its part of each other section starts ("-":
 # none cut for it there; what it has there stays with the piece
 # before), all in this version; then the evidence for the text's start (us's, mapped here).
+# In the evidence (us's addresses): "can be" is how far the function
+# the object starts at could move without contradicting anything, link
+# what joins it to the object before (tools/objects.py's graph) and
+# chance what would by chance.
 #
 # name                 text     rdata    data     sdata    sbss     bss
 800                  80010880 -        -        -        -        -         # handwritten: the unpacker: add, sub and addi for addu, subu and addiu, its table in .text, jumps through $t6 and $t7

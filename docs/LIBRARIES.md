@@ -20,7 +20,7 @@ approach is FutureTankSR's (its docs/LIBRARIES.md).
 
 | program | library region (us) | objects | names |
 | --- | --- | --- | --- |
-| `boot` | `80012E24`-`8001B1E4`, with boot's own code in it | 32 | 156 |
+| `boot` | `80012E24`-`8001B1E4`, with boot's own code in it | 32 | 154 |
 | `new` | `80023550`-`8002F07C` | 58 | 210 |
 | `n2o` | `80071BFC`-`8007E94C` | 107 | 219 |
 
@@ -36,11 +36,17 @@ Some objects start with 8 bytes that aren't code (`Ps`, the library's number,
 a date and the version). They are `textbin` pieces in the configs
 (`layout.py`, `data_in_text`). More stamps are in `.data`.
 
+## Not the libraries'
+
+- `boot`'s one gap, `80012F9C`-`800138B4` (us), is boot's own code, linked
+  between its startup object and the libraries.
+- LIBSND's `VM_VIB.OBJ` matches the end of `boot`'s `main` and the empty
+  `puts` after it. It isn't there (`NOT_LIBRARY` in `tools/libmatch.py`).
+- `printf` and `puts` are the game's own, empty, in all three programs; the
+  libraries call them. They are named by hand in `symbol_addrs.<v>.txt`.
+
 ## Not explained yet
 
-- `boot`'s two gaps, `80012F9C`-`8001388C` and `8001389C`-`800138B4` (us):
-  boot's own code, which was linked between its startup object and the
-  libraries.
 - LIBSPU's `S_R.OBJ` and `S_W.OBJ` have the same bytes; the one `n2o` has
   isn't named.
 - `new`'s `DSCB.OBJ` (LIBDS) at `.text`'s end matches a 0x60-byte signature;
