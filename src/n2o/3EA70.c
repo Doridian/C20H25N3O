@@ -5277,8 +5277,7 @@ static inline u32 LevelCode(u32 level) {
     }
 
 #ifdef NON_MATCHING
-/* 97 differing words (us 97, eu 109): the order of some loads and stores, a few registers, and D_80084058, whose address
-   the original keeps apart from D_80084020's */
+/* 44 differing words (us 44, eu 69): the order of some loads and stores, a few registers */
 /* The menus, a screen each (D_80090624), and what the ring of names under
    most of them does: draws the screen, reads the pads and goes on to the
    next one.  `shift` is 1 when the game runs at half its speed. */
@@ -5503,8 +5502,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             LINE_PRIM(p, entry, color, y, y | 367);
             LINE_PRIM(p, entry, color, bottom, bottom | 367);
             LINE_PRIM(p, entry, color, left, left | (BY_VERSION(239, 255) << 16));
-            LINE_PRIM(p, entry, color, right, right | (BY_VERSION(239, 255) << 16));
+            SET_TAG(p, entry, 3);
+            ((PrimTile *) p)->color = color;
+            ((PrimTile *) p)->xy0 = right;
             color -= dark;
+            ((PrimTile *) p)->size = right | (BY_VERSION(239, 255) << 16);
+            entry = PRIM_ADDR(p);
+            p += 4;
         }
         *ot = entry;
         prim = p;
@@ -5638,8 +5642,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 #if VERSION_EU
             state->unk430 = 0;
 #endif
-            D_80090624.next = 7;
             D_80090624.shown = 0x1D;
+            D_80090624.next = 7;
             D_80090624.last = screen;
             func_800608F4(state, state->level);
         }
@@ -5950,8 +5954,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         x += space;
                         x += 9;
                     }
-                    xy = *ot;
-                    p = func_800288E4(D_80084020.texts[what], y, 0x808080, p, xy, x);
+                    entry = *ot;
+                    p = func_800288E4(D_80084020.texts[what], y, 0x808080, p, entry, x);
                     width += 2;
                     xy = ((y - 2) << 16) | ((x - 2) & 0xFFFF);
                     entry = D_8008EB68;
@@ -5964,11 +5968,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         xy += 10 << 16;
                         ((PrimLineF4 *) p)->xy2 = xy + width;
                         ((PrimLineF4 *) p)->xy3 = xy;
+                        entry = PRIM_ADDR(p);
+                        SET_TAG(p + 7, entry, 4);
                         ((PrimSpriteSized *) (p + 7))->color = 0x64808080;
                         ((PrimSpriteSized *) (p + 7))->clut = 0x5FE396DA;
                         ((PrimSpriteSized *) (p + 7))->size = (11 << 16) | 6;
-                        entry = PRIM_ADDR(p);
-                        SET_TAG(p + 7, entry, 4);
                     } else {
                         ((PrimSpriteSized *) (p + 7))->xy0 = xy + width;
                         ((PrimLineF4 *) p)->xy0 = xy + width;
@@ -5976,11 +5980,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         xy += 10 << 16;
                         ((PrimLineF4 *) p)->xy2 = xy;
                         ((PrimLineF4 *) p)->xy3 = xy + width;
+                        entry = PRIM_ADDR(p);
+                        SET_TAG(p + 7, entry, 4);
                         ((PrimSpriteSized *) (p + 7))->color = 0x64808080;
                         ((PrimSpriteSized *) (p + 7))->clut = 0x5FE396D4;
                         ((PrimSpriteSized *) (p + 7))->size = (11 << 16) | 6;
-                        entry = PRIM_ADDR(p);
-                        SET_TAG(p + 7, entry, 4);
                     }
                     ((PrimLineF4 *) p)->end = 0x55555555;
                     p += 7;
@@ -6002,8 +6006,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             }
             if (control->unkC != 0) {
                 TextStyle *first, *second;
+                {
+                    char *text = D_80084020.texts[D_800908B8[control->unkC] - 1];
 
-                func_800567AC((char *) state->text, D_80084058, D_80084020.texts[D_800908B8[control->unkC] - 1]);
+                    func_800567AC((char *) state->text, D_80084058, text);
+                }
                 switch (view) {
                 case 0:
                     first = &D_80090798;
@@ -6140,14 +6147,16 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         u8 *digit;
         u32 n;
         char *out;
+        u32 level;
 
         count = D_80091268 == 0;
         prim = func_80029744(prim, state, buffer, count | (fade << 16), 6);
         D_800901EC = 0x40;
         name = NULL;
-        if (D_800913A8 != 0) {
+        level = D_800913A8;
+        if (level != 0) {
         name = D_80084098;
-        switch (D_800913A8) {
+        switch (level) {
         case 31:
             name = D_8008409C;
             break;
@@ -6176,8 +6185,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             name = D_800840A8;
             break;
         default:
+            level = D_800913A8;
             if (D_800913A8 >= BY_VERSION(2, 6)) {
-                if (D_800913A8 < 31) {
+                if (level < 31) {
                     name = (char *) state->text;
                     func_800567AC(name, D_800840AC, D_800913A8);
                 }
@@ -6214,7 +6224,6 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             D_800913A0[D_8009139C] = button - 1;
             D_8009139C++;
             if (D_8009139C == 8) {
-                u32 level;
                 s32 seed;
 
                 digit = D_800913A0;
@@ -7280,7 +7289,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         if (state->unk34C == 0) {
             if (state->unk2F8 == 0 || !state->splitScreen) {
-                prim = func_80029744(prim, state, buffer, ((fade + state->unk2F8) << 16) | (level | 2) | 0x200, 0);
+                {
+                    s32 mode = 2;
+
+                    mode |= ((fade + state->unk2F8) << 16);
+                    prim = func_80029744(prim, state, buffer, level | mode | 0x200, 0);
+                }
             }
         } else if (state->unk34C == 1) {
             s32 difficulty = state->difficulty;
@@ -8047,8 +8061,10 @@ shownNames:
                     if (!front) {
                         D_8009123C = 0x77;
                     } else {
-                        s32 width = line[0].width;
+                        s32 width;
+                        u32 grey;
                         PrimG4 *band; /* two: dark to grey and back */
+                        width = line[0].width;
 
                         D_8009123C = n;
                         y--;
@@ -8057,12 +8073,13 @@ shownNames:
                         SET_TAG(prim, entry, 8);
                         entry = PRIM_ADDR(prim);
                         band = (PrimG4 *) prim;
+                        grey = 0x606060;
                         band[0].color0 = 0x3A000000;
                         band[1].color0 = 0x3A000000;
-                        band[0].color2 = 0x606060;
-                        band[1].color2 = 0x606060;
-                        band[0].color3 = 0x606060;
-                        band[1].color3 = 0x606060;
+                        band[0].color2 = grey;
+                        band[1].color2 = grey;
+                        band[0].color3 = grey;
+                        band[1].color3 = grey;
                         band[0].color1 = 0;
                         band[1].color1 = 0;
                         way -= (u32) width >> 1;
@@ -8154,9 +8171,9 @@ shownNames:
     case 3:
         state->unk2FC = 0;
         state->gameMode = MODE_ONE_PLAYER;
+        D_80090624.last = screen;
         D_80090624.shown = 0x1D;
         D_80090624.next = 4;
-        D_80090624.last = screen;
 #if VERSION_EU
         if (HALF_THE_LEVELS(state)) {
             HALF_LEVEL(D_80091250);
@@ -8684,7 +8701,7 @@ u32 *func_8006CAB0(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 dista
 }
 
 #ifdef NON_MATCHING
-/* 191 differing words (us 191, eu 191): the masks loaded in the loop, one move */
+/* 114 differing words (us 114, eu 114): registers */
 /* A copy of a ship's model in front of `end`, in the colours chosen: look[0]
    to [2] the colours, [3] which of the pictures on it. */
 Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
@@ -8708,20 +8725,20 @@ Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
     }
     object = state->models->objects;
     object += model;
-    /* the faces lie in front of the next object's points */
-    from = (s32 *) object;
     size = (s32) object[0].primitives;
-    what = (s32) object[1].vertices - size;
+    from = (s32 *) object;
+    what = (s32) object[1].vertices;
+    what -= size;
     size = what;
     what += sizeof(Tmd) + sizeof(TmdObject);
     end -= what;
     tmd = (Tmd *) end;
+    face = (TmdFace *) &tmd->objects[0];
     tmd->id = 0x41;
     tmd->flags = 0;
     tmd->objectCount = 1;
-    groups = object->primitiveCount;
-    face = (TmdFace *) &tmd->objects[0];
     to = (s32 *) face;
+    groups = object->primitiveCount;
     i = sizeof(TmdObject) / 4;
     do {
         *to++ = *from++;
@@ -8796,19 +8813,23 @@ nextKind: {
                     if (large) {
                         u32 pageBits = page << 12;
                         u32 rowBits = row << 16;
-                        u32 low = uv0 & 0xFFFF;
-                        u32 uv1 = face->words[2];
+                        u32 low;
+                        u32 uv1;
                         u32 add;
 
+                        low = uv0 & 0xFFFF;
                         uv0 &= 0xFFFF0000;
+                        low *= 2;
+                        uv1 = face->words[2];
                         uv0 += ((picture << 6) + 1) << 16;
-                        low = uv0 + low * 2;
+                        low = uv0 + low;
                         add = column + pageBits;
                         low += add;
+                        face->words[1] = low;
                         uv1 &= 0xFFFF;
                         uv1 *= 2;
-                        uv1 = uv1 + add + rowBits;
-                        face->words[1] = low;
+                        uv1 += add;
+                        uv1 += rowBits;
                         face->words[2] = uv1;
                         for (i = 2; i < uvCount; i++) {
                             face->words[1 + i] = face->words[1 + i] * 2 + add;
@@ -8847,6 +8868,9 @@ nextKind: {
                     }
                 }
                 if (which != 0) {
+                    u32 low = 0xFFFFFF;
+                    u32 high = 0xFF000000;
+
                     do {
                         was = *color;
                         gte_ldrgb_v(colors[which - 1]);
@@ -8855,9 +8879,9 @@ nextKind: {
                         } else {
                             gte_lddp(0x1000 - (was & 0xFF) * 32);
                         }
-                        gte_dpcs();
+                        gte_dpcs_1();
                         gte_strgb(&rgb);
-                        *color++ = (rgb & 0xFFFFFF) | (was & 0xFF000000);
+                        *color++ = (rgb & low) | (was & high);
                     } while (--count != 0);
                 }
             }
