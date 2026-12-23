@@ -71,7 +71,7 @@ extern MATRIX D_8008E7E0;
 extern s32 D_800901EC;
 extern s32 D_800901F0;
 extern u8 D_800901F4[8]; /* by ship: what goes with its model */
-extern char *D_8009027C[15]; /* the levels' numbers in D_80083CE0's glyphs, from 0x30 on: the end */
+extern char *D_8009027C[BY_VERSION(15, 16)]; /* the levels' numbers in D_80083CE0's glyphs, from 0x30 on: the end */
 extern u32 D_800902B8[27]; /* the big letters: x, y, width, height, how far down and
    how far from the next one */
 extern u32 D_80090324[10]; /* the digits for the big letters, the same way */
@@ -8979,7 +8979,7 @@ u8 D_80092080_eu[6] = { 0x25, 0x2D, 0x1C, 0x19, 0x2D, 0xFF };
 u8 D_80092088_eu[9] = { 0x33, 0x3, 0x1A, 0x1E, 0x13, 0x33, 0x2D, 0x1A, 0xFF };
 u8 D_80092094_eu[10] = { 0x0, 0x30, 0x2D, 0xD, 0x31, 0xC, 0x13, 0x19, 0x22, 0xFF };
 u8 D_800920A0_eu[1] = { 0xFF };
-char *D_800920A4_eu[16] = {
+char *D_8009027C[16] = {
     (char *) D_80092028_eu, (char *) D_80092030_eu, (char *) D_80092038_eu, (char *) D_80092040_eu,
     (char *) D_80092048_eu, (char *) D_80092054_eu, (char *) D_8009205C_eu, (char *) D_80092064_eu,
     (char *) D_80092068_eu, (char *) D_80092070_eu, (char *) D_80092074_eu, (char *) D_8009207C_eu,

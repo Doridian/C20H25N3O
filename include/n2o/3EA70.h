@@ -304,7 +304,12 @@ extern char *D_80084020[];
 /* the ships' models */
 extern u8 D_80090020[8];
 extern s32 D_800903C0;
+#ifdef TARGET_PC
+extern u8 D_800903C8[8][12];
+#define D_80090404 (D_800903C8[5]) /* the last three of its layouts */
+#else
 extern u8 D_80090404[]; /* 0x18; without its size, or GCC takes the second half's address anew (func_8006761C) */
+#endif
 extern HighScore D_80090528[8];
 extern s32 D_800908D8;
 extern s32 D_800908DC;
