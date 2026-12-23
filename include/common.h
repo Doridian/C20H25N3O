@@ -76,20 +76,25 @@ typedef u32 uintptr_t;
    says.  Declare it as well: `extern u32 NAME[];`. */
 #define INCLUDE_BIN(FILE, NAME) \
     void __maspsx_include_asm_hack_##NAME(void) { \
-        __asm__( \
-            ".section .data # maspsx-keep\n" \
-            "\t.align\t2 # maspsx-keep\n" \
-            "\t.globl " #NAME " # maspsx-keep\n" \
-            "\t.type " #NAME ", @object # maspsx-keep\n" \
-            #NAME ": # maspsx-keep\n" \
-            "\t.incbin \"" FILE "\" # maspsx-keep\n" \
-            "\t.text # maspsx-keep\n" \
-        ); \
+        __asm__(BIN_ASM(".data", FILE, NAME) "\t.text # maspsx-keep\n"); \
     }
+/* The same for n2o, compiled with $gp's small data: GCC puts the functions
+   after all the data there, this one's asm too, so it stands outside.
+   SECTION is ".sdata" for 128 bytes or less, else ".data". */
+#define INCLUDE_BIN_GP(SECTION, FILE, NAME) \
+    __asm__(BIN_ASM(SECTION, FILE, NAME) "\t.previous # maspsx-keep\n");
+#define BIN_ASM(SECTION, FILE, NAME) \
+    ".section " SECTION " # maspsx-keep\n" \
+    "\t.align\t2 # maspsx-keep\n" \
+    "\t.globl " #NAME " # maspsx-keep\n" \
+    "\t.type " #NAME ", @object # maspsx-keep\n" \
+    #NAME ": # maspsx-keep\n" \
+    "\t.incbin \"" FILE "\" # maspsx-keep\n"
 #else
 #define INCLUDE_ASM(FOLDER, NAME)
 #define INCLUDE_RODATA(FOLDER, NAME)
 #define INCLUDE_BIN(FILE, NAME)
+#define INCLUDE_BIN_GP(SECTION, FILE, NAME)
 #endif
 
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))

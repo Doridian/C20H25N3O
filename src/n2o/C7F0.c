@@ -2,7 +2,7 @@
 #include "game/object.h"
 #include "game/state.h"
 #include "game/timing.h"
-#include "n2o/34594.h"
+#include "n2o/34690.h"
 #include "n2o/83C.h"
 #include "n2o/146A4.h"
 #include "n2o/1AE4C.h"

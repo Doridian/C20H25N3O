@@ -57,6 +57,7 @@ segments:
       - [0x2AE10, c, 2AE10]
       - [0x2D274, c, 2D274]
       - [0x34594, c, 34594]
+      - [0x34690, c, 34690]
       - [0x35FAC, c, 35FAC]
       - [0x38494, c, 38494]
       - [0x3EA70, c, 3EA70]
@@ -177,9 +178,9 @@ segments:
       - [0x5E964, data, 146A4]
       - [0x5EC28, data, 2AE10]
       - [0x5EE60, data, 2D274]
-      - [0x627E0, data, 34594]
+      - [0x627E0, .data, 34690]
       - [0x62FE0, data, 3EA70]
-      - [0x63568, data, 4E944]
+      - [0x63568, .data, 4E944]
       - [0x63C14, data, libetc/vsync]
       - [0x63C84, data, libetc/intr]
       - [0x64D2C, data, libetc/intr_vb]
@@ -205,7 +206,7 @@ segments:
       - [0x6B198, .rodata, 1AE4C]
       - [0x6B2D4, .rodata, 24454]
       - [0x6B3A0, .rodata, 2D274]
-      - [0x6B3B8, .rodata, 34594]
+      - [0x6B3B8, .rodata, 34690]
       - [0x6B5A8, .rodata, 35FAC]
       - [0x6B624, .rodata, 38494]
       - [0x6BC58, .rodata, 3EA70]
@@ -234,11 +235,13 @@ segments:
       - [0x6E98C, sdata, 24454]
       - [0x6E9B0, sdata, 2AE10]
       - [0x6ED98, sdata, 2D274]
-      - [0x6F280, sdata, 34594]
+      - [0x6F280, .sdata, 34594]
+      - [0x6F284, .sdata, 34690]
+      - [0x6F320, sdata, 34690_80090020]
       - [0x6F328, sdata, 38494]
       - [0x6F4E4, sdata, 3EA70]
-      - [0x700F8, sdata, 4C7E8]
-      - [0x7027C, sdata, 4E944]
+      - [0x700F8, .sdata, 4C7E8]
+      - [0x7027C, .sdata, 4E944]
       - { type: sbss, vram: 0x80091174, name: 656C }
       - { type: sbss, vram: 0x8009119C, name: C7F0 }
       - { type: sbss, vram: 0x800911AC, name: 146A4 }
@@ -246,12 +249,12 @@ segments:
       - { type: sbss, vram: 0x800911CC, name: 2AE10 }
       - { type: sbss, vram: 0x800911D4, name: 38494 }
       - { type: sbss, vram: 0x80091214, name: 3EA70 }
-      - { type: sbss, vram: 0x800913B4, name: 4C7E8 }
-      - { type: sbss, vram: 0x8009141C, name: 4E944 }
+      - { type: .sbss, vram: 0x800913B4, name: 4C7E8 }
+      - { type: .sbss, vram: 0x8009141C, name: 4E944 }
       - { type: sbss, vram: 0x80091448, name: libtap/tap }
       - { type: bss, vram: 0x800914B8, name: 656C }
       - { type: bss, vram: 0x80091640, name: 146A4 }
-      - { type: bss, vram: 0x80091F60, name: 4E944 }
+      - { type: .bss, vram: 0x80091F60, name: 4E944 }
       - { type: bss, vram: 0x80092BC0, name: libc2/rand }
       - { type: bss, vram: 0x80092BD0, name: libgpu/sys }
   - [0x70474]

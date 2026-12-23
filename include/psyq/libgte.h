@@ -46,8 +46,14 @@ s32 Lzc(s32 data);
 void SetColorMatrix(MATRIX *m);
 s32 SquareRoot12(s32 a);
 
-/* The table of RotMatrix and the like: 4096 pairs, the sine in the low half,
-   the cosine in the high one, read as one word. */
-extern s32 D_80085D9C[0x1000];
+MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m);
+
+/* rsin()'s and rcos()'s table (MSC01.OBJ's data), a word for each of the
+   4096 angles: the sine in its low half, the cosine in its high */
+typedef struct RSinCos {
+    s16 sin;
+    s16 cos;
+} RSinCos;
+extern s32 D_80085D9C[4096];
 
 #endif /* PSYQ_LIBGTE_H */
