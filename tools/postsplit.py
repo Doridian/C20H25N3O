@@ -18,7 +18,10 @@ the label, so those would never move.  This:
 - rewrites a data word holding an address in the image that spimdisasm
   left as a number (it only symbolizes words that point at a label it
   made: libcd's table of command names points into the middle of
-  `.rdata`'s strings) as `.word <nearest label below> + off`;
+  `.rdata`'s strings) as `.word <nearest label below> + off`, and one in
+  data the C defines, which has no labels here, by the address's name, for
+  tools/data_split.py --prelink to find the C's symbol (the nearest label
+  may be in another section, which a shifted build moves less);
 - the same for the word that says where the program's free memory starts
   (n2o's D_8008E5AC: the bss's end + 4, FREE_START), as `main_BSS_END + 4`;
 - the same for the code's size, which follows the entry point in the table
@@ -84,7 +87,7 @@ def label_addresses():
     return out
 
 
-def fix_words(lo, hi, packed):
+def fix_words(v, lo, hi, packed, c_data):
     import bisect
     labels = label_addresses()
     addrs = [a for a, _ in labels]
@@ -99,6 +102,9 @@ def fix_words(lo, hi, packed):
         def sym(val, where):
             if val > hi:
                 return f"main_BSS_END + 0x{val - hi:X}"
+            if any(b <= val < e for b, e in c_data):
+                prog = "" if layout.PROG == "n2o" else f"{layout.PROG}_"
+                return f"D_{prog}{val:08X}" + ("" if v == "us" else f"_{v}")
             k = bisect.bisect_right(addrs, val) - 1
             assert k >= 0, f"{where}: no label below 0x{val:08X}"
             base, name = labels[k]
@@ -434,7 +440,7 @@ def main():
             if t != s:
                 with open(p, "w") as f:
                     f.write(t)
-    words = fix_words(lo, hi, packed)
+    words = fix_words(v, lo, hi, packed, c_data)
     with open(os.path.join(ROOT, "build", v, layout.PROG, "undefined_syms_auto.txt"), "a") as f:
         f.writelines(fix_code_size())
     in_c = sum(1 for line in keep if (m := sym_re.match(line))
