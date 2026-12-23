@@ -233,4 +233,11 @@ typedef union Prim {
 #define SET_TAG(p, next, len) (*(OTTag *) (p) = (next) | ((len) << 24))
 #define PRIM_ADDR(p) ((u32) (p) & 0xFFFFFF)
 
+/* the lines the game draws to: what is below them is left out */
+#if VERSION_EU
+#define SCREEN_HEIGHT 256
+#else
+#define SCREEN_HEIGHT 240
+#endif
+
 #endif /* GAME_DISPLAY_H */
