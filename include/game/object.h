@@ -34,8 +34,15 @@ SIZE_CHECK(Object, 0x20);
 
 /* An object that follows another keeps where that one is as the bytes from the
    state's `objects` (func_8002D804, func_8002DF0C). */
+#ifndef TARGET_PC
 #define OBJECT_OFFSET(objects, object) ((u8 *) (object) - (u8 *) (objects))
 #define OBJECT_AT(objects, offset) ((Object *) ((offset) + (uintptr_t) (objects)))
+#else
+/* the PlayStation's bytes: an object is larger here, and the number stays in
+   an object's fields for the next one in its place, which tests bits of it */
+#define OBJECT_OFFSET(objects, object) ((s32) ((object) - (objects)) * 0x20)
+#define OBJECT_AT(objects, offset) (&(objects)[(offset) / 0x20])
+#endif
 
 /* `flags`: only what is certain (docs/STATE.md has the others). */
 #define OBJECT_USED 0x10
