@@ -8,4 +8,11 @@ void func_80027C04(GameState *state, Score *score);
 void func_80027C84(GameState *state, s32 player, s32 points);
 void func_80027DF4(GameState *state, s32 player, s32 credits);
 
+extern u16 D_8008E884;
+extern u16 D_8008E886;
+extern u16 D_8008E888;
+extern u16 D_8008E88A;
+extern u16 D_8008E88C;
+extern u16 D_8008E88E;
+
 #endif /* N2O_656C_H */

@@ -36,7 +36,7 @@ PACKAGES = [
     ("objects", ["35FAC", "38494"], "drawing one object by its kind (8005AF88), models faded or tinted"),
     ("menus1", ["3EA70"], "starting and ending a level, the menus' parts"),
     ("menus2", ["3EA70:func_800666C8"], "the menus' state machine (8006761C), options, level start and end"),
-    ("files", ["34594", "4C7E8", "4E944"], "files, TIM and TMD, the memory card, the loading screens"),
+    ("files", ["34594", "34690", "4C7E8", "4E944"], "files, TIM and TMD, the memory card, the loading screens"),
 ]
 # Fills D_8007F664, the table of a function for each kind of object that the
 # only two calls through a pointer (func_80039E50, func_8003A528) go to.

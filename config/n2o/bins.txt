@@ -1,0 +1,5 @@
+# Data the C takes in as it is (INCLUDE_BIN, docs/DECOMPILING.md, "Data").
+# name              us       eu
+D_80090DF8          0x20     0x20
+D_80090E18          0x80     0x80
+D_8008454C          0x3C8    0x3C8

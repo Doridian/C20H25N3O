@@ -24,7 +24,7 @@
 #          calls frame 13, hud 7, objects 6, files 6, models 5, play 4, menus2 3, effects 2
 # menus2    28192 bytes  15 functions, 3EA70:func_800666C8: the menus' state machine (8006761C), options, level start and end
 #          calls menus1 30, files 13, hud 11, frame 11, effects 1, models 1, play 1, objects 1, enemies 1
-# files     24876 bytes  68 functions, 34594 4C7E8 4E944: files, TIM and TMD, the memory card, the loading screens
+# files     24876 bytes  68 functions, 34594 34690 4C7E8 4E944: files, TIM and TMD, the memory card, the loading screens
 #          calls frame 6, menus2 2, hud 1, menus1 1
 #
 # The functions, leaves first: level (0: calls none of the game's, else one
@@ -229,21 +229,21 @@
  0 80054E80 func_80054E80     784   14 effects  2D274  < 1 > -
  0 80055190 func_80055190     260    0 effects  2D274  < 1 > -
  0 80055294 func_80055294     252    0 files    34594  < 1 > strcmp CdSearchFile
- 0 800553F0 func_800553F0      12    0 files    34594  < 1 > -
- 0 800553FC func_800553FC     200    0 files    34594  < 1 > -
- 0 80055584 func_80055584      68    0 files    34594  < 0 > CdControl CdRead CdReadSync
- 0 80055A10 func_80055A10      12    0 files    34594  < 0 > -
- 0 80055A1C func_80055A1C     188    0 files    34594  < 0 > -
- 0 80055AD8 func_80055AD8     340    0 files    34594  < 0 > -
- 0 80055C2C func_80055C2C    2576    0 files    34594  < 1 > -
- 0 8005663C func_8005663C      84    0 files    34594  < 2 > -
- 0 80056690 func_80056690      68    0 files    34594  < 2 > -
- 0 800566D4 func_800566D4      28    0 files    34594  < 10 > -
- 0 800566F0 func_800566F0      28    0 files    34594  < 0 > -
- 0 8005670C func_8005670C     160    0 files    34594  < 2 > -
- 0 800567DC func_800567DC    1200    0 files    34594  < 1 > -
- 0 80056C8C printf             24    0 files    34594  < 1 > -
- 0 80056CA4 puts                8    0 files    34594  < 0 > -
+ 0 800553F0 func_800553F0      12    0 files    34690  < 1 > -
+ 0 800553FC func_800553FC     200    0 files    34690  < 1 > -
+ 0 80055584 func_80055584      68    0 files    34690  < 0 > CdControl CdRead CdReadSync
+ 0 80055A10 func_80055A10      12    0 files    34690  < 0 > -
+ 0 80055A1C func_80055A1C     188    0 files    34690  < 0 > -
+ 0 80055AD8 func_80055AD8     340    0 files    34690  < 0 > -
+ 0 80055C2C func_80055C2C    2576    0 files    34690  < 1 > -
+ 0 8005663C func_8005663C      84    0 files    34690  < 2 > -
+ 0 80056690 func_80056690      68    0 files    34690  < 2 > -
+ 0 800566D4 func_800566D4      28    0 files    34690  < 10 > -
+ 0 800566F0 func_800566F0      28    0 files    34690  < 0 > -
+ 0 8005670C func_8005670C     160    0 files    34690  < 2 > -
+ 0 800567DC func_800567DC    1200    0 files    34690  < 1 > -
+ 0 80056C8C printf             24    0 files    34690  < 1 > -
+ 0 80056CA4 puts                8    0 files    34690  < 0 > -
  0 80056CAC func_80056CAC      64    4 objects  35FAC  < 1 > -
  0 80057E90 func_80057E90    2184  106 objects  35FAC  < 2 > -
  0 80058718 func_80058718    1028   46 objects  35FAC  < 1 > -
@@ -349,9 +349,9 @@
  1 8004FB68 func_8004FB68     532    4 effects  2D274  < 1 > files:800566D4
  1 800504CC func_800504CC     108    0 effects  2D274  < 1 > 80050180
  1 80051D88 func_80051D88    1708    0 effects  2D274  < 1 > 80051D3C
- 1 80055390 func_80055390      96    0 files    34594  < 1 > 80055294
- 1 800554C4 func_800554C4     192    0 files    34594  < 2 > 800553F0 800553FC DrawSync LoadImage
- 1 800567AC func_800567AC      48    0 files    34594  < 19 > 800567DC
+ 1 80055390 func_80055390      96    0 files    34690  < 1 > 80055294
+ 1 800554C4 func_800554C4     192    0 files    34690  < 2 > 800553F0 800553FC DrawSync LoadImage
+ 1 800567AC func_800567AC      48    0 files    34690  < 19 > 800567DC
  1 80056CEC func_80056CEC    4516  184 objects  35FAC  < 1 > 80056CAC
  1 8005A274 func_8005A274     248    0 objects  38494  < 1 > 8005A090
  1 8005A404 func_8005A404     316    0 objects  38494  < 3 > files:800566D4
@@ -414,7 +414,7 @@
  2 8004D010 func_8004D010      40    0 frame    2AE10  < 1 > 8004CE84
  2 8004D0D0 func_8004D0D0      92    0 frame    2AE10  < 1 > 8004CE84 CdSync
  2 8004D2A8 func_8004D2A8      68    0 frame    2AE10  < 1 > 8004C914 8004D1C0 memset
- 2 800555C8 func_800555C8    1096    0 files    34594  < 4 > frame:8004BB10 80055390 800706D8 VSync CdInit CdControl CdRead CdReadSync CdDiskReady
+ 2 800555C8 func_800555C8    1096    0 files    34690  < 4 > frame:8004BB10 80055390 800706D8 VSync CdInit CdControl CdRead CdReadSync CdDiskReady
  2 80059194 func_80059194    2740  176 objects  38494  < 1 > models:80045214 80059CA4 80059DBC SetColorMatrix RotMatrixZYX_gte
  2 80059C48 func_80059C48      92    0 objects  38494  < 1 > models:80045214 80057E90
  2 8005F0FC func_8005F0FC    1256   50 objects  38494  < 1 > enemies:800333E4 enemies:80035050 enemies:800351B8 enemies:800352B0 models:80045214 80059CCC 8005A404 8005A540 8005A674 8005A8A4 8005A9A8 RotMatrixZYX_gte
