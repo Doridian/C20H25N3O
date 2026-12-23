@@ -164,6 +164,9 @@ int main(int argc, char **argv) {
         die("can't open the recording");
 
     spu = psxspu_create();
+    /* what the emulator's own BIOS leaves in sound RAM before the recording
+       starts (libpcsxcore/psxbios.c: the end of a block of silence) */
+    psxspu_ram(spu)[0x4490 / 2] = 0x300;
     psxspu_set_cd_input(spu, cd_input, NULL);
 
     uint64_t base = 0, last_cycle = 0;

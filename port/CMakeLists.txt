@@ -384,6 +384,12 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
     set_tests_properties(programs PROPERTIES FIXTURES_REQUIRED disc)
     add_test(NAME discs COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/disc_check.py --version ${PORT_VERSION}
         --work ${CMAKE_CURRENT_BINARY_DIR}/disc-check -- ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:c20h25n3o>)
+    if(NOT EMSCRIPTEN)
+        # (the recordings make port-record makes: skipped without)
+        add_test(NAME replay COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/replay_check.py
+            --logs ${ROOT}/build/port-rec/${PORT_VERSION} --bin ${CMAKE_CURRENT_BINARY_DIR})
+        set_tests_properties(replay PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
 endif()
 
 endif() # PORT_GAME

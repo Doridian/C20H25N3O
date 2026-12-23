@@ -112,7 +112,8 @@ each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VER
 	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
 	move-check always \
 	shift-build shift-check \
-	progress nonmatching-check nonmatching-check-prog structs
+	progress nonmatching-check nonmatching-check-prog structs \
+	port port-test port-record
 
 all: disc
 
@@ -337,6 +338,37 @@ move-check: assets/disc/layout.yaml $(PSX_RUN)
 build/tools/lib%.so: $(TOOLS_DIR)/src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) -O2 -Wall -shared -fPIC -o $@.$$$$ $< && mv $@.$$$$ $@
+
+# the PC port (docs/PORT.md): no disc needed to build it, nor for most of its
+# tests.  PORT_FLAGS: more for CMake
+port:
+	cmake -S port -B build/port-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/port-$(VERSION)
+
+port-test: port
+	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
+# what the original feeds the GPU (in some ranges of frames) and the SPU,
+# recorded in the shift check's emulator for the port's test `replay`.  They
+# hold the game's data: never committed
+PORT_REC_attract_us   = 200-240,1000-1040,2650-2690,3000-3040,5000-5060
+PORT_REC_attract_eu   = 200-240,1000-1040,2650-2690,3000-3040,5000-5060
+PORT_REC_oneplayer_us = 900-960,2400-2460,3600-3660,4300-4400
+PORT_REC_oneplayer_eu = 900-960,2000-2060,2900-2960,3400-3500
+PORT_REC_twoplayer_us = 2000-2060,2600-2660,3200-3300
+PORT_REC_twoplayer_eu = 1700-1760,2200-2260,2700-2800
+PORT_REC_LAST_attract_us   = 5100
+PORT_REC_LAST_attract_eu   = 5100
+PORT_REC_LAST_oneplayer_us = 4950
+PORT_REC_LAST_oneplayer_eu = 3900
+PORT_REC_LAST_twoplayer_us = 3800
+PORT_REC_LAST_twoplayer_eu = 3300
+port-record: disc $(PSX_RUN)
+	@set -e; mkdir -p $(addprefix build/port-rec/$(VERSION)/,oneplayer twoplayer attract); $(foreach i,oneplayer twoplayer attract,\
+		PSX_RUN_GPULOG=build/port-rec/$(VERSION)/$(i).gpulog PSX_RUN_GPULOG_FRAMES=$(PORT_REC_$(i)_$(VERSION)) \
+		PSX_RUN_SPULOG=build/port-rec/$(VERSION)/$(i).spulog \
+		$(PSX_RUN) $(PSX_CORE) build/$(VERSION)/n2o.$(VERSION).cue build/port-rec/$(VERSION)/$(i) \
+			$(PORT_REC_LAST_$(i)_$(VERSION)) $(TOOLS_DIR)/inputs/$(i).$(VERSION).txt;)
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)

@@ -4,13 +4,15 @@
  * each recorded range from the emulator's VRAM and drawing state, and
  * compares VRAM with the emulator's after every frame.
  *
- *   gpu_replay [-v] [--census] [--no-resync] [--dump DIR] [--max-dumps N] LOG
+ *   gpu_replay [-v] [--census] [--lines] [--no-resync] [--dump DIR] [--max-dumps N] LOG
  *
  * After each frame VRAM is set back to the emulator's (unless --no-resync),
  * so every frame is judged on its own.  --dump writes, for mismatching
  * frames, the emulator's and our VRAM and their difference as PPM images.
  * --who F,X,Y prints, in frame F, every primitive that changes the pixel
  * at (X, Y), what it writes there and what the emulator had after the frame.
+ * --lines counts how many of the pixels that differ a line had drawn (slow),
+ *   and lets those pass: the emulator's gouraud lines aren't the hardware's.
  * --census counts the primitives by GP0 command and by the state they
  * were drawn with (what the recording exercises).  GPUREAD data is
  * compared word for word.  Exit status 0 when every frame
@@ -149,6 +151,32 @@ static void w_copy(void *c, int sx, int sy, int dx, int dy, int w, int h, uint16
     WHO("VRAM-to-VRAM", who_inner.vram_copy(c, sx, sy, dx, dy, w, h, ms, mc));
 }
 
+/* --lines: the pixels a line drew this frame, but those an opaque polygon
+   drew over since (what is blended over a line still has its colour in it) */
+static PsxRenderer ln_inner;
+static PsxSoft *ln_soft;
+static uint8_t ln_map[NPIX];
+static uint16_t ln_before[NPIX];
+
+static void ln_mark(int mark) {
+    for (int i = 0; i < NPIX; i++)
+        if (ln_before[i] != ln_soft->vram[i])
+            ln_map[i] = (uint8_t)mark;
+}
+static void l_line(void *c, const PsxPrim *p) {
+    memcpy(ln_before, ln_soft->vram, sizeof ln_before);
+    ln_inner.line(c, p);
+    ln_mark(1);
+}
+static void l_polygon(void *c, const PsxPrim *p) {
+    int opaque = !(p->op & 2);
+    if (opaque)
+        memcpy(ln_before, ln_soft->vram, sizeof ln_before);
+    ln_inner.polygon(c, p);
+    if (opaque)
+        ln_mark(0);
+}
+
 static void print_census(void) {
     static const char *names[8] = {"fills", "CPU-to-VRAM", "VRAM-to-CPU", "VRAM-to-VRAM"};
     printf("census:");
@@ -192,7 +220,7 @@ static void write_ppm(const char *dir, unsigned frame, const char *what, const u
 }
 
 int main(int argc, char **argv) {
-    int verbose = 0, resync = 1, max_dumps = 10, census = 0;
+    int verbose = 0, resync = 1, max_dumps = 10, census = 0, lines = 0;
     const char *dump = NULL, *path = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-v"))
@@ -201,6 +229,8 @@ int main(int argc, char **argv) {
             census = 1;
         else if (!strcmp(argv[i], "--who") && i + 1 < argc)
             sscanf(argv[++i], "%d,%d,%d", &who_frame, &who_x, &who_y);
+        else if (!strcmp(argv[i], "--lines"))
+            lines = 1;
         else if (!strcmp(argv[i], "--no-resync"))
             resync = 0;
         else if (!strcmp(argv[i], "--dump") && i + 1 < argc)
@@ -210,12 +240,12 @@ int main(int argc, char **argv) {
         else if (!path && argv[i][0] != '-')
             path = argv[i];
         else {
-            fprintf(stderr, "usage: gpu_replay [-v] [--census] [--no-resync] [--dump DIR] [--max-dumps N] LOG\n");
+            fprintf(stderr, "usage: gpu_replay [-v] [--census] [--lines] [--no-resync] [--dump DIR] [--max-dumps N] LOG\n");
             return 2;
         }
     }
     if (!path) {
-        fprintf(stderr, "usage: gpu_replay [-v] [--census] [--no-resync] [--dump DIR] [--max-dumps N] LOG\n");
+        fprintf(stderr, "usage: gpu_replay [-v] [--census] [--lines] [--no-resync] [--dump DIR] [--max-dumps N] LOG\n");
         return 2;
     }
     in = fopen(path, "rb");
@@ -235,6 +265,11 @@ int main(int argc, char **argv) {
         r.polygon = w_polygon, r.line = w_line, r.rect = w_rect, r.fill = w_fill;
         r.vram_write = w_write, r.vram_copy = w_copy;
     }
+    if (lines) {
+        ln_inner = r;
+        ln_soft = &soft;
+        r.line = l_line, r.polygon = l_polygon;
+    }
     if (census) {
         inner = r;
         r.polygon = c_polygon, r.line = c_line, r.rect = c_rect, r.fill = c_fill;
@@ -243,7 +278,7 @@ int main(int argc, char **argv) {
     psxgpu_init(&gpu, &r);
 
     unsigned frames = 0, exact = 0, dumps = 0, ranges = 0;
-    unsigned long long diff_total = 0, reads = 0, read_diffs = 0;
+    unsigned long long diff_total = 0, line_diffs = 0, reads = 0, read_diffs = 0;
     uint64_t prims_before = 0;
     int kind, in_range = 0;
     uint32_t n;
@@ -278,6 +313,7 @@ int main(int argc, char **argv) {
             for (int i = 0; i < NPIX; i++)
                 if (soft.vram[i] != ref[i]) {
                     diff++;
+                    line_diffs += ln_map[i];
                     if ((soft.vram[i] & 0x7FFF) == (ref[i] & 0x7FFF))
                         mask_only++;
                     int x = i % PSXGPU_VRAM_W, y = i / PSXGPU_VRAM_W;
@@ -300,6 +336,7 @@ int main(int argc, char **argv) {
                 dumps++;
             }
             prims_before = gpu.prims;
+            memset(ln_map, 0, sizeof ln_map);
             if (resync)
                 memcpy(soft.vram, ref, sizeof ref);
             break;
@@ -336,9 +373,11 @@ int main(int argc, char **argv) {
     }
     printf("%u ranges, %u frames: %u exact, %llu pixels differ in all; GPUREAD %llu words, %llu differ\n", ranges,
            frames, exact, diff_total, reads, read_diffs);
+    if (lines)
+        printf("lines: %llu of the pixels that differ are lines' (%llu are not)\n", line_diffs, diff_total - line_diffs);
     if (census)
         print_census();
     psxgpu_free(&gpu);
     fclose(in);
-    return exact == frames && !read_diffs ? 0 : 1;
+    return (exact == frames || (lines && line_diffs == diff_total)) && !read_diffs ? 0 : 1;
 }
