@@ -6,8 +6,9 @@ relocation, i.e. what a shifted build would leave behind.
 
 Adapted from Fuse64's tool of the same name.  The ELF
 (build/<v>/<prog>/<prog>.elf by default) must be linked with --emit-relocs, as the
-Makefile does.  The executable's image and its bss move; the kernel's RAM
-below it and the hardware's addresses don't.  Reported:
+Makefile does.  The executable's image and its bss move, and so does the
+start of the free memory right past it (postsplit.FREE_START); the kernel's
+RAM below it and the hardware's addresses don't.  Reported:
 
 - a lui with no R_MIPS_HI16 whose pair (the next instruction that uses its
   register as a base or adds an immediate to it, before the register is
@@ -17,7 +18,8 @@ below it and the hardware's addresses don't.  Reported:
 - a relocation against an absolute symbol whose value is in the image: it
   links, but it won't move.
 
-Constants that merely look like addresses show up too; the report is for a
+The packed pictures in boot's and new's data are bytes and aren't looked at
+(postsplit.packed_ranges).  Constants that merely look like addresses show up too; the report is for a
 look by hand.
 """
 import bisect
@@ -29,6 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout  # noqa: E402
+import postsplit  # noqa: E402
 
 CROSS = "mips-linux-gnu-"
 
@@ -57,7 +60,7 @@ def writes(w):
 CONSTANT = -1
 
 
-def pair(data, off, end):
+def pair(data, off, end, inside):
     """The address a lui at data[off] makes with its pair, or None."""
     w = struct.unpack_from("<I", data, off)[0]
     reg, hi = (w >> 16) & 31, (w & 0xFFFF) << 16
@@ -67,8 +70,9 @@ def pair(data, off, end):
         if op in LO_OPS and rs == reg:
             lo = x & 0xFFFF
             return (hi + (lo - 0x10000 if lo & 0x8000 else lo)) & 0xFFFFFFFF
-        if op == 0x0D and rs == reg:  # ori: a constant, not an address
-            return CONSTANT
+        if op == 0x0D and rs == reg:  # ori: a constant (reported if it is in the image)
+            full = hi | x & 0xFFFF
+            return full if inside(full) else CONSTANT
         if x == 0x03E00008 or writes(x) == reg:
             return None
     return None
@@ -78,7 +82,7 @@ def main():
     version = sys.argv[1]
     elf = sys.argv[2] if len(sys.argv) > 2 else f"build/{version}/{layout.PROG}/{layout.PROG}.elf"
     a = layout.analyse(version)
-    lo, hi = a["t_addr"], a["bss_end"]
+    lo, hi = a["t_addr"], a["bss_end"] + postsplit.FREE_START
 
     def movable(v):
         return lo <= v <= hi
@@ -126,6 +130,9 @@ def main():
         return f"{lst[i][1]}+0x{addr - lst[i][0]:X}" if i >= 0 else f"0x{addr:08X}"
 
     t0, t1 = ranges.get("START", 0), ranges.get("END", 0)
+    # the packed pictures' bytes may look like addresses, too
+    at = {n: x for lst in syms.values() for x, n in lst}
+    packed = [(at[n], at[n] + e - s) for s, e, n in postsplit.packed_ranges(version)]
     found = 0
     for name, vma, size in sects:
         if name == ".header":
@@ -137,14 +144,14 @@ def main():
             r = relocs.get((name, addr), ())
             if t0 <= addr < t1:
                 if w >> 26 == 0x0F and "R_MIPS_HI16" not in r:
-                    full = pair(data, off, t1 - vma)
+                    full = pair(data, off, t1 - vma, movable)
                     if full == CONSTANT:
                         continue
                     if movable(full if full is not None else (w & 0xFFFF) << 16):
                         what = f"0x{full:08X}" if full is not None else "unpaired"
                         print(f"{where(name, addr)}: lui 0x{w & 0xFFFF:X} ({what})")
                         found += 1
-            elif movable(w) and "R_MIPS_32" not in r:
+            elif movable(w) and "R_MIPS_32" not in r and not any(s <= addr < e for s, e in packed):
                 print(f"{where(name, addr)}: .word 0x{w:08X}")
                 found += 1
     seen = set()

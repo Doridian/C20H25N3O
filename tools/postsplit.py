@@ -18,6 +18,8 @@ the label, so those would never move.  This:
   left as a number (it only symbolizes words that point at a label it
   made: libcd's table of command names points into the middle of
   `.rdata`'s strings) as `.word <nearest label below> + off`;
+- the same for the word that says where the program's free memory starts
+  (n2o's D_8008E5AC: the bss's end + 4, FREE_START), as `main_BSS_END + 4`;
 - replaces a label spimdisasm made only because the code addresses a
   table from below its start (ALIASES: `-tbl[a - 0x800]` is a load from
   tbl - 0x1000) by that expression, and drops the label from the data, so
@@ -25,7 +27,10 @@ the label, so those would never move.  This:
 - writes the unpacker's jump table at the start of boot's and new's .text
   (layout.TEXT_DATA), which splat disassembles as code, as `.word
   <label>`, and the unpacker's own way of loading an address (`lui
-  r,hi; lui t,lo; srl t,t,16; add r,r,t`) with %hi and %lo;
+  r,hi; lui t,lo; srl t,t,16; add r,r,t`) with %hi and %lo; n2o has
+  it in .rdata, as words, and gets the same;
+- keeps the packed pictures the unpacker is given (found by its calls, up
+  to their end marks) as bytes: a word of theirs may look like an address;
 - leaves what is fixed by the hardware: the kernel's RAM below the
   executable (0x80000000-0x8000FFFF).
 
@@ -48,6 +53,10 @@ REF = re.compile(r"\b(D_(?:new_|boot_)?[0-9A-F]{8}(?:_eu)?)\b")
 SHORT = re.compile(r"^(\s*)/\* ([0-9A-F]+) ([0-9A-F]{8}) \*/ \.short 0x([0-9A-F]{4})$")
 
 
+# n2o's free memory starts this far past its bss (a word of its .sdata says so)
+FREE_START = 4
+
+
 def label_addresses():
     """Sorted [(vram, name)] of the global labels in asm/, each placed by the
     address comment of the line after it."""
@@ -68,7 +77,7 @@ def label_addresses():
     return out
 
 
-def fix_words(lo, hi):
+def fix_words(lo, hi, packed):
     import bisect
     labels = label_addresses()
     addrs = [a for a, _ in labels]
@@ -81,6 +90,8 @@ def fix_words(lo, hi):
         changed = False
 
         def sym(val, where):
+            if val > hi:
+                return f"main_BSS_END + 0x{val - hi:X}"
             k = bisect.bisect_right(addrs, val) - 1
             assert k >= 0, f"{where}: no label below 0x{val:08X}"
             base, name = labels[k]
@@ -88,10 +99,13 @@ def fix_words(lo, hi):
             return f"{name} + 0x{off:X}" if off else name
 
         for i, line in enumerate(lines):
+            at = ADDR.search(line)
+            if at and any(s <= int(at.group(1), 16) < e for s, e, _ in packed):
+                continue
             m = WORD.match(line)
             if m:
                 val = int(m.group(2), 16)
-                if lo <= val <= hi:
+                if lo <= val <= hi + FREE_START:
                     lines[i] = m.group(1) + sym(val, f"{p}:{i + 1}")
                     changed = True
                     n += 1
@@ -105,7 +119,7 @@ def fix_words(lo, hi):
             if not m2 or int(m2.group(3), 16) != int(m.group(3), 16) + 2:
                 continue
             val = int(m2.group(4) + m.group(4), 16)
-            if lo <= val <= hi:
+            if lo <= val <= hi + FREE_START:
                 rom, addr = m.group(2), m.group(3)
                 word = int(m.group(4), 16) | int(m2.group(4), 16) << 16
                 le = word.to_bytes(4, "little").hex().upper()
@@ -147,7 +161,44 @@ def fix_aliases():
                 f.write(t)
 
 
+# srl $t5,$t5,16; add $t7,$t7,$t5: the unpacker's third and fourth instructions
+UNPACKER = bytes.fromhex("026C0D002078ED01")
 INSN = re.compile(r"^(\s*)/\* ([0-9A-F]+) ([0-9A-F]{8}) ([0-9A-F]{8}) \*/")
+
+
+def fix_unpacker_in_rdata(v):
+    """n2o has the unpacker too, but in .rdata, its jump table and its code
+    dumped as words (the table's are labels already).  The two addresses it
+    loads by halves have a low half over 0x7FFF, for which %hi would carry:
+    each high half is a symbol of the linker's (`unpack_hi_<n>`, the lines
+    returned for undefined_syms_auto.txt), taken with %lo."""
+    exe, a = layout.exe_bytes(v), layout.analyse(v)
+    at = exe.find(UNPACKER, a["rodata"] - a["t_addr"] + 0x800)
+    if at < 0:
+        return []
+    at += a["t_addr"] - 0x800 - 8  # the first load's first lui
+    labels = [(x, n) for x, n in label_addresses() if x <= at]
+    syms, n = [], 0
+    for p in asm_files():
+        with open(p) as f:
+            lines = f.read().split("\n")
+        where = {int(m.group(3), 16): i for i, x in enumerate(lines) if (m := INSN.match(x))}
+        if at not in where:
+            continue
+        for i, k in enumerate((at, at + 0x10)):
+            ms = [INSN.match(lines[where[k + 4 * j]]) for j in range(2)]
+            hi, lo = (int.from_bytes(bytes.fromhex(m.group(4)), "little") for m in ms)
+            to = (hi & 0xFFFF) << 16 | lo & 0xFFFF
+            base, name = max(x for x in labels if x[0] <= to)
+            expr = f"{name} + 0x{to - base:X}" if to > base else name
+            lines[where[k]] = f"{ms[0].group(0)} lui ${hi >> 16 & 31}, %lo(unpack_hi_{i})"
+            lines[where[k + 4]] = f"{ms[1].group(0)} lui ${lo >> 16 & 31}, %lo({expr})"
+            syms.append(f"unpack_hi_{i} = ({expr}) >> 16;\n")
+            n += 1
+        with open(p, "w") as f:
+            f.write("\n".join(lines))
+    assert n == 2, "the unpacker in .rdata isn't where its bytes say"
+    return syms
 
 
 def fix_unpacker():
@@ -189,6 +240,88 @@ def fix_unpacker():
     return n
 
 
+def packed_size(d, o):
+    """The bytes the packed data at d[o] takes, read as the unpacker
+    (boot's and new's first function) reads it, up to its end mark."""
+    start = o
+    while True:
+        c = d[o]
+        if c < 0x40:  # c bytes as they are; none: the end
+            if not c:
+                return o + 1 - start
+            o += 1 + c
+        elif c < 0xC0:  # a run made from the bytes before, or 3 of them again
+            o += 1
+        elif c < 0xE0:  # 4 to 11 bytes from up to 1023 back
+            o += 2
+        else:  # 5 to 260 bytes from up to 8191 back
+            o += 3
+
+
+HI_LO = re.compile(r"%hi\((\w+)\)\s+/\*.*?\*/\s+addiu\s+\$a0, \$a0, %lo\(\1\)")
+SYM_WORD = re.compile(r"^(\s*/\* [0-9A-F]+ ([0-9A-F]{8}) ([0-9A-F]{8}) \*/ \.word )[^0].*$")
+
+
+def packed_ranges(v):
+    """[(start, end, label)] of the packed pictures: what the unpacker is
+    called with, up to their end marks."""
+    tables = [e for _, e, kind in layout.TEXT_DATA if kind == "table"]
+    if not tables:
+        return []
+    text = ""
+    for p in asm_files():
+        if "/data/" not in p:
+            with open(p) as f:
+                text += f.read()
+    labels = label_addresses()
+    unpacker = {n for a, n in labels if a == tables[0]}
+    starts = set()
+    for m in re.finditer(r"jal\s+(\w+)", text):
+        if m.group(1) in unpacker:
+            starts.update(x.group(1) for x in HI_LO.finditer(text, max(0, m.start() - 700), m.start()))
+    exe, a = layout.exe_bytes(v), layout.analyse(v)
+    return [(at, (at + packed_size(exe, 0x800 + at - a["t_addr"]) + 3) & ~3, n)
+            for at, n in labels if n in starts and at >= a["text_end"]]
+
+
+def fix_packed(ranges):
+    """The packed pictures are bytes: a word of theirs that looks like an
+    address stays a number, and a label made for one goes.  Returns the
+    labels dropped."""
+    dropped = {}
+    for p in asm_files():
+        if not ranges or "/data/" not in p:
+            continue
+        with open(p) as f:
+            lines = f.read().split("\n")
+        out, cur, held = [], None, []
+        for line in lines:
+            a = ADDR.search(line)
+            if a:
+                at = int(a.group(1), 16)
+                now = next((r for r in ranges if r[0] <= at < r[1]), None)
+                if now and now is cur:
+                    # inside: what was between two of its words was a label
+                    dropped.update((m.group(1), cur[2]) for h in held if (m := LABEL.match(h)))
+                else:
+                    out += held
+                held, cur = [], now
+                m = SYM_WORD.match(line)
+                if cur and m:
+                    line = f"{m.group(1)}0x{int.from_bytes(bytes.fromhex(m.group(3)), 'little'):08X}"
+                out.append(line)
+            elif cur and (held or line.startswith(("enddlabel", ".align"))):
+                held.append(line)
+            else:
+                m = re.match(r"enddlabel (\w+)$", line)
+                out.append(f"enddlabel {dropped.get(m.group(1), m.group(1))}" if m else line)
+        out += held
+        if out != lines:
+            with open(p, "w") as f:
+                f.write("\n".join(out))
+    return set(dropped)
+
+
 def asm_files():
     for d, _, fs in os.walk(os.path.join(ROOT, "asm", layout.PROG)):
         for f in fs:
@@ -202,6 +335,9 @@ def main():
     lo, hi = a["t_addr"], a["bss_end"]
     fix_aliases()
     fix_unpacker()
+    unpack_syms = fix_unpacker_in_rdata(v)
+    packed = packed_ranges(v)
+    dropped = fix_packed(packed)
     defined = set()
     for p in asm_files():
         with open(p) as f:
@@ -224,7 +360,7 @@ def main():
                 keep.append(line)
                 continue
             name, val = m.group(1), int(m.group(2), 16)
-            if name in defined or name in ALIASES:
+            if name in defined or name in ALIASES or name in dropped:
                 continue
             if any(b <= val < e for b, e in c_data):
                 keep.append(line)
@@ -250,7 +386,7 @@ def main():
         if val is not None and any(b <= val < e for b, e in c_data):
             keep.append(f"{name} = 0x{val:08X};\n")
     with open(path, "w") as f:
-        f.writelines(keep)
+        f.writelines(keep + unpack_syms)
     # the same for functions: a jal from one object to an entry inside a
     # function of another (an `alabel`) is a defined label too
     path = os.path.join(ROOT, "build", v, layout.PROG, "undefined_funcs_auto.txt")
@@ -274,7 +410,7 @@ def main():
             if t != s:
                 with open(p, "w") as f:
                     f.write(t)
-    words = fix_words(lo, hi)
+    words = fix_words(lo, hi, packed)
     in_c = sum(1 for line in keep if (m := sym_re.match(line))
                and any(b <= int(m.group(2), 16) < e for b, e in c_data))
     print(f"postsplit {v}: {len(keep) - in_c} absolute symbols left (the kernel's), "
