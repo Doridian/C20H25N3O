@@ -3667,7 +3667,7 @@ s32 func_800329F4(RingPoint *points) {
 }
 
 #ifdef NON_MATCHING
-/* 55 differing words (us 55, eu 55): the variables of from and points in s7 and s6 (mine the other way) */
+/* 15 differing words (us 15, eu 15): the difference and what is made of it in a0 and a1 after the loop (mine the other way) */
 s32 func_80032AA8(RingPoint *points, Ring *ring) {
     s32 total = 0;
     Ring *from = ring;
@@ -3681,9 +3681,8 @@ s32 func_80032AA8(RingPoint *points, Ring *ring) {
     s16 wrapped;
 
     for (i = 0; i < RING_POINTS; i++) {
-        nextX = points->x;
-        nextY = points->y;
-        points++;
+        nextX = points[i].x;
+        nextY = points[i].y;
         x -= nextX;
         y -= nextY;
         from->radius[0] = SquareRoot0(nextX * nextX + nextY * nextY);
@@ -3703,11 +3702,13 @@ s32 func_80032AA8(RingPoint *points, Ring *ring) {
         from->unkC0[0] = (u32) (length << 12) / (u32) total;
         from = RING_FROM_NEXT(from);
     }
-    length = (s16) ring->half[0];
-    length += 0x1000;
+    length = (s16) ring->half[0] + 0x1000;
     from->unkC0[0] = length;
     from = ring;
     for (i = 0; i < RING_POINTS - 1; i++) {
+        s16 step;
+        s16 wrapped;
+
         step = from->unkC0[i + 1] - from->unkC0[i];
         wrapped = step;
         if (step < -0x800) {
