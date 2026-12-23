@@ -531,6 +531,25 @@ Found in this game's functions:
   vector an initializer or `static`.
 - **A parameter on the stack** changed in a variable of its own avoids a
   temporary in v0.
+- **A constant that the original keeps in its loop**: the loop may be too short
+  here. Write sums that don't change inside the loop (`hits += 10 << hard;`):
+  they are moved out, but count when that is decided (`func_800321F0`).
+- **Each value its own variable**, or its own block, rather than a parameter or
+  a counter used again (`func_80032AA8`, `func_80070B1C`); but one `s16` for a
+  value and all its changes can replace several temporaries
+  (`func_80033690`).
+- **`addu x,a,x`**: `x = a + x` always gives `x,x,a`; the part that is shifted
+  has to be a temporary: `base = inset + (inset << 8) + 0x100;`.
+- **A `u32` with `(u16)` where it is used** is scheduled otherwise than a `u16`
+  variable (`func_8005A9A8`).
+- **A statement at the end of both arms of an `if`** keeps a later load behind
+  it (`func_80031BF8`).
+- **Try deleting an old fake first**, and check both versions: what matches us
+  can be 34 words off in eu (`func_8002AA54`).
+- **A near miss right in us can be wrong in eu**: heights (8 or 16 lines),
+  kinds from 0x22 on (`KIND()`), sounds at half volume (`func_8004C4E0`). Run
+  `make equiv` for both.
+- **A stack argument read as a whole word** and never narrowed is an `s32`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
