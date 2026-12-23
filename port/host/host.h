@@ -1,0 +1,211 @@
+/* C20H25N3O: the host's own files' shared declarations (port/host).
+   What it gives the Psy-Q libraries is port/include/port.h's. */
+#ifndef HOST_H
+#define HOST_H
+
+#include <stdint.h>
+
+#include "port.h"
+
+/* ---- options (main.c) ---- */
+extern int host_headless;         /* --headless: no window, no pace */
+extern int host_quiet;            /* -q */
+extern int host_no_sound;         /* --no-sound */
+extern int host_no_pace;          /* --fast, --headless */
+extern int host_fatal_status;     /* port_fatal's exit status (1) */
+extern int host_no_dialogs;       /* --no-dialogs: errors and the disc on the console only */
+
+/* main's own */
+extern int host_argc;
+extern char **host_argv;
+
+/* ---- the other versions' programs in a package (beside.c) ---- */
+/* whether the disc of `version` can be played: by this program, or by its
+   own beside this one */
+int host_plays(const char *version);
+/* started again as that one; disc: its path, NULL when it was an argument */
+void host_hand_over(const char *version, const char *disc) __attribute__((noreturn));
+#ifdef _WIN32
+void host_win32_console(void);
+#endif
+
+/* ---- the user's directories (paths.c), malloc'd; NULL when the platform
+   gives none ---- */
+char *host_data_dir(void);        /* the memory cards, the disc remembered */
+char *host_config_dir(void);      /* the settings */
+char *host_cache_dir(void);       /* a zip's disc unpacked */
+/* the directories a file's path needs, made */
+void host_make_dirs(const char *path);
+/* dir/name, malloc'd; dir is freed (NULL stays NULL) */
+char *host_path_in(char *dir, const char *name);
+
+/* ---- the settings (settings.c): the command line's options in a file ---- */
+/* the options of the file at path (NULL: the user's own, made with every
+   line a comment when there is none), as arguments: *argc of them */
+char **host_settings_read(const char *path, int *argc);
+
+/* ---- the disc (disc.c) ---- */
+/* a zip or .cue: opened if it is N2O's disc of a version that can be played
+   here (host_plays(); port_disc_version() is which) and, with check, an
+   unchanged one: the tracks' sha1; else 0, and host_disc_error() says why,
+   for the player to read */
+int host_disc_try(const char *path, int check);
+const char *host_disc_error(void);
+/* the .cue opened (a zip's: the unpacked one) */
+const char *host_disc_path(void);
+/* the player's disc without one on the command line (discfind.c): the one
+   remembered, or the one picked now; opened.  With a path, that one,
+   remembered if the window is on */
+void host_disc_find(const char *path, int check);
+/* the .cue and .bin files in a zip (zip.c), malloc'd: how many, -1 and why in
+   err when it can't be read; and one of them into file `out`, its sha1 made
+   on the way (0, and why, when it can't be) */
+typedef struct HostZipFile {
+    char name[512]; /* without its directory */
+    uint32_t method, crc, packed, size, local;
+} HostZipFile;
+int host_zip_list(const char *path, HostZipFile **files, char *err, size_t errlen);
+int host_zip_unpack(const char *path, const HostZipFile *z, const char *out, uint8_t sha1[20], char *err, size_t errlen);
+/* the track of `version`'s original disc with this sha1, 0: none */
+int host_disc_track_of(const char *version, const uint8_t sum[20]);
+/* a file of the disc's, malloc'd; NULL if it isn't there */
+uint8_t *host_disc_load(const char *name, uint32_t *size);
+
+/* ---- the picture (video.c) ----
+   The software renderer always draws: its VRAM is what the game reads back
+   and what --hash and --shots take, whatever the window shows.  The OpenGL
+   renderer (video_gl.c) draws the same beside it, for the window only. */
+extern int host_renderer;         /* --renderer: HOST_SOFT, HOST_GL */
+enum { HOST_SOFT, HOST_GL };
+extern int host_fullscreen;       /* --fullscreen */
+extern int host_vsync;            /* --no-vsync: 0 */
+extern double host_test_hz;       /* --test-hz: the display's rate taken to be that; 0: as it says */
+void host_video_init(void);
+/* the picture shown (present 0: only the renderer's work done) */
+void host_video_frame(int present);
+/* the window's events, given to input.c too */
+void host_video_events(void);
+int host_quit_requested(void);
+/* the window's display's refresh rate when the pictures shown wait for it,
+   else 0 */
+double host_video_sync_hz(void);
+/* its refresh rate when there can be pictures between the frames
+   (--interpolate), else 0; the one at t (0 to 1) of the way from the frame
+   shown to the next, shown (0: there is none); the frame itself once more, with what overlay.c
+   has over it */
+double host_video_between_hz(void);
+int host_video_between(double t);
+void host_video_again(void);
+/* FNV-1a of the displayed picture, and the picture as a BMP */
+uint32_t host_frame_hash(void);
+/* the software renderer's VRAM, which the game reads back */
+const void *host_vram(size_t *size);
+void host_frame_shot(const char *path);
+/* pixels (0x00RRGGBB) as a 24-bit BMP */
+void host_bmp_write(const char *path, const uint32_t *pic, int w, int h);
+
+/* ---- the OpenGL renderer (video_gl.c) ---- */
+extern int host_gl_scale;         /* --scale: the internal resolution, 0: the window's */
+extern int host_gl_msaa;          /* --msaa */
+extern int host_gl_no_dither;     /* --no-dither */
+extern int host_gl_perspective;   /* --perspective */
+extern int host_gl_no_wobble;     /* --no-wobble */
+extern int host_gl_bilinear;      /* --bilinear */
+extern int host_gl_check;         /* --gl-check: each frame compared with the software one's */
+extern long host_shot_every; /* --shot-every (main.c) */
+extern const char *host_gl_shots; /* --gl-shots: its pictures as BMPs */
+struct PsxSoft;
+/* the window (SDL_Window *, NULL: none could be made) with the renderer
+   attached beside `soft` */
+void *host_gl_init(struct PsxSoft *soft);
+void host_gl_present(void);
+/* the picture host_interp_draw() made: shown; as a BMP; its hash */
+void host_gl_between_present(void);
+void host_gl_between_shot(const char *path);
+uint32_t host_gl_between_hash(void);
+/* that one (1), or the frame's own (0): RGBA bytes */
+const uint32_t *host_gl_picture(int between, int *w, int *h);
+/* the frame's own picture's hash */
+uint32_t host_gl_hash(void);
+/* after each frame, for --gl-check and --gl-shots */
+void host_gl_frame(const struct PsxSoft *soft);
+/* --gl-check's counts so far, on stderr (at the exit too, but in the page) */
+void host_gl_check_report(void);
+/* the precise GTE path (precise.c), for --perspective and --no-wobble */
+struct PsxGl;
+void host_precise_attach(struct PsxGl *gl);
+/* its hooks into libgpu, for interp.c's to call (NULL: none) */
+extern const void *(*host_precise_hint)(const void *prim);
+extern void (*host_precise_drawn)(void);
+
+/* ---- the pictures between the game's frames: interp.c has none yet; what
+   the pace and the window ask of it ---- */
+extern int host_interpolate;      /* --interpolate */
+extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
+/* whether there will be pictures between, for now: nothing is kept else */
+void host_interp_on(int on);
+/* the display has moved to the frame drawn last */
+void host_interp_flip(void);
+/* whether the frame drawn last is about to be shown and there are pictures
+   between the one that is and it */
+int host_interp_ready(void);
+/* the one at t (0 to 1) drawn, for host_gl_between_*() */
+void host_interp_draw(double t);
+/* a picture may stay for several vertical blanks: how far on the way to the next one
+   t of the way from this blank to the next is; whether some have passed, so that what is shown in place of the picture
+   itself is one on the way; whether the next is shown at the next blank; a blank has passed */
+double host_interp_at(double t);
+int host_interp_under_way(void);
+int host_interp_due(void);
+void host_interp_blank(void);
+
+/* ---- the frame's pace (pace.c) ---- */
+/* waits until the next frame is due; hz: host_video_sync_hz()'s, and
+   host_video_between_hz()'s */
+void host_pace(double hz, double between_hz);
+/* before a frame's picture is shown: 0, or how far on the way to the next
+   the picture is to be that takes its place (--interpolate); < 0: none
+   yet (--fps) */
+double host_pace_first(double between_hz);
+/* the pictures between shown so far */
+unsigned long host_pace_between(void);
+/* whether the next picture is so late that it is better not shown */
+int host_pace_skip(void);
+/* --pace-stats: what the pace did, on stderr at the end */
+extern int host_pace_stats;
+
+/* ---- the input (input.c) ---- */
+/* --input: a script, the pads' buttons by frame */
+void host_input_script(const char *path);
+/* --record-input: such a script written */
+void host_input_record(const char *path);
+void host_input_event(const void *sdl_event);
+/* --key BUTTON=KEY, --keyboard 1|2, --analog on|off */
+void host_input_key(const char *spec);
+extern int host_input_keyboard;
+extern int host_input_digital;
+extern int host_no_rumble;        /* --no-rumble */
+/* the pads as the next frame's game code reads them */
+void host_input_poll(void);
+/* ---- the sound (audio.c) ---- */
+/* wav_path: --wav's file or NULL */
+void host_audio_init(const char *wav_path);
+extern double host_volume;        /* --volume, 0 to 1 */
+extern int host_sound_buffer;     /* --sound-buffer: the device's, in samples */
+
+/* ---- the memory cards (cards.c) ---- */
+int host_cards_option(int argc, char **argv, int *i);
+void host_cards_init(void);
+void host_cards_frame(void);
+/* at the next frame: slot 0 or 1's card out, in, none, blank or a file */
+void host_card_change(int slot, const char *spec);
+
+/* ---- what the SPU is fed (spulog.c, --spulog) ---- */
+void host_spulog_open(const char *path);
+void host_spulog_frame(void);
+
+/* ---- the game's programs (programs.c) ---- */
+/* boot started: it returns only if the game does */
+int host_programs_run(void);
+
+#endif /* HOST_H */

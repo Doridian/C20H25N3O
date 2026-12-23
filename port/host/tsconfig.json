@@ -1,0 +1,20 @@
+{
+  // The page's side of port/host/web.c and web_sound.c (web_lib.ts,
+  // audio_lib.ts): emcc --js-libraries, global scripts (no import or export
+  // in their output), compiled into the build folder by port/web/web.cmake.
+  // `npx tsc -p port/host --noEmit` checks them.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleDetection": "legacy",
+    "strict": true,
+    "useUnknownInCatchVariables": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmitOnError": true,
+    "types": [],
+    "rootDir": "..",
+    "outDir": "../../build/host-js"
+  },
+  "files": ["../web/emscripten.d.ts", "host_lib.d.ts", "web_lib.ts", "audio_lib.ts"]
+}

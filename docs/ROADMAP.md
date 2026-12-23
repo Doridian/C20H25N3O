@@ -88,9 +88,12 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 
 - [ ] One CMake build, 64-bit, under ASan and UBSan; the three programs in
       one executable.
-- [ ] Psy-Q's libraries replaced: GPU (software reference, OpenGL/WebGL 2),
+- [x] Psy-Q's libraries replaced: GPU (software reference, OpenGL/WebGL 2),
       GTE bit-exact, SPU, MDEC, CD from the player's disc image, pads and the
-      multitap, memory cards.
+      multitap, memory cards (docs/PORT.md; stand-ins take the programs'
+      places so far).
+- [ ] The SPU's output explained against the emulator's: with N2O's streams
+      it is only 6 to 13 dB apart (the test `replay` doesn't fail on it).
 - [ ] Frame for frame the emulator's (`make port-check`), deterministic.
 - [ ] Loads as fast as possible; only gameplay speed is timed as on the
       console, and no lag frames.
@@ -99,7 +102,8 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 
 ## Phase 7: WebAssembly, packages, online
 
-- [ ] The port in the browser, the player's disc kept in its storage.
+- [ ] The port in the browser, the player's disc kept in its storage (the
+      page works, with the stand-ins).
 - [ ] Packages built by CI (AppImage, Windows, macOS, the page).
 - [ ] Online two-player games, as in the siblings' docs/NETPLAY.md: lockstep
       with rollback over WebRTC, each player with a full screen.
