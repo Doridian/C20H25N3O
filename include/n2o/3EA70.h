@@ -94,7 +94,7 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
 u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style);
 u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink);
 u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player);
-u32 *func_8006302C(u32 time, u32 *prim, u32 *entry);
+u32 *func_8006302C(u32 time, u32 *prim, u32 tag);
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text);
 u32 *func_80063114(u32 time, u32 *prim, u32 *entry, GameState *state);
 u32 *func_80063188(u32 *prim, u32 *entry);
@@ -128,17 +128,24 @@ extern char *D_800840D4;
 extern char *D_8008410C;
 extern char *D_80084114;
 extern char *D_8008414C;
+extern char *D_80084150;
+extern char *D_80084154;
+extern char *D_80084158;
+extern char *D_8008415C;
+extern char *D_80084160;
 extern char *D_80084170[4];
 extern char *D_80084180;
 extern char *D_8008418C;
 extern char *D_80084190;
 extern char *D_800841E4;
+extern char *D_800841E8;
 extern s32 D_800903C0;
 extern u8 D_80090404[0x18];
 extern HighScore D_80090528[8];
 extern s32 D_800908D8;
 extern s32 D_800908DC;
 extern u8 D_800909EC[8];
+extern s32 D_80090BD8; /* added to where func_800630A4's texts are */
 extern UnkStruct_80090C1C D_80090C1C[];
 
 #endif /* N2O_3EA70_H */

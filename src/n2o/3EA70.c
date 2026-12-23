@@ -180,7 +180,244 @@ w = (c >> 14) & 0x1F;
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005F770);
 #endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005FA04);
+u32 *func_8005FA04(char *text, u32 *prim, u32 *entry, char *text2, u32 number, s32 spacing, s32 y, GameState *state) {
+    u32 last = *entry;
+    s32 xy = D_80090BD8 + 0x9E0000;
+    s32 xy2 = D_80090BD8 * 2 + 0x480018;
+    u32 color;
+    u32 clut;
+    u32 numberClut;
+    u32 digitClut;
+    s32 width;
+    s32 numberWidth;
+    u32 pass;
+    char *s;
+    u32 c;
+    s32 at;
+    u32 u;
+    u32 v;
+    s32 w;
+    u32 h;
+    u32 top;
+    u32 flags;
+    u32 mode;
+    s32 step;
+
+    if (state->splitScreen != 0) {
+        xy += 0x90;
+    }
+    color = 0x02808080;
+    digitClut = 0x58F79E00;
+    numberClut = 0x59776C80;
+    width = 0;
+    numberWidth = 0;
+    pass = 0;
+    xy += y << 16;
+    clut = (((number << 6) + 0x59F7) << 16) + 0x80;
+    do {
+        s = D_8009027C[number];
+        if (s != NULL) {
+            c = *s++;
+            at = xy + D_80091270 + 0x100000;
+            while (c < 0x30) {
+                c = D_80083CE0[c];
+                prim[0] = last | 0x04000000;
+                last = PRIM_ADDR(prim);
+                prim[1] = color | 0x64000000;
+                u = c & 0x7F;
+                v = c << 1;
+                w = (c >> 14) & 0x1F;
+                h = (c >> 19) & 0x1F;
+                top = (c >> 24) & 0xF;
+                prim[2] = at + (top << 16);
+                prim[3] = numberClut + u + (v & 0x7F00);
+                prim[4] = (h << 16) | w;
+                prim += 5;
+                w += 1;
+                w += spacing;
+                at += w;
+                numberWidth += w;
+                c = *s++;
+            }
+        }
+        s = text;
+        c = *s++;
+        at = xy + D_8009126C;
+        while (c != 0) {
+            if (c - 'a' < 26) {
+                c -= 'a';
+            } else if (c - 'A' < 27) {
+                c -= 'A';
+            } else {
+                at += 8;
+                goto next;
+            }
+            c = D_800902B8[c];
+            prim[0] = last | 0x04000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = color | 0x64000000;
+            u = c & 0x7F;
+            v = c << 1;
+            w = (c >> 14) & 0x1F;
+            h = (c >> 19) & 0x1F;
+            top = (c >> 24) & 3;
+            flags = c >> 26;
+            prim[2] = at + (flags & 1) + (top << 16);
+            prim[3] = clut + u + (v & 0x7F00);
+            prim[4] = (h << 16) | w;
+            prim += 5;
+            w -= 2;
+            if (flags & 1) {
+                w += 1;
+            }
+            if (flags & 2) {
+                w -= 1;
+            }
+            if (flags & 4) {
+                w -= 3;
+            }
+            if (flags & 8) {
+                w += 1;
+            }
+            w += spacing;
+            at += w;
+            width += w;
+        next:
+            c = *s++;
+        }
+        s = text2;
+        width += spacing;
+        if (s != NULL) {
+            at = xy2;
+            prim[0] = last | 0x04000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = color | 0x64000000;
+            prim[4] = 0x2B002A;
+            prim[2] = at - 0x40000;
+            prim[3] = clut + 0x3056;
+            prim += 5;
+            mode = 0x20;
+            if (pass != 0) {
+                mode = 0x40;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            at += 0x2B;
+            prim[1] = D_8008F6AC | 0x1E | mode;
+            prim += 2;
+            c = *s++;
+            while (c != 0) {
+                c -= '0';
+                if (c < 10) {
+                    c = D_80090324[c];
+                    prim[0] = last | 0x04000000;
+                    last = PRIM_ADDR(prim);
+                    prim[1] = color | 0x64000000;
+                    u = c & 0x7F;
+                    v = c << 1;
+                    w = (c >> 14) & 0x1F;
+                    h = (c >> 19) & 0x1F;
+                    h += 2;
+                    at = at + 2 - (c >> 26);
+                    prim[2] = at + 0x30000;
+                    prim[3] = digitClut + u + (v & 0x7F00);
+                    prim[4] = (h << 16) | w;
+                    prim += 5;
+                    at = at - 1 + w;
+                } else {
+                    at += 8;
+                }
+                c = *s++;
+            }
+            mode = 0x20;
+            if (pass != 0) {
+                mode = 0x40;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = D_8008F6AC | 0x1F | mode;
+            prim += 2;
+        } else {
+            mode = 0x20;
+            if (pass != 0) {
+                mode = 0x40;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = D_8008F6AC | 0x1E | mode;
+            prim += 2;
+        }
+        xy += 0x30004;
+        color = 0x02404040;
+        clut = 0x58370080;
+        digitClut = 0x58B79E00;
+        numberClut = 0x59376C80;
+        xy2 += 0x30004;
+        pass++;
+    } while (pass < 2);
+    at = 0x140 - ((u32) width >> 1);
+    step = at - D_8009126C;
+    if (step != 0) {
+        step >>= 3;
+        if (step == 0) {
+            step = 1;
+        }
+    }
+    D_8009126C += step;
+    at = 0x140 - ((u32) numberWidth >> 1);
+    step = at - D_80091270;
+    if (step != 0) {
+        step >>= 3;
+        if (step == 0) {
+            step = 1;
+        }
+    }
+    D_80091270 += step;
+    {
+        u32 angle = D_8008E87C->unk2C0;
+        s32 light = 0x80 - spacing * 4;
+        u32 radius = angle >> 2;
+
+        if (radius & 0x80) {
+            radius = ~radius;
+        }
+        radius &= 0x7F;
+        radius += 0x20;
+        if (light > 0) {
+            u32 picture = (number & 3) * 0x30 + (number >> 2) * 0x3000;
+            u32 i;
+
+            if ((u32) light > 0x80) {
+                light = 0x80;
+            }
+            angle <<= 3;
+            at = D_80090BD8 + 0x880124 + (y << 16);
+            for (i = 0; i < 3; i++) {
+                s32 x;
+                s32 dy;
+                s32 turn = D_80085D9C[angle & 0xFFF];
+
+                dy = (turn >> 16) * radius;
+                angle += 0x555;
+                x = (s16) turn * radius;
+                prim[0] = last | 0x04000000;
+                last = PRIM_ADDR(prim);
+                prim[1] = light | 0x66000000;
+                light <<= 8;
+                prim[3] = picture | 0x5F370000;
+                prim[4] = 0x300030;
+                prim[2] = at + (x >> 16) + ((dy >> 16) << 16);
+                prim += 5;
+            }
+            prim[0] = last | 0x01000000;
+            last = PRIM_ADDR(prim);
+            prim[1] = D_8008F6AC | 0x2C;
+            prim += 2;
+        }
+    }
+    *entry = last;
+    return prim;
+}
 
 /* rsin() and rcos() without the call: 4096 is 1.0, and a whole turn.  Each
    from an address of its own, as the sums of numbers make GCC do it. */
@@ -862,7 +1099,7 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
                 }
                 count--;
                 if ((s32) count > 0) {
-                    s32 w = func_80027E90((PrimSprite *) prim, n);
+                    s32 w = func_80027E90((PrimSprt *) prim, n);
 
                     prim[0] = last | 0x04000000;
                     last = PRIM_ADDR(prim);
@@ -1252,8 +1489,9 @@ u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player) {
     return func_80062A28(text, prim, ot + 0x1E, ((u32) time >> 3) | 0x8000, &D_80090808);
 }
 
-/* One of four texts, fading in. */
-u32 *func_8006302C(u32 time, u32 *prim, u32 *entry) {
+/* One of four texts, fading in.  Its caller gives a tag, the address of the
+   last primitive without its high byte, where func_80062A28 takes an entry. */
+u32 *func_8006302C(u32 time, u32 *prim, u32 tag) {
     u32 fade = time >> 3;
 
     if (fade > 0x80) {
@@ -1261,7 +1499,7 @@ u32 *func_8006302C(u32 time, u32 *prim, u32 *entry) {
     }
     fade = 0x80 - fade;
     D_80090878.x = (u32) (D_8008E87C->screenWidth - 0x170) >> 1;
-    return func_80062A28(D_80084170[(time + 1) & 7], prim, entry, (fade >> 3) | 0x8000, &D_80090878);
+    return func_80062A28(D_80084170[(time + 1) & 7], prim, (u32 *) tag, (fade >> 3) | 0x8000, &D_80090878);
 }
 
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text) {
