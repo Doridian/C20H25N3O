@@ -16,7 +16,7 @@ alike but for the pointers' size.  FILE gets for each variable
     PSX_OFFSET HOST_OFFSET SIZE UNIT PATH
 
 with a line for each value or array of numbers (UNIT: a number's bytes, p for a
-pointer, x for the primitives and what an ordering table holds).  The variables'
+pointer, - for what isn't compared, x for the primitives and what an ordering table holds).  The variables'
 addresses are the link's.  Types is MechaJudgeLA's (port/tools/exe_data.py, the
 same author: NOTICES.md).
 """
@@ -34,8 +34,9 @@ SCALARS = {'char': 1, 'signed char': 1, 'unsigned char': 1, 'short': 2, 'unsigne
 # outside of the PlayStation's memory is the port's own
 TAGS = {'ot', 'ot2', 'prims'}
 # not compared: files and the loading screen's primitives, whose pointers the
-# game writes into the files' own bytes
-SKIPPED = {'state.loadBuffer', 'state.port_align'}
+# game writes into the files' own bytes; the state's size, for the stack; the
+# number the kernel gives an event
+SKIPPED = {'state.loadBuffer', 'D_8008E5A4', 'D_8008F708'}
 
 
 class Types:
@@ -73,10 +74,14 @@ class Types:
                 return node['decl']['id']
             return next((r for r in map(find, node.get('inner', [])) if r), None)
 
+        last = None
         for c in tu.get('inner', []):
             kind = c.get('kind')
             if kind == 'RecordDecl' and c.get('completeDefinition'):
                 record(c)
+                last = c['id']
+            elif kind == 'VarDecl' and 'unnamed' in c['type']['qualType']:
+                self.named[re.sub(r'\s*\[.*$', '', c['type']['qualType'])] = last
             elif kind == 'TypedefDecl' and not c.get('isImplicit'):
                 qt = c['type']['qualType']
                 rid = None if re.search(r'[*\[(]', re.sub(r'\((unnamed|anonymous).*\)', '', qt)) else find(c)
@@ -150,6 +155,7 @@ class Types:
     def leaves(self, qt, at, path, tag, out):
         """path -> (offset, size, unit)"""
         if path in SKIPPED:
+            out[path] = at, self.size(qt)[0], '-'
             return
         c = ('rec', qt) if qt in self.records else self.classify(qt)
         if c[0] == 'ptr':

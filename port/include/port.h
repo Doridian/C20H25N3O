@@ -32,6 +32,7 @@ void port_stub(const char *name);
 void port_missing(const char *name) __attribute__((noreturn));
 /* rand()'s seed (port/psyq/libc.c); srand() sets it */
 uint32_t port_rand_seed(void);
+void port_bios_srand(uint32_t seed); /* (the srand of include/psyq/libc.h) */
 /* the run can't go on: says why and exits */
 void port_fatal(const char *fmt, ...) __attribute__((format(__printf__, 1, 2), noreturn));
 

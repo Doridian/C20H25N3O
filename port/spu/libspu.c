@@ -25,6 +25,7 @@
 
 #include "libspu_int.h"
 #include "libspu_port.h"
+#include "port.h"
 
 /* ---- the host side ---- */
 

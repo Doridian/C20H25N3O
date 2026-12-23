@@ -38,7 +38,7 @@ def ranges(layout):
         parts = line.split()
         if parts[0] == 'var':
             base, own = int(parts[2], 16), parts[1] == 'state'
-        else:
+        elif parts[3] != '-':
             size = 4 if parts[3] == 'p' else int(parts[2], 16)
             (state if own else data).append((base + int(parts[0], 16), base + int(parts[0], 16) + size))
     return ','.join('%x-%x' % (min(a for a, _ in r) & ~3, (max(b for _, b in r) + 3) & ~3) for r in (data, state))

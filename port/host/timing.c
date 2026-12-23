@@ -272,6 +272,7 @@ void host_timing_start(void) {
         return;
     }
     active = 1;
+    port_bios_srand(0); /* (the seed that the emulator's own BIOS starts with) */
     line[0].next = 0;
     line[0].end = nev;
     ahead = ev[0].frame - (port_vblanks + 1);
@@ -430,7 +431,9 @@ int port_timing_call(int hook, char kind, long key, uint32_t *value) {
         return 0;
     }
     e = arrive(i);
-    if (hook == PORT_T_DRAWOTAG) {
+    /* (not one of a callback's: the main line is amid a function, which here
+       is done or not begun) */
+    if (hook == PORT_T_DRAWOTAG && level == 0) {
         host_state_point(e->n, e->frame); /* (--state-check) */
     }
     if (value) {

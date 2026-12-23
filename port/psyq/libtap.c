@@ -30,6 +30,23 @@ static struct {
 } taps[2];
 static int started;
 
+/* the first word of a buffer as the emulator's had it, when it changed (a0) */
+static void timing_pad(int port, uint32_t word) {
+    if (taps[port].buf != NULL && taps[port].len >= 4) {
+        memcpy(taps[port].buf, &word, 4);
+    }
+}
+
+static void timing_pad1(uint32_t a0, uint32_t a1) {
+    (void) a1;
+    timing_pad(0, a0);
+}
+
+static void timing_pad2(uint32_t a0, uint32_t a1) {
+    (void) a1;
+    timing_pad(1, a0);
+}
+
 void InitTAP(u8 *bufA, s32 lenA, u8 *bufB, s32 lenB) {
     s32 i;
 
@@ -64,23 +81,6 @@ void SendTAP(u8 *bufA, s32 lenA, u8 *bufB, s32 lenB) {
     taps[0].send_len = lenA;
     taps[1].send = bufB;
     taps[1].send_len = lenB;
-}
-
-/* the first word of a buffer as the emulator's had it, when it changed (a0) */
-static void timing_pad(int port, uint32_t word) {
-    if (taps[port].buf != NULL && taps[port].len >= 4) {
-        memcpy(taps[port].buf, &word, 4);
-    }
-}
-
-static void timing_pad1(uint32_t a0, uint32_t a1) {
-    (void) a1;
-    timing_pad(0, a0);
-}
-
-static void timing_pad2(uint32_t a0, uint32_t a1) {
-    (void) a1;
-    timing_pad(1, a0);
 }
 
 void port_libtap_vblank(void) {

@@ -188,7 +188,7 @@ void host_state_point(uint32_t list, uint32_t frame) {
             const unsigned char *psx = psx_bytes(vars[i].psx + v->psx, v->unit == 'p' ? 4 : v->size);
             uint32_t a = 0, b = 0, at = 0, unit;
 
-            if (!psx) {
+            if (!psx || v->unit == '-') {
                 continue;
             }
             if (v->unit == 'p') {
