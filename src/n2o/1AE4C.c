@@ -1661,20 +1661,23 @@ void func_8003CF7C(GameState *state, Object *object, u16 player) {
 INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003CF7C);
 #endif
 
+/* `min` and `max` to include a coordinate; `v` is the function's */
 #define GROW_BOUNDS(value, min, max)                                                                                   \
     {                                                                                                                  \
-        s16 v = value;                                                                                                 \
+        s16 narrow = value;                                                                                            \
+        s32 wide = value;                                                                                              \
                                                                                                                        \
-        if (v > max) {                                                                                                 \
+        v = narrow;                                                                                                    \
+        if (wide > max) {                                                                                              \
             max = v;                                                                                                   \
         }                                                                                                              \
-        if (v < min) {                                                                                                 \
+        if (wide < min) {                                                                                              \
             min = v;                                                                                                   \
         }                                                                                                              \
     }
 
 #ifdef NON_MATCHING
-/* 78 differing words (us 78, eu 78): the order in the block that reads the faces, and the registers after it */
+/* 37 differing words (us 37, eu 37): the order in the block that reads the faces, and the registers after it */
 /* Draws the faces between the rings `near` and `far` whose points are in view,
    each as a quad and a triangle (the triangle's third corner is halfway along
    the near edge, and has the mean color), and links them in at `ot`. */
@@ -1683,6 +1686,7 @@ u32 *func_8003E4FC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
     WallRow *row = faces;
     u32 last = *ot;
     u16 i, j;
+    s16 v;
 
     for (i = 0; i < RING_POINTS; i++) {
         s16 maxX, maxY, minX, minY;
@@ -1715,7 +1719,8 @@ u32 *func_8003E4FC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
                 page = state->textures[face->u.b.texture].page;
                 clut = state->textures[face->u.b.texture].clut;
                 next = &row[1];
-                middle = (u16) ((u32) (near[i].vx + near[j].vx) >> 1) | (((u32) (near[i].vy + near[j].vy) >> 1) << 16);
+                v = (u32) (near[i].vx + near[j].vx) >> 1;
+                middle = (u16) v | (((u32) (near[i].vy + near[j].vy) >> 1) << 16);
                 beside = &next->sides[j];
                 color2 = row->sides[j].color.word & half;
                 mean = (color2 >> 1) + (color >> 1);
@@ -1787,7 +1792,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003E4FC);
 #endif
 
 #ifdef NON_MATCHING
-/* 476 differing words (us 476, eu 476): the order of the points and colours, and the stack slots */
+/* 472 differing words (us 472, eu 472): the order of the points and colours, and the stack slots */
 /* As func_8003E4FC, but with four quads a face: the ring halfway between
    the two is `warp` nearer to `near` (func_8003E4FC's faces are flat). */
 u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
@@ -1796,6 +1801,7 @@ u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
     s32 part = (warp >> 3) + 0x40;
     u32 last = *ot;
     u16 i, j;
+    s16 v;
 
     for (i = 0; i < RING_POINTS; i++) {
         s16 maxX, maxY, minX, minY;
@@ -2415,7 +2421,7 @@ static inline s16 shortWay(s32 angle) {
 }
 
 #ifdef NON_MATCHING
-/* 82 differing words (us 82, eu 82): shortWay's registers, and the load of D_8008F5F8 */
+/* 27 differing words (us 25, eu 27): shortWay's registers */
 /* The camera of a view (0 the only one, 1 and 2 the split game's, 4 the one
    behind the menus): moves it after the ship, the more slowly the lower
    `speed` is, and gives its rotation and translation. */
@@ -2516,12 +2522,10 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
                     } else {
                         position -= distance;
                     }
+                } else if (half < apart) {
+                    position -= distance;
                 } else {
-                    if (half < apart) {
-                        position -= distance;
-                    } else {
-                        position = position2 - distance;
-                    }
+                    position = position2 - distance;
                 }
             } else {
                 position -= distance;
@@ -2908,7 +2912,9 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         break;
     }
     case 2:
-        matrix->t[0] += D_8008F5F8.vx;
+        do { /* fake: the order of the loads */
+            matrix->t[0] += D_8008F5F8.vx;
+        } while (0);
         matrix->t[1] += v.vy + D_8008F5FA;
         matrix->t[2] = v.vz;
         break;
@@ -3665,6 +3671,7 @@ u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
     WallRow *row = faces;
     u32 last = *ot;
     u16 i, j;
+    s16 v;
 
     for (i = 0; i < RING_POINTS; i++) {
         s16 maxX, maxY, minX, minY;
@@ -3761,7 +3768,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800421DC);
 #endif
 
 #ifdef NON_MATCHING
-/* 526 differing words (us 526, eu 526): the order of the points and colours, and the stack slots */
+/* 522 differing words (us 522, eu 522): the order of the points and colours, and the stack slots */
 /* As func_800421DC, but with four quads a face: the ring halfway between
    the two is `warp` nearer to `near` (func_8003E4FC's faces are flat). */
 u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
@@ -3770,6 +3777,7 @@ u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
     s32 part = (warp >> 3) + 0x40;
     u32 last = *ot;
     u16 i, j;
+    s16 v;
 
     for (i = 0; i < RING_POINTS; i++) {
         s16 maxX, maxY, minX, minY;

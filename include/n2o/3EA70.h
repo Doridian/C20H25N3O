@@ -37,6 +37,7 @@ typedef struct LevelTexts {
     char *format;
     char *names[15];
 } LevelTexts;
+SIZE_CHECK(LevelTexts, 0x40);
 extern LevelTexts D_80085AC0_eu;
 #endif
 extern char *D_8008414C;
