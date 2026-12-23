@@ -1848,8 +1848,6 @@ u32 *func_80061E34(u32 *tag, u32 *prim, s32 angle) {
     return prim + 5;
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the `move` of row2 = row and the `addu` of x before it change places */
 /* A tunnel of five rings behind the menu's wheel, turned by `angle`; with & 0x2000 without the wheel's marks. */
 u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page) {
     s32 rows[2][3]; /* the three rows of the texture: at the start, and from `bright` on */
@@ -1875,6 +1873,7 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     s32 turn;
     s32 uv;
     s32 sum;
+    s32 edge;       /* the texture's other column, `sum` + 0x20 */
     s32 next;       /* the inner corner to come; also a corner of the texture */
     s32 page2;
 
@@ -2017,8 +2016,9 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
             turn += 0x80;
             a = row2;
             sum = a + clock;
+            edge = a + step;
             row2 = row;
-            x = a + step;
+            x = edge;
             row = a;
             a = D_80085D9C[turn & 0xFFF];
             prim[0] = last | 0x09000000;
@@ -2088,9 +2088,6 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     *entry = last;
     return prim + 20;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80061EC0);
-#endif
 
 #ifdef NON_MATCHING
 /* 313 differing words (us 313, eu 313): registers and what is kept on the stack */
