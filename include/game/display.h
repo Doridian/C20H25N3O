@@ -195,8 +195,18 @@ typedef struct PrimSprite {
     u32 color;
     u32 xy0;
     u32 clut;
+    u32 size;
 } PrimSprite;
-SIZE_CHECK(PrimSprite, 0x10);
+SIZE_CHECK(PrimSprite, 0x14);
+
+/* a rectangle of one colour (libgpu.h's TILE) */
+typedef struct PrimTile {
+    OTTag tag;
+    u32 color;
+    u32 xy0;
+    u32 size;
+} PrimTile;
+SIZE_CHECK(PrimTile, 0x10);
 
 typedef struct PrimPage {
     OTTag tag;

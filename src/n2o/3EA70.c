@@ -77,8 +77,7 @@ DEFINED_IN_ASM(D_80090868, 16)
 #if VERSION_EU
 extern TextStyle D_800931CC_eu; /* the style of a text in two lines' first or second */
 DEFINED_IN_ASM(D_800931CC_eu, 16)
-extern char *D_80085AA4_eu;   /* func_8005FA04's: another text, */
-extern char *D_80085B2C_eu;   /* and the one that comes before it */
+extern char *D_80085B2C_eu;   /* a text of func_8005FA04, before D_80085AA4_eu */
 extern char D_800921E8_eu[];
 extern char *D_80085B1C_eu[]; /* func_80063E58's texts: the heads of its columns, the total */
 extern char *D_80085B00_eu[]; /* the texts of func_80063A00_eu */
