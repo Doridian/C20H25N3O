@@ -7,10 +7,12 @@
 #include "game/state.h"
 
 void func_8004BB10(void);
+void func_8004C110(s32 sound);
 void func_8004C1B8(s32 sound, s32 a1, s32 a2, s32 a3);
 void func_8004C3DC(s32 sound);
 void func_8004C4E0(s32 sound);
 void func_8004C504(s32 sound);
+void func_8004C6AC(GameState *state, s32 sound, s32 position);
 void func_8004D010(void);
 void func_8004D038(void);
 void func_8004D2EC(Object *object);
