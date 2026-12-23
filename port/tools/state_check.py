@@ -10,7 +10,8 @@ The disc runs in the emulator with the script's input, which writes down when
 the library calls of N2O.EXE returned and what (the trace), and the game's
 state at each ordering table it draws.  The port then follows the trace
 (port/host/timing.c) and compares its own state (port/host/state_check.c), and
-at the end the pictures both have shown are compared (gpu/tools/gpu_pictures).
+at the end what both GPUs were fed is compared (gpu/tools/gpu_stream): not the
+pictures, as the emulator's GPU isn't exact.
 It fails if anything differs.  With --keep the emulator's run is used again if
 it is there.
 """
@@ -21,9 +22,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# where main() has its GameState, on its stack (include/n2o/83C.h's MAIN_STATE)
 # include/game/shared.h's Shared
 SHARED = 0x80010000, 0x80010430
+# where main() has its GameState, on its stack (include/n2o/83C.h's MAIN_STATE)
 STATE = {'us': '0x8011B160', 'eu': '0x8011A960'}
 
 
@@ -48,27 +49,12 @@ def ranges(layout):
     return ','.join('%x-%x' % (min(a for a, _ in r) & ~3, (max(b for _, b in r) + 3) & ~3) for r in (data, state, [SHARED]))
 
 
-def pictures(args, work, port_first, first):
-    """what is on show in each frame from n2o's start on"""
-    tool = args.build / 'gpu_pictures'
-    shown = []
-    for name in ('emulator', 'port'):
-        out = call(tool, work / (name + '.gpulog'), capture_output=True, text=True).stdout
-        shown.append({int(f[0]): f[1:4] for f in map(str.split, out.splitlines())})
-    emu, port = shown
-    frames = [f for f in sorted(emu) if f >= first and f - first + port_first in port]
-    differ = [(f, f - first + port_first) for f in frames if emu[f] != port[f - first + port_first]]
-    print('pictures: %d frames, %d equal' % (len(frames), len(frames) - len(differ)))
-    if not differ:
-        return bool(frames)
-    (work / 'pairs.txt').write_text(''.join('%d %d\n' % p for p in differ))
-    (work / 'differ').mkdir(exist_ok=True)
-    out = call(tool, work / 'emulator.gpulog', work / 'port.gpulog', work / 'pairs.txt', work / 'differ', capture_output=True,
-               text=True).stdout
-    rows = [list(map(int, x.split())) for x in out.splitlines()]
-    print("  %d differ, by up to %d pixels and %d of 255 a colour; the first: the emulator's frame %d, the port's %d, "
-          '%d pixels (%s)' % (len(rows), max(x[2] for x in rows), max(x[3] for x in rows), *rows[0][:3], work / 'differ'))
-    return False
+def commands(args, work, port_first, first):
+    """what the GPU was fed from n2o's start on"""
+    r = subprocess.run([str(c) for c in (args.build / 'gpu_stream', work / 'emulator.gpulog', first, work / 'port.gpulog',
+                                         port_first)], capture_output=True, text=True)
+    print(''.join('GPU: %s\n' % x for x in (r.stdout + r.stderr).splitlines()), end='')
+    return r.returncode == 0
 
 
 def main():
@@ -120,9 +106,9 @@ def main():
     end = re.search(r'state-check: (\d+) lists compared, (\d+) different', r.stderr)
     if not end or not int(end.group(1)) or int(end.group(2)):
         sys.exit('port-check: n2o: the state differs')
-    if not pictures(args, work, *map(int, re.search(r"timing: the port's frame (\d+) is the emulator's (\d+)", r.stderr).groups())):
-        sys.exit('port-check: n2o: the pictures differ')
-    print('port-check: n2o: the same state and pictures')
+    if not commands(args, work, *map(int, re.search(r"timing: the port's frame (\d+) is the emulator's (\d+)", r.stderr).groups())):
+        sys.exit('port-check: n2o: what the GPU is fed differs')
+    print('port-check: n2o: the same state, drawn the same')
 
 
 if __name__ == '__main__':
