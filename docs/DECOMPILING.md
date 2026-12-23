@@ -457,6 +457,14 @@ Found in this game's functions:
 - **`a += k; vA = a; vB = vA + m;`** keeps two sums from becoming one.
 - **A primitive filled in a loop**: writing its words in order fixes which
   address the pointer is kept at.
+- **A load whose result is never used** can come from an `if` whose body only
+  changes a variable that is dead afterwards.
+- **`$sp` in inline asm**: maspsx sees its load delay only when the register is
+  written `$sp`, not `$29`.
+- **`starts = (s16 *) array; x = starts[(u16) i]`** exchanges the operands of
+  the `addu`. An empty `case` changes the tree of a switch's compares.
+- **After data has become C**: `make configs`, extract, and the shift check.
+  A pointer written relative to the wrong label passes the sha1 and find-abs.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
