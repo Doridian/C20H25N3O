@@ -48,6 +48,7 @@ s32 SquareRoot12(s32 a);
 void SetFarColor(s32 rfc, s32 gfc, s32 bfc);
 
 MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m);
+MATRIX *RotMatrixZYX_gte(SVECTOR *r, MATRIX *m);
 
 /* rsin()'s and rcos()'s table (MSC01.OBJ's data), a word for each of the
    4096 angles: the sine in its low half, the cosine in its high */

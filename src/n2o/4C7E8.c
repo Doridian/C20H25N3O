@@ -466,8 +466,8 @@ s32 func_8006DE24(SavedOptions *options) {
     at = D_800908DC;
     state->buffers[0].disp.screen.y = at;
     state->buffers[1].disp.screen.y = at;
-    D_80090C1C = options->controls[0];
-    D_80090C2C = options->controls[1];
+    D_80090C1C[0].layout = options->controls[0];
+    D_80090C1C[1].layout = options->controls[1];
     if (options->unk2F >= 4) {
         state->unk37C = options->unk2F;
     }
@@ -522,8 +522,8 @@ void func_8006E0F0(u8 *block) {
     options->unk1 = 0;
     options->screenX = D_800908D8;
     options->screenY = D_800908DC;
-    options->controls[0] = D_80090C1C;
-    options->controls[1] = D_80090C2C;
+    options->controls[0] = D_80090C1C[0].layout;
+    options->controls[1] = D_80090C1C[1].layout;
     options->unk2F = state->unk37C;
     memcpy(options->unkE, D_80090404, sizeof(options->unkE));
     memcpy(options->unk6, D_800909EC, sizeof(options->unk6));

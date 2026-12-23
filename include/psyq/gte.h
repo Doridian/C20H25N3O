@@ -260,6 +260,17 @@
                      :                                                              \
                      : "r"(r0))
 
+/* and with one z for all three, from a value */
+#define gte_ldvxy3cz(r0, r1)                                                        \
+    __asm__ volatile("lwc2\t$0, 0(%0)\n\t"                                          \
+                     "lwc2\t$2, 4(%0)\n\t"                                          \
+                     "lwc2\t$4, 8(%0)\n\t"                                          \
+                     "mtc2\t%1, $1\n\t"                                             \
+                     "mtc2\t%1, $3\n\t"                                             \
+                     "mtc2\t%1, $5"                                                 \
+                     :                                                              \
+                     : "r"(r0), "r"(r1))
+
 /* V0 from a VECTOR (its words' low halves) */
 #define gte_ldlv0(r0)                                                               \
     __asm__ volatile("lhu\t$13, 4(%0)\n\t"                                          \

@@ -1,33 +1,404 @@
 #include "common.h"
 #include "game/display.h"
-#include "game/model.h"
+#include "game/shared.h"
 #include "game/state.h"
+#include "game/timing.h"
+#include "n2o/1AE4C.h"
+#include "n2o/24454.h"
 #include "n2o/2AE10.h"
 #include "n2o/2D274.h"
+#include "n2o/34594.h"
+#include "n2o/34690.h"
+#include "n2o/38494.h"
 #include "n2o/3EA70.h"
+#include "n2o/4C7E8.h"
 #include "n2o/656C.h"
+#include "n2o/83C.h"
 #include "psyq/gte.h"
+#include "psyq/libc.h"
+#include "psyq/libetc.h"
+#include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+
+/* A struct or array of this file's while its storage is in asm still: maspsx
+   reaches a field of one through $gp only when the file defines it, and not
+   when it is a common.  Tells it so; nothing of this is assembled. */
+#if !defined(M2CTX) && !defined(TARGET_PC)
+#define DEFINED_IN_ASM(NAME, SIZE)                        \
+    void __maspsx_include_asm_hack_defined_##NAME(void) { \
+        __asm__(".sdata\n" #NAME ":\n\t.space " #SIZE "\n\t.text"); \
+    }
+#else
+#define DEFINED_IN_ASM(NAME, SIZE)
+#endif
+
+extern MATRIX D_8008E7A0;
+extern u8 D_80090020[8]; /* the ships' models */
+s32 D_800901EC;
+extern u32 D_800902B8[27]; /* the big letters: x, y, width, height, how far down and
+   how far from the next one */
+s32 D_800903C0;
+s32 D_800903C4;
+extern u8 D_800903C8[7][12]; /* the control layouts: & 0xF: what each of D_80090428's buttons does, 1 to 11 in Player's order */
+extern u16 D_80090428[12];
+extern s32 D_80090448[5]; /* by ship */
+HighScore D_80090528[8];
+extern UnkStruct_80090568 D_80090568[14];
+extern char D_800905D8[]; /* "%d:%s;%s" */
+extern UnkStruct_80090624 D_80090624;
+DEFINED_IN_ASM(D_80090624, 16)
+extern TextItem D_800907F8[2];
+DEFINED_IN_ASM(D_800907F8, 16)
+extern TextStyle D_80090808;
+DEFINED_IN_ASM(D_80090808, 16)
+extern TextStyle D_80090828;
+extern TextStyle D_80090868;
+DEFINED_IN_ASM(D_80090868, 16)
+extern TextStyle D_80090878;
+DEFINED_IN_ASM(D_80090878, 16)
+extern TextStyle D_80090888;
+DEFINED_IN_ASM(D_80090888, 16)
+extern TextStyle D_80090898;
+extern s32 D_800909F4[31]; /* the levels' bonus */
+s32 D_80090BD8;
+extern char *D_80090CCC[8];
+s32 D_80090CEC;
+s32 D_80090CF0;
+s32 D_80090D80;
+s32 D_80090D94;
+s32 D_80091214;
+s32 D_80091250;
+s32 D_80091274[2];
+extern MATRIX D_8009127C;
+DEFINED_IN_ASM(D_8009127C, 32)
+extern SVECTOR D_8009129C;
+DEFINED_IN_ASM(D_8009129C, 8)
+#if VERSION_EU
+extern Score D_80092A58_eu; /* player 1's, kept while the demo runs */
+s32 D_80093134_eu; /* the hint, while the demo runs */
+#endif
+s32 D_800912FC;
+s32 D_8009133C;
+extern s32 D_80091340[2];
+DEFINED_IN_ASM(D_80091340, 8)
+extern s16 D_80091350[2][8];
+extern s32 D_80091370[2];
+DEFINED_IN_ASM(D_80091370, 8)
+s32 D_80091378;
+extern UnkStruct_8009137C D_8009137C[2];
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005F770);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005FA04);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800600E4);
+/* rsin() and rcos() without the call: 4096 is 1.0, and a whole turn.  Each
+   from an address of its own, as the sums of numbers make GCC do it. */
+#define SIN(a) (*(s16 *) ((s32) D_80085D9C + ((a) << 2)))
+#define COS(a) (*(s16 *) ((s32) D_80085D9C + 2 + ((a) << 2)))
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006011C);
+/* Forgets some of the hints, so that they come again, and keeps the hint
+   there was. */
+void func_800600E4(GameState *state) {
+    s32 hint = state->hint;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060208);
+    state->hintShown[2] = 0;
+    state->hintShown[4] = 0;
+    state->hintShown[5] = 0;
+    state->hintShown[0x10] = 0;
+    state->hintShown[0xF] = 0;
+    state->hintShown[0x16] = 0;
+    state->hintShown[0x15] = 0;
+    state->hintShown[0xC] = 0;
+    state->hintShown[6] = 0;
+    state->hintShown[1] = 0;
+    state->hint = 0;
+#if VERSION_EU
+    D_80093134_eu = hint;
+#else
+    state->unk350 = hint;
+#endif
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800603B8);
+/* A level's times, by the difficulty. */
+void func_8006011C(GameState *state) {
+    s32 time;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060484);
+    state->unk33C = 0;
+    switch (state->difficulty & 3) {
+    case 1:
+        time = SECONDS(60);
+        if (state->gameMode == MODE_TWO_PLAYER) {
+            time = SECONDS(45);
+        }
+        break;
+    case 2:
+        time = SECONDS(80);
+        if (state->gameMode == MODE_TWO_PLAYER) {
+            time = SECONDS(60);
+        }
+        time += SECONDS(4);
+        break;
+    default:
+        time = SECONDS(80);
+        if (state->gameMode == MODE_TWO_PLAYER) {
+            time = SECONDS(60);
+        }
+        break;
+    }
+    state->unk328 = time + SECONDS(30);
+    state->unk334 = SECONDS(3);
+    state->unk338 = 0;
+    if (state->bonusPlayer != 0) {
+        state->unk374 = SECONDS(1);
+        state->unk378 = SECONDS(4);
+        state->unk3C8 = 1;
+    } else if (state->level < 6) {
+        state->unk3C8 = 0;
+    } else {
+        state->unk3C8 = 1;
+    }
+    if (state->level < 3) {
+        state->unk3CC = 0;
+    } else {
+        state->unk3CC = 1;
+    }
+}
+
+/* Starts the level: from the menus over it to the play. */
+void func_80060208(GameState *state) {
+    state->unk414 = 0;
+    state->unk41C = 0;
+    state->unk418 = 0;
+    func_8006011C(state);
+    state->unk40C = 0;
+    state->unk2F8 = 0;
+    if (state->hint == -2) {
+        state->hint = 0x1400;
+    }
+    state->gameState = STATE_PLAY;
+    state->demo = 0;
+    switch (state->gameMode) {
+    case MODE_ONE_PLAYER:
+        if (state->unk34C == 2) {
+            state->unk1C4 = 2;
+        }
+        func_8003BC10(0);
+        if (state->cameraDistanceTo[0] == 0x100) {
+            state->screenOffsetY = BY_VERSION(0xB4, 0xBC);
+            state->viewMode = 2;
+            state->objects[0].flags |= 0x4000;
+        }
+        state->hud[1].hidden = 0x3A;
+        D_8008EC88 = 1;
+        state->hud[0].hidden = 0;
+        state->splitScreen = 0;
+        state->screenWidth = 0x170;
+        break;
+    case MODE_TWO_PLAYER:
+        state->viewMode = 1;
+        state->hud[0].hidden = 0;
+        state->hud[1].hidden = 0;
+        func_8003BC10(1);
+        if (!(state->objects[0].flags & OBJECT_USED)) {
+            state->hud[0].hidden = 0x3A;
+        }
+        if (!(state->objects[1].flags & OBJECT_USED)) {
+            state->hud[1].hidden = 0x3A;
+        }
+        D_8008EC88 = 5;
+        state->splitScreen = 0;
+        state->screenWidth = 0x170;
+        break;
+    default:
+        state->viewMode = 1;
+        state->hud[0].hidden = 0;
+        state->hud[1].hidden = 0;
+        func_8003BC10(2);
+        if (!(state->objects[0].flags & OBJECT_USED)) {
+            state->hud[0].hidden = 0x3A;
+        }
+        if (!(state->objects[1].flags & OBJECT_USED)) {
+            state->hud[1].hidden = 0x3A;
+        }
+        D_8008EC88 = 5;
+        if (state->bonusPlayer == 0) {
+            state->splitScreen = 1;
+            state->screenWidth = 0x200;
+        }
+        break;
+    }
+    func_8003C544(state);
+}
+
+/* The picture's width: 0x200 with a view for each player, else 0x170. */
+void func_800603B8(GameState *state, s32 split) {
+    RECT rect;
+    s32 width = 0x170;
+    u32 i;
+
+    state->view = 0;
+    if (split) {
+        width = 0x200;
+        state->unk410 = BY_VERSION(0x7840, 0x8000);
+    } else {
+        state->unk410 = BY_VERSION(0xBC80, 0xC440);
+    }
+    if (state->buffers[0].disp.disp.w != width) {
+        if (width == 0x200) {
+            DrawSync(0);
+            rect.x = rect.y = 0;
+            rect.w = 0x200;
+            rect.h = 0x200;
+            ClearImage(&rect, 0x80, 0x80, 0x80);
+            VSync(0);
+        }
+        for (i = 0; i < 2; i++) {
+            DisplayBuffer *buffer = &state->buffers[i];
+
+            buffer->draw.clip.w = width;
+            buffer->disp.disp.w = width;
+        }
+    }
+}
+
+/* Gets a level ready. */
+void func_80060484(GameState *state) {
+    Player *player;
+    s32 i;
+
+    func_80021980(state, state->level);
+    state->scores[2].score = D_80090528[0].score;
+    func_80027C84(state, 2, 0);
+    *(u32 *) state->unk404 = 0;
+    state->unk3E4 = 0;
+    switch (state->lens) {
+    default:
+        state->projectionTo = 0x140;
+        break;
+    case 1:
+        state->projectionTo = 0x180;
+        break;
+    case 2:
+        state->projectionTo = 0x100;
+        break;
+    }
+    state->projection = 0x140;
+    D_800903C4 = 0;
+    func_8006665C(state);
+    if (state->bonusPlayer == 0) {
+        memset(D_8008F5A0, 0, sizeof(D_8008F5A0));
+    }
+    player = state->players;
+    for (i = 0; i < 2; i++) {
+        player->speed = 0;
+        player->bank = 0;
+        player->unk20 = 0;
+        player++;
+    }
+    state->objects[0].screenY = BY_VERSION(0xAA, 0xBA);
+    state->unk24E = BY_VERSION(0xAA, 0xBA);
+    state->cameraAngle = 0;
+    state->cameraAngle2 = 0x800;
+    func_8004D1C0(1);
+    state->unk33C = 0;
+    state->letterboxTo = 0;
+    state->cameraDistanceTo[0] = 0x500;
+    switch ((u32) state->gameMode) {
+    case MODE_ONE_PLAYER:
+        state->unk408 = 1;
+        D_8008EC88 = 1;
+        state->hud[0].hidden = 0;
+        state->hud[1].hidden = 0x3A;
+        state->viewMode = 0;
+        func_8003BC10(0);
+        state->splitScreen = 0;
+        state->screenWidth = 0x170;
+        func_800603B8(state, 0);
+        state->unk3FC = 4;
+        if ((state->difficulty & 3) == 2 && state->level < 4) {
+            state->unk3FC = 3;
+        }
+        break;
+    case MODE_TWO_PLAYER:
+        state->unk408 = 3;
+        D_8008EC88 = 5;
+        state->hud[0].hidden = 0;
+        state->viewMode = 1;
+        func_8003BC10(1);
+        state->splitScreen = 0;
+        state->screenWidth = 0x170;
+        if (!(state->objects[0].flags & OBJECT_USED)) {
+            state->hud[0].hidden = 0x3A;
+        }
+        if (!(state->objects[1].flags & OBJECT_USED)) {
+            state->hud[1].hidden = 0x3A;
+        }
+        func_800603B8(state, 0);
+        state->unk3FC = 4;
+        break;
+    case MODE_SPLIT_TWO_PLAYER:
+        state->unk408 = 3;
+        D_8008EC88 = 5;
+        state->hud[0].hidden = 0;
+        state->viewMode = 1;
+        func_8003BC10(2);
+        state->cameraDistanceTo[1] = 0x500;
+        if (!(state->objects[0].flags & OBJECT_USED)) {
+            state->hud[0].hidden = 0x3A;
+        }
+        if (!(state->objects[1].flags & OBJECT_USED)) {
+            state->hud[1].hidden = 0x3A;
+        }
+        if (state->bonusPlayer == 0) {
+            state->splitScreen = 1;
+            state->screenWidth = 0x200;
+            func_800603B8(state, 1);
+        } else {
+            func_800603B8(state, 0);
+        }
+        state->unk3FC = 6;
+        break;
+    }
+    if ((state->difficulty & 3) == 1) {
+        state->unk3FC = 6;
+    }
+    switch (state->gameMode) {
+    case MODE_SPLIT_TWO_PLAYER:
+        if (state->bonusPlayer == 0 || state->players[1].zoomTo != 0x100) {
+            state->players[1].zooming = 1;
+        }
+        /* fallthrough */
+    case MODE_ONE_PLAYER:
+        if (state->bonusPlayer == 0 || state->players[0].zoomTo != 0x100) {
+            state->players[0].zooming = 1;
+        }
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800607C4);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800608D4);
+/* Puts the ships where they start: player 2 opposite player 1. */
+void func_800608D4(GameState *state) {
+    s32 start = state->startAngle;
+    s32 angle;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800608F4);
+    state->objects[0].angle = start;
+    angle = start;
+    state->players[0].angle = start;
+    angle += 0x800;
+    state->players[1].angle = angle;
+    state->objects[1].angle = angle;
+}
+
+void func_800608F4(GameState *state, s32 level) {
+    func_80023678();
+    state->objects[0].position = 0;
+    state->objects[1].position = 0;
+    state->players[0].position = 0;
+    state->players[1].position = 0;
+    state->unk304 = 0;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060930);
 
@@ -35,13 +406,59 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80060F50);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800613EC);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800618BC);
+/* Puts the lines of the high scores together, behind the loading buffer's
+   other half: score, name, and what such a score is called. */
+void func_800618BC(GameState *state) {
+    HighScore *high = D_80090528;
+    char **line = D_80090CCC;
+    char *text = (char *) &state->prims[1][0x49864 - 0x17C64 - PRIM_BYTES];
+    s32 i;
+
+    for (i = 0; i < 8; i++) {
+        u32 score = high->score;
+        char *name;
+        char *title;
+        s32 rank = 0;
+        s32 j;
+
+        for (j = 0; j < 14; j++) {
+            if (score >= D_80090568[j].score) {
+                rank = j;
+            }
+        }
+        title = D_80090568[rank].name;
+        *line++ = text;
+        name = high->name;
+        high++;
+        text += func_800567AC(text, D_800905D8, score, name, title) + 1;
+    }
+    D_80090CF0 = 0;
+    D_80090CEC = state->frames;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800619B8);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80061C50);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80061E34);
+/* A line from the clock's middle to where `angle` points. */
+u32 *func_80061E34(u32 *tag, u32 *prim, s32 angle) {
+    s32 x;
+    s32 y;
+    u32 last = *tag;
+
+    x = SIN(angle & 0xFFF);
+    y = COS(angle & 0xFFF);
+    x = x * 8 >> 8;
+    y = y * 8 >> 8;
+    prim[0] = last | 0x04000000;
+    prim[1] = 0x52000000;
+    prim[3] = 0x808080;
+    prim[4] = ((SCREEN_HEIGHT / 2) << 16) | 0xB8;
+    last = PRIM_ADDR(prim);
+    prim[2] = ((x + 0xB8) & 0xFFFF) | ((SCREEN_HEIGHT / 2 - y) << 16);
+    *tag = last;
+    return prim + 5;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80061EC0);
 
@@ -53,49 +470,476 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062A28);
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063A00_eu);
 #endif
 
+#ifdef NON_MATCHING
+/* 7 differing words (us 7, eu 7): the text in a0 and not a2 */
+/* "Paused" or what else stands at the picture's foot, coming in and going out
+   5 lines a frame. */
+u32 *func_80062D48(GameState *state, u32 *ot, u32 *prim, u32 blink) {
+    s32 y = BY_VERSION(0x28, 0x30);
+    s32 menu;
+    char *text;
+    s32 step;
+
+    switch (state->gameState) {
+    case STATE_PAUSED:
+        y -= BY_VERSION(5, 0xF);
+        break;
+    case STATE_PLAY:
+        if (state->hint > 0) {
+            y = -0x14;
+        } else if (state->flags & 1) {
+            y += BY_VERSION(0x1A, 0x14);
+        }
+        break;
+    case STATE_BETWEEN:
+    case STATE_MENU:
+    case STATE_FADE:
+        menu = state->unk3C2;
+        if (menu < 0 || (menu >= 2 && menu != 0x13)) {
+            y = -0x14;
+        }
+        break;
+    }
+    if (blink >= 2) {
+        text = D_8008410C;
+    } else {
+        text = D_800841E4;
+    }
+    step = y - D_80091214;
+    if (step > 5) {
+        step = 5;
+    }
+    if (step < -5) {
+        step = -5;
+    }
+    D_80091214 += step;
+    D_80090868.y = D_80091214;
+    D_80090868.x = (u32) (state->screenWidth - 0x170) >> 1;
+    return func_80062A28(text, prim, ot + 0x1E, 0x8000, &D_80090868);
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062D48);
+#endif
 
 #if VERSION_EU
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800640EC_eu);
 #endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80062E7C);
+/* "Controller missing": stops the game while a player's is. */
+u32 *func_80062E7C(GameState *state, u32 *ot, u32 *prim, s32 player) {
+    s32 missing;
+    s32 clearBoth;
+    s32 clear;
+    s32 bit;
+    char *text;
+    s32 time = D_8009133C;
+    s32 status = state->padStatus;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006302C);
+    if (player) {
+        missing = 8;
+        clearBoth = ~0x20;
+        clear = ~0x10;
+        text = D_80084190;
+        bit = 1;
+    } else {
+        missing = 1;
+        clearBoth = ~4;
+        clear = ~2;
+        text = D_8008418C;
+        bit = 2;
+    }
+    if (!(status & missing)) {
+        time -= PER_FRAME(5);
+        state->unk360 = 0;
+        if (time < 0) {
+            status &= clearBoth;
+            state->padStatus = status;
+            state->flags &= ~0x80;
+            return prim;
+        }
+    } else {
+        state->unk360 = player + 1;
+        time += PER_FRAME(5);
+        if ((u32) time > 0x80) {
+            time = 0x80;
+        }
+    }
+    D_8009133C = time;
+    state->flags |= 0x80;
+    status &= clear;
+    state->padStatus = status;
+    time = 0x80 - time;
+    if ((state->flags & 2) && player != (state->unk31A & 1)) {
+        state->unk360 = 0;
+        return prim;
+    }
+    if (state->gameState == STATE_PLAY && bit != 0 && !(state->flags & 2)) {
+        if (!(state->flags & 1)) {
+            func_8004DE38(state);
+            state->unk31A = (bit & 1) | 0x10;
+        } else {
+            state->flags &= ~0x200;
+        }
+    }
+    D_80090808.x = (u32) (state->screenWidth - 0x170) >> 1;
+    return func_80062A28(text, prim, ot + 0x1E, ((u32) time >> 3) | 0x8000, &D_80090808);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800630A4);
+/* One of four texts, fading in. */
+u32 *func_8006302C(u32 time, u32 *prim, u32 *entry) {
+    u32 fade = time >> 3;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063114);
+    if (fade > 0x80) {
+        fade = 0x80;
+    }
+    fade = 0x80 - fade;
+    D_80090878.x = (u32) (D_8008E87C->screenWidth - 0x170) >> 1;
+    return func_80062A28(D_80084170[(time + 1) & 7], prim, entry, (fade >> 3) | 0x8000, &D_80090878);
+}
 
+u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text) {
+    if (time >= 0x80) {
+        time = 0;
+    } else {
+        time = 0x80 - time;
+    }
+    D_80090888.shadow = (color & 0xFCFCFC) >> 2;
+    D_80090888.y = y;
+    D_80090888.x = 0;
+    D_80090888.color = color;
+    return func_80062A28(text, prim, tag, (time >> 3) | 0x8000, &D_80090888);
+}
+
+/* The demo's text, or that a controller is missing. */
+u32 *func_80063114(u32 time, u32 *prim, u32 *entry, GameState *state) {
+    char *text;
+
+    if (time >= 0x100) {
+        return prim;
+    }
+    if (!(state->padStatus & 1)) {
+        text = D_80084180;
+        if (state->flags & FLAGS_STILL) {
+            return prim;
+        }
+    } else {
+        text = D_8008418C;
+    }
+    return func_80062A28(text, prim, entry, time >> 3, &D_80090898);
+}
+
+#ifdef NON_MATCHING
+/* 15 differing words (us 15, eu 15): one move of prim more or less, and the moves in another order */
+u32 *func_80063188(u32 *prim, u32 *entry) {
+    char *text = D_80084114;
+
+    return func_80062A28(text, prim, entry, 0, &D_80090898);
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063188);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800631C4);
+/* Whether a button held counts as pressed: at once, and again every other
+   frame after ten. */
+s32 func_800631C4(u32 button, u32 pads, u32 padsBefore) {
+    if (pads & button) {
+        u32 frames = D_80090D80;
+
+        if (padsBefore & button) {
+            frames++;
+            if (frames < 10) {
+                D_80090D80 = frames;
+                return 0;
+            }
+            D_80090D80 = 8;
+            return 1;
+        }
+        D_80090D80 = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063218);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063C14);
+/* A game that starts with a level. */
+void func_80063C14(GameState *state, u32 level) {
+    state->level = level;
+    if (level >= 0x1E) {
+        level = 0x1E;
+    }
+    level = D_800909F4[level];
+    state->levelBonus[0] = level;
+    state->levelBonus[1] = level;
+    func_8003BD24(state, 1);
+    if (state->hint == 0) {
+        state->hint = 0x2800;
+    }
+    if (state->bonusPlayer == 0) {
+        func_800608D4(state);
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063C98);
+void func_80063C98(void) {
+    u32 i;
+    s32 x;
+    s16 *at = D_80091350[0];
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063CD8);
+    x = 0x700;
+    i = 0;
+    D_80091340[0] = 0xC8;
+    D_80091340[1] = 0xC8;
+    do {
+        at[0] = x;
+        at[8] = x;
+        x += 0x190;
+        i++;
+        at++;
+    } while (i < 8);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063D58);
+/* Back to the menus. */
+void func_80063CD8(GameState *state) {
+    state->unk364 = 0;
+    state->flags = 0;
+    state->demo = 0;
+    state->unk1A6 = 0;
+    state->gameState = STATE_BETWEEN;
+    D_800912FC = 0;
+    func_8004D1C0(0);
+    if (state->hint == -2) {
+        state->hint = 0;
+    }
+    func_800608F4(state, D_80091250);
+    D_80090624.shown = 0x1E;
+    D_80090624.last = 0;
+    D_80090624.unkC = 0xFF;
+    D_80090624.next = 0;
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063DF8);
+/* After the demo, or a practice level: back to the menus. */
+void func_80063D58(GameState *state) {
+    SetGeomScreen(0x140);
+    D_800901EC = 0x80;
+    state->unk364 = 0;
+    if (state->unk34C != 0) {
+#if VERSION_EU
+        state->scores[0] = D_80092A58_eu;
+        state->unk34C = 0;
+        state->hint = D_80093134_eu;
+#else
+        state->unk34C = 0;
+        state->hint = state->unk350;
+#endif
+        D_80090624.unkC = 0xFF;
+        D_80090624.shown = 0x1E;
+        D_80090624.last = 0;
+        D_80090624.next = 0;
+        state->letterboxTo = 0x60;
+        state->hud[0].hidden = 0x3A;
+        state->level = 0;
+        state->unk1C4 = 0;
+        state->gameState = STATE_BETWEEN;
+        state->unk2FC = 0;
+        state->unk2F8 = 0;
+        state->flags &= ~0x42;
+        func_8004D1C0(0);
+    }
+}
+
+/* How many kinds of enemies the players have killed. */
+void func_80063DF8(void) {
+    s32 count = 0;
+    KillCount *kills = &D_8008F5A0[0][1];
+    KillCount *kills2 = &D_8008F5A0[1][1];
+    s32 i;
+
+    D_80091370[0] = 0;
+    D_80091370[1] = 0;
+    i = 20;
+    do {
+        if (kills->kills != 0 || kills2->kills != 0) {
+            count++;
+        }
+        kills++;
+        i--;
+        kills2++;
+    } while (i != 0);
+    D_80090D94 = count;
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063E58);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064528);
+/* Starts a player's bonus stage. */
+void func_80064528(GameState *state, s32 player) {
+    s32 hint = 0x23;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064590);
+    if (state->hint == 0 && state->hintShown[0x23] == 0) {
+#if VERSION_EU
+        state->unk350 = 0;
+#endif
+        state->hint = hint;
+    }
+    D_80090624.next = 0x16;
+    D_80091378 = 0;
+    state->bonusPlayer = player;
+    state->unk2FC = 0;
+    state->unk300 = PER_FRAME(0xC3);
+    state->unk380 = state->level;
+    func_8004C504(0x3E);
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006464C);
+/* Puts a score in its place among the high scores, if it is one, its name
+   still to be entered: player + 1 then, else 0. */
+s32 func_80064590(s32 player, u32 score) {
+    HighScore *high = D_80090528;
+    UnkStruct_8009137C *entry = &D_8009137C[player];
+    u32 i;
+    u32 j;
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064710);
+    entry->place = 0;
+    entry->unk0 = 0;
+    entry->name[0] = 0;
+    entry->name[1] = 0;
+    entry->name[2] = 0;
+    for (i = 0;; high++, i++) {
+        if (i >= 8) {
+            return 0;
+        }
+        if ((u32) high->score < score) {
+            HighScore *from = &D_80090528[6];
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800647E8);
+            for (j = i; j < 7; j++) {
+                from[1].score = from->score;
+                NAME_WORD(from[1].name) = NAME_WORD(from->name);
+                from--;
+            }
+            high->score = score;
+            NAME_WORD(high->name) = 0;
+            entry->place = i + 1;
+            return player + 1;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006487C);
+/* The players' high scores, the higher score first: which of them have one,
+   a bit each, but only 1 for both. */
+s32 func_8006464C(GameState *state) {
+    u32 score = state->scores[0].score;
+    u32 score2 = state->scores[1].score;
+    s32 players;
+
+    if (!(state->unk408 & 1)) {
+        score = 0;
+    }
+    if (!(state->unk408 & 2)) {
+        score2 = 0;
+    }
+    if (score > score2) {
+        players = func_80064590(0, score);
+        players |= func_80064590(1, score2);
+    } else {
+        players = func_80064590(1, score2);
+        players |= func_80064590(0, score);
+    }
+    if (players == 3) {
+        players = 1;
+    }
+    state->unk408 = 0;
+    return players;
+}
+
+/* Keeps the options and scores for the next program. */
+void func_80064710(GameState *state) {
+    Shared *shared = D_8008FF80;
+
+    func_8006E0F0((u8 *) &shared->options);
+    shared->score[0] = state->scores[0].score;
+    shared->score[1] = state->scores[1].score;
+    shared->lives[0] = state->scores[0].lives;
+    shared->lives[1] = state->scores[1].lives;
+    memcpy(shared->unk38C, D_8009137C, sizeof(shared->unk38C));
+    shared->gameMode = state->gameMode;
+    if (state->unk3B4 != 0) {
+        shared->gameMode |= 0x200;
+    }
+}
+
+/* The game is over: to the high scores if there is a new one, else to the
+   next demo. */
+void func_800647E8(GameState *state) {
+    s32 players = 0;
+
+    if (state->unk3B4 == 0) {
+        players = func_8006464C(state);
+    }
+    state->unk394 = players;
+    if (players == 0) {
+        state->unk1BC = 0;
+        func_8006C30C(state);
+    } else {
+        state->hud[1].hidden = state->hud[0].hidden = 0x3A;
+        func_8004D1C0(0);
+        if (state->gameState != STATE_FADE) {
+            state->gameState = STATE_FADE;
+            state->nextState = STATE_MENU;
+        }
+        state->unk1BC = 0x3FC;
+    }
+}
+
+/* Takes back what func_80064710 kept, after the ending. */
+void func_8006487C(GameState *state) {
+    Shared *shared = D_8008FF80;
+    s32 lives;
+    s32 mode;
+    s32 flags;
+
+    if ((u32) shared->runCount >= 10) {
+        state->scores[0].score = shared->score[0];
+        state->scores[1].score = shared->score[1];
+        lives = shared->lives[0];
+        if (lives >= 5 && lives <= 8) {
+            lives = 5;
+        }
+        state->scores[0].lives = lives;
+        lives = shared->lives[1];
+        if (lives >= 5 && lives <= 8) {
+            lives = 5;
+        }
+        state->scores[1].lives = lives;
+        memcpy(D_8009137C, shared->unk38C, sizeof(shared->unk38C));
+        flags = shared->gameMode;
+        mode = flags & 0xFF;
+        state->unk408 = mode ? 3 : 1;
+        state->gameMode = mode;
+        if (flags & 0x200) {
+            state->unk3B4 = 1;
+        }
+        state->demo = 0;
+        func_80027C84(state, 0, 0);
+        func_80027C84(state, 1, 0);
+        state->demo = 1;
+        func_800647E8(state);
+        D_800903C0 = 0x1E;
+        if (state->unk394 != 0) {
+            state->demo = 0;
+            state->gameState = STATE_BETWEEN;
+            state->flags &= ~4;
+            D_80090624.last = 2;
+            D_80090624.shown = 0x1E;
+            D_80090624.next = 0x17;
+            D_80090624.unkC = 1;
+            func_80027C84(state, 0, 0);
+            func_80027C84(state, 1, 0);
+        }
+        if (state->gameMode == MODE_ONE_PLAYER) {
+            D_8008EC88 = 1;
+        } else {
+            D_8008EC88 = 5;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80064A50);
 
@@ -103,22 +947,45 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80065090);
 
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80065394);
 
+#ifdef NON_MATCHING
+/* 16 differing words (us 16, eu 16): registers */
+/* A text with the model of something turning above it. */
+u32 *func_80066520(GameState *state, u32 *ot, u32 *prim, u32 fade, char *text) {
+    SetGeomOffset(0xB8, SCREEN_HEIGHT / 2);
+    D_8009127C.t[0] = 0;
+    D_8009127C.t[1] = -0x190 - fade * 4;
+    D_8009127C.t[2] = 0x960;
+    D_8009129C.vx = 0;
+    D_8009129C.vy = state->unk2C0 * 8;
+    D_8009129C.vz = 0;
+    RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
+    func_80059DBC(&D_8009127C, &D_8008E7A0);
+    gte_SetRotTransMatrix(&D_8009127C);
+    prim = (u32 *) func_80045214(ot + 0x1D, state->models, (Prim *) prim, 0x31);
+    return func_80062A28(text, prim, ot + 0x1E, (fade >> 3) | 0x8000, &D_80090828);
+}
+#else
 INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066520);
+#endif
 
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006665C);
+/* The models of the players' ships. */
+void func_8006665C(GameState *state) {
+    state->unk2DC[1] = state->unk2DC[0] = 0;
+    state->objects[0].model = D_80090020[state->players[0].ship & 7];
+    state->objects[1].model = D_80090020[state->players[1].ship & 7];
+    if (state->models != NULL) {
+        func_8006D3BC(state, state->objects[0].model, state->objects[1].model);
+    }
+}
 
 /* ---- from here on: the menus' state machine and what it uses ---- */
 
-s32 D_800901EC;
 s32 D_8009045C;
 s32 D_8009046C;
 s32 D_80090480;
-HighScore D_80090528[8];
-MenuState D_80090624;
 u32 D_80090B5C;
 s32 D_80091254;
 
-extern s32 D_8008EC88;
 /* titles of the options, each with its choices */
 extern char *D_80084210;
 extern char *D_80084214[];
@@ -182,7 +1049,7 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
     char **all;   /* with the title in front of them */
     char *title;
     char *text;
-    MenuPlace place;
+    TextStyle style;
     u32 flags;
 
     if (pressed & 0x40) {
@@ -215,39 +1082,36 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
             choice = D_8008FF7C;
             title = D_80084210;
             last = 2;
-            text = texts[choice];
-            break;
+            goto apart;
         case 1:
             texts = D_80084224;
             choice = state->lens;
             title = D_80084220;
             last = 2;
+        apart:
             text = texts[choice];
             break;
         case 2:
             all = D_80084230;
             choice = state->cameraLocked;
             last = 1;
-            title = all[0];
-            text = all[choice + 1];
-            break;
+            goto together;
         case 3:
             all = D_8008424C;
             choice = state->randomHatching;
             last = 1;
-            title = all[0];
-            text = all[choice + 1];
-            break;
+            goto together;
         default:
             all = D_80084258;
             choice = state->weaponsSelectable;
             last = 1;
-            title = all[0];
-            text = all[choice + 1];
+        together:
+            title = *all++;
+            text = all[choice];
             break;
         }
-        place.y = y;
-        place.x = -0x28 - ((u32) func_800280A0(title) >> 1);
+        style.y = y;
+        style.x = -0x28 - ((u32) func_800280A0(title) >> 1);
         flags = 0;
         if (i == D_80090B5C) {
             if (pressed & 0x80) {
@@ -287,18 +1151,18 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
                 func_8004C4E0(0x1B);
             }
             flags = 0x8000;
-            place.color = 0x202030;
-            place.color2 = 0xE0E0FF;
+            style.shadow = 0x202030;
+            style.color = 0xE0E0FF;
         } else {
-            place.color = 0x101010;
-            place.color2 = 0x606060;
+            style.shadow = 0x101010;
+            style.color = 0x606060;
         }
-        prim = func_80062A28(title, prim, &buffer->ot[2], tag | flags, &place);
+        prim = func_80062A28(title, prim, &buffer->ot[2], tag | flags, &style);
         y += 0x14;
-        place.color = 0x101030;
-        place.color2 = 0x4040FF;
-        place.x = ((u32) func_800280A0(text) >> 1) + 0x28;
-        prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &place);
+        style.shadow = 0x101030;
+        style.color = 0x4040FF;
+        style.x = ((u32) func_800280A0(text) >> 1) + 0x28;
+        prim = func_80062A28(text, prim, &buffer->ot[2], tag | flags, &style);
     }
 done:
     prim = func_800527B4(&buffer->ot[2], prim, 0xD1, 0x5F - fade * 2, 0x80);
@@ -309,20 +1173,23 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80066B58);
 
 /* starts the menus over: the title's screen fades in */
 void func_800674CC(GameState *state) {
+    s32 level;
+
     func_80060484(state);
     func_80060208(state);
     state->splitScreen = 0;
     state->screenWidth = 0x170;
     func_800603B8(state, 0);
+    level = state->level;
     GAME_STATE(state) = STATE_MENU;
     state->objects[0].flags = 0;
     state->objects[1].flags = 0;
     state->unk2FC = 0;
     D_80090624.last = 0x11;
-    D_80090624.screen = 0x1D;
+    D_80090624.shown = 0x1D;
     D_80090624.next = 7;
     D_8008EC88 <<= 1;
-    D_80091254 = state->level;
+    D_80091254 = level;
     func_800608F4(state, state->level);
     state->hud[0].hidden = 0x3A;
     state->hud[1].hidden = 0x3A;
@@ -390,9 +1257,9 @@ void func_8006C30C(GameState *state) {
     state->hud[1].hidden = 0x3A;
     state->gameMode = 0;
     state->hintObject = NULL;
-    D_80090624.screen = 0;
+    D_80090624.shown = 0;
     state->gameMode = 0;
-    D_80090624.fade = 0;
+    D_80090624.unkC = 0;
     state->objects[0].screenY = 0xB4;
     state->screenOffsetY = 0x82;
     state->cameraDistanceTo[0] = 0x500;
@@ -423,7 +1290,7 @@ void func_8006C30C(GameState *state) {
         angle += 0x186;
     }
     state->demo = 1;
-    func_8004D1C0(1, 1);
+    func_8004D1C0(1);
     if (!(D_8008EC88 & 0xA)) {
         D_8008EC88 <<= 1;
     }
@@ -445,20 +1312,15 @@ s32 func_8006C4D0(s32 *out, GameState *state, SVECTOR *v, u32 segment) {
     points = state->ringPoints[shapes & 0xF];
     depth = shapes;
     if (scale == 0) {
-        u16 z = -SEGMENT_LENGTH;
-
         for (i = 0; i < 5; i++) {
-            gte_ldvxy3c(points);
-            gte_ldvz0(z);
-            gte_ldvz1(z);
-            gte_ldvz2(z);
+            gte_ldvxy3cz(points, -SEGMENT_LENGTH & 0xFFFF);
             gte_rtpt();
             points += 3;
             gte_stsxy3c(out);
             out += 3;
         }
         gte_ldvxy0(points);
-        gte_ldvz0(z);
+        gte_ldvz0(-SEGMENT_LENGTH & 0xFFFF);
         gte_rtps();
         gte_stsxy(out);
     } else {
@@ -546,8 +1408,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8006CF4C);
 /* the players' ships in their colours, if they aren't there already: player
    2's at the end of loadBuffer, player 1's in front of it */
 void func_8006D3BC(GameState *state, s32 model, s32 model2) {
-    Tmd *tmd;
-    u8 *buffer;
+    u8 *end;
 
     if (model == 0) {
         model = 2;
@@ -557,14 +1418,14 @@ void func_8006D3BC(GameState *state, s32 model, s32 model2) {
     }
     if (state->unk2DC[0] != model || state->unk2DC[1] != model2) {
         if (state->unk2DC[1] == model2) {
-            tmd = state->unk2D4[1];
+            end = (u8 *) state->unk2D4[1];
         } else {
             state->unk2DC[1] = model2;
-            buffer = state->loadBuffer;
-            tmd = func_8006CF4C(state, buffer + 0x64000, model2, &D_800909EC[4]);
-            state->unk2D4[1] = tmd;
+            end = state->loadBuffer;
+            end = (u8 *) func_8006CF4C(state, end + 0x64000, model2, &D_800909EC[4]);
+            state->unk2D4[1] = (Tmd *) end;
         }
-        state->unk2D4[0] = func_8006CF4C(state, (u8 *) tmd, model, D_800909EC);
+        state->unk2D4[0] = func_8006CF4C(state, end, model, D_800909EC);
         state->unk2DC[0] = model;
     }
 }
