@@ -1075,17 +1075,18 @@ void func_800289C8(u32 brightness) {
 
 /* a shade behind what is chosen, following it: D_80091180 goes to D_8008EC2C */
 #ifdef NON_MATCHING
-/* 18 differing words (us 18, eu 18): registers only */
+/* 6 differing words (us 6, eu 6): the order of the second primitive's stores */
 u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     u32 last;
     u32 color;
     u16 shade;
     u32 y0;
     u32 y1;
-    u32 x0;
-    u32 x1;
+    u16 x0;
+    u16 x1;
     u32 xy;
     u32 middle;
+    u32 corner;
     s32 i;
 
     last = PRIM_ADDR(prim);
@@ -1107,12 +1108,10 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     y0 <<= 16;
     y1 <<= 16;
     middle <<= 16;
-    x0 &= 0xFFFF;
     xy = y0 | x0;
-    x1 &= 0xFFFF;
     y0 |= x1;
-    middle |= (s32) (x0 + x1) >> 1;
-    x1 = y1 | x1;
+    middle |= (x0 + x1) >> 1;
+    corner = y1 | x1;
     ((PrimG4 *) prim)->color0 = 0x3A000000;
     ((PrimG4 *) prim)->xy0 = xy;
     ((PrimG4 *) prim)->color1 = 0;
@@ -1120,19 +1119,18 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     ((PrimG4 *) prim)->color2 = color;
     ((PrimG4 *) prim)->xy2 = middle;
     ((PrimG4 *) prim)->color3 = 0;
-    ((PrimG4 *) prim)->xy3 = x1;
+    ((PrimG4 *) prim)->xy3 = corner;
     prim += 9;
     SET_TAG(prim, last, 8);
     last = PRIM_ADDR(prim);
-    y1 |= x0;
     ((PrimG4 *) prim)->color0 = 0x3A000000;
-    ((PrimG4 *) prim)->xy0 = xy;
     ((PrimG4 *) prim)->color1 = color;
-    ((PrimG4 *) prim)->xy1 = middle;
     ((PrimG4 *) prim)->color2 = 0;
-    ((PrimG4 *) prim)->xy2 = y1;
     ((PrimG4 *) prim)->color3 = 0;
-    ((PrimG4 *) prim)->xy3 = x1;
+    ((PrimG4 *) prim)->xy0 = xy;
+    ((PrimG4 *) prim)->xy1 = middle;
+    ((PrimG4 *) prim)->xy2 = y1 | x0;
+    ((PrimG4 *) prim)->xy3 = corner;
     prim += 9;
     ((PrimPage *) prim)->page = D_8008F6AC | 0x5C;
     SET_TAG(prim, last, 1);
@@ -3547,8 +3545,6 @@ u32 D_8008ED50[5] = { 0 };
 /* Breaks a hint's text into lines and adds the two choices.  In the text \1
    to \4 and \6 to \9 are pictures of buttons, \0 ends a line and \5 changes
    how long a line may be. */
-#ifdef NON_MATCHING
-/* 145 differing words (us 145, eu 145): registers, and one instruction more */
 void func_8002C774(HintText *hint, char *text) {
     HintLine *line = hint->lines;
     u32 glyphWidth = 0;
@@ -3561,8 +3557,7 @@ void func_8002C774(HintText *hint, char *text) {
     u32 width;
     char *space;
     char *start;
-    u32 length;
-    u32 extra;
+    s32 extra;
     s32 which;
     u32 c;
 
@@ -3626,11 +3621,8 @@ void func_8002C774(HintText *hint, char *text) {
                 break;
             }
         }
-        length = text - start;
-        extra++;
-        length -= extra;
         line->text = start;
-        line->length = length;
+        line->length = text - start - (extra + 1);
         line->width = width;
         if (kind == HINT_LINE && limit != 230) {
             kind = HINT_LINE_INDENTED;
@@ -3669,9 +3661,6 @@ void func_8002C774(HintText *hint, char *text) {
     hint->width = widest;
     hint->height = height;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_8002C774);
-#endif
 
 /* the hint that stops the game: its box, the object it is about, and the
    buttons */
