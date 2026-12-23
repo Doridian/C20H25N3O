@@ -1676,8 +1676,6 @@ INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003CF7C);
         }                                                                                                              \
     }
 
-#ifdef NON_MATCHING
-/* 37 differing words (us 37, eu 37): the order in the block that reads the faces, and the registers after it */
 /* Draws the faces between the rings `near` and `far` whose points are in view,
    each as a quad and a triangle (the triangle's third corner is halfway along
    the near edge, and has the mean color), and links them in at `ot`. */
@@ -1710,30 +1708,28 @@ u32 *func_8003E4FC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
             s32 color = face->color.word;
 
             if (color >= 0) {
-                u32 half = 0xFEFEFE;
-                WallRow *next;
-                Face *beside;
                 u32 page, clut, color2, mean, middle;
+                u16 y;
 
-                color &= half;
-                page = state->textures[face->u.b.texture].page;
-                clut = state->textures[face->u.b.texture].clut;
-                next = &row[1];
+                page = face->u.b.texture;
+                clut = state->textures[page].clut;
+                page = state->textures[page].page;
+                color &= 0xFEFEFE;
                 v = (u32) (near[i].vx + near[j].vx) >> 1;
-                middle = (u16) v | (((u32) (near[i].vy + near[j].vy) >> 1) << 16);
-                beside = &next->sides[j];
-                color2 = row->sides[j].color.word & half;
+                y = (u32) (near[i].vy + near[j].vy) >> 1;
+                middle = (u16) v | (y << 16);
+                color2 = row->sides[j].color.word & 0xFEFEFE;
                 mean = (color2 >> 1) + (color >> 1);
-                prim->quad.color0 = (beside->color.word & 0xFFFFFF) | 0x3C000000;
+                prim->quad.color0 = (row[1].sides[j].color.word & 0xFFFFFF) | 0x3C000000;
                 prim->quad.xy0 = *(u32 *) &far[j];
-                prim->quad.color1 = next->sides[i].color.word;
-                prim->quad.xy2 = middle;
+                prim->quad.color1 = row[1].sides[i].color.word;
                 prim->quad.xy1 = *(u32 *) &far[i];
                 prim->quad.color2 = mean;
+                prim->quad.xy2 = middle;
                 prim->quad.color3 = color;
                 prim->quad.xy3 = *(u32 *) &near[i];
                 SET_TAG(&prim->quad, last, 12);
-                prim->triangle.color0 = (beside->color.word & 0xFFFFFF) | 0x34000000;
+                prim->triangle.color0 = (row[1].sides[j].color.word & 0xFFFFFF) | 0x34000000;
                 prim->triangle.xy0 = *(u32 *) &far[j];
                 prim->triangle.color1 = mean;
                 prim->triangle.xy1 = middle;
@@ -1787,21 +1783,22 @@ u32 *func_8003E4FC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
     *ot = last;
     return (u32 *) prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003E4FC);
-#endif
 
-#ifdef NON_MATCHING
-/* 472 differing words (us 472, eu 472): the order of the points and colours, and the stack slots */
 /* As func_8003E4FC, but with four quads a face: the ring halfway between
    the two is `warp` nearer to `near` (func_8003E4FC's faces are flat). */
 u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
                    s32 right, s32 left) {
-    WallRow *row = faces;
-    s32 part = (warp >> 3) + 0x40;
     u32 last = *ot;
+    WallRow *row = faces;
+    s32 part = warp;
+    u32 farColor, farColor2;
+    s32 color;
+    u32 sideColor2, sideColor;
+    u32 side;
     u16 i, j;
     s16 v;
+    part >>= 3;
+    part += 0x40;
 
     for (i = 0; i < RING_POINTS; i++) {
         s16 maxX, maxY, minX, minY;
@@ -1822,42 +1819,52 @@ u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
         GROW_BOUNDS(far[j].vy, minY, maxY);
         if (maxX > left && maxY > 0 && minX < right && minY < SCREEN_HEIGHT) {
             Face *face = &row->sides[i];
-            s32 color = face->color.word;
 
+            color = face->color.word;
             if (color >= 0) {
-                u32 page, clut;
-                u32 color2, farColor, farColor2, sideColor, sideColor2, nearColor, farMean, mean;
-                s32 nearX, farX, x, x2, y, y2;
-                u32 nearMiddle, farMiddle, side, side2, center;
+                u32 page, clut, color2, nearColor, farMean, mean;
+                s16 nearX, farX, x;
+                s32 y;
+                s16 y1, y2;
+                s32 nearY;
+                u32 nearMiddle, farMiddle, side2, center;
 
-                color &= 0xFEFEFE;
-                page = state->textures[face->u.b.texture].page;
-                clut = state->textures[face->u.b.texture].clut;
-                color2 = row->sides[j].color.word & 0xFEFEFE;
-                farColor2 = row[1].sides[j].color.word & 0xFEFEFE;
-                farColor = row[1].sides[i].color.word & 0xFEFEFE;
+                page = face->u.b.texture;
                 nearX = (near[i].vx + near[j].vx) >> 1;
+                nearY = (u32) (near[i].vy + near[j].vy) >> 1;
+                nearY &= 0xFFFF;
                 farX = (far[i].vx + far[j].vx) >> 1;
-                nearMiddle = (nearX & 0xFFFF) | (((u32) (near[i].vy + near[j].vy) >> 1) << 16);
-                farMiddle = (farX & 0xFFFF) | (((u32) (far[i].vy + far[j].vy) >> 1) << 16);
-                center = (u16) ((s16) (farX + nearX) >> 1);
-                x = far[i].vx + (((near[i].vx - far[i].vx) * part) >> 8);
-                x2 = far[j].vx + (((near[j].vx - far[j].vx) * part) >> 8);
-                y = far[i].vy + (((near[i].vy - far[i].vy) * part) >> 8);
+                y = (u32) (far[i].vy + far[j].vy) >> 1;
+                x = farX + nearX;
+                x = (s16) x >> 1;
+                farMiddle = (farX & 0xFFFF) | (y << 16);
+                center = (u16) x;
+                nearMiddle = (u16) nearX | (nearY << 16);
+                clut = state->textures[page].clut;
+                page = state->textures[page].page;
+                v = far[i].vx + (((near[i].vx - far[i].vx) * part) >> 8);
+                y1 = far[i].vy + (((near[i].vy - far[i].vy) * part) >> 8);
+                x = far[j].vx + (((near[j].vx - far[j].vx) * part) >> 8);
                 y2 = far[j].vy + (((near[j].vy - far[j].vy) * part) >> 8);
-                center += ((s16) (y2 + y) >> 1) << 16;
-                side = (x & 0xFFFF) | (y << 16);
-                side2 = (x2 & 0xFFFF) | (y2 << 16);
-                sideColor = (color >> 1) + (farColor >> 1);
-                sideColor2 = (color2 >> 1) + (farColor2 >> 1);
+                side2 = (u16) x | (y2 << 16);
+                y = (s16) (y2 + y1) >> 1;
+                y &= 0xFFFF;
+                center = center + (y << 16);
+                side = (u16) v | (y1 << 16);
+                color2 = row->sides[j].color.word & 0xFEFEFE;
+                color &= 0xFEFEFE;
+                farColor2 = row[1].sides[j].color.word & 0xFEFEFE;
                 nearColor = (color >> 1) + (color2 >> 1);
+                farColor = row[1].sides[i].color.word & 0xFEFEFE;
+                sideColor2 = (color2 >> 1) + (farColor2 >> 1);
                 farMean = ((farColor >> 1) + (farColor2 >> 1)) | 0x3C000000;
+                sideColor = (color >> 1) + (farColor >> 1);
                 mean = ((sideColor2 & 0xFEFEFE) >> 1) + ((sideColor & 0xFEFEFE) >> 1);
                 prim->quads[0].color0 = sideColor2 | 0x3C000000;
-                prim->quads[0].xy0 = side2;
                 prim->quads[0].color1 = mean;
-                prim->quads[0].xy1 = center;
+                prim->quads[0].xy0 = side2;
                 prim->quads[0].color2 = color2;
+                prim->quads[0].xy1 = center;
                 prim->quads[0].xy2 = *(u32 *) &near[j];
                 prim->quads[0].color3 = nearColor;
                 prim->quads[0].xy3 = nearMiddle;
@@ -1974,9 +1981,6 @@ u32 *func_8003E9B8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
     *ot = last;
     return (u32 *) prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_8003E9B8);
-#endif
 
 /* Where on the wall of a ring an angle is: `out` gets the turn of that side
    (vx), the distance from the middle (vy) and the angle there (vz). */
@@ -3664,8 +3668,6 @@ void func_800420EC(u32 *prim, s32 middle, s32 amount, s32 xy0, s32 xy1, s32 xy2)
     prim[8] = (((u32) xy2 >> 16) + down) << 16 | (((xy2 & 0xFFFF) + x) & 0xFFFF);
 }
 
-#ifdef NON_MATCHING
-/* 236 differing words (us 236, eu 236): registers and stack slots */
 u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *far, u32 *ot, WallRow *faces, s32 amount,
                    s32 right, s32 left, s32 center) {
     WallRow *row = faces;
@@ -3695,23 +3697,27 @@ u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
             s32 color = face->color.word;
 
             if (color >= 0) {
-                Face *beside;
                 u32 page, clut, color2, mean, middle;
+                u32 y;
 
+                page = face->u.b.texture;
+                clut = state->textures[page].clut;
+                page = state->textures[page].page;
+                v = (near[i].vx + near[j].vx) >> 1;
+                y = near[i].vy + near[j].vy;
+                y >>= 1;
                 color &= 0xFEFEFE;
-                beside = &row[1].sides[j];
-                page = state->textures[face->u.b.texture].page;
-                clut = state->textures[face->u.b.texture].clut;
+                middle = (u16) v | (y << 16);
                 color2 = row->sides[j].color.word & 0xFEFEFE;
                 mean = (color2 >> 1) + (color >> 1);
-                middle = (u16) ((u32) (near[i].vx + near[j].vx) >> 1) | (((u32) (near[i].vy + near[j].vy) >> 1) << 16);
-                prim->quad.color0 = (beside->color.word & 0xFFFFFF) | 0x3C000000;
+                prim->quad.color0 = (row[1].sides[j].color.word & 0xFFFFFF) | 0x3C000000;
                 prim->quad.color1 = row[1].sides[i].color.word;
                 prim->quad.color2 = mean;
                 prim->quad.color3 = color;
-                func_80041FD8((u32 *) &prim->quad, center, amount, *(s32 *) &far[j], *(s32 *) &far[i], middle, *(s32 *) &near[i]);
+                func_80041FD8((u32 *) &prim->quad, center, amount, *(s32 *) &far[j], *(s32 *) &far[i], middle,
+                              *(s32 *) &near[i]);
                 SET_TAG(&prim->quad, last, 12);
-                prim->triangle.color0 = (beside->color.word & 0xFFFFFF) | 0x34000000;
+                prim->triangle.color0 = (row[1].sides[j].color.word & 0xFFFFFF) | 0x34000000;
                 prim->triangle.color1 = mean;
                 prim->triangle.color2 = color2;
                 func_800420EC((u32 *) &prim->triangle, center, amount, *(s32 *) &far[j], middle, *(s32 *) &near[j]);
@@ -3763,9 +3769,6 @@ u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
     *ot = last;
     return (u32 *) prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800421DC);
-#endif
 
 #ifdef NON_MATCHING
 /* 522 differing words (us 522, eu 522): the order of the points and colours, and the stack slots */
@@ -4730,8 +4733,6 @@ static inline u32 addTile(PrimTile *prim, u32 last, u32 color, u32 xy, u32 w, u3
     return PRIM_ADDR(prim);
 }
 
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the second area's tag in v0 (mine t2) */
 /* The map at the side of the split two-player game: the ships and the drills
    along the tunnel's length, over a black bar.  Links in the areas that the
    two views and the map draw to as well.  Returns the next primitive. */
@@ -4755,8 +4756,7 @@ u32 *func_80044F14(GameState *state, u32 *prim, DisplayBuffer *buffer) {
     last = buffer->ot[OT2_LENGTH - 1];
     SetDrawArea((DR_AREA *) prim, &D_8008F538[which]);
     buffer->ot2[2] = PRIM_ADDR(prim);
-    xy = last | 2 << 24;
-    *(OTTag *) prim = xy;
+    SET_TAG(prim, last, 2);
     prim += sizeof(DR_AREA) / 4;
 
     next = buffer->ot[3];
@@ -4795,12 +4795,10 @@ u32 *func_80044F14(GameState *state, u32 *prim, DisplayBuffer *buffer) {
             prim += sizeof(PrimTile) / 4;
         }
     }
-    xy -= 2 << 16 | 1;
+    xy -= 1;
+    xy -= 2 << 16;
     end = addTile((PrimTile *) prim, end, 0, xy, 5, 168);
     prim += sizeof(PrimTile) / 4;
     *ot = end;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_80044F14);
-#endif
