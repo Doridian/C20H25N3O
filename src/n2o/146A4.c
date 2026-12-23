@@ -362,7 +362,7 @@ void func_800355AC(GameState *state, Object *object, u16 player) {
 }
 
 #ifdef NON_MATCHING
-/* 36 differing words (us 36, eu 36): the same instructions, other registers */
+/* 16 differing words (us 16, eu 16): start in a1 and what is added in v1 */
 void func_800355F0(GameState *state, u16 *timer) {
     CVECTOR colors[16];
     CVECTOR *from;
@@ -371,8 +371,12 @@ void func_800355F0(GameState *state, u16 *timer) {
     Face *row;
     Face *face;
     u32 i, j;
-    s32 start, level, r, k, time, green, blue, add;
+    s32 k, time, add;
+    s32 level, r;
     u16 red;
+    s32 green;
+    s32 blue;
+    s32 start;
 
     time = *timer;
     *timer = time - 1;
@@ -403,46 +407,43 @@ fill:
     }
     start = (u16) time;
     i = 0;
-rows:
-    k = start;
-    j = 0;
-    face = row;
-faces:
-    k &= 0xF;
-    color = &colors[k];
-    red = face->color.c.r;
-    add = color->r;
-    red += add;
-    green = face->color.c.g;
-    add = color->g;
-    green += add;
-    blue = face->color.c.b;
-    add = color->b;
-    blue += add;
-    if (red > 0xFF) {
-        red = 0xFF;
-    }
-    if ((u16) green > 0xFF) {
-        green = 0xFF;
-    }
-    face->color.c.r = red;
-    if ((u16) blue > 0xFF) {
-        blue = 0xFF;
-    }
-    k++;
-    face->color.c.g = green;
-    face->color.c.b = blue;
-    face++;
-    j++;
-    if (j < 16) {
-        goto faces;
-    }
-    row += RING_POINTS;
-    i++;
-    start++;
-    if (i < 24) {
-        goto rows;
-    }
+    do {
+        face = row;
+        k = start;
+        j = 0;
+    faces:
+        k &= 0xF;
+        color = &colors[k];
+        add = color->r;
+        red = face->color.c.r + add;
+        green = face->color.c.g;
+        add = color->g;
+        green += add;
+        blue = face->color.c.b;
+        add = color->b;
+        if (red > 0xFF) {
+            red = 0xFF;
+        }
+        blue += add;
+        if ((u16) green > 0xFF) {
+            green = 0xFF;
+        }
+        face->color.c.r = red;
+        if ((u16) blue > 0xFF) {
+            blue = 0xFF;
+        }
+        k++;
+        face->color.c.g = green;
+        face->color.c.b = blue;
+        face++;
+        j++;
+        if (j < 16) {
+            goto faces;
+        }
+        row += RING_POINTS;
+        i++;
+        start++;
+    } while (i < 24);
 }
 #else
 INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800355F0);
