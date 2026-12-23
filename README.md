@@ -55,7 +55,9 @@ is `build/<v>/n2o.<v>.cue`, with its tracks next to it.
 | `tools/find_abs.py` | addresses in a linked program that have no relocation |
 | `tools/psxexe.py`, `tools/ld_shift.py` | the PS-X EXE from the linked ELF; the shifted build's linker script |
 | `tools/libmatch.py`, `tools/gen_symbols.py` | the libraries matched; their names and objects written |
-| `docs/` | ROADMAP, LAYOUT (the discs, the programs), LIBRARIES |
+| `tools/assets.py`, `levels.py`, `models.py`, `tims.py`, `text.py`, `vag.py`, `pack.py`, `movie.py`, `views.py` | the disc's files in readable forms and back (docs/ASSETS.md) |
+| `tools/checksum.py`, `tools/move_check.py`, `tools/shift_check.py` | CHECKSUM.BIN; the moved disc and the shifted build played in an emulator |
+| `docs/` | ROADMAP, LAYOUT (the discs, the programs), LIBRARIES, ASSETS |
 
 ## Credits
 

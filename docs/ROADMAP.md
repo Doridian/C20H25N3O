@@ -69,9 +69,15 @@ are what tell us each C function is right.
 
 ## Phase 5: assets
 
-- [ ] The directories generated, so files can grow and move.
-- [ ] `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`/`.TIM`, the texts, the streams,
+docs/ASSETS.md has the inventory and the formats.
+
+- [x] The directories generated, so files can grow and move; `make
+      move-check` shows that the game finds them.
+- [x] `PSXMAP.TRM`, `PSXSND.SND`, `SHIP.TMD`/`.TIM`, the texts and
       `CHECKSUM.BIN`: readable forms with a byte-exact rebuild.
+- [x] The streams decoded for checking; they stay as they are on the disc.
+- [ ] The packed pictures in `boot` and `new`, which can be viewed but not
+      changed yet (they come with those programs' data as C).
 
 ## Phase 6: the PC port, C20H25N3O
 
