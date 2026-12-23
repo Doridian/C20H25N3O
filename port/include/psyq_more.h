@@ -25,7 +25,6 @@ s32 _card_wait(s32 chan);
 s32 CdDiskReady(s32 mode);
 
 /* ---- LIBGTE ---- */
-void SetLightMatrix(MATRIX *m);
 void SetFarColor(s32 rfc, s32 gfc, s32 bfc);
 /* RotMatrixZYX() and RotMatrix() with the GTE's multiplications (IR0-IR3,
    MAC1-MAC3 and the colour FIFO change) */

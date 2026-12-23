@@ -572,7 +572,7 @@ s32 func_8005A404(Object *object, Tmd *tmd) {
 
         i = (func_800566D4(angle) >> 3) + 0x840;
         y = (SIN(i) * 25 >> 8) - 0x70;
-        points = tmd->objects[model].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
         x = (COS(i) * 25 >> 8) + 0x2C;
         points[0x80].vx = -x;
         points[0x7C].vx = x;
@@ -612,7 +612,7 @@ s32 func_8005A540(Object *object, Tmd *tmd) {
         i = func_800566D4(angle) >> 3;
         i += 0x908;
         y = (SIN(i) * 120 >> 11) - 0x49;
-        points = tmd->objects[model].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
         x = (COS(i) * 120 >> 11) + 0x22;
         points[0x7D].vx = -x;
         points[0x77].vx = x;
@@ -654,7 +654,7 @@ s32 func_8005A674(Object *object, Tmd *tmd) {
         i = func_800566D4(angle) >> 3;
         i += 0x908;
         y = (SIN(i) * 16 >> 8) - 0x17;
-        points = tmd->objects[model].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
         x = (COS(i) * 16 >> 8) + 0x1E;
         points[0x41].vx = -x;
         points[0x25].vx = x;
@@ -691,7 +691,7 @@ s32 func_8005A788(Object *object, Tmd *tmd) {
 
         i = (func_800566D4(angle) >> 3) + 0x908;
         y = (SIN(i) * 16 >> 8) - 0x2B;
-        points = tmd->objects[0x7A].vertices;
+        points = TMD_AT(SVECTOR, tmd->objects[0x7A].vertices);
         x = (COS(i) * 16 >> 8) + 0x1E;
         points[0x10].vx = -x;
         points[0x3D].vx = x;
@@ -726,7 +726,7 @@ void func_8005A86C(Object *object, Tmd *tmd) {
     if (time & 8) {
         length >>= 1;
     }
-    tmd->objects[0x22].vertices[9].vz = -length;
+    TMD_AT(SVECTOR, tmd->objects[0x22].vertices)[9].vz = -length;
 }
 
 /* a model's first points on two lines at an angle, open the wider the nearer
@@ -740,7 +740,7 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
     if (model < tmd->objectCount) {
         part += model;
         angle &= 0xFFF;
-        points = part->vertices;
+        points = TMD_AT(SVECTOR, part->vertices);
         if (angle > 0x800) {
             angle = 0xFFF - angle;
         }
@@ -767,7 +767,7 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
 
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
-    SVECTOR *points = tmd->objects[0x54].vertices;
+    SVECTOR *points = TMD_AT(SVECTOR, tmd->objects[0x54].vertices);
     s32 size = object->unk8;
     s32 i;
     s32 x, y;
@@ -846,7 +846,7 @@ void func_8005AB20(Object *object, u16 scale, u16 nextScale, u16 position, Ring 
     if (value < tmd->objectCount) {
         part += value;
         middle = object->angle;
-        points = part->vertices;
+        points = TMD_AT(SVECTOR, part->vertices);
         left = (s16) func_8005A36C(middle - 0x20, ring);
         right = (s16) func_8005A36C(middle + 0x20, ring);
         middle = (s16) func_8005A36C(middle, ring);
@@ -894,7 +894,7 @@ void func_8005AD2C(Tmd *tmd, s32 middle, s32 left, s32 right) {
     u32 model = 0x36;
 
     if (model < tmd->objectCount) {
-        SVECTOR *points = tmd->objects[model].vertices;
+        SVECTOR *points = TMD_AT(SVECTOR, tmd->objects[model].vertices);
 
         points[0].vy = ((left - middle) >> 1) - 0x20;
         points[1].vy = ((right - middle) >> 1) - 0x20;

@@ -51,7 +51,7 @@ Prim *func_80023948(u32 *ot, Tmd *tmd, Prim *p, u32 index, s16 distance) {
     if (moved < 0x334 && index < tmd->objectCount) {
         object = tmd->objects;
         object += index;
-        face = object->primitives;
+        face = TMD_AT(TmdFace, object->primitives);
         count = object->primitiveCount;
         xy[0] = 0;
         xy[1] = 0;
@@ -59,8 +59,8 @@ Prim *func_80023948(u32 *ot, Tmd *tmd, Prim *p, u32 index, s16 distance) {
         gte_rtps();
         gte_stsxy(xy);
         centre = xy[0];
-        vertices = object->vertices;
-        normals = object->normals;
+        vertices = TMD_AT(SVECTOR, object->vertices);
+        normals = TMD_AT(SVECTOR, object->normals);
         if (count != 0) {
             do {
                 n = face->head.word;

@@ -15,8 +15,6 @@
 #include "psyq/libapi.h"
 #include "psyq/libetc.h"
 
-u64 port_memory[0x200000 / sizeof(u64)];
-
 void *port_ram(u32 addr) {
     return RAM_PTR(void, addr);
 }

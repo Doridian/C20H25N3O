@@ -464,7 +464,7 @@ void func_80055A1C(Tmd *tmd, s32 scale, s32 index) {
         s32 i, count, value;
 
         object += index;
-        v = object->vertices;
+        v = TMD_AT(SVECTOR, object->vertices);
         count = object->vertexCount;
         value = object->scale * scale;
         value >>= 8;
@@ -496,7 +496,7 @@ void func_80055AD8(Tmd *tmd, s32 index) {
         s32 maxX, maxY, maxZ, minX, minY, minZ;
 
         object += index;
-        v = object->vertices;
+        v = TMD_AT(SVECTOR, object->vertices);
         count = object->vertexCount;
         first = v;
         if (count != 0) {
@@ -540,6 +540,13 @@ void func_80055AD8(Tmd *tmd, s32 index) {
     }
 }
 
+/* where a node of those lists can be: a pointer is its first member */
+#ifdef TARGET_PC
+#define FACE_NODE(p) ((TmdFaceNode *) (((uintptr_t) (p) + sizeof(void *) - 1) & ~(sizeof(void *) - 1)))
+#else
+#define FACE_NODE(p) (p)
+#endif
+
 /* Prepares a TMD: its offsets become pointers, the faces' numbers of normals
    and points are multiplied by 8, and each object's faces are sorted by kind.
    The buffer has the lists of an object while that goes on. */
@@ -555,14 +562,14 @@ void func_80055C2C(Tmd *tmd, void *buffer) {
 
         object->scale = 0x100;
         face = (TmdFace *) (base + (uintptr_t) object->normals);
-        object->normals = (SVECTOR *) face;
+        object->normals = TMD_ADDR((SVECTOR *) face);
         face = (TmdFace *) (base + (uintptr_t) object->vertices);
-        object->vertices = (SVECTOR *) face;
+        object->vertices = TMD_ADDR((SVECTOR *) face);
         face = (TmdFace *) (base + (uintptr_t) object->primitives);
-        object->primitives = face;
+        object->primitives = TMD_ADDR(face);
         faces = object->primitiveCount;
         if (faces != 0) {
-            TmdFaceNode *node = buffer;
+            TmdFaceNode *node = FACE_NODE(buffer);
             TmdFace *sorted;
             TmdFaceList *group;
             s32 kind, kinds, i, words;
@@ -924,7 +931,11 @@ void func_80055C2C(Tmd *tmd, void *buffer) {
                         *to++ = *from++;
                         left--;
                     }
+#ifdef TARGET_PC
+                    node = FACE_NODE(&node->face.words[words]);
+#else
                     node = (TmdFaceNode *) ((u32 *) node + (words + 1));
+#endif
                 }
                 face = (TmdFace *) ((u32 *) face + (((head >> 8) & 0xFF) + 1));
             } while (--faces != 0);
@@ -1063,12 +1074,31 @@ s32 func_8005670C(s32 y, s32 x) {
 
 /* sprintf(), but the length it returns has the text's 0 in it */
 s32 func_800567AC(char *out, char *format, ...) {
+#ifdef TARGET_PC
+    va_list args;
+    s32 length;
+
+    va_start(args, format);
+    length = func_800567DC(out, format, &args);
+    va_end(args);
+    return length;
+#else
     return func_800567DC(out, format, (u32 *) &format);
+#endif
 }
+
+/* the next argument; the first of the words is the format */
+#ifdef TARGET_PC
+#define FIRST_ARG
+#define NEXT_ARG(type) va_arg(*args, type)
+#else
+#define FIRST_ARG args++
+#define NEXT_ARG(type) ((type) *args++)
+#endif
 
 /* The arguments from the format on.  %d %u %x %X %c %s, and %S in capitals; a
    width, 0 before it for zeros, - for the left. */
-s32 func_800567DC(char *out, char *format, u32 *args) {
+s32 func_800567DC(char *out, char *format, FormatArgs *args) {
     char buffer[0x40];
     char *start;
     char *digits;
@@ -1077,7 +1107,7 @@ s32 func_800567DC(char *out, char *format, u32 *args) {
     u32 value;
     char c;
 
-    args++;
+    FIRST_ARG;
     start = out;
     do {
         c = *format++;
@@ -1126,7 +1156,7 @@ s32 func_800567DC(char *out, char *format, u32 *args) {
                 s32 shown, count, i;
                 u32 digit;
 
-                value = *args++;
+                value = NEXT_ARG(u32);
                 if (width != 0) {
                     digits = buffer;
                     if (flags & 1) {
@@ -1166,7 +1196,7 @@ s32 func_800567DC(char *out, char *format, u32 *args) {
                 goto put;
             }
             case 'S': {
-                char *from = (char *) *args++;
+                char *from = NEXT_ARG(char *);
                 u32 letter;
 
                 if (from != 0) {
@@ -1182,7 +1212,7 @@ s32 func_800567DC(char *out, char *format, u32 *args) {
             case 's': {
                 u32 letter;
 
-                digits = (char *) *args++;
+                digits = NEXT_ARG(char *);
                 if (width != 0) {
                     char *end;
 
@@ -1210,10 +1240,10 @@ s32 func_800567DC(char *out, char *format, u32 *args) {
                 u32 power, digit;
 
             case 'u':
-                value = *args++;
+                value = NEXT_ARG(u32);
                 goto decimal;
             case 'd':
-                value = *args++;
+                value = NEXT_ARG(u32);
                 if ((s32) value < 0) {
                     *out++ = '-';
                     value = -value;
@@ -1296,7 +1326,7 @@ s32 func_800567DC(char *out, char *format, u32 *args) {
                 }
                 break;
             case 'c': {
-                value = *args++;
+                value = NEXT_ARG(u32);
                 do {
                     *out++ = value;
                 } while (--width >= 0);

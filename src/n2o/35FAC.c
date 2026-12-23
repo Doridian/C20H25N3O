@@ -75,9 +75,9 @@ Prim *func_80056CEC(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color, s32 step, 
         return p;
     }
     object += index;
-    face = object->primitives;
+    face = TMD_AT(TmdFace, object->primitives);
     count = object->primitiveCount;
-    vertices = object->vertices;
+    vertices = TMD_AT(SVECTOR, object->vertices);
     tpage = D_8008F6AC;
     if (count != 0) {
         do {
@@ -705,9 +705,9 @@ Prim *func_80057E90(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 color) {
         return p;
     }
     object += index;
-    face = object->primitives;
+    face = TMD_AT(TmdFace, object->primitives);
     count = object->primitiveCount;
-    vertices = object->vertices;
+    vertices = TMD_AT(SVECTOR, object->vertices);
     if (count != 0) {
         do {
             n = face->head.word;
@@ -994,9 +994,9 @@ Prim *func_80058718(u32 *ot, Tmd *tmd, Prim *p, u32 index, u32 time) {
     }
     object += index;
     shift = time >> 3;
-    face = object->primitives;
+    face = TMD_AT(TmdFace, object->primitives);
     count = object->primitiveCount;
-    vertices = object->vertices;
+    vertices = TMD_AT(SVECTOR, object->vertices);
     if (shift & 0x20) {
         shift = ~shift;
     }
@@ -1169,10 +1169,10 @@ Prim *func_80058B1C(u32 *ot, Tmd *tmd, Prim *p, u32 index, s32 height) {
         return p;
     }
     object += index;
-    face = object->primitives;
+    face = TMD_AT(TmdFace, object->primitives);
     count = object->primitiveCount;
-    vertices = object->vertices;
-    normals = object->normals;
+    vertices = TMD_AT(SVECTOR, object->vertices);
+    normals = TMD_AT(SVECTOR, object->normals);
     if (count != 0) {
         do {
             n = face->head.word;

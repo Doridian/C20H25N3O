@@ -15,6 +15,7 @@
 #include "n2o/4E944.h"
 #include "n2o/656C.h"
 #include "n2o/83C.h"
+#include "n2o/C7F0.h"
 #include "psyq/gte.h"
 #include "psyq/libc.h"
 #include "psyq/libetc.h"
@@ -581,8 +582,8 @@ INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_8005FA04);
 
 /* rsin() and rcos() without the call: 4096 is 1.0, and a whole turn.  Each
    from an address of its own, as the sums of numbers make GCC do it. */
-#define SIN(a) (*(s16 *) ((s32) D_80085D9C + ((a) << 2)))
-#define COS(a) (*(s16 *) ((s32) D_80085D9C + 2 + ((a) << 2)))
+#define SIN(a) (*(s16 *) ((intptr_t) D_80085D9C + ((a) << 2)))
+#define COS(a) (*(s16 *) ((intptr_t) D_80085D9C + 2 + ((a) << 2)))
 
 /* Forgets some of the hints, so that they come again, and keeps the hint
    there was. */
@@ -2698,7 +2699,7 @@ u32 *func_8006302C(u32 time, u32 *prim, u32 tag) {
     }
     fade = 0x80 - fade;
     D_80090878.x = (u32) (D_8008E87C->screenWidth - 0x170) >> 1;
-    return func_80062A28(D_80084170[(time + 1) & 7], prim, (u32 *) tag, (fade >> 3) | 0x8000, &D_80090878);
+    return func_80062A28(D_80084170[(time + 1) & 7], prim, PRIM_AT(tag), (fade >> 3) | 0x8000, &D_80090878);
 }
 
 u32 *func_800630A4(u32 time, u32 *prim, u32 *tag, s32 y, u32 color, char *text) {
@@ -8682,9 +8683,9 @@ Tmd *func_8006CF4C(GameState *state, u8 *end, s32 model, u8 *look) {
         *to++ = *from++;
     } while (--i != 0);
     face = (TmdFace *) ((TmdObject *) face + 1);
-    tmd->objects[0].primitives = face;
+    tmd->objects[0].primitives = TMD_ADDR(face);
     left = size / 4;
-    from = (s32 *) object->primitives;
+    from = (s32 *) TMD_AT(TmdFace, object->primitives);
     to = (s32 *) face;
     while (left != 0) {
         *to++ = *from++;

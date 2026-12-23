@@ -313,6 +313,9 @@ typedef struct GameState {
     UnkStruct_800357E4 lights[8]; /* 0x250A */
     u8 unk_252A[2];
     Object objects[OBJECT_COUNT]; /* 0x252C: [0] and [1] are the players' ships */
+#ifdef TARGET_PC
+    u32 port_align;         /* what follows has no pointers and is where it is on the PlayStation (83C.h's MAIN_STATE) */
+#endif
     RingPoint ringPoints[16][RING_POINTS]; /* 0x37EC: [15] is the one that moves (func_80033258) */
     WallTexture textures[0x100];  /* 0x3BEC: by Face's texture */
     WallTexture textures2[0x100]; /* 0x43EC: further away */

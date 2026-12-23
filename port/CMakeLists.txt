@@ -8,8 +8,7 @@
 # The game's three programs, the port's Psy-Q libraries (port/psyq, port/gte,
 # port/gpu, port/spu, port/mdec, port/xa) and the host (port/host) are
 # compiled as ordinary C by the host's compiler, clang or gcc, with its
-# pointer size, into one program.  Of the three, n2o isn't linked in yet (a
-# stand-in, port/standin/game, is in its place).  Adapted from
+# pointer size, into one program.  Adapted from
 # MechaJudgeLA's and FutureTankSR's port/CMakeLists.txt (the same author:
 # NOTICES.md).
 cmake_minimum_required(VERSION 3.20)
@@ -274,7 +273,7 @@ set(GAME_DEFS ${PORT_DEFS} NON_MATCHING)
 set(GAME_INCLUDES ${PORT_GAME_INCLUDE} ${PORT}/include ${PORT}/gte)
 set(GAME_FLAGS -std=gnu89 ${PORT_C_FLAGS} -include ${PORT}/include/program_names.h
     -Wall -Wno-unused -Wno-missing-braces -Wno-uninitialized
-    -Wno-parentheses -Wno-pointer-sign -Wno-tautological-compare -Wno-array-bounds -Wno-return-type
+    -Wno-parentheses -Wno-pointer-sign -Wno-tautological-compare -Wno-array-bounds -Wno-return-type -Wno-char-subscripts
     -Werror=incompatible-pointer-types -Werror=int-conversion -Werror=implicit-function-declaration
     -Werror=pointer-to-int-cast -Werror=int-to-pointer-cast)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -346,7 +345,8 @@ endfunction()
 set(SRC ${ROOT}/src)
 port_program(boot "" ${SRC}/boot/2F1C.c)
 port_program(new "NEW.EXE$<SEMICOLON>1" ${SRC}/new/AEC.c ${SRC}/new/1420.c ${SRC}/new/1E54.c)
-port_program(n2o "N2O.EXE$<SEMICOLON>1" ${PORT}/standin/game/main.c)
+file(GLOB N2O_SOURCES CONFIGURE_DEPENDS ${SRC}/n2o/*.c)
+port_program(n2o "N2O.EXE$<SEMICOLON>1" ${N2O_SOURCES})
 # (--standins: for the tests, which have no disc of the game's)
 port_program(standin_boot "" ${PORT}/standin/boot/main.c)
 port_program(standin_new "NEW.EXE$<SEMICOLON>1" ${PORT}/standin/new/main.c)
@@ -361,7 +361,7 @@ const int port_programs_count = sizeof(port_programs) / sizeof(port_programs[0])
 ")
 
 # the programs' data that is no C: where it is on the disc
-file(GLOB PROGRAM_CONFIGS CONFIGURE_DEPENDS ${ROOT}/config/boot/*.txt ${ROOT}/config/new/*.txt)
+file(GLOB PROGRAM_CONFIGS CONFIGURE_DEPENDS ${ROOT}/config/boot/*.txt ${ROOT}/config/new/*.txt ${ROOT}/config/n2o/*.txt)
 add_custom_command(OUTPUT ${GEN}/program_data.c
     COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/program_data.py --version ${PORT_VERSION} --config ${ROOT}/config
         --out ${GEN}/program_data.c

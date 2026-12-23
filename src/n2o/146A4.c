@@ -2778,7 +2778,7 @@ void func_80039408(Object *object, GameState *state, s32 a2) {
             new->model = 0x1C;
             new->unkF = 2;
             a2 = 0xA;
-            if ((s32) object < (s32) new) {
+            if ((intptr_t) object < (intptr_t) new) {
                 a2 = 9;
             }
             func_8002EB50(object, state, a2);
@@ -2834,7 +2834,7 @@ done:
             new->model = 0x1C;
             new->unkF = 2;
             a2 = 0xA;
-            if ((s32) object < (s32) new) {
+            if ((intptr_t) object < (intptr_t) new) {
                 a2 = 9;
             }
             func_8002EB50(object, state, a2);

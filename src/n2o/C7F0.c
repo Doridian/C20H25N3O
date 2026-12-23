@@ -4019,7 +4019,7 @@ void func_800333E4(Tmd *models) {
     do {
         object = objects;
         object += D_8008EDB4[i];
-        vertices = object->vertices;
+        vertices = TMD_AT(SVECTOR, object->vertices);
         if (i == 0) {
             vertices -= 2;
         }
@@ -5175,7 +5175,7 @@ void func_80034D54(Tmd *models, u32 number) {
         objects = models->objects;
         if (number < (u32) models->objectCount) {
             objects += number;
-            vertices = objects->vertices;
+            vertices = TMD_AT(SVECTOR, objects->vertices);
             for (vertex = D_8007EC1C, i = 0; i < 64; i++, vertex++) {
                 index = *(u8 *) vertex;
                 from = vertices;
@@ -5203,7 +5203,7 @@ void func_80034DD4(TmdObject *objects, s32 number, u8 *vertices) {
 
     place = D_8008EE08;
     objects += number;
-    model = (TexturedVertex *) objects->vertices;
+    model = (TexturedVertex *) TMD_AT(SVECTOR, objects->vertices);
     left = D_8008EE08[0];
     do {
         vertex = &model[*vertices];
@@ -5238,7 +5238,7 @@ void func_80034E70(TmdObject *objects, s32 number, u8 *vertices) {
     s32 v;
 
     objects += number;
-    model = (TexturedVertex *) objects->vertices;
+    model = (TexturedVertex *) TMD_AT(SVECTOR, objects->vertices);
     left = D_8008EE7C[0];
     do {
         vertex = &model[*vertices];
@@ -5267,7 +5267,7 @@ void func_80034F08(TmdObject *objects, s32 number, u8 *vertices) {
     s32 u;
 
     objects += number;
-    model = (TexturedVertex *) objects->vertices;
+    model = (TexturedVertex *) TMD_AT(SVECTOR, objects->vertices);
     half = 0;
     while (1) {
         if (half >= 2) {
@@ -5343,7 +5343,7 @@ void func_80035050(GameState *state, Object *object) {
     }
     objects = state->models->objects;
     objects += number;
-    model = objects->vertices;
+    model = TMD_AT(SVECTOR, objects->vertices);
     if (model->pad != angle) {
         model->pad = angle;
         angle <<= 5;
@@ -5380,7 +5380,7 @@ void func_80035050(GameState *state, Object *object) {
 }
 
 void func_800351B8(GameState *state) {
-    SVECTOR *model = state->models->objects[0x4A].vertices;
+    SVECTOR *model = TMD_AT(SVECTOR, state->models->objects[0x4A].vertices);
     s32 angle = state->unk2C0;
     u8 *vertices = D_8008EE14;
     TexturedVertex *vertex;
@@ -5432,7 +5432,7 @@ void func_800351B8(GameState *state) {
 }
 
 void func_800352B0(GameState *state) {
-    SVECTOR *model = state->models->objects[0x4B].vertices;
+    SVECTOR *model = TMD_AT(SVECTOR, state->models->objects[0x4B].vertices);
     s32 angle = state->unk2C0;
     u8 *vertices = D_8008EE2C;
     TexturedVertex *vertex;

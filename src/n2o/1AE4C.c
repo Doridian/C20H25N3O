@@ -2965,8 +2965,12 @@ s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
     u32 time;
     s32 *table;
 
+#ifdef TARGET_PC
+    D_8008F56C = D_8008F568;
+#else
     depth = (s32) D_8008F568;
     D_8008F56C = (RingPoint *) depth;
+#endif
     depth = ring->shapes;
     at = to;
     D_8008F568 = (RingPoint *) at;
