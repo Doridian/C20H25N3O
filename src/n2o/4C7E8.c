@@ -1185,7 +1185,11 @@ void func_8006F5B4(GameState *state) {
 
     if (shared->runCount >= 10U) {
         if (D_800913B4 == 0) {
+#ifdef TARGET_PC
+            func_8006DC34(state);
+#else
             func_8006DC34();
+#endif
         }
         func_8006DE24(&shared->options);
     } else {

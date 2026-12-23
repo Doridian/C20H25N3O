@@ -1,0 +1,41 @@
+# One player who does nothing: the help boxes closed for good, the three
+# ships lost, back to the title.
+#
+# frames: 2600,3500,4500,5500
+# programs: boot n2o
+300 - every 60 START
+740 -
+880 CROSS
+884 -
+1590 CROSS
+1594 -
+1650 CROSS
+1654 -
+1710 CROSS
+1714 -
+1770 CROSS
+1774 -
+1900 TRIANGLE
+1904 -
+1950 TRIANGLE
+1954 -
+2000 TRIANGLE
+2004 -
+2050 TRIANGLE
+2054 -
+2100 TRIANGLE
+2104 -
+2150 TRIANGLE
+2154 -
+2200 TRIANGLE
+2204 -
+2250 TRIANGLE
+2254 -
+2300 TRIANGLE
+2304 -
+2350 TRIANGLE
+2354 -
+2400 TRIANGLE
+2404 -
+2450 TRIANGLE
+2454 -

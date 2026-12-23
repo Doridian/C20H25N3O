@@ -112,7 +112,7 @@ Prim *func_80045214(u32 *ot, Tmd *tmd, Prim *p, u32 index) {
 Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
     s32 otz;
     s32 rgb;
-    TmdFace *face = object->primitives;
+    TmdFace *face = TMD_AT(TmdFace, object->primitives);
     s32 count = object->primitiveCount;
     SVECTOR *vertices;
     SVECTOR *normals;
@@ -123,8 +123,8 @@ Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
     u32 a, b, c;
     SVECTOR *normal;
 
-    vertices = object->vertices;
-    normals = object->normals;
+    vertices = TMD_AT(SVECTOR, object->vertices);
+    normals = TMD_AT(SVECTOR, object->normals);
     if (count != 0) {
         do {
             n = face->head.word;
@@ -816,7 +816,7 @@ Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
                                 gte_strgb3_at(p, 4, 16, 28);
                                 gte_ldv0(&turned.v);
                                 gte_nccs();
-                                entry = (u32 *) (((otz >> 3) << 2) + (u32) ot);
+                                entry = (u32 *) (((otz >> 3) << 2) + (uintptr_t) ot);
                                 p->gt4.uv2 = a;
                                 a = *entry;
                                 otz >>= 3;
@@ -833,7 +833,7 @@ Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
                                 gte_ncct();
                                 p->gt4.page = b;
                                 otz >>= 3;
-                                entry = (u32 *) ((otz << 2) + (u32) ot);
+                                entry = (u32 *) ((otz << 2) + (uintptr_t) ot);
                                 a = WORD(face->gt4.uv[2]);
                                 b = WORD(face->gt4.uv[3]);
                                 p->gt4.uv2 = a;
@@ -2301,7 +2301,7 @@ Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
 /* fake: kind 4's place in the ordering table is in c in the USA's. As a
    variable of its own, as in eu's and in every other kind, b and c change
    registers there (156 words): c comes before b in the register allocation. */
-#if VERSION_EU
+#if VERSION_EU || defined(TARGET_PC)
 #define LINE_ENTRY entry
 #else
 #define LINE_ENTRY ((u32 *) c)
@@ -2310,9 +2310,9 @@ Prim *func_8004532C(u32 *ot, TmdObject *object, Prim *p) {
 Prim *func_8004A46C(u32 *ot, TmdObject *object, Prim *p) {
     s32 otz;
     s32 rgb;
-    TmdFace *face = object->primitives;
+    TmdFace *face = TMD_AT(TmdFace, object->primitives);
     s32 count = object->primitiveCount;
-    SVECTOR *vertices = object->vertices;
+    SVECTOR *vertices = TMD_AT(SVECTOR, object->vertices);
     u32 tpage = D_8008F6AC;
     u32 mode;
     s32 n, kind;
@@ -2421,7 +2421,7 @@ Prim *func_8004A46C(u32 *ot, TmdObject *object, Prim *p) {
                     n--;
                     if ((s32) a > 0)
                         if ((s32) a < 0x6E00) {
-#if VERSION_EU
+#if VERSION_EU || defined(TARGET_PC)
                             u32 *entry = &ot[(s32) a >> 6];
 #else
                             c = (u32) &ot[(s32) a >> 6];

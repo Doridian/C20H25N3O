@@ -1183,9 +1183,6 @@ void func_8004D72C(GameState *state, s32 sound, Object *object) {
 }
 
 /* louder on an object's side, however far it is */
-#ifdef NON_MATCHING
-/* 1 differing word (us 1, eu 1): the second multiplication takes the volume
-   from the other of the two registers that hold it */
 void func_8004D9D0(GameState *state, s32 sound, Object *object) {
     u16 bit;
     u16 oldBit;
@@ -1207,10 +1204,10 @@ void func_8004D9D0(GameState *state, s32 sound, Object *object) {
         }
         side = 255 - side;
         right = side * volume >> 8;
-        left = volume;
         if (right >= most) {
             right = most;
         }
+        left = volume;
     } else {
         side = -side;
         if (side > 192) {
@@ -1218,10 +1215,10 @@ void func_8004D9D0(GameState *state, s32 sound, Object *object) {
         }
         side = 255 - side;
         left = side * volume >> 8;
-        right = volume;
         if (left >= most) {
             left = most;
         }
+        right = volume;
     }
     known = func_8004BFD4(&bit, &oldBit, sound);
     mode = D_8008F6B0;
@@ -1248,9 +1245,6 @@ void func_8004D9D0(GameState *state, s32 sound, Object *object) {
         SpuSetKeyOnWithAttr(attr);
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2AE10", func_8004D9D0);
-#endif
 
 /* by distance and side, once (flags: 1 loud enough to hear at any distance, 2
    the right side turned round) */

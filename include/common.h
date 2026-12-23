@@ -24,20 +24,23 @@ typedef double f64;
 /* An integer as wide as a pointer, for the arithmetic the game does on
    addresses (alignment, distances): u32 on the PlayStation (the same type,
    so the same code), the host's uintptr_t on the port, where a pointer
-   may not fit in 32 bits. */
+   may not fit in 32 bits.  intptr_t for the same where it is signed. */
 #ifdef TARGET_PC
 #include <stdint.h>
 #else
 typedef u32 uintptr_t;
+typedef s32 intptr_t;
 #endif
 
 /* What the game names by its address rather than by a variable, below the
    programs or where one is loaded (docs/LAYOUT.md, "Memory outside the
    programs").  The port keeps the PlayStation's 2 MB for it, which the
-   programs' own variables aren't in (port/host/programs.c). */
+   programs' own variables aren't in (port/gpu/libgpu.c); RAM_ADDR() is a
+   pointer into it as the PlayStation's address. */
 #ifdef TARGET_PC
 extern u64 port_memory[0x200000 / 8];
 #define RAM_PTR(type, addr) ((type *) ((u8 *) port_memory + ((addr) & 0x1FFFFF)))
+#define RAM_ADDR(p) (0x80000000 | (u32) ((u8 *) (p) - (u8 *) port_memory))
 #else
 #define RAM_PTR(type, addr) ((type *) (addr))
 #endif
