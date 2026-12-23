@@ -1537,7 +1537,135 @@ u32 *func_800546D0(u32 *ot, u32 *prim, Object *object, u32 depth, GameState *sta
 
 INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80054B70);
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80054E80);
+/* three pairs of flares that turn around the object's place in the world and
+   grow with its time, each after the one before: a quad and a line along it */
+u32 *func_80054E80(u32 *ot, u32 *prim, Object *object, u32 depth, s32 turn) {
+    SVECTOR v[4];
+    PrimG4 *p = (PrimG4 *) prim;
+    PrimLineG2 *line;
+    s32 sine;
+    s32 left;
+    s32 angle;
+    s32 right;
+    s32 color;
+    s32 gray;
+    s32 inner;
+    s32 radius;
+    s32 time;
+    s32 x;
+    s32 y;
+    u32 any;
+    u32 i;
+    u32 j;
+    u32 tag;
+    u32 page;
+
+    time = object->unkA;
+    if (depth < 0x3700) {
+        ot += depth >> 5;
+        left = 0x400 - turn;
+        right = left + 0x800;
+        tag = *ot;
+        any = 0;
+        i = 0;
+        while (1) {
+            if (i >= 3) {
+                break;
+            }
+            if (time > 0) {
+                gray = 200 - time;
+                if (gray > 0) {
+                    if ((u32) gray > 0x7F) {
+                        if (gray != 0) { /* fake: always; both arms the same */
+                            gray = 0x7F;
+                        } else {
+                            gray = 0x7F;
+                        }
+                    }
+                    color = gray << 1;
+                    color |= (gray << 9) | (gray << 17);
+                    gray = gray | (gray << 9) | (gray << 16);
+                    radius = time + 20;
+                    radius <<= 2;
+                    angle = left;
+                    inner = radius * 7 / 8;
+                    j = 0;
+                    while (1) {
+                        if (j >= 2) {
+                            break;
+                        }
+                        sine = D_80085D9C[angle & 0xFFF];
+                        y = sine >> 16;
+                        x = (s16) sine;
+                        x *= radius;
+                        y *= radius;
+                        v[2].vz = 0;
+                        v[1].vz = 0;
+                        angle += 0xC8;
+                        v[2].vx = x >> 12;
+                        v[2].vy = y >> 12;
+                        v[1].vx = x >> 14;
+                        v[1].vy = y >> 14;
+                        sine = D_80085D9C[angle & 0xFFF];
+                        y = sine >> 16;
+                        x = (s16) sine;
+                        x *= inner;
+                        y *= inner;
+                        angle -= 0x190;
+                        v[0].vz = 0;
+                        v[0].vx = x >> 12;
+                        v[0].vy = y >> 12;
+                        sine = D_80085D9C[angle & 0xFFF];
+                        y = sine >> 16;
+                        x = (s16) sine;
+                        x *= inner;
+                        y *= inner;
+                        v[3].vz = 0;
+                        v[3].vx = x >> 12;
+                        v[3].vy = y >> 12;
+                        gte_ldv3c(v);
+                        gte_rtpt();
+                        SET_TAG(p, tag, 8);
+                        p->color0 = 0x3A000000;
+                        p->color1 = 0;
+                        gte_stsxy0(&p->xy0);
+                        gte_ldv0(&v[3]);
+                        gte_rtps();
+                        p->color2 = gray;
+                        p->color3 = 0;
+                        gte_stsxy3_at(p, 16, 24, 32);
+                        any = 1;
+                        tag = PRIM_ADDR(p);
+                        p++;
+                        line = (PrimLineG2 *) p;
+                        SET_TAG(line, tag, 4);
+                        tag = PRIM_ADDR(line);
+                        line->color0 = color | 0x52000000;
+                        line->color1 = 0;
+                        line->xy0 = p[-1].xy2;
+                        line->xy1 = p[-1].xy1;
+                        p = (PrimG4 *) (line + 1);
+                        angle = right;
+                        j++;
+                    }
+                }
+            }
+            left += 0x155;
+            right -= 0x155;
+            time -= 50;
+            i++;
+        }
+        if (any) {
+            page = D_8008F6AC;
+            SET_TAG(p, tag, 1);
+            ((PrimPage *) p)->page = page | 0x120;
+            tag = PRIM_ADDR(p);
+            p = (PrimG4 *) ((PrimPage *) p + 1);
+            *ot = tag;
+        }
+    }
+    return (u32 *) p;
+}
 
 /* a square that grows and fades, at the object's place on the screen */
 u32 *func_80055190(u32 *ot, u32 *prim, Object *object, s32 depth) {
