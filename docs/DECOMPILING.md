@@ -491,6 +491,17 @@ Found in this game's functions:
 - **A statement after a clamp** can stand in the clamp's delay slot.
 - **C data comes before `INCLUDE_RODATA`'s** in an object, so its read-only
   tables become C together, or from the front.
+- **References count before instructions are combined**, so one that
+  disappears later still has weight: `y &= 0xFFFF;` before `y << 16` costs
+  nothing (`func_8003E9B8`).
+- **One `asm` with several instructions** or several of one each is another
+  allocation: `gte_ldvxy3cz(points, 0xFE00)` took `func_800407E8` from 28
+  words to 3.
+- **A vector's fields are never variables of their own**: `D_8008F5FA` was
+  `D_8008F5F8.vy`. After the first field a common goes through `lui`; give the
+  vector an initializer or `static`.
+- **A parameter on the stack** changed in a variable of its own avoids a
+  temporary in v0.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
