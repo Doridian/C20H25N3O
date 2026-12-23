@@ -8,6 +8,7 @@
 void func_8003BB4C(GameState *state);
 void func_8003C390(GameState *state, s32 arg1, s32 arg2, s32 arg3);
 void func_8003C4D0(GameState *state, s32 points, s32 player, s32 a3);
+void func_8003C7A0(GameState *state, s32 player);
 void func_8003C800(GameState *state, s32 arg1);
 void func_8003C8B8(GameState *state, s32 player, s32 kind);
 void func_8003CE00(GameState *state, s32 arg1);
