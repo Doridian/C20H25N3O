@@ -1081,7 +1081,7 @@ void func_800289C8(u32 brightness) {
 
 /* a shade behind what is chosen, following it: D_80091180 goes to D_8008EC2C */
 #ifdef NON_MATCHING
-/* 6 differing words (us 6, eu 6): the order of the second primitive's stores */
+/* 2 differing words (us 2, eu 2): the order of the second primitive's last two stores */
 u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     u32 last;
     u32 color;
@@ -1130,13 +1130,13 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     SET_TAG(prim, last, 8);
     last = PRIM_ADDR(prim);
     ((PrimG4 *) prim)->color0 = 0x3A000000;
-    ((PrimG4 *) prim)->color1 = color;
-    ((PrimG4 *) prim)->color2 = 0;
-    ((PrimG4 *) prim)->color3 = 0;
     ((PrimG4 *) prim)->xy0 = xy;
+    ((PrimG4 *) prim)->color1 = color;
     ((PrimG4 *) prim)->xy1 = middle;
-    ((PrimG4 *) prim)->xy2 = y1 | x0;
+    ((PrimG4 *) prim)->color2 = 0;
     ((PrimG4 *) prim)->xy3 = corner;
+    ((PrimG4 *) prim)->color3 = 0;
+    ((PrimG4 *) prim)->xy2 = y1 | x0;
     prim += 9;
     ((PrimPage *) prim)->page = D_8008F6AC | 0x5C;
     SET_TAG(prim, last, 1);
@@ -2559,13 +2559,8 @@ counted:
             textWidth = 0x100;
         }
     } else {
-        if (tag) { /* fake: both branches are the same */
-            textWidth = 0x170;
-            fullWidth = 0x170;
-        } else {
-            textWidth = 0x170;
-            fullWidth = 0x170;
-        }
+        textWidth = 0x170;
+        fullWidth = 0x170;
         if (state->unk31A & 1) {
             width = 0x2E0;
         }
@@ -2621,7 +2616,8 @@ counted:
                     prim = func_800282E8(D_8007EA4C, BY_VERSION(58, 62), 0x801010, prim, D_8008EB68, 0, width - 4);
                 }
                 D_8008E95C = 17;
-                prim = func_80028A78(D_8008EC34, prim, D_8008EB68);
+                tag = D_8008EB68;
+                prim = func_80028A78(D_8008EC34, prim, tag);
                 tag = D_8008EB68;
             }
         } else if (D_8008EC34 != 0) {

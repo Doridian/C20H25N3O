@@ -2622,9 +2622,9 @@ void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
         amount = 0x80;
         distance = 0;
     } else {
-        amount = 0x80;
         distance -= 0xF;
         distance *= 2;
+        amount = 0x80;
     }
     step = 1;
     part = &state->shownFaces[0][0].color.c.r;
@@ -2639,7 +2639,6 @@ void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
             if ((u32) at < 0x18) {
                 u8 *p = part + at * sizeof(FaceRow);
 
-                do { /* fake: the loop round this one is for the registers only */
                 for (k = 0; k < 16; k++) {
                     u32 n = *p;
 
@@ -2650,7 +2649,6 @@ void func_80038CC8(GameState *state, Object *object, s32 row, s32 side) {
                     *p = n;
                     part += sizeof(Face);
                 }
-                } while (0);
             }
             amount -= less;
             at += step;
@@ -2801,12 +2799,12 @@ s32 func_8003908C(GameState *state, s32 a1) {
     if (a1) {
         first = second;
     }
-again:
-    if (first < length) {
-        return first;
+    for (;;) {
+        if (first < length) {
+            return first;
+        }
+        first -= length;
     }
-    first -= length;
-    goto again;
 }
 
 s32 func_80039150(GameState *state, u32 a1) {
@@ -2819,8 +2817,7 @@ s32 func_80039150(GameState *state, u32 a1) {
     case 0:
     case 1:
     case 3:
-        length = state->scores[1].lives == 0; /* fake: `length` for the registers only */
-        if (length) {
+        if (state->scores[1].lives == 0) {
             second = first;
             a1 = 0;
         } else {
@@ -2867,12 +2864,12 @@ s32 func_80039150(GameState *state, u32 a1) {
         first = firstEnd;
     }
     state->unk180 = a1;
-again:
-    if (first < length) {
-        return first;
+    for (;;) {
+        if (first < length) {
+            return first;
+        }
+        first -= length;
     }
-    first -= length;
-    goto again;
 }
 
 void func_80039258(Object *object, GameState *state) {
@@ -4417,8 +4414,7 @@ void func_8003B8BC(GameState *state, Object *object, s32 player) {
             state->scores[player].unk16++;
         }
     }
-    other = object; /* fake: `other` set again below, so that it keeps a register of its own */
-    model = other->model;
+    model = object->model;
     if (model == 0x74) {
         state->players[player].shields++;
     } else if (model == 0x7F) {

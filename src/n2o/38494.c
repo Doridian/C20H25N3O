@@ -773,9 +773,6 @@ void func_8005A8A4(Object *object, s32 angle, Tmd *tmd) {
     }
 }
 
-#ifdef NON_MATCHING
-/* 3 differing words (us 3, eu 3): the place of `right = pair >> 8` */
-
 /* a model's outline by unk8: ten pairs of points, left and right alike */
 void func_8005A9A8(Object *object, Tmd *tmd) {
     SVECTOR *points = TMD_AT(SVECTOR, tmd->objects[0x54].vertices);
@@ -785,7 +782,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
     u32 places;
     u32 pair;
     u32 left;
-    u16 right;
+    u32 right;
     s32 n;
 
     if (size > 0x10) {
@@ -815,7 +812,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         points[n].vx = -x;
         points[n].vy = y;
         right = pair >> 8;
-        n = right;
+        n = (u16) right;
         if (n != 0) {
             points[n].vx = x;
             points[n].vy = y;
@@ -831,7 +828,7 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         n++;
         points[n].vx = -x;
         points[n].vy = y;
-        n = right;
+        n = (u16) right;
         if (n != 0) {
             n++;
             if (n == 0x40) {
@@ -842,9 +839,6 @@ void func_8005A9A8(Object *object, Tmd *tmd) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/38494", func_8005A9A8);
-#endif
 
 /* three points of an object that stands on the wall, put on it: there and to
    both sides.  unk5 lets it sink in near its end. */
@@ -1805,19 +1799,18 @@ placed:
                     case KIND(0x5F): {
                         u32 time = object->unkA;
                         s32 size;
-                        s32 length;
+                        s32 n; /* the model, then how much smaller it is */
 
                         p = EFFECT(func_8004F960, object);
-                        /* fake: the model's number in `length`, for the register of both */
-                        length = 0x4A;
+                        n = 0x4A;
                         if (time > 90) {
-                            length = 0x61;
+                            n = 0x61;
                         }
-                        p = func_80045214(ot, models, p, length);
+                        p = func_80045214(ot, models, p, n);
                         p = EFFECT(func_8004F0F8, object, v.vx);
                         time += time >> 1;
-                        length = time << 2;
-                        size = 0x1000 - length;
+                        n = time << 2;
+                        size = 0x1000 - n;
                         if (size >= 0) {
                             func_80059CCC(matrix, size, size, (time << 6) + 0x1000);
                             gte_SetRotMatrix(matrix);

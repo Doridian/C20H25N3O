@@ -862,20 +862,14 @@ void func_80070B04(void) {
 #else
 /* Lights the picture's pieces by how far the loading screen has faded:
    0x100 black, 0 in full, while the frame grows round the middle. */
-#ifdef NON_MATCHING
-/* 1 differing word (eu 1): an addition's operands the other way round */
 void func_80071E64_eu(s32 fade) {
     s32 inset = (0x100 - fade) >> 3;
     u32 color, mixed;
     u32 uv0, uv1, uv2, uv3;
-    u32 down, color2;
+    u32 clut, page; /* what goes with the first two corners */
+    u32 base, down;
     s32 i, j;
-#ifdef TARGET_PC
-    intptr_t quads;
-#define QUADS quads
-#else
-#define QUADS fade
-#endif
+    QuadWords *quad;
 
     if ((u32) inset > 0x20) {
         inset = 0x20;
@@ -886,46 +880,39 @@ void func_80071E64_eu(s32 fade) {
     color |= 0x2C000000;
     mixed |= 0x2E000000;
     i = 0;
-    color2 = 0x40180000;
-    uv3 = inset << 8;
-    uv3 = inset + uv3;
-    uv3 += 0x100;
-    uv0 = uv3 + color2;
-    color2 = 0x960000;
-    fade = 0x63;
-    fade -= inset;
-    color2 = uv3 + color2;
-    uv1 = color2 + fade;
+    clut = 0x40180000;
+    base = inset + (inset << 8) + 0x100;
+    uv0 = base + clut;
+    page = 0x960000;
+    fade = 0x63 - inset; /* now the texture's right edge */
+    page = base + page;
+    uv1 = page + fade;
     inset *= 2;
     down = (0xC7 - inset) << 8;
-    uv2 = uv3 + down;
-    uv3 += fade;
-    uv3 += down;
+    uv2 = base + down;
+    uv3 = base + fade + down;
     for (;; i++) {
         if ((u32) i >= 2) {
             goto done;
         }
-        QUADS = (intptr_t) D_800910B4[i]; /* fake: the picture's quads, in the parameter's register */
-        for (inset = 0; (u32) inset < 0x40; inset++) {
-            ((QuadWords *) QUADS)->color = mixed;
-            QUADS += sizeof(QuadWords);
+        quad = (QuadWords *) D_800910B4[i];
+        for (j = 0; (u32) j < 0x40; j++) {
+            quad->color = mixed;
+            quad++;
         }
-        ((QuadWords *) QUADS)[0].corner[0].uv = uv0;
-        ((QuadWords *) QUADS)[0].corner[1].uv = uv1;
-        ((QuadWords *) QUADS)[0].corner[2].uv = uv2;
-        ((QuadWords *) QUADS)[0].corner[3].uv = uv3;
-        ((QuadWords *) QUADS)[0].color = color;
-        ((QuadWords *) QUADS)[1].color = color;
-        ((QuadWords *) QUADS)[1].corner[0].uv = uv0;
-        ((QuadWords *) QUADS)[1].corner[1].uv = uv1;
-        ((QuadWords *) QUADS)[1].corner[2].uv = uv2;
-        ((QuadWords *) QUADS)[1].corner[3].uv = uv3;
+        quad[0].corner[0].uv = uv0;
+        quad[0].corner[1].uv = uv1;
+        quad[0].corner[2].uv = uv2;
+        quad[0].corner[3].uv = uv3;
+        quad[0].color = color;
+        quad[1].color = color;
+        quad[1].corner[0].uv = uv0;
+        quad[1].corner[1].uv = uv1;
+        quad[1].corner[2].uv = uv2;
+        quad[1].corner[3].uv = uv3;
     }
 done:;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/4E944", func_80071E64_eu);
-#endif
 
 /* Builds the loading screen's two lists of primitives: a tube of 16 by 4
    pieces, then the picture's two halves. */
@@ -1060,13 +1047,12 @@ done:
 
 /* The loading screen's every frame, as the VBlank's callback. */
 #if VERSION_EU
-#ifdef NON_MATCHING
-/* 5 differing words (eu 5): the order of the parts of two sums */
 void func_80070B1C(void) {
     if (D_80091024 == 0) {
         QuadWords *quad;
         s32 angle;
         s32 sin, cos;
+        u32 middle; /* of the picture, 0x80 in both */
         u32 a, b, c, d;
 
         D_80091024 = 1;
@@ -1079,12 +1065,11 @@ void func_80070B1C(void) {
         quad = D_80092F84_eu[D_80091038];
         cos = cos * 0xFF >> 12;
         sin = sin * 0xFF >> 12;
-        d = 0x800080;
-        a = sin + d;
-        a += (cos << 16);
-        b = cos + d - (sin << 16);
-        c = (sin << 16) - cos + d;
-        d = d - sin - (cos << 16);
+        middle = 0x800080;
+        a = sin + middle + (cos << 16);
+        b = cos + middle - (sin << 16);
+        c = middle - cos + (sin << 16);
+        d = middle - sin - (cos << 16);
         quad[0].corner[0].xy = a;
         quad[0].corner[1].xy = ((a + b) & 0xFFFEFFFE) >> 1;
         quad[0].corner[2].xy = c;
@@ -1102,9 +1087,6 @@ void func_80070B1C(void) {
         D_80091024--;
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/4E944", func_80070B1C);
-#endif
 #else
 void func_80070B1C(void) {
     if (D_80091024 == 0) {
@@ -1587,8 +1569,6 @@ u32 *func_80070D7C(GameState *state, u32 *prims, DisplayBuffer *display) {
                 xy += 8;
             }
         } while (c != 0);
-        width = 0;
-        goto again;
     }
 end:
     prims[0] = tag | 0x1000000;
