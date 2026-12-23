@@ -562,6 +562,10 @@ u32 port_controls(GameState *state, u32 pads) {
         }
         pads |= to ? bits << 16 : bits;
     }
+    if ((c.shown == 5 || c.shown == 0xD) && (D_80090624.players & 3) != 0) {
+        /* one player has his ship: the texts are for the other */
+        c.keys = c.in[D_80090624.players & 1].flags & PORT_INPUT_KEYS;
+    }
     if (port_controls_log) {
         logged(state);
     }
