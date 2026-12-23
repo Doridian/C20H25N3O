@@ -2736,16 +2736,9 @@ u32 *func_80063114(u32 time, u32 *prim, u32 *entry, GameState *state) {
     return func_80062A28(text, prim, entry, time >> 3, &D_80090898);
 }
 
-#ifdef NON_MATCHING
-/* 15 differing words (us 15, eu 15): one move of prim more or less, and the moves in another order */
 u32 *func_80063188(u32 *prim, u32 *entry) {
-    char *text = D_80084114;
-
-    return func_80062A28(text, prim, entry, 0, &D_80090898);
+    return func_80062A28(D_80084114, prim, entry, 0, &D_80090898);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063188);
-#endif
 
 /* Whether a button held counts as pressed: at once, and again every other
    frame after ten. */
@@ -5905,7 +5898,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         what &= 0xF;
                         leftwards = 1;
                     }
-                    width = func_8002888C(D_80084020[what]);
+                    width = func_8002888C(D_80084020.texts[what]);
                     gte_stsxy(&at);
                     y = at.y;
                     x = at.x;
@@ -5919,7 +5912,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         x += 9;
                     }
                     xy = *ot;
-                    p = func_800288E4(D_80084020[what], y, 0x808080, p, xy, x);
+                    p = func_800288E4(D_80084020.texts[what], y, 0x808080, p, xy, x);
                     width += 2;
                     xy = ((y - 2) << 16) | ((x - 2) & 0xFFFF);
                     entry = D_8008EB68;
@@ -5971,7 +5964,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             if (control->unkC != 0) {
                 TextStyle *first, *second;
 
-                func_800567AC((char *) state->text, D_80084058, D_80084020[D_800908B8[control->unkC] - 1]);
+                func_800567AC((char *) state->text, D_80084058, D_80084020.texts[D_800908B8[control->unkC] - 1]);
                 switch (view) {
                 case 0:
                     first = &D_80090798;
@@ -8941,7 +8934,7 @@ u32 D_80083F20[64] = {
     0xAA55AB, 0xFF00AA, 0xAA0055, 0x550000, 0xAA0000, 0xFF0000, 0xD43F55, 0xAA5555, 0xAA5500, 0xDF5500,
     0xFF5555, 0xAA8A55, 0xAAAA00, 0xFFAA00, 0xFFAA7F, 0xFFAAAA, 0xFFE900, 0xFFFF55, 0xFFFFAA,
 };
-char *D_80084020[BY_VERSION(146, 181)] = { 0 };
+MenuTexts D_80084020 = { { 0 } };
 char D_800901E4[5] = "^#@%";
 s32 D_800901EC = 128;
 s32 D_800901F0 = 1;
