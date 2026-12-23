@@ -550,6 +550,18 @@ Found in this game's functions:
   kinds from 0x22 on (`KIND()`), sounds at half volume (`func_8004C4E0`). Run
   `make equiv` for both.
 - **A stack argument read as a whole word** and never narrowed is an `s32`.
+- **Group variables by register before searching.** List what each
+  register holds in the original, give values that share one the same
+  variable, and start the search from that: it beat blind searching by far
+  in 2D274. A value used once in a block gets its register before the
+  loop's stepping pointer does; one set twice competes with the pointer.
+- **Arguments copied one after the other at entry** (a0, a1, a2) mean that
+  the parameter itself is the variable: `PrimFT4 *p`, not `prim` copied to `p`.
+- **A loop pointer's base offset** is the field the source accesses last.
+- **An unexplained hole in the frame** may be variables that lost their
+  stack slot in register allocation (not proven). Don't invent an array for it.
+- **A search's template can lose meaning**: one dropped a shift and scored
+  well. Tie the parts that belong together to one choice, and run `make equiv`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
