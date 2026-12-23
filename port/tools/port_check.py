@@ -143,6 +143,7 @@ def compare_sound(a, a_at, b, b_at):
     x, y = take(a, a_at, length), take(b, b_at - reach * step, length + 2 * reach)
     if x is None or y is None:
         return None
+    x, y = centred(x), centred(y)
     xx = sum(v * v for v in x)
     best = (0.0, 0, 0.0)
     if xx < length * 100:  # (silence)
@@ -155,6 +156,13 @@ def compare_sound(a, a_at, b, b_at):
             if c > best[0]:
                 best = (c, (lag - reach) * step, (yy / xx) ** 0.5)
     return best
+
+
+def centred(samples):
+    """less their mean: the console's XA decoder rounds down at every step,
+    which moves the whole sound some 50 below the emulator's"""
+    mean = sum(samples) / len(samples)
+    return [v - mean for v in samples]
 
 
 class Check:

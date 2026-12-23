@@ -94,8 +94,8 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 - [x] `boot` and `new` run their own C, equal to the original's pictures
       (`make PROG=new port-check`).
 - [ ] `n2o` too (docs/PORT.md, "What waits for the game's C").
-- [ ] The SPU's output explained against the emulator's: with N2O's streams
-      it is only 6 to 13 dB apart (the test `replay` doesn't fail on it).
+- [x] The SPU's output explained against the emulator's: with the emulator's
+      ways put in, every sample is equal (the test `replay`; docs/PORT.md).
 - [ ] Frame for frame the emulator's (`make port-check`), deterministic.
 - [ ] Loads as fast as possible; only gameplay speed is timed as on the
       console, and no lag frames.

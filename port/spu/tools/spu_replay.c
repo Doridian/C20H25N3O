@@ -41,9 +41,9 @@
       register's write if 16 samples are due by then (2 for a key on or off).
       So a write counts from up to 15 samples before it on.  The console's
       counts from the next sample on.
-   2. A voice keyed on starts with its next batch, two source samples before its first
-      one (the decoder is asked for a block of 28 only when the place is past
-      the last); the console's four samples later, at the first
+   2. A voice keyed on starts with its next batch, two source samples before
+      its first one (the decoder is asked for a block of 28 only when the
+      place is past the last); the console's four samples later, at the first
       (Mednafen's measurements).
    3. A key off that comes 1 to 16 samples after the key on takes it back, as
       the voice hasn't started; the console ignores one that comes within
