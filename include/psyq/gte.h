@@ -412,12 +412,36 @@
                      : "r"(r0)                                                      \
                      : "$12", "memory")
 
+/* r2 = r0 * r1, each a MATRIX's rotation; leaves r0 as the rotation matrix */
+#define gte_MulMatrix0(r0, r1, r2)                                                  \
+    do {                                                                            \
+        gte_SetRotMatrix(r0);                                                       \
+        gte_ldclmv(r1);                                                             \
+        gte_rtir();                                                                 \
+        gte_stclmv(r2);                                                             \
+        gte_ldclmv(&(r1)->m[0][1]);                                                 \
+        gte_rtir();                                                                 \
+        gte_stclmv(&(r2)->m[0][1]);                                                 \
+        gte_ldclmv(&(r1)->m[0][2]);                                                 \
+        gte_rtir();                                                                 \
+        gte_stclmv(&(r2)->m[0][2]);                                                 \
+    } while (0)
+
 /* SXY0 and SXY1 into two DVECTORs or words */
 #define gte_stsxy01(r0, r1) __asm__ volatile("swc2\t$12, 0(%0)\n\tswc2\t$13, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
 
 /* SXY0 alone; SZ1 and SZ2 */
 #define gte_stsxy0(r0) __asm__ volatile("swc2\t$12, 0(%0)" : : "r"(r0) : "memory")
 #define gte_stsz12(r0, r1) __asm__ volatile("swc2\t$17, 0(%0)\n\tswc2\t$18, 0(%1)" : : "r"(r0), "r"(r1) : "memory")
+
+/* SZ1-SZ3 (the three depths) into three words in a row */
+#define gte_stsz3c(r0)                                                              \
+    __asm__ volatile("swc2\t$17, 0(%0)\n\t"                                         \
+                     "swc2\t$18, 4(%0)\n\t"                                         \
+                     "swc2\t$19, 8(%0)"                                             \
+                     :                                                              \
+                     : "r"(r0)                                                      \
+                     : "memory")
 
 /* SXY0-SXY2 into a primitive's corners, by the byte offsets in the asm
    (numbers: they go into the instructions).  From the second corner on: 12,
@@ -547,6 +571,7 @@
 #define gte_stsxy01(...) port_gte_stsxy01(__VA_ARGS__)
 #define gte_stflg(...) port_gte_stflg(__VA_ARGS__)
 #define gte_stsz12(...) port_gte_stsz12(__VA_ARGS__)
+#define gte_stsz3c(...) port_gte_stsz3c(__VA_ARGS__)
 #define gte_stsxy3_at(...) port_gte_stsxy3_at(__VA_ARGS__)
 #define gte_stsxy3c(...) port_gte_stsxy3c(__VA_ARGS__)
 #define gte_strgb3_at(...) port_gte_strgb3_at(__VA_ARGS__)
@@ -622,6 +647,7 @@
 #define gte_stsxy01(...)
 #define gte_stflg(...)
 #define gte_stsz12(...)
+#define gte_stsz3c(...)
 #define gte_stsxy3_at(...)
 #define gte_stsxy3c(...)
 #define gte_strgb3_at(...)
