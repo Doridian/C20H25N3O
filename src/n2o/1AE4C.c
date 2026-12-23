@@ -16,17 +16,48 @@
 #include "n2o/83C.h"
 #include "n2o/C7F0.h"
 
-extern u32 D_8008F4D8[5];  /* by ship: what its turning speed is of, times the ring's circumference */
-extern u32 D_8008F4EC[19]; /* func_80040CA0's colours, by frame */
-extern KillCount D_8008F5A0[2][21]; /* by player and kind of enemy (func_8003CF7C has the numbers) */
-extern char *D_8008F574[8]; /* texts of the language file with a number each (func_8003C4D0) */
-char *D_8008F594; /* these three too */
-char *D_8008F598;
-char *D_8008F59C;
-RingPoint *D_8008F568; /* the last two rings of points projected (func_800407E8) */
-RingPoint *D_8008F56C;
-u16 D_8008F604; /* the frames that have been moved */
-u32 D_800911B0; /* what has come in a bonus stage: every second one is an egg */
+/* by ship: what its turning speed is of, times the ring's circumference */
+u32 D_8008F4D8[5] = {
+    16000000 / SECONDS(1), 12800000 / SECONDS(1), 17600000 / SECONDS(1), 19200000 / SECONDS(1), 19200000 / SECONDS(1),
+};
+
+/* func_80040CA0's colours, by frame */
+u32 D_8008F4EC[19] = {
+    0x62102010, 0x62203020, 0x62304830, 0x62406040, 0x62507850, 0x62609060, 0x6270A870, 0x6280C080,
+    0x6290D890, 0x62A0F0A0, 0x62B0FFB0, 0x62C0FFC0, 0x62D0FFD0, 0x62E0FFE0, 0x62F0FFF0, 0x60FFFFFF,
+    0x62CCCCCC, 0x62888888, 0x62444444,
+};
+
+/* what is drawn to, by the frame: the first view, the second and the map */
+RECT D_8008F538[2] = { { 0, 0, 0x100, SCREEN_HEIGHT }, { 0, 0x100, 0x100, SCREEN_HEIGHT } };
+RECT D_8008F548[2] = { { 0x100, 0, 0x100, SCREEN_HEIGHT }, { 0x100, 0x100, 0x100, SCREEN_HEIGHT } };
+RECT D_8008F558[2] = { { 0, 0, 0x200, SCREEN_HEIGHT }, { 0, 0x100, 0x200, SCREEN_HEIGHT } };
+
+RingPoint *D_8008F568 = NULL; /* the last two rings of points projected (func_800407E8) */
+RingPoint *D_8008F56C = NULL;
+s32 D_8008F570 = 0; /* unused */
+
+char *D_8008F574[8] = { NULL }; /* texts of the language file with a number each (func_8003C4D0) */
+char *D_8008F594 = NULL; /* these three too */
+char *D_8008F598 = NULL;
+char *D_8008F59C = NULL;
+
+KillCount D_8008F5A0[2][21] = { 0 }; /* by player and kind of enemy (func_8003CF7C has the numbers) */
+s32 D_8008F5F4 = 0; /* unused */
+
+SVECTOR D_8008F5F8 = { 0 };
+s32 D_8008F600 = 0; /* unused */
+u16 D_8008F604 = 0; /* the frames that have been moved */
+
+/* the ring's points on the screen, the nearer's and the further's by turns */
+u32 D_8008F608[RING_POINTS] = { 0 };
+u32 D_8008F648[RING_POINTS] = { 0 };
+
+s16 D_8008F688 = 0; /* the ships' heights on the screen in the split game (func_8003F87C) */
+s16 D_8008F68A = 0;
+
+static u32 D_800911B0; /* what has come in a bonus stage: every second one is an egg */
+static SVECTOR D_800911B4[3]; /* func_800440DC's scratch vectors */
 
 /* The split game: the ships' speeds, SPEED_APART for each point of `change`
    apart; the faster one's is the state's, + SPEED_APART. */
@@ -2367,10 +2398,6 @@ void func_8003F758(GameState *state, s32 shift) {
     }
 }
 
-SVECTOR D_8008F5F8;
-s16 D_8008F5FA; /* its vy: reached by its own name while the data is asm (maspsx has no $gp for an offset in a common) */
-s16 D_8008F688;
-s16 D_8008F68A;
 
 /* what the ships are kept in when both are in one view, on the screen */
 #if VERSION_EU
@@ -2913,7 +2940,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         do { /* fake: the order of the loads */
             matrix->t[0] += D_8008F5F8.vx;
         } while (0);
-        matrix->t[1] += v.vy + D_8008F5FA;
+        matrix->t[1] += v.vy + D_8008F5F8.vy;
         matrix->t[2] = v.vz;
         break;
     }
@@ -3091,10 +3118,6 @@ u32 *func_80040CA0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 frame
 }
 
 /* the last two rings of points on the screen */
-extern u32 D_8008F608[RING_POINTS];
-extern u32 D_8008F648[RING_POINTS];
-SVECTOR D_800911B4; /* func_800440DC's scratch vector */
-s16 D_800911B6, D_800911B8; /* its vy and vz: as D_8008F5FA */
 
 /* The tunnel's three drawing functions share these steps; they work on the
    functions' variables. */
@@ -3118,8 +3141,7 @@ s16 D_800911B6, D_800911B8; /* its vy and vz: as D_8008F5FA */
 
 /* Draws the tunnel ahead of the camera with the objects in it. */
 u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed, u32 view) {
-    SVECTOR work;
-    VECTOR unused;
+    SVECTOR work[3];
     MATRIX matrix;
     MATRIX turn;
     Object end;
@@ -3185,10 +3207,10 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
             u32 offset = state->unk2C4;
 
             SetGeomOffset(offset & 0xFFFF, offset >> 16);
-            work.vx = 0;
-            work.vy = 0;
-            work.vz = state->frames << 4;
-            RotMatrix_gte(&work, &matrix);
+            work[0].vx = 0;
+            work[0].vy = 0;
+            work[0].vz = state->frames << 4;
+            RotMatrix_gte(work, &matrix);
             matrix.t[1] = 0;
             matrix.t[0] = 0;
             matrix.t[2] = 1500;
@@ -3232,23 +3254,23 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     v = state->segments[segment].turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
-    work.vx = v;
+    work[0].vx = v;
     v = state->segments[segment].turnY;
     angles->y = v;
     v = v * part >> 9;
-    work.vy = v;
+    work[0].vy = v;
     v = (state->segments[segment].turnZ << 1) * part >> 9;
     angles->z = v;
-    work.vz = v;
-    RotMatrix_gte(&work, &turn);
+    work[0].vz = v;
+    RotMatrix_gte(work, &turn);
     gte_MulMatrix0(&matrix, &turn, &matrix);
     gte_SetRotTransMatrix(&matrix);
-    func_800407E8(ring, state, &work, segment);
+    func_800407E8(ring, state, work, segment);
     segment++;
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    depth = func_800407E8(ring2, state, &work, segment);
+    depth = func_800407E8(ring2, state, work, segment);
     DRAW_OBJECTS(*objects);
     objects++;
     prim = func_8003E9B8(state, (WallQuads *) prim, (DVECTOR *) ring, (DVECTOR *) ring2, &ot[depth], 0, faces, right,
@@ -3258,7 +3280,7 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    depth = func_800407E8(ring, state, &work, segment);
+    depth = func_800407E8(ring, state, work, segment);
     DRAW_OBJECTS(*objects);
     objects++;
     prim = func_8003E9B8(state, (WallQuads *) prim, (DVECTOR *) ring2, (DVECTOR *) ring, &ot[depth], part, faces,
@@ -3268,7 +3290,7 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    depth = func_800407E8(ring2, state, &work, segment);
+    depth = func_800407E8(ring2, state, work, segment);
     DRAW_OBJECTS(*objects);
     objects++;
     prim = func_8003E4FC(state, (WallPrims *) prim, (DVECTOR *) ring, (DVECTOR *) ring2, &ot[depth], faces, right,
@@ -3279,7 +3301,7 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     TURN_SEGMENT();
     do {
         gte_SetTransMatrix(&matrix);
-        depth = func_800407E8(ring, state, &work, segment);
+        depth = func_800407E8(ring, state, work, segment);
         DRAW_OBJECTS(*objects);
         objects++;
         i = 0;
@@ -3380,7 +3402,7 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     } while (count < 3);
     while (1) {
         gte_SetTransMatrix(&matrix);
-        depth = func_800407E8(ring, state, &work, segment);
+        depth = func_800407E8(ring, state, work, segment);
         DRAW_OBJECTS(*objects);
         objects++;
         i = 0;
@@ -3957,8 +3979,7 @@ INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800426E8);
 /* The same while the xy fades: each part of the wall flies away from the
    middle of the view, further the longer it has lasted. */
 u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed, u32 view) {
-    SVECTOR work;
-    VECTOR unused;
+    SVECTOR work[3];
     MATRIX matrix;
     MATRIX turn;
     Object end;
@@ -4047,23 +4068,23 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     v = state->segments[segment].turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
-    work.vx = v;
+    work[0].vx = v;
     v = state->segments[segment].turnY;
     angles->y = v;
     v = v * part >> 9;
-    work.vy = v;
+    work[0].vy = v;
     v = (state->segments[segment].turnZ << 1) * part >> 9;
     angles->z = v;
-    work.vz = v;
-    RotMatrix_gte(&work, &turn);
+    work[0].vz = v;
+    RotMatrix_gte(work, &turn);
     gte_MulMatrix0(&matrix, &turn, &matrix);
     gte_SetRotTransMatrix(&matrix);
-    func_800407E8(ring, state, &work, segment);
+    func_800407E8(ring, state, work, segment);
     segment++;
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    depth = func_800407E8(ring2, state, &work, segment);
+    depth = func_800407E8(ring2, state, work, segment);
     DRAW_OBJECTS(*objects);
     objects++;
     prim = func_800426E8(state, (WallQuads *) prim, (DVECTOR *) ring, (DVECTOR *) ring2, &ot[depth], 0, faces, amount,
@@ -4074,7 +4095,7 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    depth = func_800407E8(ring, state, &work, segment);
+    depth = func_800407E8(ring, state, work, segment);
     DRAW_OBJECTS(*objects);
     objects++;
     prim = func_800426E8(state, (WallQuads *) prim, (DVECTOR *) ring2, (DVECTOR *) ring, &ot[depth], part, faces,
@@ -4085,7 +4106,7 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    depth = func_800407E8(ring2, state, &work, segment);
+    depth = func_800407E8(ring2, state, work, segment);
     DRAW_OBJECTS(*objects);
     objects++;
     prim = func_800421DC(state, (WallPrims *) prim, (DVECTOR *) ring, (DVECTOR *) ring2, &ot[depth], faces, amount,
@@ -4097,7 +4118,7 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     TURN_SEGMENT();
     do {
         gte_SetTransMatrix(&matrix);
-        depth = func_800407E8(ring, state, &work, segment);
+        depth = func_800407E8(ring, state, work, segment);
         DRAW_OBJECTS(*objects);
         objects++;
         i = 0;
@@ -4192,7 +4213,7 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
     } while (count < 3);
     while (1) {
         gte_SetTransMatrix(&matrix);
-        depth = func_800407E8(ring, state, &work, segment);
+        depth = func_800407E8(ring, state, work, segment);
         DRAW_OBJECTS(*objects);
         objects++;
         i = 0;
@@ -4484,24 +4505,24 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     v = state->segments[segment].turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
-    D_800911B4.vx = v;
+    D_800911B4[0].vx = v;
     v = state->segments[segment].turnY;
     angles->y = v;
     v = v * part >> 9;
-    D_800911B6 = v;
+    D_800911B4[0].vy = v;
     v = (state->segments[segment].turnZ << 1) * part >> 9;
     angles->z = v;
-    D_800911B8 = v;
-    RotMatrix_gte(&D_800911B4, &turn);
+    D_800911B4[0].vz = v;
+    RotMatrix_gte(D_800911B4, &turn);
     gte_MulMatrix0(&matrix, &turn, &matrix);
     gte_SetRotTransMatrix(&matrix);
-    func_800407E8(ring, state, &D_800911B4, segment);
+    func_800407E8(ring, state, D_800911B4, segment);
 
     segment++;
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    frame = (u16) func_800407E8(ring2, state, &D_800911B4, segment);
+    frame = (u16) func_800407E8(ring2, state, D_800911B4, segment);
     DRAW_OBJECTS(state->objectsAt[0]);
     prim = func_8003E9B8(state, (WallQuads *) prim, (DVECTOR *) ring, (DVECTOR *) ring2, &ot[frame], 0, faces, right,
                          left);
@@ -4510,7 +4531,7 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    frame = (u16) func_800407E8(ring, state, &D_800911B4, segment);
+    frame = (u16) func_800407E8(ring, state, D_800911B4, segment);
     DRAW_OBJECTS(state->objectsAt[1]);
     prim = func_8003E9B8(state, (WallQuads *) prim, (DVECTOR *) ring2, (DVECTOR *) ring, &ot[frame], part, faces,
                          right, left);
@@ -4519,7 +4540,7 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     WRAP_SEGMENT();
     TURN_SEGMENT();
     gte_SetTransMatrix(&matrix);
-    frame = (u16) func_800407E8(ring2, state, &D_800911B4, segment);
+    frame = (u16) func_800407E8(ring2, state, D_800911B4, segment);
     DRAW_OBJECTS(state->objectsAt[2]);
     objects = &state->objectsAt[3];
     prim = func_8003E4FC(state, (WallPrims *) prim, (DVECTOR *) ring, (DVECTOR *) ring2, &ot[frame], faces, right,
@@ -4559,7 +4580,7 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
             u32 side = segment & 0xF;
 
             gte_SetTransMatrix(&matrix);
-            frame = (u16) func_800407E8(ring, state, &D_800911B4, segment);
+            frame = (u16) func_800407E8(ring, state, D_800911B4, segment);
             if (deep < 0x74) {
                 DRAW_OBJECTS(*objects);
             }
@@ -4731,11 +4752,6 @@ INCLUDE_ASM("asm/n2o/nonmatchings/1AE4C", func_800440DC);
 #else
 #define MAP_TOP 54
 #endif
-
-/* what is drawn to, by the frame: the first view, the second and the map */
-extern RECT D_8008F538[2];
-extern RECT D_8008F548[2];
-extern RECT D_8008F558[2];
 
 static inline u32 addTile(PrimTile *prim, u32 last, u32 color, u32 xy, u32 w, u32 h) {
     SET_TAG(prim, last, 3);
