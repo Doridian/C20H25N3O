@@ -2487,6 +2487,13 @@ extern char *D_80084140;
 extern char *D_80084164;
 extern char *D_80084168;
 extern char *D_8008416C;
+#if VERSION_EU
+extern char *D_80085A70_eu;
+extern char *D_80085A74_eu;
+extern char *D_80085B30_eu;
+extern char *D_80085B34_eu;
+extern char *D_80085B38_eu;
+#endif
 extern char *D_80084198;
 extern char *D_800841C4[7]; /* by difficulty; + 4 when the level begins */
 extern char *D_800841D0;
@@ -2626,6 +2633,31 @@ static inline u32 LevelCode(u32 level) {
     entry = PRIM_ADDR(prim);                  \
     prim += 4;
 
+/* With a pad of kind 2 us keeps the layout from being changed for a while; eu
+   doesn't have that. */
+#if VERSION_EU
+#define CONTROL_UNSET(control) 0
+#else
+#define CONTROL_UNSET(control) ((control)->unkE != 0)
+#endif
+
+/* eu has texts of their own for what func_8006F4FC() gives as 4. */
+#if VERSION_EU
+#define CARD_RESULT(result, number) \
+    if ((result) == 4) {            \
+        (result) = (number);        \
+    }
+#else
+#define CARD_RESULT(result, number)
+#endif
+
+/* In eu the third difficulty has only the first 15 levels. */
+#define HALF_THE_LEVELS(state) (((state)->difficulty & 3) == 2)
+#define HALF_LEVEL(level)      \
+    if ((u32) (level) >= 15) { \
+        (level) -= 15;         \
+    }
+
 #ifdef NON_MATCHING
 /* 123 differing words (us 123, eu 0): the order of some loads and stores, and a few registers */
 /* The menus, a screen each (D_80090624), and what the ring of names under
@@ -2685,7 +2717,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     if (screen == 0x1D) {
         fade = D_80090624.unkC;
         count = D_80090624.last;
-        fade += 10 << shift;
+        fade += BY_VERSION(10, 12) << shift;
         D_80090624.unkC = fade;
         if (fade >= 0x100) {
             fade = 0xFF;
@@ -2701,7 +2733,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     } else if (screen == 0x1E) {
         fade = D_80090624.unkC;
         count = D_80090624.next;
-        fade -= 10 << shift;
+        fade -= BY_VERSION(10, 12) << shift;
         D_80090624.unkC = fade;
         if ((s32) fade <= 0) {
             fade = 1;
@@ -2729,7 +2761,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         SET_TAG(prim, entry, 3);
         ((PrimTile *) prim)->color = grey | 0x62000000;
         ((PrimTile *) prim)->xy0 = 0;
-        ((PrimTile *) prim)->size = (240 << 16) | 368;
+        ((PrimTile *) prim)->size = (BY_VERSION(240, 256) << 16) | 368;
         entry = PRIM_ADDR(prim);
         prim += 4;
         PAGE_PRIM(prim, entry, D_8008F6AC | 0x20);
@@ -2762,6 +2794,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         u32 color;
         u32 entry;
         s32 dark;
+        s32 n;
         u32 *ot;
         u32 *p;
 
@@ -2769,10 +2802,10 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         p = func_80029744(prim, state, buffer, (fade << 16) | 0x103, 3);
         held = state->pads;
         heldBefore = state->padsBefore;
-        moved = 0;
         if (state->hint > 0) {
             held = 0;
         }
+        moved = 0;
         x = D_800908D8;
         y = D_800908DC;
         by = 1 << shift;
@@ -2817,10 +2850,10 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         color = 0x4CFFFFFF;
         SET_TAG(p, entry, 6);
         ((PrimLineF4 *) p)->color = color;
-        ((PrimLineF4 *) p)->xy0 = 239 << 16;
+        ((PrimLineF4 *) p)->xy0 = BY_VERSION(239, 255) << 16;
         ((PrimLineF4 *) p)->xy1 = 367;
         ((PrimLineF4 *) p)->xy2 = 0;
-        ((PrimLineF4 *) p)->xy3 = (239 << 16) | 367;
+        ((PrimLineF4 *) p)->xy3 = (BY_VERSION(239, 255) << 16) | 367;
         ((PrimLineF4 *) p)->end = 0x55555555;
         entry = PRIM_ADDR(p);
         p += 7;
@@ -2828,8 +2861,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         ((PrimLineF4 *) p)->color = color;
         color = 0x40FFFFFF;
         ((PrimLineF4 *) p)->xy0 = 0;
-        ((PrimLineF4 *) p)->xy1 = 239 << 16;
-        ((PrimLineF4 *) p)->xy2 = (239 << 16) | 367;
+        ((PrimLineF4 *) p)->xy1 = BY_VERSION(239, 255) << 16;
+        ((PrimLineF4 *) p)->xy2 = (BY_VERSION(239, 255) << 16) | 367;
         ((PrimLineF4 *) p)->xy3 = 367;
         ((PrimLineF4 *) p)->end = 0x55555555;
         entry = PRIM_ADDR(p);
@@ -2839,27 +2872,27 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             dark = 0;
         }
         dark += (dark & 0xFE) << 7;
-        for (i = 1; i < 5; i++) {
-            s32 right = 368 - i * 46;
-            s32 left = i * 46;
-            s32 top = i * 15;
-            s32 bottom = 240 - i * 30;
+        for (n = 1; n < 5; n++) {
+            s32 right = 368 - n * 46;
+            s32 left = n * 46;
+            s32 top = n * BY_VERSION(15, 16);
+            s32 bottom = BY_VERSION(240 - n * 30, 256 - n * 32);
             s32 y = top * 2;
 
             bottom <<= 16;
             y <<= 16;
             LINE_PRIM(p, entry, color, y, y | 367);
             LINE_PRIM(p, entry, color, bottom, bottom | 367);
-            LINE_PRIM(p, entry, color, left, left | (239 << 16));
-            LINE_PRIM(p, entry, color, right, right | (239 << 16));
+            LINE_PRIM(p, entry, color, left, left | (BY_VERSION(239, 255) << 16));
+            LINE_PRIM(p, entry, color, right, right | (BY_VERSION(239, 255) << 16));
             color -= dark;
         }
         *ot = entry;
         prim = p;
         if (pressed & 0x4000) {
             D_80090624.shown = 0x1D;
-            D_80090624.last = count;
             D_80090624.next = 1;
+            D_80090624.last = count;
         }
         count = 0;
         break;
@@ -2921,8 +2954,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         if (count == 0) {
             D_80090624.shown = 0x1D;
-            D_80090624.next = 0xB;
             D_80090624.last = screen;
+            D_80090624.next = 0xB;
         } else {
             D_80090624.players = count;
         }
@@ -2936,7 +2969,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 
         func_80067574(state, shift);
         hint = 0x11;
+#if !VERSION_EU
         ring = 0;
+#endif
         state->moved[0] = 0;
         state->moved[1] = 0;
         D_800901EC = 0x40;
@@ -2965,15 +3000,27 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             }
         }
         if (done && D_80090624.shown != 0x1D) {
+#if VERSION_EU
+            if (!state->unk430) {
+                state->level++;
+            } else {
+                state->unk430 = 0;
+                state->unk2B4 = 0;
+            }
+#else
             state->level++;
-            if (D_800903C0 < state->level) {
+#endif
+            if (state->level > D_800903C0) {
                 D_800903C0 = state->level;
             }
             GAME_STATE(state) = STATE_MENU;
             D_80091254 = state->level;
             state->unk2FC = 0;
-            D_80090624.shown = 0x1D;
+#if VERSION_EU
+            state->unk430 = 0;
+#endif
             D_80090624.next = 7;
+            D_80090624.shown = 0x1D;
             D_80090624.last = screen;
             func_800608F4(state, state->level);
         }
@@ -2984,8 +3031,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         u32 players;
         u32 view;       /* & 1 the player, & 2: half the picture each */
         u32 player;
+#if VERSION_EU
+        u32 was;
+#endif
 
+#if !VERSION_EU
         ring = 0;
+#endif
         players = 1;
         view = 0;
         switch (D_80090624.players) {
@@ -3001,6 +3053,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             prim = func_80029744(prim, state, buffer, (fade << 16) | 0x103, 0);
         }
         count = D_80090624.players;
+#if VERSION_EU
+        was = count;
+#endif
         if (D_80090C1C[0].unkC == 0) {
             hint = 0xA;
             if (pressed & 0x4000) {
@@ -3015,8 +3070,16 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 count &= ~2;
             }
         }
+#if VERSION_EU
+        if (count != was) {
+            D_80090624.players = count;
+            func_8004C4E0(0x1B);
+        }
+        D_800908C8 += 6;
+#else
         D_800908C8 += 5;
         D_80090624.players = count;
+#endif
         for (player = 0;; player++) {
             u32 side;
             s32 pad; /* 1 analog, 2 the one of kind 2 */
@@ -3026,12 +3089,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             ControlLayout *own;
             u32 layout;
             u32 dim;
-            s32 up;
             char *text, *text2;
-            s32 space;
-            SVECTOR *spot;
-            u8 *action;
-            u32 *ot;
             u32 *p;
 
             if (player >= players) {
@@ -3056,18 +3114,20 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 control = &D_80090C1C[1];
             }
             heldBefore = held & ~heldBefore;
+#if !VERSION_EU
             if (pad != 2) {
                 control->unkE = 0;
             }
+#endif
             if (view & 2) {
                 if (side == 0) {
-                    SetGeomOffset(0xD0, 0x45);
+                    SetGeomOffset(0xD0, BY_VERSION(0x45, 0x4D));
                 } else {
-                    SetGeomOffset(0xA0, 0xC2);
+                    SetGeomOffset(0xA0, BY_VERSION(0xC2, 0xCA));
                 }
                 D_8009127C.t[2] = 0x6A4;
             } else {
-                SetGeomOffset(0xB8, 0x78);
+                SetGeomOffset(0xB8, BY_VERSION(0x78, 0x80));
                 D_8009127C.t[2] = 0x578;
             }
             own = (ControlLayout *) D_80090404;
@@ -3086,7 +3146,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     }
                     func_8004C4E0(0x29);
                 }
-                if (control->unkE == 0) {
+                if (!CONTROL_UNSET(control)) {
                     if (heldBefore & 0x80) {
                         s32 turning = control->unk8;
 
@@ -3119,7 +3179,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         func_8004C4E0(0x2C);
                     }
                 }
-            } else if (control->unkE == 0) {
+            } else if (!CONTROL_UNSET(control)) {
                 if (heldBefore & 1) {
                     *own = D_800912A4[view & 1];
                     control->unkC = 0;
@@ -3156,9 +3216,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                                 *to |= D_800908B8[control->unkC];
                                 control->unkC++;
                                 all = 12;
+#if !VERSION_EU
                                 if (pad == 2) {
                                     all = 10;
                                 }
+#endif
                                 if (control->unkC >= all) {
                                     control->unkC = 0;
                                 }
@@ -3167,15 +3229,17 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     }
                 }
             }
+#if !VERSION_EU
             if (control->unkE != 0) {
                 control->unkE = 0;
             }
+#endif
             dim = control->unk8;
             if (dim != 0) {
                 s32 next;
 
                 if (!(dim & 0x400)) {
-                    dim -= 5 << shift;
+                    dim -= BY_VERSION(5, 6) << shift;
                     next = dim;
                     if ((s32) dim > 0x100) {
                         layout = control->unk4;
@@ -3184,7 +3248,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         next = 0;
                     }
                 } else {
-                    dim += 5 << shift;
+                    dim += BY_VERSION(5, 6) << shift;
                     next = dim;
                     dim &= 0x3FF;
                     if (dim < 0x100) {
@@ -3197,18 +3261,29 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 control->unk8 = next;
                 dim = next & 0x1FF;
             }
-            D_8009129C.vy = dim * 8 + 0x800;
+            do {
+                D_8009129C.vy = dim * 8 + 0x800;
+            } while (0);
             D_8009127C.t[0] = 0;
-            up = fade * 4;
-            D_8009127C.t[1] = up;
-            FOLD(dim);
+            D_8009127C.t[1] = fade * 4;
+            if (dim & 0x100) {
+                dim = ~dim;
+            }
+            dim &= 0xFF;
             D_8009129C.vz = fade + 0x50;
-            D_8009129C.vx = up + 0xFA74 + dim * 2;
-            dim >>= 1;
+            D_8009129C.vx = fade * 4 + 0xFA74 + dim * 2;
+            do {
+            } while (0);
             RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
+            dim >>= 1;
             func_80059DBC(&D_8009127C, &D_8008E7A0);
             gte_SetRotTransMatrix(&D_8009127C);
-            spot = D_80090D20;
+            {
+            SVECTOR *spot = D_80090D20;
+            s32 space;
+            u8 *action;
+            u32 *ot;
+
             p = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) p, D_800908CC[pad]);
             if (dim < fade) {
                 dim = fade;
@@ -3301,6 +3376,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 spot++;
             }
             }
+            }
         spots:
             if (layout == 6) {
                 layout = 5;
@@ -3331,10 +3407,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 text2 = D_80084054;
                 if (control->unkC != 10) {
                     text2 = D_80084118;
+#if !VERSION_EU
                     if (pad == 2) {
                         text2 = D_80084164;
                     }
+#endif
                 }
+#if !VERSION_EU
                 if (pad == 2 && control->unkE != 0) {
                     if (second != NULL) {
                         func_800567AC(text, D_8008404C, layout + 1);
@@ -3343,6 +3422,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         text = D_8008416C;
                     }
                 }
+#endif
                 if (text != NULL) {
                     p = func_80062A28(text, p, &buffer->ot[2], dim >> 3, first);
                 }
@@ -3372,6 +3452,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     break;
                 }
                 text = (char *) state->text;
+#if VERSION_EU
+                text2 = NULL;
+                if (layout == 5) {
+                    text2 = D_80084168;
+                }
+#else
                 if (layout == 5) {
                     text2 = D_80084050;
                 } else {
@@ -3380,10 +3466,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         text2 = D_80084168;
                     }
                 }
+#endif
                 if (text2 != NULL && second == NULL && (D_800908C8 & 0x200)) {
                     text = text2;
                     text2 = NULL;
                 }
+#if !VERSION_EU
                 if (pad == 2 && control->unkE != 0) {
                     if (second != NULL) {
                         text2 = D_8008416C;
@@ -3391,6 +3479,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         text = D_8008416C;
                     }
                 }
+#endif
                 if (second == NULL) {
                     p = func_80062A28(text, p, &buffer->ot[2], dim >> 3, first);
                 } else {
@@ -3468,7 +3557,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             name = D_800840A8;
             break;
         default:
-            if (D_800913A8 >= 2) {
+            if (D_800913A8 >= BY_VERSION(2, 6)) {
                 if (D_800913A8 < 31) {
                     name = (char *) state->text;
                     func_800567AC(name, D_800840AC, D_800913A8);
@@ -3578,7 +3667,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                         state->keepBonus = 0;
                         break;
                     default:
-                        if (level >= 2) {
+                        if (level >= BY_VERSION(2, 6)) {
                             if (level < 31 && (u32) D_800903C0 < level) {
                                 D_800903C0 = level;
                                 D_80091250 = level - 1;
@@ -3667,8 +3756,8 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 next = 44;
                 break;
             case 9:
-                text = D_80084130;
-                second = D_80084134;
+                text = BY_VERSION(D_80084130, D_80085A70_eu);
+                second = BY_VERSION(D_80084134, D_80085A74_eu);
                 next = 42;
                 break;
             case 7:
@@ -3683,6 +3772,14 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             case 6:
                 text = D_8008406C;
                 break;
+#if VERSION_EU
+            case 13:
+                text = D_80085B38_eu;
+                break;
+            case 12:
+                text = D_80085B34_eu;
+                break;
+#endif
             }
             break;
         case 42:
@@ -3696,6 +3793,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             D_80091264 = 0;
             result = func_8006F4FC();
             if (result != 8) {
+                CARD_RESULT(result, 12);
                 D_80091338 = 41;
                 D_80091258 = result;
                 D_80091268 = 0;
@@ -3712,6 +3810,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             result = func_8006F4FC();
             text = D_80084080;
             if (result != 8) {
+                CARD_RESULT(result, 13);
                 D_80091268 = 0;
                 if (result == 1) {
                     D_80091338 = 42;
@@ -3770,7 +3869,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 break;
             case 9:
                 text = D_80084088;
-                second = D_8008408C;
+                second = BY_VERSION(D_8008408C, D_80084134);
                 next = 17;
                 break;
             case 7:
@@ -3785,6 +3884,14 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             case 6:
                 text = D_8008406C;
                 break;
+#if VERSION_EU
+            case 13:
+                text = D_80085B38_eu;
+                break;
+            case 12:
+                text = D_80085B34_eu;
+                break;
+#endif
             }
             break;
         case 15:
@@ -3804,6 +3911,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             D_80091264 = 0;
             result = func_8006F4FC();
             if (result != 8) {
+                CARD_RESULT(result, 12);
                 D_80091338 = 14;
                 D_80091258 = result;
                 D_80091268 = 0;
@@ -3820,6 +3928,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             result = func_8006F4FC();
             text = D_80084080;
             if (result != 8) {
+                CARD_RESULT(result, 13);
                 D_80091268 = 0;
                 if (result == 1) {
                     D_80091338 = 15;
@@ -3878,6 +3987,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             case 6:
                 text = D_8008406C;
                 break;
+#if VERSION_EU
+            case 11:
+                text = D_80085B30_eu;
+                break;
+#endif
             }
             break;
         case 25:
@@ -3890,7 +4004,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         case 26:
             D_80091258 = 200;
             text = D_80084104;
-            count = D_80091264 + (10 << shift);
+            count = D_80091264 + (BY_VERSION(10, 12) << shift);
             D_80091264 = count;
             if (count < 0xFF) {
                 break;
@@ -3910,6 +4024,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             prim = func_80029744(prim, state, buffer, (fade << 16) | count | 0x100, 4);
             names = D_800904A8;
             count = 8;
+#if VERSION_EU
+            if (func_8006EE78_eu()) {
+                D_80091258 = 6;
+                D_80091338 = 24;
+                break;
+            }
+#endif
             goto shownNames;
         case 28:
             hint = 0x18;
@@ -3941,6 +4062,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             func_800567AC(text, D_800840E8, second);
             second = NULL;
             if (result != 8) {
+                CARD_RESULT(result, 11);
                 D_80091268 = 0;
                 D_80091258 = result;
                 D_80091338 = 24;
@@ -3981,14 +4103,19 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             case 1:
                 text = D_8008405C;
                 break;
-            case 5:
+            default:
                 text = D_800840FC;
+                break;
+#if VERSION_EU
+            case 11:
+                text = D_80085B30_eu;
+                break;
+#endif
+            case 5:
+                text = D_80084100;
                 break;
             case 6:
                 text = D_8008406C;
-                break;
-            default:
-                text = D_80084100;
                 break;
             }
             break;
@@ -4002,6 +4129,19 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             text = D_800840F0;
             result = func_8006F4FC();
             if (result != 8) {
+                CARD_RESULT(result, 11);
+#if VERSION_EU
+                if (result == 1) { /* the settings are loaded */
+                    s32 mode = D_8008E884.values[SETTING_MODE];
+
+                    if (mode == 3) {
+                        mode = 0;
+                    }
+                    D_8008F6B0 = mode;
+                    func_8004C914();
+                    func_8004D12C();
+                }
+#endif
                 D_80091268 = 0;
                 D_80091338 = 32;
                 D_80091258 = result;
@@ -4057,6 +4197,14 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             case 6:
                 text = D_8008406C;
                 break;
+#if VERSION_EU
+            case 13:
+                text = D_80085B38_eu;
+                break;
+            case 12:
+                text = D_80085B34_eu;
+                break;
+#endif
             }
             break;
         case 3:
@@ -4088,7 +4236,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         }
         case 8:
             text = D_80084104;
-            count = D_80091264 + (10 << shift);
+            count = D_80091264 + (BY_VERSION(10, 12) << shift);
             D_80091264 = count;
             if (count < 0xFF) {
                 break;
@@ -4107,6 +4255,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             prim = func_80029744(prim, state, buffer, (fade << 16) | count | 0x100, 5);
             names = D_800904A8;
             count = 8;
+#if VERSION_EU
+            if (func_8006EE78_eu()) {
+                D_80091258 = 6;
+                D_80091338 = 2;
+                break;
+            }
+#endif
             goto shownNames;
         case 10:
             name = (char *) state->text;
@@ -4135,6 +4290,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             func_800567AC(text, D_800840CC, second);
             second = NULL;
             if (result != 8) {
+                CARD_RESULT(result, 12);
                 D_80091258 = result;
                 D_80091338 = 2;
                 D_80091268 = 0;
@@ -4151,9 +4307,10 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             result = func_8006F4FC();
             text = D_80084080;
             if (result != 8) {
+                CARD_RESULT(result, 13);
                 D_80091268 = 0;
                 if (result == 1) {
-                    D_80091338 = 0;
+                    D_80091338 = BY_VERSION(0, 6);
                 } else {
                     D_80091258 = result;
                     D_80091338 = 2;
@@ -4171,6 +4328,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             result = func_8006F4FC();
             text = D_800840C8;
             if (result != 8) {
+                CARD_RESULT(result, 12);
                 D_80091268 = 0;
                 if (result == 1) {
                     D_80091338 = 0;
@@ -4216,7 +4374,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     }
                 }
                 if (dim != 0) {
-                    dim += 20 << shift;
+                    dim += BY_VERSION(20, 24) << shift;
                     if (dim >= 0x200) {
                         dim = 0;
                     }
@@ -4318,7 +4476,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             func_800608F4(state, state->unk380);
             state->unk380 |= 0x8000;
         }
-        SetGeomOffset(0xB8, 0x78);
+        SetGeomOffset(0xB8, BY_VERSION(0x78, 0x80));
         distance = state->unk2FC;
         speed = fade;
         if (distance != 0) {
@@ -4338,7 +4496,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             state->gameState = STATE_BETWEEN;
             if (state->unk2FC == 0) {
                 D_80091378 += 1 + shift;
-                if ((u32) D_80091378 >= 31) {
+                if ((u32) D_80091378 >= BY_VERSION(31, 26)) {
                     state->scores[player].unk16--;
                     func_8004C504(0x1C);
                     if (state->scores[player].unk16 == 0) {
@@ -4376,12 +4534,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         prim = func_8005FA04(D_80084264, prim, &buffer->ot[2], NULL, level, fade >> 2, -0x28, state);
         D_80090BD8 = 0;
         if (distance == 0) {
-            speed = 0xC3;
+            speed = BY_VERSION(0xC3, 0xEA);
             distance = (fade << 6) + 0x1000;
         } else {
             speed = state->unk300;
-            if (speed >= 0x47) {
-                u32 less = (u32) (speed - 0x46) >> 3;
+            if (speed >= BY_VERSION(0x47, 0x56)) {
+                u32 less = (u32) (speed - BY_VERSION(0x46, 0x55)) >> 3;
 
                 if (less == 0) {
                     less = 1;
@@ -4449,10 +4607,22 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     case 7:
         D_800913B0 = 0;
         func_80067574(state, shift);
-        if (state->level >= 30) {
-            D_80090624.shown = 0x1D;
-            D_80090624.next = 0x1A;
-            state->unk39A = 0;
+#if VERSION_EU
+        {
+            s32 over = state->level >= 30;
+
+            if (HALF_THE_LEVELS(state) && state->level >= 15) {
+                over = 1;
+            }
+            if (over) {
+#else
+        {
+            if (state->level >= 30) {
+#endif
+                D_80090624.shown = 0x1D;
+                D_80090624.next = 0x1A;
+                state->unk39A = 0;
+            }
         }
         /* fallthrough */
     case 4:
@@ -4467,8 +4637,13 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         s32 beside;
         char *title;
 
+#if VERSION_EU
+        state->unk432 = 0;
+#endif
         D_800901EC = 0x60;
+#if !VERSION_EU
         ring = 0;
+#endif
         state->hud[0].hidden = 0x3A;
         state->hud[1].hidden = 0x3A;
         if (count == 7) {
@@ -4476,7 +4651,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             if (state->unk2FC == 0) {
                 if (state->unk34C == 0) {
                     hint = 0x1E;
-                    if (state->level >= 2) {
+                    if (state->level >= BY_VERSION(2, 6)) {
                         hint = 0x1F;
                     }
                 }
@@ -4494,13 +4669,16 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             state->unk364 = state->unk34C;
             state->unk34C = 2;
             state->unk2FC = 0x1000;
-            state->unk300 = 0xC3;
+            state->unk300 = BY_VERSION(0xC3, 0xEA);
             state->gameState = STATE_BETWEEN;
             state->flags = 0;
             state->demo = 0;
             state->unk1A6 = 0;
             state->level = 4;
             state->difficulty = 0;
+#if VERSION_EU
+            D_80092A58_eu = state->scores[0];
+#endif
             func_800608F4(state, 4);
             func_8003BD24(state, 1);
             func_800607C4(state, 0x80);
@@ -4518,6 +4696,38 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         moved = 0;
         if (state->unk2FC == 0) {
             if (count != 7) {
+#if VERSION_EU
+                s32 by = 1;
+
+#endif
+#if VERSION_EU
+                if (pressed & 0x80) {
+                    s32 sound;
+
+                    if (HALF_THE_LEVELS(state)) {
+                        HALF_LEVEL(level);
+                    }
+                    if (level != 0) {
+                        level -= by;
+                        if (level < 0) {
+                            level = 0;
+                        }
+                    back:
+                        moved = 1;
+                        D_80091240 = 0x401;
+                        sound = 0x1B;
+                    } else {
+                        sound = 0x2C;
+                        if (count == 4 && !state->unk431) {
+                            state->unk431 = 1;
+                            state->unk2B4 = 1;
+                            goto back;
+                        }
+                    }
+                    func_8004C4E0(sound);
+                    D_800901F0 = 2;
+                }
+#else
                 if (pressed & 0x80) {
                     s32 sound = 0x2C;
 
@@ -4533,12 +4743,38 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     func_8004C4E0(sound);
                     D_800901F0 = 2;
                 }
+#endif
                 if (pressed & 0x20) {
                     u32 last = D_800903C0 - 1;
+#if VERSION_EU
+                    s32 sound;
+#endif
 
                     if (state->fullLevelAccess) {
                         last = 29;
                     }
+#if VERSION_EU
+                    if (HALF_THE_LEVELS(state)) {
+                        if (last >= 15) {
+                            last = 14;
+                        }
+                        HALF_LEVEL(level);
+                    }
+                    if (level == 0 && count == 4 && state->unk431) {
+                        state->unk431 = 0;
+                        state->unk2B4 = 0;
+                        goto on;
+                    } else if ((u32) level < last) {
+                        level += by;
+                    on:
+                        moved = 1;
+                        D_80091240 = 1;
+                        sound = 0x1B;
+                    } else {
+                        sound = 0x2C;
+                    }
+                    func_8004C4E0(sound);
+#else
                     if ((u32) level < last) {
                         level++;
                         moved = 1;
@@ -4547,6 +4783,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     } else {
                         func_8004C4E0(0x2C);
                     }
+#endif
                     D_800901F0 = 1;
                 }
                 if (moved) {
@@ -4560,15 +4797,34 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                     if (difficulty >= 3) {
                         difficulty = 0;
                     }
+#if VERSION_EU
+                    {
+                        s32 shownNow = D_80091254;
+
+                        state->difficulty = difficulty;
+                        D_80091244 = 0x401;
+                        if (difficulty == 2) {
+                            HALF_LEVEL(shownNow);
+                        }
+                        func_80023678(state, shownNow);
+                        func_8004C4E0(0x2C);
+                    }
+#else
                     state->difficulty = difficulty;
                     D_80091244 = 0x401;
                     func_8004C4E0(0x2C);
                     func_80023678(state, D_80091254);
+#endif
                 }
                 if (D_80091240 == 0) {
                     if (pressed & 0x4000) {
                         state->unk2FC = 0x1000;
-                        state->unk300 = 0xC3;
+                        state->unk300 = BY_VERSION(0xC3, 0xEA);
+#if VERSION_EU
+                        if (HALF_THE_LEVELS(state)) {
+                            HALF_LEVEL(D_80091250);
+                        }
+#endif
                         func_80063C14(state, D_80091250);
                         func_8004C4E0(0x29);
                     }
@@ -4583,7 +4839,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 }
                 if (pressed & 0x4000) {
                     state->unk2FC = 0x1000;
-                    state->unk300 = 0xC3;
+                    state->unk300 = BY_VERSION(0xC3, 0xEA);
                     state->unk364 = 0;
                     state->flags = 0;
                     state->demo = 0;
@@ -4599,13 +4855,18 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         if (turning != 0) {
             u32 kept;
 
-            turning += 15 << shift;
+            turning += BY_VERSION(15, 18) << shift;
             kept = turning;
             turning &= 0x3FF;
             if (turning > 0x100) {
                 if (!(kept & 0x800)) {
                     D_80091254 = level;
                     of = level;
+#if VERSION_EU
+                    if (count == 4) {
+                        state->unk430 = state->unk431;
+                    }
+#endif
                     func_800608F4(state, level);
                     kept |= 0x800;
                 }
@@ -4619,7 +4880,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             turning = ~turning;
         }
         dim2 = (turning & 0xFF) >> 1;
-        SetGeomOffset(0xB8, 0x78);
+        SetGeomOffset(0xB8, BY_VERSION(0x78, 0x80));
         distance = state->unk2FC;
         speed = fade;
         if (distance != 0) {
@@ -4659,6 +4920,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             }
             name = D_80090BDC[place];
             shownLevel = D_80091250;
+#if VERSION_EU
+            if (HALF_THE_LEVELS(state)) {
+                HALF_LEVEL(shownLevel);
+                HALF_LEVEL(of);
+            }
+#endif
             if (count == 7) {
                 shownLevel = of;
             }
@@ -4691,7 +4958,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             u32 n;
 
             speed = D_80091254;
-            if (speed < 2 || state->unk34C != 0) {
+            if (speed < BY_VERSION(2, 6) || state->unk34C != 0) {
                 goto noCode;
             }
             speed++;
@@ -4709,12 +4976,12 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         noCode:;
         }
         if (distance == 0) {
-            speed = 0xC3;
+            speed = BY_VERSION(0xC3, 0xEA);
             distance = (fade << 6) + 0x1000;
         } else {
             speed = state->unk300;
-            if (speed >= 0x47) {
-                u32 less = (u32) (speed - 0x46) >> 3;
+            if (speed >= BY_VERSION(0x47, 0x56)) {
+                u32 less = (u32) (speed - BY_VERSION(0x46, 0x55)) >> 3;
 
                 if (less == 0) {
                     less = 1;
@@ -4738,6 +5005,11 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             }
         }
         if (state->unk2F8 == 0) {
+#if VERSION_EU
+            if (HALF_THE_LEVELS(state)) {
+                HALF_LEVEL(level);
+            }
+#endif
             prim = func_8006CAB0(state, buffer, prim, distance, level, speed << shift);
         } else {
             s32 grey = state->unk2F8 * 4;
@@ -4755,7 +5027,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             if (changing != 0) {
                 u32 kept;
 
-                changing += 15 << shift;
+                changing += BY_VERSION(15, 18) << shift;
                 kept = changing;
                 changing &= 0x3FF;
                 if (changing < 0x100) {
@@ -4800,7 +5072,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         u32 which;
 
         hint = 8;
+#if !VERSION_EU
         ring = 0;
+#endif
         D_800901EC = 0x40;
         prim = func_80029744(prim, state, buffer, (fade << 16) | 0x103, 0);
         which = 0;
@@ -4875,6 +5149,9 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         turn = D_800901F0;
         break;
     case 0: /* the main menu */
+#if VERSION_EU
+        D_800913B0 = 0;
+#endif
         hint = 7;
         count = D_800912FC;
         if (count != 0) {
@@ -4905,8 +5182,20 @@ shownNames:
             hint = 0;
         }
         if (hint != 0) {
+#if VERSION_EU
+            do {
+            } while (0);
+            state->hintObject = NULL;
+            {
+                s32 was = state->hint;
+
+                state->hint = hint | 0x500;
+                state->unk350 = was;
+            }
+#else
             state->unk350 = state->hint;
             state->hint = hint | 0x500;
+#endif
         }
     }
     if (pressed & 0x4000) {
@@ -4917,7 +5206,7 @@ shownNames:
         angle = &D_80091300[shown];
     }
     now = *angle;
-    step = 10 << shift;
+    step = BY_VERSION(10, 12) << shift;
     if ((pressed & 0x1000) && D_80090624.shown != 0x1D) {
         s32 to = 0x1C;
 
@@ -4940,7 +5229,9 @@ shownNames:
             }
             break;
         case 8:
+#if !VERSION_EU
             func_8004C4E0(0x3C);
+#endif
             if ((pads & 0x1000) && D_80090C1C[0].unkC == 0) {
                 if (D_80090624.players & 2) {
                     if (D_80090624.players == 2) {
@@ -4954,6 +5245,9 @@ shownNames:
                 } else {
                     to = 1;
                 }
+#if VERSION_EU
+                func_8004C4E0(0x3C);
+#endif
             }
             if ((pads & 0x10000000) && D_80090C1C[1].unkC == 0) {
                 if (D_80090624.players & 1) {
@@ -4961,6 +5255,9 @@ shownNames:
                 } else {
                     to = 1;
                 }
+#if VERSION_EU
+                func_8004C4E0(0x3C);
+#endif
             }
             break;
         case 0x1B:
@@ -5047,11 +5344,11 @@ shownNames:
         *angle = now;
     }
     {
+        u32 *top = &buffer->ot[0x1B7];
+        s32 page = D_8008F6AC;
         s32 turned = now * 2;
         s32 found = 0;
-        u32 *top = &buffer->ot[0x1B7];
         u32 entry = *top;
-        s32 page = D_8008F6AC;
         u32 n;
 
         line[0].kind = 1;
@@ -5120,7 +5417,7 @@ shownNames:
                     way <<= 16;
                     way >>= 22;
                     way += 0xB8;
-                    y += 0x70;
+                    y += BY_VERSION(0x70, 0x78);
                     prim = func_800282E8(line, y, bright, prim, entry, 0x02000000, way * 2);
                     entry = D_8008EB68;
                     PAGE_PRIM(prim, entry, page | 0x3C);
@@ -5184,7 +5481,7 @@ shownNames:
             } else {
                 D_80090B68 = -1;
                 if (D_800912FC == 0) {
-                    D_800912FC = 10 << shift;
+                    D_800912FC = BY_VERSION(10, 12) << shift;
                 }
             }
         }
@@ -5196,7 +5493,7 @@ shownNames:
         if (ring) {
             SET_TAG(prim, buffer->ot[0x1B8], 4);
             ((PrimSpriteSized *) prim)->color = 0x66585858;
-            ((PrimSpriteSized *) prim)->xy0 = (56 << 16) | 120;
+            ((PrimSpriteSized *) prim)->xy0 = (BY_VERSION(56, 64) << 16) | 120;
             ((PrimSpriteSized *) prim)->clut = 0x50764000;
             ((PrimSpriteSized *) prim)->size = (128 << 16) | 128;
             buffer->ot[0x1B8] = PRIM_ADDR(prim);
@@ -5241,8 +5538,20 @@ shownNames:
         D_80090624.shown = 0x1D;
         D_80090624.next = 4;
         D_80090624.last = screen;
+#if VERSION_EU
+        if (HALF_THE_LEVELS(state)) {
+            HALF_LEVEL(D_80091250);
+        }
+#endif
         state->level = D_80091250;
         D_80091254 = D_80091250;
+#if VERSION_EU
+        if (D_80091250 != 0) {
+            state->unk431 = 0;
+        }
+        state->unk430 = state->unk431;
+        state->unk2B4 = state->unk431;
+#endif
         func_800608F4(state, D_80091250);
         func_8004C4E0(0x29);
         break;
@@ -5258,8 +5567,17 @@ shownNames:
             D_80090624.next = 6;
             D_80090624.last = screen;
             state->unk2FC = 0;
+#if VERSION_EU
+            if (HALF_THE_LEVELS(state)) {
+                HALF_LEVEL(D_80091250);
+            }
+#endif
             state->level = D_80091250;
             D_80091254 = D_80091250;
+#if VERSION_EU
+            state->unk2B4 = 0;
+            state->unk430 = 0;
+#endif
             func_800608F4(state, D_80091250);
             func_8004C4E0(0x29);
         }
@@ -5273,8 +5591,10 @@ shownNames:
         D_80090624.shown = 0x1D;
         D_80090624.next = 8;
         func_8004C4E0(0x3C);
+#if !VERSION_EU
         D_80090C1C[0].unkE = 0;
         D_80090C1C[1].unkE = 0;
+#endif
         break;
     case 0x14:
         D_80090624.players = 1;

@@ -65,8 +65,12 @@ typedef struct UnkStruct_80090C1C {
     s32 layout; /* D_800903C8's row; 5 is 6 in a player's first game */
     s32 unk4;
     s32 unk8;
-    u16 unkC;
-    u16 unkE;
+#if VERSION_EU
+    s32 unkC;
+#else
+    u16 unkC; /* the button being given, from 1 on; 0: none */
+    u16 unkE; /* only read for a pad of kind 2; eu has none */
+#endif
 } UnkStruct_80090C1C;
 SIZE_CHECK(UnkStruct_80090C1C, 0x10);
 
