@@ -83,6 +83,12 @@ typedef struct WallTexture {
 } WallTexture;
 SIZE_CHECK(WallTexture, 8);
 
+/* The same far away: 4 by 4 texels, with `page` for both words. */
+typedef struct FarTexture {
+    u32 page;
+} FarTexture;
+SIZE_CHECK(FarTexture, 4);
+
 /* A level's tunnel, in one of PSXMAP.TRM's 30 packed files (docs/STATE.md):
    func_80022E68 finds it at the offset in the file's third word and copies
    it into the state.  The file as a whole: docs/ASSETS.md, "Levels". */

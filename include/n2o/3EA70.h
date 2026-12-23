@@ -139,6 +139,24 @@ extern char *D_800840D0;
 extern char *D_800840D4;
 extern char *D_8008410C;
 extern char *D_80084114;
+extern char *D_80084148;
+#if VERSION_EU
+/* texts of func_8003F758 */
+extern char *D_80085AA4_eu; /* func_8003C544 */
+extern char *D_80085AA8_eu;
+extern char *D_80085AAC_eu;
+extern char *D_80085AB0_eu;
+extern char *D_80085AB4_eu;
+extern char *D_80085AB8_eu;
+extern char *D_80085ABC_eu;
+/* the text at a level's start (func_8003C544) */
+typedef struct LevelTexts {
+    char *format;
+    char *names[15];
+} LevelTexts;
+SIZE_CHECK(LevelTexts, 0x40);
+extern LevelTexts D_80085AC0_eu;
+#endif
 extern char *D_8008414C;
 extern char *D_80084150;
 extern char *D_80084154;

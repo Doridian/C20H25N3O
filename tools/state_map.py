@@ -81,6 +81,7 @@ def psyq_types():
             put(s, out, t, n, count)
         finish(s)
         out[name] = s
+    make("OTTag", ("u32", "tag", []))
     make("RECT", ("s16", "x", []), ("s16", "y", []), ("s16", "w", []), ("s16", "h", []))
     make("SVECTOR", ("s16", "vx", []), ("s16", "vy", []), ("s16", "vz", []), ("s16", "pad", []))
     make("CVECTOR", ("u8", "r", []), ("u8", "g", []), ("u8", "b", []), ("u8", "cd", []))
