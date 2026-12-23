@@ -13,6 +13,13 @@
 #define PER_FRAME(n) (n)
 #endif
 
+/* a time in frames */
+#if VERSION_EU
+#define SECONDS(n) ((n) * 50)
+#else
+#define SECONDS(n) ((n) * 60)
+#endif
+
 /* a number that is each version's own: also distances for each frame, but
    not 6/5 of the other exactly */
 #if VERSION_EU
