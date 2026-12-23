@@ -24,12 +24,12 @@ SIZE_CHECK(TextItem, 8);
 
 /* The pause menu's settings, in its order, after its texts (func_80028BF0):
    the help off, three volumes to 31, the sound's mode (D_8008EBC4's texts),
-   the track.  func_8004DE38 keeps a copy. */
-enum { SETTING_HINTS, SETTING_SFX, SETTING_AMBIENT, SETTING_MUSIC, SETTING_MODE, SETTING_TRACK, SETTING_COUNT };
+   the track.  func_8004DE38 keeps a copy, of 16 bytes: two values more. */
+enum { SETTING_HINTS, SETTING_SFX, SETTING_AMBIENT, SETTING_MUSIC, SETTING_MODE, SETTING_TRACK, SETTING_6, SETTING_7, SETTING_COUNT };
 typedef struct Settings {
-    s16 values[SETTING_COUNT];
+    s16 values[SETTING_COUNT]; /* [SETTING_6]: func_8003BF58 sets it to 0 */
 } Settings;
-SIZE_CHECK(Settings, 0xC);
+SIZE_CHECK(Settings, 0x10);
 
 /* An object in front of a player's ship, for the demo's steering
    (func_80027938 sorts them, nearest first). */
@@ -130,7 +130,7 @@ u32 *func_8002AA54(u32 *prim, GameState *state, DisplayBuffer *buffer, s32 shift
 void func_8002AED0(GameState *state, u32 *ot, s32 shift);
 void func_8002B554(GameState *state, u32 *ot, s32 shift);
 void func_8002B7AC(GameState *state, u32 *ot, s32 shift);
-void func_8002B7FC(void);
+void func_8002B7FC(GameState *state);
 u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift);
 void func_8002C774(HintText *hint, char *text);
 u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state);

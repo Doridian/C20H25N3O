@@ -13,7 +13,6 @@ extern UnkStruct_8008ED64 D_8008ED64[8];
 extern s16 D_8008ED94[0x10];
 extern Object *D_8008EEE8[4];
 extern u8 *D_8008EEF8[30];
-extern RingPointWord D_8008EF70[RING_POINTS]; /* the outline that moves, before it does */
 extern Object D_8007ED1C[4 * 16];
 extern u16 D_8008EEB8[4];
 s32 D_8008EED8;
