@@ -106,6 +106,8 @@ s32 write(s32 fd, void *buf, s32 n);
 s32 erase(char *name);
 struct DIRENTRY *firstfile2(char *name, struct DIRENTRY *dir);
 struct DIRENTRY *nextfile(struct DIRENTRY *dir);
+s32 lseek(s32 fd, s32 offset, s32 whence); /* whence 0: from the start */
+s32 format(char *fs);
 
 /* the controllers (LIBAPI's pad functions) */
 s32 InitPAD(char *bufA, s32 lenA, char *bufB, s32 lenB);

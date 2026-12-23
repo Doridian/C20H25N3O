@@ -1,0 +1,16 @@
+/* the HUD */
+#ifndef N2O_656C_H
+#define N2O_656C_H
+
+#include "game/state.h"
+
+void func_80027C84(GameState *state, s32 player, s32 points);
+
+extern u16 D_8008E884;
+extern u16 D_8008E886;
+extern u16 D_8008E888;
+extern u16 D_8008E88A;
+extern u16 D_8008E88C;
+extern u16 D_8008E88E;
+
+#endif /* N2O_656C_H */

@@ -1076,6 +1076,23 @@ def map_objects(us, objs, other):
             if not users or not all(t0 <= other.funcs[u] < t1 for u in users) or end < m.starts["rdata"] - 4:
                 break
             m.starts["rdata"] = at
+    # and at the start of its .sbss (4C7E8's 80093358 in eu): what only the
+    # object uses there and us has nothing for
+    known = set(amap.values())
+    used = collections.defaultdict(set)
+    for k, x in enumerate(other.funcs):
+        for _, t, how in other.refs(k):
+            if how != "call":
+                used[t].add(x)
+    for m in out:
+        if m.text is None or "sbss" not in m.starts:
+            continue
+        k = bisect.bisect_right(texts, m.text)
+        t0, t1 = m.text, texts[k] if k < len(texts) else other.text_end
+        for at in sorted((x for x in used if x < m.starts["sbss"] and m.starts["sbss"] - x < 0x40), reverse=True):
+            if at in known or not all(t0 <= x < t1 for x in used[at]):
+                break
+            m.starts["sbss"] = at
     return out
 
 

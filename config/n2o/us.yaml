@@ -240,7 +240,7 @@ segments:
       - [0x6F320, sdata, 34690_80090020]
       - [0x6F328, sdata, 38494]
       - [0x6F4E4, sdata, 3EA70]
-      - [0x700F8, sdata, 4C7E8]
+      - [0x700F8, .sdata, 4C7E8]
       - [0x7027C, sdata, 4E944]
       - { type: sbss, vram: 0x80091174, name: 656C }
       - { type: sbss, vram: 0x8009119C, name: C7F0 }
@@ -249,7 +249,7 @@ segments:
       - { type: sbss, vram: 0x800911CC, name: 2AE10 }
       - { type: sbss, vram: 0x800911D4, name: 38494 }
       - { type: sbss, vram: 0x80091214, name: 3EA70 }
-      - { type: sbss, vram: 0x800913B4, name: 4C7E8 }
+      - { type: .sbss, vram: 0x800913B4, name: 4C7E8 }
       - { type: sbss, vram: 0x8009141C, name: 4E944 }
       - { type: sbss, vram: 0x80091448, name: libtap/tap }
       - { type: bss, vram: 0x800914B8, name: 656C }

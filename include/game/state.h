@@ -65,6 +65,16 @@ typedef struct TapData {
 } TapData;
 SIZE_CHECK(TapData, 0x22);
 
+/* The kills in a row as func_8002B884 shows them; the others write it whole. */
+typedef union KillSign {
+    u16 word;
+    struct {
+        u8 shown; /* 1: to be drawn */
+        u8 kills; /* unk234 */
+    } b;
+} KillSign;
+SIZE_CHECK(KillSign, 2);
+
 typedef struct GameState {
     Tmd *models;            /* 0x000: SHIP.TMD, in loadBuffer (main) */
     s16 unk4;
@@ -129,7 +139,7 @@ typedef struct GameState {
     u8 unk_22C[4];
     u16 unk230[2];          /* 0x230: by player: the last kill's kind */
     u16 unk234[2];          /* how many of it in a row */
-    u8 unk238[2][2];        /* 0x238: [0] 1: to be drawn; [1] unk234 */
+    KillSign unk238[2];     /* 0x238 */
     u16 flags;              /* 0x23C: & 0x2DB: the game stands still */
     u8 unk_23E[0xC];
     s16 unk24A;
