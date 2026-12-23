@@ -1,0 +1,12 @@
+/* pick-ups, damage and score, the cameras, drawing the tunnel */
+#ifndef N2O_1AE4C_H
+#define N2O_1AE4C_H
+
+#include "game/object.h"
+#include "game/state.h"
+
+void func_8003C4D0(GameState *state, s32 points, s32 player, s32 a3);
+void func_8003C8B8(GameState *state, s32 player, s32 kind);
+void func_8003CF7C(GameState *state, Object *object, u16 player);
+
+#endif /* N2O_1AE4C_H */

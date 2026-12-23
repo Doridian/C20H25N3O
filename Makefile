@@ -20,7 +20,7 @@ export PROG
 
 # asm/ and assets/ hold one version at a time; leftovers from another
 # VERSION would link in silently and only show as a sha1 mismatch.
-ifneq ($(filter-out clean distclean setup selftest check symbols configs layout-check assets-check movies-check structs,$(or $(MAKECMDGOALS),all)),)
+ifneq ($(filter-out clean distclean setup selftest check symbols configs layout-check assets-check movies-check structs port port-test web web-test,$(or $(MAKECMDGOALS),all)),)
 TREE_VERSION := $(shell cat .version 2>/dev/null)
 ifneq ($(TREE_VERSION),)
 ifneq ($(TREE_VERSION),$(VERSION))
@@ -92,7 +92,12 @@ TRACK1    = $(V_BUILD)/n2o.$(VERSION).01.bin
 CUE       = $(V_BUILD)/n2o.$(VERSION).cue
 CHECKSUM  = $(V_BUILD)/CHECKSUM.BIN
 exe_out   = $(V_BUILD)/$(1)/$(EXE_$(1)_$(VERSION))
-ALL_EXES  = $(foreach p,$(PROGS),$(call exe_out,$(p)))
+# us's disc has a second build of boot (docs/LAYOUT.md, "us's leftover
+# SLES_008.09"): the same objects but for the C, compiled with LEFTOVER.
+LEFTOVER_us  := SLES_008.09
+LEFTOVER     := $(LEFTOVER_$(VERSION))
+LEFTOVER_OUT  = $(if $(LEFTOVER),$(V_BUILD)/boot/$(LEFTOVER))
+ALL_EXES  = $(foreach p,$(PROGS),$(call exe_out,$(p))) $(LEFTOVER_OUT)
 
 # splat writes the linker script; every object it names is built below.
 O_FILES  := $(shell grep -o 'build/[^ ()]*\.o' $(LD_SCRIPT) 2>/dev/null | sort -u)
@@ -108,11 +113,12 @@ ASSET_LIBS = build/tools/libpack.so build/tools/libvag.so build/tools/libmovie.s
 
 each = @set -e; for p in $(PROGS); do $(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=$$p $(1); done
 
-.PHONY: all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
+.PHONY: leftover all setup check stamp extract extract-prog exe exes disc clean distclean selftest \
 	layout-check configs find-abs find-abs-prog symbols assets assets-kept views assets-check movies-check \
 	move-check always \
 	shift-build shift-check \
-	progress nonmatching-check nonmatching-check-prog structs
+	progress nonmatching-check nonmatching-check-prog structs \
+	port port-test port-record web web-test
 
 all: disc
 
@@ -154,8 +160,9 @@ extract-prog:
 find-abs: exes
 	$(call each,find-abs-prog)
 
-find-abs-prog: $(ELF)
+find-abs-prog: $(ELF) $(if $(filter boot,$(PROG)),$(LEFTOVER_OUT))
 	$(PYTHON) $(TOOLS_DIR)/find_abs.py $(VERSION) $(ELF)
+	$(if $(filter boot,$(PROG)),$(if $(LEFTOVER),$(PYTHON) $(TOOLS_DIR)/find_abs.py $(VERSION) $(BUILD_DIR)/leftover.elf))
 
 # how much of each program's text and data is C (docs/DECOMPILING.md)
 progress: exes
@@ -199,6 +206,7 @@ layout-check:
 # the originals (config/<prog>/<v>.yaml's sha1).
 exes:
 	$(call each,exe)
+	$(if $(LEFTOVER),@$(MAKE) --no-print-directory VERSION=$(VERSION) SHIFT=$(SHIFT) PROG=boot leftover)
 
 exe: $(EXE_OUT)
 
@@ -247,6 +255,27 @@ ifeq ($(SHIFT),0)
 	@echo "$$(grep '^sha1:' $(CONFIG) | cut -d' ' -f2)  $@" | sha1sum -c --quiet && echo "$@: OK"
 endif
 
+ifeq ($(PROG),boot)
+LEFTOVER_OBJ = $(OBJ_DIR)/leftover/2F1C.c.o
+leftover: $(LEFTOVER_OUT)
+
+$(LEFTOVER_OBJ): src/boot/2F1C.c $(OBJ_DIR)/src/boot/2F1C.c.o
+	@mkdir -p $(dir $@)
+	$(CPP) $(CPPFLAGS) -DLEFTOVER=1 $< | $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
+		| $(MASPSX) $(MASPSX_FLAGS) | $(AS) $(ASFLAGS) -o $@
+
+$(BUILD_DIR)/leftover.elf: $(O_FILES) $(LEFTOVER_OBJ) $(LINK_LD) $(UNDEF)
+	sed 's|$(OBJ_DIR)/src/boot/2F1C.c.o|$(LEFTOVER_OBJ)|' $(LINK_LD) > $(@:.elf=.ld)
+	$(LD) -EL $(addprefix -T ,$(UNDEF)) \
+		-T $(@:.elf=.ld) -Map $(@:.elf=.map) --no-check-sections --emit-relocs -o $@
+
+$(BUILD_DIR)/$(LEFTOVER): $(BUILD_DIR)/leftover.elf $(TOOLS_DIR)/psxexe.py $(CONFIG)
+	$(PYTHON) $(TOOLS_DIR)/psxexe.py $(VERSION) $< $@ --fit --area Europe
+ifeq ($(SHIFT),0)
+	@cd $(@D) && sha1sum -c --quiet $(CURDIR)/config/boot/leftover.$(VERSION).sha1 && echo "$@: OK"
+endif
+endif
+
 # The disc: the data track rebuilt from assets/disc/ with the built
 # executables in it, the audio tracks as they are, and a cue sheet naming
 # them; every track sha1-checked (build/<v>/n2o.<v>.cue is the image).
@@ -266,7 +295,7 @@ $(CHECKSUM): $(TOOLS_DIR)/checksum.py assets/disc/layout.yaml $(GAME_STAMP)
 	$(PYTHON) $(TOOLS_DIR)/checksum.py $(VERSION) $@ $(if $(GAME_STAMP),$(foreach f,$(SUMMED),$(f)=$(GAME_FILES)/$(f)))
 
 $(TRACK1): $(ALL_EXES) $(CHECKSUM) $(TOOLS_DIR)/disc.py $(TOOLS_DIR)/cdsector.py assets/disc/layout.yaml $(GAME_STAMP)
-	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(if $(GAME_STAMP),--files $(GAME_FILES)) CHECKSUM.BIN=$(CHECKSUM) $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p)))
+	$(PYTHON) $(TOOLS_DIR)/disc.py build $(VERSION) $@ $(if $(GAME_STAMP),--files $(GAME_FILES)) CHECKSUM.BIN=$(CHECKSUM) $(foreach p,$(PROGS),$(EXE_$(p)_$(VERSION))=$(call exe_out,$(p))) $(if $(LEFTOVER),$(LEFTOVER)=$(LEFTOVER_OUT))
 
 $(CUE): $(TRACK1) n2o.$(VERSION).sha1
 	$(PYTHON) $(TOOLS_DIR)/disc.py image $(VERSION) $(V_BUILD) $(if $(filter-out 0,$(SHIFT))$(filter 0,$(CHECK)),--no-check)
@@ -337,6 +366,65 @@ move-check: assets/disc/layout.yaml $(PSX_RUN)
 build/tools/lib%.so: $(TOOLS_DIR)/src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) -O2 -Wall -shared -fPIC -o $@.$$$$ $< && mv $@.$$$$ $@
+
+# the PC port (docs/PORT.md): no disc needed to build it, nor for most of its
+# tests.  PORT_FLAGS: more for CMake
+port:
+	cmake -S port -B build/port-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/port-$(VERSION)
+
+port-test: port
+	$(PYTHON) port/tools/no_js_check.py
+	ctest --test-dir build/port-$(VERSION) --output-on-failure
+
+# the port in the browser (docs/PORT.md, "In the browser"), with Emscripten's
+# emcc in the PATH and `npm ci` done once (its TypeScript): the page is
+# WEB_SITE/index.html with VERSION's module beside it (both versions' in turn
+# into one WEB_SITE outside build/, for a page that plays both).  web-test
+# also builds it for node, and checks both (port/tools/web_check.mts;
+# Chromium).  WEB_CHECK_FLAGS: more for it (--real DISC.cue, --only NAME)
+WEB_SITE ?= build/web-$(VERSION)/site
+WEB_MODULE = build/web-$(VERSION)/c20h25n3o-$(VERSION)
+WEB_DISCS  = build/web-discs-$(VERSION)
+web:
+	@command -v emcmake > /dev/null || { echo "no emscripten: source its emsdk_env.sh first (docs/PORT.md)"; exit 1; }
+	emcmake cmake -S port -B build/web-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_WASM_TARGET=web $(PORT_FLAGS)
+	cmake --build build/web-$(VERSION)
+	mkdir -p "$(WEB_SITE)"
+	cp $(WEB_MODULE).html "$(WEB_SITE)/index.html"
+	cp $(WEB_MODULE).js $(WEB_MODULE).wasm "$(WEB_SITE)/"
+
+web-test: web port
+	npm run typecheck
+	emcmake cmake -S port -B build/web-node-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) $(PORT_FLAGS)
+	cmake --build build/web-node-$(VERSION)
+	ctest --test-dir build/web-node-$(VERSION) --output-on-failure
+	$(PYTHON) port/tools/make_disc.py --version $(VERSION) $(WEB_DISCS)
+	$(PYTHON) port/tools/make_disc.py --version $(VERSION) --zip $(WEB_DISCS)
+	node port/tools/web_check.mts --version $(VERSION) --page "$(WEB_SITE)" \
+		--native build/port-$(VERSION)/c20h25n3o --discs $(WEB_DISCS) $(WEB_CHECK_FLAGS)
+
+# what the original feeds the GPU (in some ranges of frames) and the SPU,
+# recorded in the shift check's emulator for the port's test `replay`.  They
+# hold the game's data: never committed
+PORT_REC_attract_us   = 200-240,1000-1040,2650-2690,3000-3040,5000-5060
+PORT_REC_attract_eu   = 200-240,1000-1040,7000-7040,8700-8740,11000-11060
+PORT_REC_oneplayer_us = 900-960,2400-2460,3600-3660,4300-4400
+PORT_REC_oneplayer_eu = 900-960,2000-2060,2900-2960,3400-3500
+PORT_REC_twoplayer_us = 2000-2060,2600-2660,3200-3300
+PORT_REC_twoplayer_eu = 1700-1760,2200-2260,2700-2800
+PORT_REC_LAST_attract_us   = 5100
+PORT_REC_LAST_attract_eu   = 11100
+PORT_REC_LAST_oneplayer_us = 4950
+PORT_REC_LAST_oneplayer_eu = 3900
+PORT_REC_LAST_twoplayer_us = 3800
+PORT_REC_LAST_twoplayer_eu = 3300
+port-record: disc $(PSX_RUN)
+	@set -e; mkdir -p $(addprefix build/port-rec/$(VERSION)/,oneplayer twoplayer attract); $(foreach i,oneplayer twoplayer attract,\
+		PSX_RUN_GPULOG=build/port-rec/$(VERSION)/$(i).gpulog PSX_RUN_GPULOG_FRAMES=$(PORT_REC_$(i)_$(VERSION)) \
+		PSX_RUN_SPULOG=build/port-rec/$(VERSION)/$(i).spulog \
+		$(PSX_RUN) $(PSX_CORE) build/$(VERSION)/n2o.$(VERSION).cue build/port-rec/$(VERSION)/$(i) \
+			$(PORT_REC_LAST_$(i)_$(VERSION)) $(TOOLS_DIR)/inputs/$(i).$(VERSION).txt;)
 
 # what CI checks without a disc
 selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)

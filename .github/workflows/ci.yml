@@ -43,3 +43,61 @@ jobs:
       - name: Self-tests
         run: make selftest
 
+  # The port without a disc (docs/PORT.md): its tests that need one are
+  # skipped.  Nothing is kept or published.
+  port:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          echo '#clear APT::Architecture-Variants;' > "$RUNNER_TEMP/no-variants.conf"
+          apt="sudo apt-get -c $RUNNER_TEMP/no-variants.conf"
+          $apt update
+          $apt install -y build-essential clang cmake ninja-build pkg-config libsdl2-dev libepoxy-dev
+
+      - name: Build and test us and eu
+        run: |
+          for v in us eu; do
+            cmake -S port -B build/port-$v -G Ninja -DPORT_VERSION=$v -DCMAKE_C_COMPILER=${{ matrix.compiler }}
+            cmake --build build/port-$v
+            ctest --test-dir build/port-$v --output-on-failure
+          done
+
+  # The same as WebAssembly: node's build tested, the page's linked
+  web:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          echo '#clear APT::Architecture-Variants;' > "$RUNNER_TEMP/no-variants.conf"
+          apt="sudo apt-get -c $RUNNER_TEMP/no-variants.conf"
+          $apt update
+          $apt install -y clang cmake ninja-build
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 6.0.12
+          "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.12
+
+      - name: Check the TypeScript, and that there is no JavaScript
+        run: |
+          npm ci
+          npm run typecheck
+          python3 port/tools/no_js_check.py
+
+      - name: Build us and eu for node and the page, and test node's
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          for v in us eu; do
+            emcmake cmake -S port -B build/web-node-$v -G Ninja -DPORT_VERSION=$v
+            cmake --build build/web-node-$v
+            ctest --test-dir build/web-node-$v --output-on-failure
+            emcmake cmake -S port -B build/web-$v -G Ninja -DPORT_VERSION=$v -DPORT_WASM_TARGET=web
+            cmake --build build/web-$v
+          done

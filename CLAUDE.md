@@ -3,7 +3,7 @@
 A matching decompilation of N2O: Nitrous Oxide (Gremlin Interactive / Fox
 Interactive, PlayStation, 1998), aimed at a PC port, **C20H25N3O** (native
 and WebAssembly). The port's own names (executable, window, web page,
-docs/PORT.md once it exists) say C20H25N3O, introduced as a port of N2O;
+docs/PORT.md) say C20H25N3O, introduced as a port of N2O;
 the game, its discs and the decompilation keep N2O's name (and `n2o.*` in
 the build).
 
@@ -48,6 +48,9 @@ make VERSION=us move-check     # a disc with moved and grown files, played
 make layout-check              # the generated configs are what the tools write (both versions)
 make symbols                   # the libraries' names and objects regenerated (then extract again)
 make selftest                  # the disc-free checks CI runs
+make VERSION=us port port-test # the port (stand-ins for the programs so far) and its tests (docs/PORT.md)
+make VERSION=us port-record    # the original's GPU and SPU streams, for the port's test `replay`
+make VERSION=us web web-test   # the page (needs Emscripten 6.0.12 and npm ci)
 tools/disc.py ls us            # the data track's ISO 9660 tree
 PROG=new tools/layout.py --info us   # a program's memory map
 ```
@@ -115,6 +118,9 @@ outlive the session belongs in either.
 
 - docs/ROADMAP.md: the phases and the goals.
 - docs/LAYOUT.md: the discs, the programs, memory, the disassembly's fix-ups.
+- docs/DECOMPILING.md: the compiler, the loop for one object, data, types, pitfalls.
+- docs/STATE.md: the game's state, objects, frame, versions.
+- docs/PORT.md: the port: what is where, the three programs in one, tests.
 - docs/ASSETS.md: the disc's files, their formats and tools.
 - docs/LIBRARIES.md: Psy-Q's release and how the libraries are matched.
 - `../FutureTankSR` and `../MechaJudgeLA`: docs/LAYOUT.md (objects, the

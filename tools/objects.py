@@ -59,6 +59,16 @@ CUTS = {
                      "a cut in 80058718-8005AF88"),
     ),
 }[PROG]
+# Where the other version has data at the start of an object's section that us
+# doesn't have, which the mapping (map_objects) can't show:
+# {(version, object): {section: start}}.
+STARTS = {
+    "new": {
+        # eu's language menu (docs/LAYOUT.md, "Versions"): what these hold is
+        # only used from 1E54's functions
+        ("eu", "1E54"): {"data": 0x80034770, "rdata": 0x8004BB60, "bss": 0x8004C59C},
+    },
+}.get(PROG, {})
 # Objects of handwritten code, by their first function in us: why.
 HANDWRITTEN = {
     "boot": {0x80010880: "the unpacker: add, sub and addi for addu, subu and addiu, its table in .text, "
@@ -1093,6 +1103,8 @@ def map_objects(us, objs, other):
             if at in known or not all(t0 <= x < t1 for x in used[at]):
                 break
             m.starts["sbss"] = at
+    for m in out:
+        m.starts.update(STARTS.get((other.v, m.name), {}))
     return out
 
 
