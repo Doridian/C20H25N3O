@@ -193,14 +193,16 @@ def check(args, script, say):
             raise Different('the emulator ended with %d (%s)' % (r.returncode, work / 'emulator.txt'))
         done.touch()
     ram = Packed(work / 'ram', False)
-    logged = () if args.port_only else ('--gpulog', work / 'port.gpulog', '--spulog', work / 'port.spulog')
+    ours = {} if args.port_only else {x: Packed(work / ('port.' + x), True) for x in ('gpulog', 'spulog')}
+    logged = [x for name, log in ours.items() for x in ('--' + name, log.path)]
     changes = [x for e in events for x in ('--card-event', '%s,1,%s' % tuple(e.split(',')))]
     r = subprocess.run([str(x) for x in (port, '--headless', '--frames', frames + 2000, '--timing', work / 'trace', '--timing-skip',
                         args.build / 'skip.txt', '--state-layout', layout, '--state-check', ram.path, '--card1',
                         'none' if kind == 'none' else cards['port'], *changes, '--input', script, *logged,
                         *args.port_flag, args.disc)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=dict(os.environ, PORT_GPULOG_VRAM='0'))
-    ram.end()
+    for log in (ram, *ours.values()):
+        log.end()
     (work / 'port.txt').write_text(r.stderr)
     say('\n'.join(x for x in r.stderr.splitlines() if re.match(r'(timing|state-check):|frame \d+: ', x) or 'rror' in x))
     if r.returncode:
@@ -218,18 +220,20 @@ def check(args, script, say):
     ends = re.findall(r"timing: n2o ends in the port's frame (\d+), the emulator's (\d+)", r.stderr) + [('', str(frames))]
     for (ours, theirs), (_, last) in zip(starts, ends):  # each of n2o's runs
         until = ours, int(ours) + int(last) - int(theirs)
-        gpu = Packed(work / 'emulator.gpulog', False)
+        gpu, mine = Packed(work / 'emulator.gpulog', False), Packed(work / 'port.gpulog', False)
         q = subprocess.run([str(x) for x in (args.build / 'gpu_stream', gpu.path, '%s-%s' % (theirs, last),
-                                             work / 'port.gpulog', '%s-%d' % until)], capture_output=True, text=True)
+                                             mine.path, '%s-%d' % until)], capture_output=True, text=True)
         gpu.end()
+        mine.end()
         say('\n'.join('GPU: %s' % x for x in (q.stdout + q.stderr).splitlines()))
         if q.returncode:
             bad.append('what the GPU is fed')
-        spu = Packed(work / 'emulator.spulog', False)
+        spu, mine = Packed(work / 'emulator.spulog', False), Packed(work / 'port.spulog', False)
         q = subprocess.run([str(x) for x in (args.build / 'spu_check', '--from', '%s:%s' % (theirs, ours), '--frames',
-                                             '%s-%s' % (theirs, last), '--list', 5, spu.path, work / 'port.spulog')],
+                                             '%s-%s' % (theirs, last), '--list', 5, spu.path, mine.path)],
                            capture_output=True, text=True)
         spu.end()
+        mine.end()
         say('\n'.join('SPU: %s' % x for x in (q.stdout + q.stderr).splitlines()))
         if q.returncode:
             bad.append('what the SPU is fed')
@@ -245,6 +249,11 @@ def check(args, script, say):
     if bad:
         raise Different('different: ' + ', '.join(dict.fromkeys(bad)))
     say('the same state, drawn the same, the same sound')
+    if not args.keep:
+        for log in work.glob('*.zst'):
+            log.unlink()
+        (work / 'trace').unlink()
+        done.unlink()
 
 
 def main():

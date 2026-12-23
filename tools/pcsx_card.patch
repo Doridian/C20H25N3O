@@ -1,5 +1,57 @@
 --- a/libpcsxcore/psxbios.c
 +++ b/libpcsxcore/psxbios.c
+@@ -1598,24 +1598,37 @@
+ 	mips_return_c(1, 100);
+ }
+ 
++int srcheck_card_new(int port, int clear); // sio.c
++/* C20H25N3O (tools/get_psx_core.sh): the card in memory, not a file: the 15
++   directory frames free, the 20 of broken frames empty, the header */
++static void format_card(char *mcd, char *name, int port) {
++	int i, j;
++	for (i = 0; i < 36; i++) {
++		char *f = mcd + i * 128;
++		memset(f, 0, 128);
++		if (i == 0)
++			memcpy(f, "MC", 2);
++		else if (i < 16) {
++			f[0] = 0xa0;
++			f[8] = f[9] = 0xff;
++		} else
++			memset(f, 0xff, 4);
++		for (j = 0; j < 127; j++)
++			f[127] ^= f[j];
++	}
++	srcheck_card_new(port, 1);
++	SaveMcd(name, mcd, 0, 36 * 128);
++}
++
+ static void psxBios_format() { // 0x41
+ 	PSXBIOS_LOG("psxBios_%s %x(%s)\n", biosB0n[0x41], a0, Ra0);
+-	if (strcmp(Ra0, "bu00:") == 0 && Config.Mcd1[0] != '\0')
+-	{
+-		CreateMcd(Config.Mcd1);
+-		LoadMcd(1, Config.Mcd1);
+-		v0 = 1;
+-	}
+-	else if (strcmp(Ra0, "bu10:") == 0 && Config.Mcd2[0] != '\0')
+-	{
+-		CreateMcd(Config.Mcd2);
+-		LoadMcd(2, Config.Mcd2);
+-		v0 = 1;
+-	}
++	v0 = 1;
++	if (strcmp(Ra0, "bu00:") == 0 && !McdDisable[0])
++		format_card(Mcd1Data, Config.Mcd1, 0);
++	else if (strcmp(Ra0, "bu10:") == 0 && !McdDisable[1])
++		format_card(Mcd2Data, Config.Mcd2, 1);
+ 	else
+-	{
+ 		v0 = 0;
+-	}
+ 	pc0 = ra;
+ }
+ 
 @@ -2987,71 +2987,81 @@
  	mips_return_void_c(200);
  }

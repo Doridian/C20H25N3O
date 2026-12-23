@@ -280,16 +280,19 @@ def save_game(g, slot, yes=True):
 
 
 def load_game(g, slot):
-    """from the main menu, and back to it"""
+    """from the main menu, and back to it or on to the game's next level"""
     choose(g, LOAD, LOAD_GAME)
     card_at(g, 24, 27, 37)
     g.note('the card says %d' % g['D_80091258'])
     if g['D_80091338'] == 27:
         choose(g, slot)
+        g.step(40)
+        answer(g, True)
         card_at(g, 24, 37)
         g.note('the card says %d' % g['D_80091258'])
-    g.press('CROSS' if g['D_80091258'] == 1 else 'TRIANGLE', wait=8)
-    shown(g, MAIN)
+    loaded = g['D_80091258'] == 1
+    g.press('CROSS' if loaded else 'TRIANGLE', wait=8)
+    shown(g, NEXT_LEVEL if loaded else MAIN)
 
 
 def save_options(g, yes=True):
@@ -324,7 +327,11 @@ def load_options(g, yes=True):
 
 def quit_game(g):
     """SELECT and START held, then the title and the main menu again"""
-    g.step(200, ['SELECT', 'START'])
+    while hint_shown(g):
+        g.step(16, tap=['CROSS'], every=16)
+    g.step(8, ['SELECT'])
+    g.step(130, ['SELECT', 'START'])
+    g.step(4)
     title_to_menu(g)
 
 
@@ -379,7 +386,7 @@ def saves(g):
     fly(g, 200)
     quit_game(g)
     load_game(g, 3)
-    play(g, level=1)
+    next_level(g)
     fly(g, 200)
 
 
@@ -388,11 +395,11 @@ def loads(g):
     """The game saves made: loaded from each place in use, and played on."""
     to_menu(g)
     load_game(g, 3)
-    play(g, level=1)
+    next_level(g)
     fly(g, 400)
     quit_game(g)
     load_game(g, 0)
-    play(g)
+    next_level(g)
     fly(g, 200)
 
 
@@ -440,6 +447,33 @@ def card_unformatted(g):
     made and used."""
     to_menu(g)
     every_card_screen(g)
+
+
+@run(check=('card=options', 'card-event=2700,out', 'card-event=3100,in', 'card-event=3900,out', 'card-event=4300,in',
+            'card-event=5400,out'))
+def card_out(g):
+    """A card pulled out and put in again: before it is looked at, between the
+    question and the answer, and for good."""
+    to_menu(g)
+    choose(g, TO_OPTIONS, OPTIONS)
+    g.step(2800 - g.frame)
+    load_options(g)  # no card
+    g.step(3200 - g.frame)
+    choose(g, O_LOAD, LOAD_OPTIONS)
+    card_at(g, 32, 35)
+    g.note('the card says %d' % g['D_80091258'])
+    g.step(4000 - g.frame)  # pulled out at the question
+    if g['D_80091338'] == 35:
+        answer(g, True)
+        card_at(g, 32)
+        g.note('the card says %d' % g['D_80091258'])
+    g.press('TRIANGLE', wait=8)
+    shown(g, OPTIONS)
+    g.step(4400 - g.frame)
+    save_options(g)
+    g.step(5410 - g.frame)
+    choose(g, BACK, MAIN)
+    load_game(g, 0)
 
 
 def names(g, letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ.', player=0):
@@ -600,21 +634,22 @@ def options(g):
 
 
 def own_buttons(g):
-    """the layouts looked at, then one made of one's own (the sixth, R1), once
-    given up (L2) and once to its end"""
+    """the layouts looked at, then one made of one's own (the sixth, START), once
+    given up (SELECT) and once to its end"""
     choose(g, O_CONTROLS, CONTROLS)
     for _ in range(6):
         g.press('RIGHT', wait=80)
     g.press('LEFT', wait=80)
-    g.press('R1', wait=30)
-    g.press('CROSS', wait=30)
-    g.press('L2', wait=30)
-    g.press('R1', wait=30)
-    for b in ('CIRCLE', 'CROSS', 'SQUARE', 'TRIANGLE', 'L1', 'R1', 'L2', 'R2', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'START'):
+    g.press('START', wait=30)
+    g.press('UP', wait=30)
+    g.press('SELECT', wait=30)
+    g.press('START', wait=30)
+    # (in the order they are asked for: left and right as they are, SQUARE and CIRCLE changed over, L1 and R1 too)
+    for b in ('LEFT', 'RIGHT', 'SQUARE', 'CIRCLE', 'TRIANGLE', 'L1', 'UP', 'L2', 'DOWN', 'R1', 'R2'):
         g.press(b, wait=30)
     g.step(40)
     if g['D_80090C1C[0].unkC']:
-        g.press('R1', wait=30)
+        g.fail('a button is still asked for')
     g.press('TRIANGLE', wait=30)
     shown(g, OPTIONS)
 
@@ -728,7 +763,7 @@ def ending(g):
     g.note('the ending')
     g.until(g.running, 30000)
     g.note('the game again')
-    g.step(400)
+    g.until(lambda: NAME in (g['D_80090624.shown'], g['D_80090624.next']) or g['state.demo'], 3000)
     if g['D_80090624.shown'] == NAME or g['D_80090624.next'] == NAME:
         names(g, 'END')
         shown(g, END_SCORES)

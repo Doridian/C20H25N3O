@@ -10,8 +10,13 @@
 #include "psyq/libc.h"
 #include "port.h"
 
-/* the seed before the first srand (this value is not checked against a
-   BIOS; N2O doesn't call srand) */
+/* The seed before the first srand(), which N2O never calls.  The kernel keeps
+   it at 0x9010 and doesn't set it: at the start it clears its variables from
+   0x7460 to 0x891F only (psx-spx, C(09h) SysInitKernelVariables), so a console
+   has there what was in that word before.  0x24040001, an instruction
+   (li a0,1), is what PCSX-ReARMed's own BIOS puts there, whose memory is laid
+   out as SCPH-1001's (psxbios.c, psxBiosInit).  Not measured on a console, and
+   another BIOS may well leave another word. */
 static u32 bios_seed = 0x24040001;
 
 s32 rand(void) {

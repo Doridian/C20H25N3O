@@ -1,0 +1,83 @@
+# No memory card: a game and the options looked for, the options saved.
+#
+# Written by port/tools/pilot.py card_none.
+#
+# check: frames=3960
+# check: card=none
+1 -
+300 - every 60 START
+1560 -
+2328 CROSS
+2332 -
+2452 DOWN
+2456 -
+2533 CROSS
+2537 -
+# 2613: the card says 6
+2613 TRIANGLE
+2617 -
+2670 DOWN
+2674 -
+2696 DOWN
+2700 -
+2725 CROSS
+2729 -
+2782 DOWN
+2786 -
+2808 DOWN
+2812 -
+2838 CROSS
+2842 -
+# 2918: the card says 6
+2918 TRIANGLE
+2922 -
+2975 DOWN
+2979 -
+3000 DOWN
+3004 -
+3026 DOWN
+3030 -
+3051 DOWN
+3055 -
+3077 DOWN
+3081 -
+3103 DOWN
+3107 -
+3128 DOWN
+3132 -
+3158 CROSS
+3162 -
+# 3239: the card says 6
+3239 TRIANGLE
+3243 -
+3300 CROSS
+3304 -
+# 3380: the card says 6
+3380 TRIANGLE
+3384 -
+3437 DOWN
+3441 -
+3466 CROSS
+3470 -
+# 3547: the card says 6
+3547 TRIANGLE
+3551 -
+3608 CROSS
+3612 -
+# 3688: the card says 6
+3688 TRIANGLE
+3692 -
+3745 DOWN
+3749 -
+3771 DOWN
+3775 -
+3797 DOWN
+3801 -
+3822 DOWN
+3826 -
+3848 DOWN
+3852 -
+3873 DOWN
+3877 -
+3903 CROSS
+3907 -

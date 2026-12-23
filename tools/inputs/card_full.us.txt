@@ -1,0 +1,90 @@
+# A card without a free block: the same.
+#
+# Written by port/tools/pilot.py card_full.
+#
+# check: frames=4491
+# check: card=full
+1 -
+300 - every 60 START
+1560 -
+2235 CROSS
+2239 -
+2359 DOWN
+2363 -
+2440 CROSS
+2444 -
+# 2593: the card says 10
+2593 TRIANGLE
+2597 -
+2650 DOWN
+2654 -
+2676 DOWN
+2680 -
+2705 CROSS
+2709 -
+2762 DOWN
+2766 -
+2788 DOWN
+2792 -
+2818 CROSS
+2822 -
+# 2971: the card says 10
+2971 TRIANGLE
+2975 -
+3028 DOWN
+3032 -
+3053 DOWN
+3057 -
+3079 DOWN
+3083 -
+3104 DOWN
+3108 -
+3130 DOWN
+3134 -
+3156 DOWN
+3160 -
+3181 DOWN
+3185 -
+3211 CROSS
+3215 -
+# 3363: the card says 10
+3363 LEFT
+3367 -
+3407 CROSS
+3411 -
+3468 CROSS
+3472 -
+# 3621: the card says 10
+3621 RIGHT
+3625 -
+3665 CROSS
+3669 -
+# 3766: the card says 7
+3766 TRIANGLE
+3770 -
+3823 DOWN
+3827 -
+3852 CROSS
+3856 -
+# 4005: the card says 10
+4005 TRIANGLE
+4009 -
+4066 CROSS
+4070 -
+# 4219: the card says 10
+4219 TRIANGLE
+4223 -
+4276 DOWN
+4280 -
+4302 DOWN
+4306 -
+4328 DOWN
+4332 -
+4353 DOWN
+4357 -
+4379 DOWN
+4383 -
+4404 DOWN
+4408 -
+4434 CROSS
+4438 -

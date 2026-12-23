@@ -1,0 +1,97 @@
+# A card with one free block: the options' file made and used.
+#
+# Written by port/tools/pilot.py card_nearly.
+#
+# check: frames=4742
+# check: card=nearly
+1 -
+300 - every 60 START
+1560 -
+2235 CROSS
+2239 -
+2359 DOWN
+2363 -
+2440 CROSS
+2444 -
+# 2593: the card says 10
+2593 TRIANGLE
+2597 -
+2650 DOWN
+2654 -
+2676 DOWN
+2680 -
+2705 CROSS
+2709 -
+2762 DOWN
+2766 -
+2788 DOWN
+2792 -
+2818 CROSS
+2822 -
+# 2971: the card says 10
+2971 TRIANGLE
+2975 -
+3028 DOWN
+3032 -
+3053 DOWN
+3057 -
+3079 DOWN
+3083 -
+3104 DOWN
+3108 -
+3130 DOWN
+3134 -
+3156 DOWN
+3160 -
+3181 DOWN
+3185 -
+3211 CROSS
+3215 -
+# 3363: the card says 10
+3363 LEFT
+3367 -
+3407 CROSS
+3411 -
+3468 CROSS
+3472 -
+# 3621: the card says 10
+3621 RIGHT
+3625 -
+3665 CROSS
+3669 -
+# 3829: the card says 1
+3829 CROSS
+3833 -
+3886 DOWN
+3890 -
+3915 CROSS
+3919 -
+# 4067: the card says 1
+4067 LEFT
+4071 -
+4111 CROSS
+4115 -
+4172 CROSS
+4176 -
+# 4325: the card says 1
+4325 RIGHT
+4329 -
+4369 CROSS
+4373 -
+# 4470: the card says 1
+4470 CROSS
+4474 -
+4527 DOWN
+4531 -
+4553 DOWN
+4557 -
+4579 DOWN
+4583 -
+4604 DOWN
+4608 -
+4630 DOWN
+4634 -
+4655 DOWN
+4659 -
+4685 CROSS
+4689 -
