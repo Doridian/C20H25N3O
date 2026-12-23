@@ -19,11 +19,12 @@ extern BitmapText D_8007FC60[32]; /* the words shown, used in turn */
 
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind);
 u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player);
+u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_8004F0F8(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_8004F220(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_8004F960(u32 *ot, u32 *prim, Object *object);
 u32 *func_8004FB68(u32 *ot, u32 *prim, Object *object, s32 depth);
-u32 *func_80050180(u32 *ot, u32 *prim, s32 time, u32 rays, s32 a4, u8 *sizes);
+u32 *func_80050180(u32 *ot, u32 *prim, s32 time, s32 rings, s32 gray, u8 *sizes);
 u32 *func_800504CC(u32 *ot, u32 *prim, Object *object);
 u32 *func_800508B8(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_80050AA8(u32 *ot, u32 *prim, Object *object, s32 depth);

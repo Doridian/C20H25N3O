@@ -1,12 +1,14 @@
 #include "common.h"
 #include "game/display.h"
 #include "game/object.h"
+#include "game/timing.h"
 #include "game/tunnel.h"
 #include "n2o/2D274.h"
 #include "n2o/34690.h"
 #include "psyq/gte.h"
 
 extern u8 D_8008454C[2][14][32];  /* a font of 8x14 pixels a glyph: two rows of 32 */
+extern Object D_8007ED1C[4][16]; /* objects that follow a shot, 16 for each (146A4) */
 
 /* where the trails of func_8004EB48 start, for each ship: a count, then x, y
    and z of each */
@@ -257,7 +259,136 @@ u32 *func_8004EB48(u32 *ot, u32 *prim, Object *object, Player *player) {
     return (u32 *) p;
 }
 
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004EE10);
+/* a shot's trail: a strip of quads through where the objects that follow it
+   are on the screen, each darker than the one before */
+u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
+    PrimFT4 *p = (PrimFT4 *) prim;
+    s32 index;
+    s32 time;
+    s32 xy;
+    s32 kind; /* then an x, and an entry of the ordering table */
+    s32 uv;
+    s32 angle;
+    s32 scale;
+    s32 across;
+    s32 along;
+    s32 i;
+    s32 near; /* and a y */
+    s32 dark;
+    u32 color;
+    u32 firstColor;
+    Object *trail;
+    Object *next;
+    u32 *entry;
+
+    index = object->unkA;
+    time = object->unk8;
+    xy = *(s32 *) &object->screenX;
+    kind = object->unk5;
+    index = (u32) index >> 8;
+    trail = D_8007ED1C[(kind & 6) >> 1];
+    uv = 0x3DAF - (((u32) time >> 1) & 0xF);
+    angle = time << 6;
+
+    near = depth;
+    if ((u32) near < 0xC8) {
+        /* fake: for the registers; both arms are the same, across isn't set yet */
+        if (across || kind) {
+            near = 0xC8;
+        } else {
+            near = 0xC8;
+        }
+    }
+    scale = 0x138800 / (u32) near;
+    across = D_80085D9C[angle & 0xFFF];
+    along = across >> 16;
+    across <<= 16;
+    across >>= 16;
+    across *= scale;
+    along *= scale;
+    color = 0x2E404040;
+    across >>= 18;
+    along >>= 18;
+    if (kind & 8) {
+        dark = kind & 0xF0;
+        dark = (u32) dark >> 2;
+        dark = dark | (dark << 8) | (dark << 16);
+        color -= dark;
+        if (color & 0x800000) {
+            return (u32 *) p;
+        }
+        firstColor = color;
+    } else {
+        firstColor = 0x2E407080;
+    }
+    i = 0;
+    while (1) {
+        if (i >= 16) {
+            break;
+        }
+        time -= BY_VERSION(6, 5);
+        index &= 0xF;
+        next = &trail[index];
+        depth = next->unkA;
+        index--;
+        if (time <= 0) {
+            break;
+        }
+        if (depth == 0) {
+            break;
+        }
+        if ((u32) depth < 0x3700) {
+            near = depth;
+            if ((u32) near < 0x320) {
+                /* fake: the same */
+                if (across || along) {
+                    near = 0x320;
+                } else {
+                    near = 0x320;
+                }
+            }
+            scale = 0x138800 / (u32) near;
+            kind = xy & 0xFFFF;
+            near = xy >> 16;
+            p->xy0 = ((near - along) << 16) | ((kind - across) & 0xFFFF);
+            p->xy1 = ((near + along) << 16) | ((kind + across) & 0xFFFF);
+            across = D_80085D9C[angle & 0xFFF];
+            along = across >> 16;
+            across <<= 16;
+            across >>= 16;
+            across *= scale;
+            along *= scale;
+            depth = (u32) depth >> 5;
+            p->clut = uv + 0x4FE30000;
+            p->page = uv + 0x380600;
+            p->uv2 = uv + 0xF;
+            p->uv3 = uv + 0x60F;
+            xy = *(s32 *) &next->screenX;
+            across >>= 18;
+            along >>= 18;
+            kind = xy & 0xFFFF;
+            near = xy >> 16;
+            p->xy2 = ((near - along) << 16) | ((kind - across) & 0xFFFF);
+            p->xy3 = ((near + along) << 16) | ((kind + across) & 0xFFFF);
+            entry = &ot[depth];
+            kind = *entry;
+            angle += 0x320;
+            if (i == 0) {
+                p->color = firstColor;
+            } else {
+                p->color = color;
+            }
+            SET_TAG(p, kind, 9);
+            *entry = PRIM_ADDR(p++);
+            color += 0xFFF9F9FA;
+            if (color & 0x800000) {
+                break;
+            }
+        }
+        i++;
+    }
+    return (u32 *) p;
+}
 
 /* a mark on the floor that gets longer, up to 800 */
 u32 *func_8004F0F8(u32 *ot, u32 *prim, Object *object, s32 depth) {
