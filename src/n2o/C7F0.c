@@ -3256,6 +3256,7 @@ void func_80031BF8(Object *object, GameState *state, s32 shift) {
                 new->angle = newAngle;
             }
         }
+        object->unkA = frames | (trail << 8);
     } else {
         if ((u32) frames >= BY_VERSION(6, 5)) {
             unk5 += 0x10;
@@ -3265,10 +3266,8 @@ void func_80031BF8(Object *object, GameState *state, s32 shift) {
             }
             object->unk5 = unk5;
         }
-    }
-    do {
         object->unkA = frames | (trail << 8);
-    } while (0); /* fake: keeps the load of speed behind the store */
+    }
     position += speed;
     turn = state->tunnelLength;
     if (shift != 0) {

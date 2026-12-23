@@ -1572,8 +1572,6 @@ u32 *func_80070D7C(GameState *state, u32 *prims, DisplayBuffer *display) {
                 xy += 8;
             }
         } while (c != 0);
-        width = 0;
-        goto again;
     }
 end:
     prims[0] = tag | 0x1000000;

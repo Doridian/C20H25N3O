@@ -1796,19 +1796,18 @@ placed:
                     case KIND(0x5F): {
                         u32 time = object->unkA;
                         s32 size;
-                        s32 length;
+                        s32 n; /* the model, then how much smaller it is */
 
                         p = EFFECT(func_8004F960, object);
-                        /* fake: the model's number in `length`, for the register of both */
-                        length = 0x4A;
+                        n = 0x4A;
                         if (time > 90) {
-                            length = 0x61;
+                            n = 0x61;
                         }
-                        p = func_80045214(ot, models, p, length);
+                        p = func_80045214(ot, models, p, n);
                         p = EFFECT(func_8004F0F8, object, v.vx);
                         time += time >> 1;
-                        length = time << 2;
-                        size = 0x1000 - length;
+                        n = time << 2;
+                        size = 0x1000 - n;
                         if (size >= 0) {
                             func_80059CCC(matrix, size, size, (time << 6) + 0x1000);
                             gte_SetRotMatrix(matrix);
