@@ -1646,8 +1646,6 @@ void func_800618BC(GameState *state) {
     D_80090CEC = state->frames;
 }
 
-#ifdef NON_MATCHING
-/* 117 differing words (us 117, eu 117): the original keeps constants in the loop and sets the colour before the tag */
 u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
     s32 x = 0x5C;
     s32 y = BY_VERSION(0x2C0000, 0x340000);
@@ -1661,10 +1659,12 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
     u32 count = time >> 4;
     s32 next = count - 2;
     s32 light = 16 - phase;
+    u32 blue = light << 19;
 
     for (;; i++) {
         s32 xy;
         s32 corner;
+        s32 up;
         u32 half;
         u32 color;
         char *text;
@@ -1674,11 +1674,12 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
             break;
         }
         xy = x | y;
+        half = size;
         text = *lines++;
-        half = (u32) size >> 1;
-        corner = (half - 6) << 16;
-        corner -= 4;
-        corner = half + corner;
+        half >>= 1;
+        up = (half - 6) << 16;
+        up -= 4;
+        corner = half + up;
         do {
             s32 n;
 
@@ -1695,16 +1696,27 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
                 xy = (x + 0x78) | y;
             } else {
                 if (count < 2) {
+                    u32 uv0;
+                    u32 uv1;
+                    u32 mask;
+
+                    /* in two steps, so that they stay in the loop */
                     xy -= corner;
-                    prim[0] = last | 0x09000000;
-                    last = PRIM_ADDR(prim);
                     color = light << 3;
-                    color = color | (light << 11) | (light << 19);
+                    color = color | (light << 11) | blue;
+                    uv0 = 0x7BE0;
+                    uv1 = 0x7BFF;
+                    uv0 |= 0x6B330000;
+                    uv1 |= 0x5C0000;
+                    mask = 0xFF0000;
+                    prim[0] = last | 0x09000000;
+                    mask |= 0xFFFF;
+                    last = (u32) prim & mask;
                     prim[1] = color | 0x2E000000;
                     prim[2] = xy;
-                    prim[3] = 0x6B337BE0;
+                    prim[3] = uv0;
                     prim[4] = xy + size;
-                    prim[5] = 0x5C7BFF;
+                    prim[5] = uv1;
                     prim[6] = xy + (size << 16);
                     prim[7] = 0x9AE0;
                     prim[8] = xy + (size << 16) + size;
@@ -1717,10 +1729,12 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
 
                     prim[0] = last | 0x04000000;
                     last = PRIM_ADDR(prim);
+                    { u32 at = xy;
+
                     prim[1] = code;
-                    prim[2] = xy;
-                    xy += w;
+                    prim[2] = at;
                     prim += 5;
+                    xy += w; }
                 }
             }
         } while (c != 0);
@@ -1737,9 +1751,6 @@ u32 *func_800619B8(u32 *prim, u32 *entry, GameState *state) {
     *entry = last;
     return prim + 2;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_800619B8);
-#endif
 
 u32 *func_80061C50(UnkStruct_80061C50 *arcs, s32 count, u32 *entry, u32 *prim, s32 angle, s32 x, s32 y) {
     u32 uv = 0x2C2C;
