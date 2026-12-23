@@ -20,6 +20,11 @@ char *D_boot_8001B20C[2] = { (char *) D_boot_8001CAB8, (char *) D_boot_8001CAC4 
 u32 _ramsize = PROGRAM_MEM - 8;
 u32 *D_boot_8001B218 = (u32 *) PROGRAM_MEM;
 u32 _stacksize = 0x300;
+#if VERSION_EU
+/* the lines above and below the picture */
+RECT D_boot_8001B300_eu = { 0, 256, 320, 8 };
+RECT D_boot_8001B308_eu = { 0, 504, 320, 8 };
+#endif
 s32 D_boot_8001B220[3] = { 0 };
 s16 D_boot_8001B22C[0x72] = { 0 };
 CdlLOC D_boot_8001B310 = { 0 }; /* where the next program's file is */
@@ -118,7 +123,11 @@ void func_boot_8001322C(DRAWENV *draw, DISPENV *disp, s32 w, s32 h, s32 y, s32 s
     SetDefDrawEnv(draw, 0, y, w, h);
     SetDefDispEnv(disp, 0, y, w, h);
     disp->screen.x = screenX;
+#if VERSION_EU
+    disp->screen.y = screenY + 16; /* PAL's picture starts lower */
+#else
     disp->screen.y = screenY;
+#endif
     disp->screen.w = 256;
     disp->screen.h = h;
     draw->clip.y = 0;
@@ -130,17 +139,26 @@ void func_boot_8001322C(DRAWENV *draw, DISPENV *disp, s32 w, s32 h, s32 y, s32 s
     draw->tpage = 0;
 }
 
-/* Unpacks a picture and shows it.  The packets are written as the GPU's
-   words; only the last one, a black rectangle, is drawn. */
-void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 unused, u32 *tim, s32 mode, s32 page8) {
+/* Unpacks a picture and shows it, at line y in eu: there it opens from its
+   middle.  The packets are written as the GPU's words: a texture page and a
+   sprite for each half, then a black rectangle, the only one us draws. */
+void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 y, u32 *tim, s32 mode, s32 page8) {
     DRAWENV draw;
     DISPENV disp;
+#if VERSION_EU
+    RECT rect = { 0, 264, w, h };
+#else
     RECT rect = { 0, 256, w, h };
+#endif
     RECT clut = { 0, 0, 0, 0 };
     RECT area;
     u32 prims[16];
     u32 color, base, next;
     s32 pageLeft = 0x8A, pageRight = 0x8C;
+#if VERSION_EU
+    s32 pictureY;
+    u32 i, top;
+#endif
 
     if (page8 == 0) {
         pageLeft = 0xA;
@@ -152,11 +170,19 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 unused, u32 *tim, s32 mod
     area.y = 256;
     area.w = w;
     area.h = h;
+#if VERSION_EU
+    pictureY = y;
+    ClearImage(&D_boot_8001B300_eu, 0, 0, 0);
+    DrawSync(0);
+    ClearImage(&D_boot_8001B308_eu, 0, 0, 0);
+    DrawSync(0);
+    func_boot_8001322C(&draw, &disp, 320, 240, 256, 0, 10);
+#else
     func_boot_8001322C(&draw, &disp, 320, 240, 256, 0, 0);
+#endif
     PutDrawEnv(&draw);
     color = mode == 2 ? 0 : 0x808080;
     base = (u32) prims & 0xFFFFFF;
-    /* a texture page, then a sprite, for each half */
     next = base + 2 * 4;
     prims[0] = next | 0x01000000;
     prims[1] = pageLeft | 0xE1000000;
@@ -170,6 +196,33 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 unused, u32 *tim, s32 mod
     prims[10] = color | 0x64000000;
     SetDispMask(0);
     PutDrawEnv(&draw);
+#if VERSION_EU
+    for (i = 0; i < 240; i += 4) {
+        if (i == 0) {
+            prims[11] = 0x03000000;
+            prims[12] = 0x60000000;
+            prims[13] = 0;
+            prims[14] = 0x01000182; /* 386 by 256 */
+            DrawPrim(&prims[11]);
+        }
+        top = (240 - i) / 2;
+        prims[12] = prims[5] = (top << 8) | 0x7FF00000;
+        prims[4] = (pictureY + top) << 16;
+        prims[6] = (i << 16) | 256;
+        prims[13] = (i << 16) | 64;
+        prims[11] = ((pictureY + top) << 16) + 256;
+        VSync(0);
+        DrawPrim(&prims[0]);
+        DrawPrim(&prims[2]);
+        DrawPrim(&prims[7]);
+        DrawPrim(&prims[9]);
+        DrawSync(0);
+        PutDispEnv(&disp);
+        PutDrawEnv(&draw);
+        draw.isbg = 0;
+        SetDispMask(1);
+    }
+#else
     prims[11] = 0x03000000;
     prims[12] = 0x60000000;
     prims[13] = 0;
@@ -179,12 +232,16 @@ void func_boot_800132F8(u32 *packed, s32 w, s32 h, s32 unused, u32 *tim, s32 mod
     PutDrawEnv(&draw);
     draw.isbg = 0;
     SetDispMask(1);
+#endif
     DrawSync(0);
 }
 
 /* reads the next program's header, then starts to read the program */
 s32 func_boot_800134FC(void) {
     CdlFILE file;
+#if VERSION_EU
+    CdlLOC loc;
+#endif
 
     if (CdControl(CdlSetloc, (u8 *) &D_boot_8001B310, 0) == 0) {
         return 0;
@@ -195,8 +252,13 @@ s32 func_boot_800134FC(void) {
     while (CdReadSync(1, 0) > 0) {
     }
     D_boot_8001B33C = *(struct XF_HDR *) D_boot_8001B218;
+#if VERSION_EU
+    CdIntToPos(CdPosToInt(&D_boot_8001B310) + 1, &loc);
+    if (CdControl(CdlSetloc, (u8 *) &loc, 0) == 0) {
+#else
     CdIntToPos(CdPosToInt(&D_boot_8001B310) + 1, &D_boot_8001B310);
     if (CdControl(CdlSetloc, (u8 *) &D_boot_8001B310, 0) == 0) {
+#endif
         return 0;
     }
     return CdRead((D_boot_8001B33C.exec.t_size + 2047) / 2048, (u32 *) D_boot_8001B33C.exec.t_addr, CdlModeSpeed);
@@ -240,7 +302,11 @@ int main(void) {
     VSync(0);
     ResetGraph(3);
     SetDispMask(0);
-    SetVideoMode(0);
+#if VERSION_EU
+    SetVideoMode(MODE_PAL);
+#else
+    SetVideoMode(MODE_NTSC);
+#endif
     SetGraphDebug(0);
     VSync(0);
     func_boot_800132F8(D_boot_80010B6C, 320, 240, 0, D_boot_8001B218, 0, 0);
