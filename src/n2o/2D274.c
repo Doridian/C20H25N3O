@@ -19,7 +19,7 @@
 #define PICTURE_FAR 0x3700
 #endif
 
-extern u8 D_8008454C[2][14][32];  /* a font of 8x14 pixels a glyph: two rows of 32 */
+extern u8 D_8008454C[2][15][32];  /* a font of 8x14 pixels a glyph: two rows of 32, a line between them */
 extern Object D_8007ED1C[4][16]; /* objects that follow a shot, 16 for each (146A4) */
 
 /* each character's glyph in D_8008454C, from 1; 0 has none */
@@ -2380,7 +2380,7 @@ u32 func_80051034(u8 *text, u8 *out) {
                 src = D_8008454C[0][0];
                 src += glyph;
                 if (glyph & 0x20) {
-                    src += sizeof(D_8008454C[0]);
+                    src += 14 * sizeof(D_8008454C[0][0]); /* (and a line more by the glyph's own 32) */
                 }
                 i = 0;
                 do {
