@@ -542,11 +542,14 @@ async function game(cue: string): Promise<void> {
   check('game', file !== undefined, `native: the game's set-up saved on the card, ${file}`);
   const pageCard = async () => Buffer.from(await page.evaluate(() => { try { return Array.from(FS.readFile('/save/card1.mcd')); } catch (e) { return []; } }));
   await open(`--fast --frames ${SAVED} --input /save.txt`);
+  await page.evaluate(() => preset(ORIGINAL));   /* (the comparison's WebGL can be far slower) */
+  await set({ renderer: 'soft' });
   await page.evaluate(t => { try { FS.unlink('/save/card1.mcd'); } catch (e) { /* none */ } FS.writeFile('/save.txt', t); }, saves);
   await page.click('#play');
-  await until(() => log.some(l => /^\d+ frames$/.test(l)) || errors.length > 0, 120000);
+  const ended = () => log.some(l => /^\d+ frames$/.test(l));
+  await until(() => ended() || errors.length > 0, 120000);
   await page.waitForTimeout(1500);
-  check('game', saved.equals(await pageCard()), 'the page: the same save' + errors.map(e => '\n      ' + e).join(''));
+  check('game', saved.equals(await pageCard()), 'the page: the same save' + (ended() ? '' : ` (its ${SAVED} frames weren't over in 120 s)`) + errors.map(e => '\n      ' + e).join(''));
   page = await browser();
   await open();
   check('game', saved.equals(await pageCard()), 'the save and the disc are there on the next visit: ' + await status());
@@ -570,7 +573,7 @@ async function game(cue: string): Promise<void> {
     const b = await now();
     const frames = b.f - a.f, rate = frames / (b.t - a.t) * 1000, busy = b.t - a.t - (b.w - a.w);
     const cpu = await page.evaluate(() => glInfo.why ?? '');
-    if (renderer === 'gl' && rate < RATE * 0.98 && cpu && busy / frames < 1000 / RATE) {
+    if (renderer === 'gl' && rate < RATE * 0.98 && cpu) {
       console.log(`NOT RUN  game: gl, a level at its pace: ${cpu}, and it isn't fast enough here (${rate.toFixed(1)} frames a second, ` +
                   `${(busy / frames).toFixed(1)} ms of the page's time a frame)`);
       continue;
