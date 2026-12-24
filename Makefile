@@ -70,7 +70,7 @@ CPPFLAGS     = -I include $(VERSION_DEFINE)
 CC1          = $(TOOLS_DIR)/gcc/$(GCC)/cc1
 CFLAGS       = -quiet -G$(G_$(PROG)) $(CHAR_$(PROG))
 OPT_FLAGS    = -O2
-MASPSX       = $(PYTHON) $(TOOLS_DIR)/maspsx/maspsx.py
+MASPSX       = $(PYTHON) $(TOOLS_DIR)/maspsx.py
 MASPSX_FLAGS = --aspsx-version=$(ASPSX) -G$(G_$(PROG)) --use-comm-section --macro-inc
 
 # The PlayStation's R3000A: MIPS I, little-endian, no $gp-relative data
@@ -221,7 +221,7 @@ $(OBJ_DIR)/%.s.o: %.s
 # are INCLUDE_ASM'd from asm/<prog>/nonmatchings/; as --MD lists them, cpp
 # -MMD the headers.  GCC puts read-only data in .rdata, which maspsx calls
 # .rodata, as splat's linker script does.
-$(OBJ_DIR)/src/%.c.o: src/%.c $(TOOLS_DIR)/cc_flags.mk
+$(OBJ_DIR)/src/%.c.o: src/%.c $(TOOLS_DIR)/cc_flags.mk $(TOOLS_DIR)/maspsx.py
 	@mkdir -p $(dir $@)
 	$(CPP) $(CPPFLAGS) -MMD -MP -MT $@ -MF $(@:.o=.d) $< \
 		| $(CC1) $(CFLAGS) $(OPT_FLAGS) -o - \
