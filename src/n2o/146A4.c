@@ -368,8 +368,53 @@ void func_800355AC(GameState *state, Object *object, u16 player) {
     hit->angle = angle;
 }
 
-#ifdef NON_MATCHING
-/* 16 differing words (us 16, eu 16): start in a1 and what is added in v1 */
+/* The bodies of func_800355F0's two loops, with its variables. */
+#define SCALE_LIGHT() \
+    do { \
+        r = from->r; \
+        r *= level; \
+        green = from->g; \
+        green *= level; \
+        blue = from->b; \
+        blue *= level; \
+        to->r = r >> 5; \
+        to->g = green >> 5; \
+        to->b = blue >> 5; \
+        from++; \
+        i++; \
+        to++; \
+    } while (0)
+
+#define ADD_LIGHT() \
+    do { \
+        k &= 0xF; \
+        color = &colors[k]; \
+        red = face->color.c.r; \
+        add = color->r; \
+        green = face->color.c.g; \
+        red += add; \
+        add = color->g; \
+        blue = face->color.c.b; \
+        green += add; \
+        add = color->b; \
+        if (red > 0xFF) { \
+            red = 0xFF; \
+        } \
+        blue += add; \
+        if ((u16) green > 0xFF) { \
+            green = 0xFF; \
+        } \
+        face->color.c.r = red; \
+        if ((u16) blue > 0xFF) { \
+            blue = 0xFF; \
+        } \
+        k++; \
+        face->color.c.g = green; \
+        face->color.c.b = blue; \
+        face++; \
+    } while (0)
+
+/* a light that turns round the rings shown, while its timer runs */
 void func_800355F0(GameState *state, u16 *timer) {
     CVECTOR colors[16];
     CVECTOR *from;
@@ -378,16 +423,16 @@ void func_800355F0(GameState *state, u16 *timer) {
     Face *row;
     Face *face;
     u32 i, j;
-    s32 k, time, add;
+    s32 k; /* first the time */
+    s32 add;
     s32 level, r;
-    u16 red;
+    u16 red; /* first the light's level */
     s32 green;
     s32 blue;
-    s32 start;
 
-    time = *timer;
-    *timer = time - 1;
-    red = time;
+    k = *timer;
+    *timer = k - 1;
+    red = k;
     row = state->shownFaces[1];
     if (red > 0x20) {
         red = 0x20;
@@ -397,64 +442,27 @@ void func_800355F0(GameState *state, u16 *timer) {
     to = colors;
     from = D_8008F1A0;
 fill:
-    r = from->r;
-    r *= level;
-    green = from->g;
-    green *= level;
-    blue = from->b;
-    blue *= level;
-    from++;
-    i++;
-    to->r = r >> 5;
-    to->g = green >> 5;
-    to->b = blue >> 5;
-    to++;
+    SCALE_LIGHT();
     if (i < 16) {
         goto fill;
     }
-    start = (u16) time;
+    timer = (u16 *) (uintptr_t) (u16) k; /* the parameter from here on: each row's first colour */
     i = 0;
     do {
-        face = row;
-        k = start;
+        k = (uintptr_t) timer;
         j = 0;
+        face = row;
     faces:
-        k &= 0xF;
-        color = &colors[k];
-        add = color->r;
-        red = face->color.c.r + add;
-        green = face->color.c.g;
-        add = color->g;
-        green += add;
-        blue = face->color.c.b;
-        add = color->b;
-        if (red > 0xFF) {
-            red = 0xFF;
-        }
-        blue += add;
-        if ((u16) green > 0xFF) {
-            green = 0xFF;
-        }
-        face->color.c.r = red;
-        if ((u16) blue > 0xFF) {
-            blue = 0xFF;
-        }
-        k++;
-        face->color.c.g = green;
-        face->color.c.b = blue;
-        face++;
+        ADD_LIGHT();
         j++;
         if (j < 16) {
             goto faces;
         }
         row += RING_POINTS;
         i++;
-        start++;
+        timer = (u16 *) ((uintptr_t) timer + 1);
     } while (i < 24);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/146A4", func_800355F0);
-#endif
 
 void func_8003573C(GameState *state) {
     s32 row;
@@ -2040,11 +2048,38 @@ void func_80037A08(GameState *state, Object *object, s32 row, s32 side) {
     }
 }
 
+static inline u32 atMostFull(u32 part) {
+    if (part > 0xFF) {
+        part = 0xFF;
+    }
+    return part;
+}
+
+/* as ADD_COLOR, without the green */
+#define ADD_PURPLE(FACE, RED, BLUE) \
+    { \
+        Face *face_ = (FACE); \
+        color = face_->color.word; \
+        r = color & 0xFF; \
+        b = (color >> 16) & 0xFF; \
+        r += (RED); \
+        r = atMostFull(r); \
+        b += (BLUE); \
+        color &= 0xFF00FF00; \
+        color |= r; \
+        if (b > 0xFF) { \
+            b = 0xFF; \
+        } \
+        color |= b << 16; \
+        face_->color.word = color; \
+    }
+
 void func_80037AD8(GameState *state, Object *object, s32 row, s32 side) {
     s32 time = object->unk8;
     Face *faces = state->shownFaces[row];
     s32 i, j;
     u32 red, blue;
+    u32 color, r, b;
 
     if (time & 8) {
         time = ~time;
@@ -2053,48 +2088,10 @@ void func_80037AD8(GameState *state, Object *object, s32 row, s32 side) {
     time >>= 1;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 4; j++) {
-            {
-                Face *face = faces + ((side + j + time) & 0xF);
-                u32 color = face->color.word;
-                u32 r, b;
-
-                r = color & 0xFF;
-                red = D_8008F4A0[j];
-                b = (color >> 16) & 0xFF;
-                r += red;
-                blue = red >> 1;
-                if (r > 0xFF) {
-                    do { r = 0xFF; } while (0); /* fake: the loop is for the registers only */
-                }
-                b += blue;
-                color &= 0xFF00FF00;
-                color |= r;
-                if (b > 0xFF) {
-                    b = 0xFF;
-                }
-                color |= b << 16;
-                face->color.word = color;
-            }
-            {
-                Face *face = faces + ((side - j - time) & 0xF);
-                u32 color = face->color.word;
-                u32 r, b;
-
-                r = color & 0xFF;
-                b = (color >> 16) & 0xFF;
-                r += red;
-                if (r > 0xFF) {
-                    r = 0xFF;
-                }
-                b += blue;
-                color &= 0xFF00FF00;
-                color |= r;
-                if (b > 0xFF) {
-                    b = 0xFF;
-                }
-                color |= b << 16;
-                face->color.word = color;
-            }
+            red = D_8008F4A0[j];
+            blue = red >> 1;
+            ADD_PURPLE(faces + ((side + j + time) & 0xF), red, blue);
+            ADD_PURPLE(faces + ((side - j - time) & 0xF), red, blue);
         }
         faces += RING_POINTS;
     }

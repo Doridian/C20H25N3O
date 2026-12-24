@@ -8497,7 +8497,7 @@ s32 func_8006C4D0(s32 *out, GameState *state, SVECTOR *v, u32 segment) {
 
     shapes = at->shapes;
     scale = at->scale;
-    points = state->ringPoints[shapes & 0xF];
+    points = &state->ringPoints[shapes & 0xF][0].point;
     depth = shapes;
     if (scale == 0) {
         for (i = 0; i < 5; i++) {

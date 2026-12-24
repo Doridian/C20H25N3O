@@ -121,10 +121,20 @@ extern s32 D_80091198;
 #endif
 static HintText D_800914B8;    /* the hint shown */
 
+/* A sector's bit in `mask`, and the bits of the two on either side.  A macro
+   in the original as well: the constant that is shifted gets its register only
+   with the weight of its do { } while (0). */
+#define MARK_WIDE(mask, sector) \
+    do { \
+        (mask) |= 1 << (sector); \
+        (mask) |= 1 << (((sector) + 1) & 0x1F); \
+        (mask) |= 1 << (((sector) - 1) & 0x1F); \
+        (mask) |= 1 << (((sector) + 2) & 0x1F); \
+        (mask) |= 1 << (((sector) - 2) & 0x1F); \
+    } while (0)
+
 /* the demo's steering: which way to go round and whether to fire, from what
    is in front.  The ring is 32 sectors, a bit each. */
-#ifdef NON_MATCHING
-/* 40 differing words (us 40, eu 40): registers only */
 s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 angle, s32 pads) {
     u16 turn = 0;
     u16 why = 0;
@@ -263,12 +273,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                         for (j = 0; j < 8; j++) {
                             if (!(gaps & 1)) {
                                 good &= ~(1 << to);
-                                bad |= 1 << to;
-                                bad |= 1 << ((to + 1) & 0x1F);
-                                bad |= 1 << ((to - 1) & 0x1F);
-
-                                bad |= 1 << ((to + 2) & 0x1F);
-                                bad |= 1 << ((to - 2) & 0x1F);
+                                MARK_WIDE(bad, to);
                             }
                             gaps >>= 1;
                             to += 4;
@@ -278,12 +283,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                         to = sector & 0xFFF;
                         to >>= 7;
                         good &= ~(1 << to);
-                        bad |= 1 << to;
-                        bad |= 1 << ((to + 1) & 0x1F);
-                        bad |= 1 << ((to - 1) & 0x1F);
-
-                        bad |= 1 << ((to + 2) & 0x1F);
-                        bad |= 1 << ((to - 2) & 0x1F);
+                        MARK_WIDE(bad, to);
                     }
                 }
                 if (kind == KIND_COCOON) {
@@ -311,12 +311,7 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
                     good |= 1 << ((sector - 1) & 0x1F);
                 }
                 if (near[count].distance < 0x1000) {
-                    bad |= 1 << sector;
-                    bad |= 1 << ((sector + 1) & 0x1F);
-                    bad |= 1 << ((sector - 1) & 0x1F);
-
-                    bad |= 1 << ((sector + 2) & 0x1F);
-                    bad |= 1 << ((sector - 2) & 0x1F);
+                    MARK_WIDE(bad, sector);
                 }
             }
             if ((good & 0x80000003) != 0x80000003) {
@@ -381,9 +376,6 @@ s32 func_8002726C(GameState *state, UnkStruct_80027938 *near, s32 count, u32 ang
     }
     return pads;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_8002726C);
-#endif
 
 /* the demo's steering: the objects in front of the ship, nearest first, and
    the buttons to press for them */
@@ -963,49 +955,55 @@ s32 func_80028750(char *text) {
     return 0;
 }
 
+/* A text's letters as sprites, for the two functions below.  A macro in the
+   original as well: in either one the scheduler keeps what is before it apart
+   from what is in it, as only a do { } while (0) does.  It uses the
+   function's own variables. */
+#define DRAW_TEXT(page, widths, places, height) \
+    do { \
+        clut = (page); \
+        xy = x; \
+        if (*text) { \
+            xy &= 0xFFFF; \
+            xy |= y; \
+            while (1) { \
+                c = *text++; \
+                if (c == ' ') { \
+                    xy += 4; \
+                    continue; \
+                } \
+                if (!c) { \
+                    break; \
+                } \
+                glyph = D_8008AB10[c]; \
+                if (glyph) { \
+                    w = (widths)[glyph]; \
+                    SET_TAG(prim, tag, 4); \
+                    ((PrimSprt *) prim)->color = color | 0x64000000; \
+                    ((PrimSprt *) prim)->xy0 = xy; \
+                    ((PrimSprt *) prim)->clut = clut | (places)[glyph]; \
+                    ((PrimSprt *) prim)->size = (w - 1) | ((height) << 16); \
+                    tag = PRIM_ADDR(prim); \
+                    prim += 5; \
+                    xy += w; \
+                } \
+            } \
+        } \
+    } while (0)
+
 /* a text in the large font; not used */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of two instructions */
 u32 *func_800287A8(char *text, s32 y, u32 color, u32 *prim, u32 tag, s32 x) {
     u32 clut;
     u32 glyph;
     u32 w;
+    u32 xy;
     char c;
 
     y <<= 16;
-    clut = 0x48730000;
-    if (*text) {
-        x &= 0xFFFF;
-        x |= y;
-        while (1) {
-            c = *text++;
-            if (c == ' ') {
-                x += 4;
-                continue;
-            }
-            if (!c) {
-                break;
-            }
-            glyph = D_8008AB10[c];
-            if (glyph) {
-                w = D_8008AF78[glyph];
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = color | 0x64000000;
-                ((PrimSprt *) prim)->xy0 = x;
-                ((PrimSprt *) prim)->clut = clut | D_8008AC10[glyph];
-                ((PrimSprt *) prim)->size = (w - 1) | (15 << 16);
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-                x += w;
-            }
-        }
-    }
+    DRAW_TEXT(0x48730000, D_8008AF78, D_8008AC10, 15);
     D_8008EB68 = tag;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_800287A8);
-#endif
 
 /* a text's width in the small font */
 s32 func_8002888C(char *text) {
@@ -1023,48 +1021,18 @@ s32 func_8002888C(char *text) {
 }
 
 /* a text in the small font */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of two instructions */
 u32 *func_800288E4(char *text, s32 y, u32 color, u32 *prim, u32 tag, s32 x) {
     u32 clut;
     u32 glyph;
     u32 w;
+    u32 xy;
     char c;
 
     y <<= 16;
-    clut = 0x73B30000;
-    if (*text) {
-        x &= 0xFFFF;
-        x |= y;
-        while (1) {
-            c = *text++;
-            if (c == ' ') {
-                x += 4;
-                continue;
-            }
-            if (!c) {
-                break;
-            }
-            glyph = D_8008AB10[c];
-            if (glyph) {
-                w = D_8008AE54[glyph];
-                SET_TAG(prim, tag, 4);
-                ((PrimSprt *) prim)->color = color | 0x64000000;
-                ((PrimSprt *) prim)->xy0 = x;
-                ((PrimSprt *) prim)->clut = clut | D_8008AD34[glyph];
-                ((PrimSprt *) prim)->size = (w - 1) | (8 << 16);
-                tag = PRIM_ADDR(prim);
-                prim += 5;
-                x += w;
-            }
-        }
-    }
+    DRAW_TEXT(0x73B30000, D_8008AE54, D_8008AD34, 8);
     D_8008EB68 = tag;
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_800288E4);
-#endif
 
 /* the pause menu's colours */
 void func_800289C8(u32 brightness) {
@@ -1095,8 +1063,6 @@ void func_800289C8(u32 brightness) {
 }
 
 /* a shade behind what is chosen, following it: D_80091180 goes to D_8008EC2C */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the order of the second primitive's last two stores */
 u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     u32 last;
     u32 color;
@@ -1117,7 +1083,8 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     for (i = 0; i < 4; i++) {
         D_80091180[i] += (s16) (D_8008EC2C[i] - D_80091180[i]) >> 2;
     }
-    x0 = D_80091180[0] - 16;
+    x0 = D_80091180[0];
+    x0 -= 16;
     x1 = D_80091180[1] + 16;
     y0 = D_80091180[2] - 16;
     y1 = D_80091180[3] + 33;
@@ -1149,9 +1116,9 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     ((PrimG4 *) prim)->color1 = color;
     ((PrimG4 *) prim)->xy1 = middle;
     ((PrimG4 *) prim)->color2 = 0;
-    ((PrimG4 *) prim)->xy3 = corner;
-    ((PrimG4 *) prim)->color3 = 0;
     ((PrimG4 *) prim)->xy2 = y1 | x0;
+    ((PrimG4 *) prim)->color3 = 0;
+    ((PrimG4 *) prim)->xy3 = corner;
     prim += 9;
     ((PrimPage *) prim)->page = D_8008F6AC | 0x5C;
     SET_TAG(prim, last, 1);
@@ -1159,9 +1126,6 @@ u32 *func_80028A78(u32 brightness, u32 *prim, u32 tag) {
     D_8008EB68 = last;
     return prim + 2;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/656C", func_80028A78);
-#endif
 
 /* the fonts: a character's glyph (0x20 to 0xFF as in Latin-1), 0 for none */
 const u8 D_8008AB10[0x100] = {
