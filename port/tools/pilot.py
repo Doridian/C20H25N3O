@@ -25,7 +25,7 @@ from state_check import STATE, card, state_layout
 
 ROOT = Path(__file__).resolve().parents[2]
 BUTTONS = {'CROSS': 0, 'SQUARE': 1, 'SELECT': 2, 'START': 3, 'UP': 4, 'DOWN': 5, 'LEFT': 6, 'RIGHT': 7, 'CIRCLE': 8,
-           'TRIANGLE': 9, 'L1': 10, 'R1': 11, 'L2': 12, 'R2': 13}  # libretro's
+           'TRIANGLE': 9, 'L1': 10, 'R1': 11, 'L2': 12, 'R2': 13, 'UNPLUGGED': 15}  # libretro's
 TAP = 4  # psx_run's TAP_FRAMES
 
 
@@ -172,6 +172,7 @@ def main():
         mine.write_bytes(data)
     env['PSX_RUN_CARD1'] = 'none' if kind == 'none' else str(mine)
     env['PSX_RUN_CARD_EVENT'] = ' '.join(v for n, v in asked if n == 'card-event')
+    env['PSX_RUN_LID_EVENT'] = ' '.join(v for n, v in asked if n == 'lid-event')
     frames = ','.join(map(str, range(args.show, 200000, args.show))) + ',10000000' if args.show else '10000000'
     child = subprocess.Popen([str(x) for x in (args.runner, args.core, args.disc, args.work / 'pilot', frames)],
                              env=env, pass_fds=(out[1], back[0]))

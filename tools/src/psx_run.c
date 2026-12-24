@@ -132,6 +132,10 @@
  * out or put in (as a new one) before frame FRAME runs.
  * Needs tools/pcsx_card.patch.
  *
+ * With $PSX_RUN_LID_EVENT set to FRAME,open or FRAME,close, or several, the
+ * console's lid is opened or closed before that frame runs.  The core has the
+ * drive ready two seconds after, by time(), which is the frames' here.
+ *
  * With $PSX_RUN_PILOT set to OUT,IN:LO-HI[,LO-HI...], a program on the other
  * end of two pipes (the file descriptors OUT and IN) has the pads instead of
  * SCRIPT: before each frame it gets the ranges of main RAM, and answers with
@@ -151,6 +155,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -183,6 +188,7 @@ static const char *button_names[] = {
     [RETRO_DEVICE_ID_JOYPAD_A] = "CIRCLE",      [RETRO_DEVICE_ID_JOYPAD_X] = "TRIANGLE",
     [RETRO_DEVICE_ID_JOYPAD_L] = "L1",          [RETRO_DEVICE_ID_JOYPAD_R] = "R1",
     [RETRO_DEVICE_ID_JOYPAD_L2] = "L2",         [RETRO_DEVICE_ID_JOYPAD_R2] = "R2",
+    [15] = "UNPLUGGED", /* no button of a digital pad: the controller is out */
 };
 #define NBUTTONS (int)(sizeof(button_names) / sizeof(button_names[0]))
 
@@ -246,6 +252,16 @@ static void core_log(enum retro_log_level level, const char *fmt, ...) {
     va_end(ap);
 }
 
+static struct retro_disk_control_callback disk; /* the lid */
+
+/* The core's clock: a second is 60 frames, whatever the host makes of them. */
+static time_t core_time = 1000000;
+time_t time(time_t *t) {
+    if (t)
+        *t = core_time;
+    return core_time;
+}
+
 static const uint8_t *scratchpad; /* the core's, from its memory map */
 
 static bool environment(unsigned cmd, void *data) {
@@ -284,6 +300,9 @@ static bool environment(unsigned cmd, void *data) {
         *(bool *)data = true;
         return true;
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS:
+        return true;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
+        disk = *(struct retro_disk_control_callback *)data;
         return true;
     case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
@@ -425,7 +444,7 @@ static void input_poll(void) {}
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
     if (port > 1 || device != RETRO_DEVICE_JOYPAD || index != 0)
         return 0;
-    unsigned b = buttons >> (port * 16) & 0xFFFF;
+    unsigned b = buttons >> (port * 16) & 0x7FFF;
     if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
         return (int16_t)b;
     return id < 16 && (b >> id & 1);
@@ -1390,6 +1409,20 @@ int main(int argc, char **argv) {
         for (p += n; *p == ' '; p++)
             ;
     }
+    const char *lid_events = getenv("PSX_RUN_LID_EVENT");
+    struct { unsigned frame; int open; } lids[16];
+    size_t nlids = 0;
+    for (const char *p = lid_events ? lid_events : ""; *p;) {
+        char what[8];
+        int n = 0;
+        if (nlids == sizeof lids / sizeof lids[0] || !disk.set_eject_state ||
+            sscanf(p, "%u,%7[a-z]%n", &lids[nlids].frame, what, &n) != 2 ||
+            (strcmp(what, "open") && strcmp(what, "close")))
+            die("bad $PSX_RUN_LID_EVENT '%s' (FRAME,open or FRAME,close ...)", lid_events);
+        lids[nlids++].open = !strcmp(what, "open");
+        for (p += n; *p == ' '; p++)
+            ;
+    }
     if (card1 && *card1) {
         uint8_t *mcd = p_retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
         size_t mcd_size = p_retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
@@ -1467,6 +1500,17 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < nchanges; i++)
             if (changes[i].frame == frame)
                 p_set_card(changes[i].in);
+        core_time = 1000000 + frame / 60;
+        for (size_t i = 0; i < nlids; i++)
+            if (lids[i].frame == frame)
+                disk.set_eject_state(lids[i].open);
+        for (int i = 0; i < 2; i++) {
+            static int out[2];
+            int now_out = buttons >> (i * 16 + 15) & 1;
+            if (now_out != out[i] && (i == 0 || pad2_used))
+                p_retro_set_controller_port_device(i, now_out ? RETRO_DEVICE_NONE : RETRO_DEVICE_JOYPAD);
+            out[i] = now_out;
+        }
         audio_hash = FNV_INIT;
         video_hash = 0;
         cyc_frame = frame;

@@ -24,6 +24,8 @@ What a script wants is in its comments, `# check: NAME=VALUE...`:
                         NAME (the emulator's card), NAME:port (the port's)
     card-event=F,out    it is taken out before the emulator's frame F, or
     card-event=F,in     put in
+    lid-event=F,open    the console's lid is opened before the emulator's frame
+    lid-event=F,close   F, or closed
 """
 import argparse
 import os
@@ -200,7 +202,8 @@ def check(args, script, say):
                'PSX_RUN_RAM_LOG_RANGES': ranges(layout), 'PSX_RUN_GPULOG': str(logs['emulator.gpulog'].path),
                'PSX_RUN_GPULOG_FRAMES': '1-%d' % frames, 'PSX_RUN_GPULOG_VRAM': '0',
                'PSX_RUN_SPULOG': str(logs['emulator.spulog'].path), 'PSX_RUN_SPULOG_CD': '1',
-               'PSX_RUN_CARD1': 'none' if kind == 'none' else str(cards['emulator']), 'PSX_RUN_CARD_EVENT': ' '.join(events)}
+               'PSX_RUN_CARD1': 'none' if kind == 'none' else str(cards['emulator']), 'PSX_RUN_CARD_EVENT': ' '.join(events),
+               'PSX_RUN_LID_EVENT': asked.get('lid-event', '')}
         with (work / 'emulator.txt').open('w') as f:
             r = subprocess.run([str(x) for x in (args.runner, args.core, args.disc, work / 'emulator', frames, script)],
                                env=env, stdout=f, stderr=f)

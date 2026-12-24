@@ -726,6 +726,137 @@ def settings_4(g):
     settings_play(g, (1, 0, 0, 1, 1), 4)
 
 
+def paused(g):
+    return g['state.flags'] & 1
+
+
+def pause(g, on=True):
+    """START until the game stands still or goes on, hints put away first"""
+    while hint_shown(g):
+        g.step(16, tap=['CROSS'], every=16)
+    for _ in range(10):
+        if paused(g) == on:
+            return
+        g.press('START', wait=30)
+    g.fail('START does nothing: flags %#x' % g['state.flags'])
+
+
+def pause_quit(g, *answers):
+    """START, SELECT: the pause menu, and what is pressed in it"""
+    pause(g)
+    g.press('SELECT', wait=40)
+    for b in answers:
+        g.press(b, wait=30)
+
+
+@run(pads=2)
+def pauses(g):
+    """The pause and its menu, the settings in play with every row changed,
+    "quit" answered both ways in each; the controllers pulled out in play and
+    in a menu; the same by player 2 on a split screen."""
+    to_menu(g)
+    codes(g, 'firewalls', 'weapons')
+    play(g)
+    fly(g, 400)
+    pause(g)
+    for _ in range(3):
+        g.press('CROSS', wait=30)  # the views
+    pause(g, False)
+    pause_quit(g, 'DOWN', 'UP', 'CROSS')  # goes on
+    fly(g, 200)
+    pause_quit(g, 'DOWN', 'CROSS', 'UP', 'CROSS')  # quit?  no
+    fly(g, 200)
+    pause(g, False)
+    g.press('SELECT', wait=60)  # the settings
+    for row in range(6):
+        for b in ('RIGHT', 'RIGHT', 'LEFT', 'LEFT', 'LEFT', 'RIGHT'):
+            g.press(b, wait=20)
+        g.step(40, ['LEFT'])
+        g.step(40, ['RIGHT'])
+        g.press('DOWN', wait=20)
+    for b in ('UP', 'DOWN', 'CROSS', 'RIGHT', 'LEFT', 'CROSS', 'CROSS', 'TRIANGLE', 'DOWN', 'UP'):
+        g.press(b, wait=30)
+    g.press('START', wait=60)
+    fly(g, 300)
+    g.note('pad 1 out')
+    g.step(200, ['UNPLUGGED'])
+    g.step(120)
+    pause(g, False)
+    fly(g, 200)
+    g.note('the settings: quit')
+    g.press('SELECT', wait=60)
+    g.press('UP', wait=30)
+    for b in ('DOWN',) * 7:
+        if g['D_8008EC84'] == 6:
+            break
+        g.press(b, wait=20)
+    for b in ('CROSS', 'RIGHT', 'CROSS'):
+        g.press(b, wait=30)
+    g.until(lambda: g['state.gameState'] != PLAY or g['state.demo'])
+    g.step(300)
+    g.note('two')
+    if g['state.demo']:
+        title_to_menu(g)
+    else:
+        for _ in range(60):
+            if g['state.gameState'] == BETWEEN and g['D_80090624.shown'] == MAIN:
+                break
+            g.press('CROSS', wait=60)
+    g.step(200, ['UNPLUGGED'])
+    g.step(60)
+    play(g, SPLIT)
+    fly(g, 400, players=(0, 1))
+    g.note('pad 2 out')
+    g.step(200, ['2:UNPLUGGED'])
+    g.step(120)
+    if paused(g):
+        g.press('2:START', wait=60)
+    fly(g, 200, players=(0, 1))
+    g.press('2:SELECT', wait=60)
+    for b in ('2:DOWN', '2:RIGHT', '2:LEFT', '2:SELECT'):
+        g.press(b, wait=30)
+    fly(g, 100, players=(0, 1))
+    g.press('2:START', wait=60)
+    g.press('2:CROSS', wait=30)
+    g.press('2:SELECT', wait=40)
+    for b in ('2:DOWN', '2:CROSS', '2:DOWN', '2:CROSS'):
+        g.press(b, wait=30)
+    g.step(600)
+
+
+@run(check=('lid-event=6000,open', 'lid-event=6400,close', 'lid-event=9000,open', 'lid-event=9300,close',))
+def lid(g):
+    """The console's lid opened and closed in play, twice."""
+    to_menu(g)
+    codes(g, 'firewalls', 'weapons', 'lives')
+    play(g)
+    while g.frame < 12000:
+        if paused(g):
+            g.step(60)
+            if g.frame > 6800 and not 8900 < g.frame < 10000:
+                g.press('START', wait=60)
+        else:
+            fly(g, 60)
+            if g['state.gameState'] != PLAY:
+                g.step(60, tap=['CROSS'], every=60)
+
+
+@run(pads=2)
+def alone(g):
+    """A split screen on which player 2 does nothing: once his ships are gone
+    player 1 goes on alone, --set from=N,of=M through the levels."""
+    to_menu(g)
+    if number(g, 'from'):
+        codes(g, 'levels', 'firewalls', 'weapons')
+    play(g, SPLIT, level=number(g, 'from'), difficulty=number(g, 'difficulty', 1))
+    end = g.frame + number(g, 'frames', 24000)
+    while g.frame < end:
+        if g['state.gameState'] == PLAY:
+            fly(g, 200, extra=weapons)
+        else:
+            g.step(60, tap=['CROSS'], every=60)
+
+
 # ---- the levels ----
 
 def weapons(g):
