@@ -16,6 +16,7 @@
 #endif
 
 #include "host.h"
+#include "port_input.h"
 #include "libgpu_port.h"
 #include "libspu_port.h"
 
@@ -169,8 +170,12 @@ static void usage(int code) {
           "  --no-vsync           pictures shown without waiting for the display\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
-          "  --key BUTTON=KEY     a button's key (CROSS=Space); again to add one\n"
-          "  --keyboard 1|2       the pad the keyboard is\n"
+          "  --key USE=KEY        what a key or a mouse button is for (LASER=Space,\n"
+          "                       WEAPON=Mouse Right); again to add one\n"
+          "  --mouse-speed N      how far the mouse moves the ship, in percent (100)\n"
+          "  --mouse-invert       the other way round (--no-mouse-invert)\n"
+          "  --no-mouse           the keyboard alone\n"
+          "  --keyboard 1|2       the player who has the keyboard and the mouse, of two\n"
           "  --digital            game controllers without their sticks\n"
           "  --no-rumble\n"
           "Files:\n"
@@ -191,8 +196,9 @@ static void usage(int code) {
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
           "  --gl-hash            a hash of it each frame, on stdout\n"
           "  --gl-shots DIR       a BMP of it, as often\n"
-          "  --input FILE         the pads' buttons by frame (docs/PORT.md, \"Input\")\n"
-          "  --record-input FILE  the pads' buttons written so, to play them again\n"
+          "  --input FILE         what the players do, by frame (docs/PORT.md, \"Input\")\n"
+          "  --record-input FILE  what they did written so, to play it again\n"
+          "  --controls-log       where the game is, as the input changes it, on stderr\n"
           "  --card-event ...     a card in or out at a frame (host/cards.c)\n"
           "  --wav FILE           the sound to a .wav\n"
           "  --gpulog FILE        what the GPU is fed (tools/src/psx_run.c's format)\n"
@@ -231,6 +237,9 @@ static const struct {
     { "--no-bilinear", &host_gl_bilinear, 0, 0 }, { "--dither", &host_gl_no_dither, 0, 0 },
     { "--no-dither", &host_gl_no_dither, 1, 1 }, { "--no-vsync", &host_vsync, 0, 0 },
     { "--no-sound", &host_no_sound, 1, 0 },     { "--digital", &host_input_digital, 1, 0 },
+    { "--mouse-invert", &host_mouse_invert, 1, 0 }, { "--no-mouse-invert", &host_mouse_invert, 0, 0 },
+    { "--no-mouse", &host_no_mouse, 1, 0 },
+    { "--controls-log", &port_controls_log, 1, 0 },
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
@@ -316,6 +325,8 @@ static void options(int argc, char **argv, const char *from) {
             host_sound_buffer = (int) number(a, v, 64, 8192);
         } else if (strcmp(a, "--key") == 0) {
             host_input_key(v);
+        } else if (strcmp(a, "--mouse-speed") == 0) {
+            host_mouse_speed = (int) number(a, v, 5, 2000);
         } else if (strcmp(a, "--keyboard") == 0) {
             host_input_keyboard = (int) number(a, v, 1, 2);
         } else if (strcmp(a, "--frames") == 0) {

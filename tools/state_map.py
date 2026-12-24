@@ -14,6 +14,8 @@
   tools/state_map.py --check         the headers against the accesses: lists
                                      those that aren't of a field of their
                                      width, or are in a gap (unk_...)
+  tools/state_map.py --headers       only reads the headers and checks the
+                                     structs' sizes, without the game
   tools/state_map.py --compare       us's accesses against eu's, instruction
                                      by instruction
 
@@ -140,8 +142,8 @@ def read_headers(v):
                 word, rest = m.groups()
                 if word == "if":
                     on.append(on[-1] and bool(value(rest)))
-                elif word in ("ifndef", "ifdef"):
-                    on.append(on[-1])
+                elif word in ("ifndef", "ifdef"):  # (TARGET_PC is the port's; the rest are the headers' guards)
+                    on.append(on[-1] and (word == "ifndef" or rest != "TARGET_PC"))
                 elif word == "else":
                     on[-1] = on[-2] and not on[-1]
                 elif word == "endif":
@@ -178,6 +180,7 @@ def read_headers(v):
                 if m and types[m.group(1)].size != int(m.group(2), 0):
                     raise SystemExit(f"{h}.h: {m.group(1)} is 0x{types[m.group(1)].size:X} bytes, not {m.group(2)}")
                 continue
+            line = re.sub(r"^TMD_POINTER\((\w+)\) ", r"\1 *", line)
             m = re.fullmatch(r"(?:struct )?(\(?\w+\)?) (\*?)(\w+)((?:\[[^]]+\])*);", line)
             if not m:
                 raise SystemExit(f"{h}.h: can't read: {line}")
@@ -408,7 +411,12 @@ def main():
     ap.add_argument("--base")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--compare", action="store_true")
+    ap.add_argument("--headers", action="store_true")
     o = ap.parse_args()
+    if o.headers:
+        for v in ("us", "eu"):
+            print(f"state_map: {v}: {len(read_headers(v))} structs read, their sizes right")
+        return None
     if o.compare:
         return compare(program("us"), program("eu"))
     p, types = program(o.version), read_headers(o.version)

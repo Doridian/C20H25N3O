@@ -167,6 +167,15 @@ addToLibrary({
     return Module.touchPad2 | 0;
   },
 
+  /* whether the browser has let go of the mouse since the last call: Escape
+     does, and the game never sees that key */
+  web_pointer_lost__sig: 'i',
+  web_pointer_lost: function (): number {
+    const held = document.pointerLockElement !== null, lost = !!Module.__pointerHeld && !held;
+    Module.__pointerHeld = held;
+    return lost ? 1 : 0;
+  },
+
   /* the motors of the browser's controller `pad` (0, 1), 0 to 1, for a
      second (SDL's emscripten driver has no rumble) */
   web_rumble__sig: 'vidd',

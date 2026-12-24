@@ -38,6 +38,24 @@ typedef struct Ring {
 } Ring;
 SIZE_CHECK(Ring, 0x100);
 
+/* Near a side's corner, for func_8003F1BC and func_8005A090: the angle of the
+   side beyond it, at `beyond` in the ring's lists or, from the side `last`, at
+   `round`, and what the step from the side's angle, in `here`, is made of.  The
+   functions' own variables. */
+#define TURN_CORNER(last, round, beyond) \
+    do { \
+        if (i == (last)) { \
+            next = place[round]; \
+        } else { \
+            next = place[beyond]; \
+        } \
+        here <<= 4; \
+        next <<= 4; \
+        twice -= part; \
+        next -= here; \
+        part *= 2; \
+    } while (0)
+
 /* A segment.  func_80022E68 copies them from the map; `shapes` and what
    follows is read as one word there. */
 typedef struct Segment {

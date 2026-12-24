@@ -562,6 +562,19 @@ Found in this game's functions:
   stack slot in register allocation (not proven). Don't invent an array for it.
 - **A search's template can lose meaning**: one dropped a shift and scored
   well. Tie the parts that belong together to one choice, and run `make equiv`.
+- **Work out the weights before searching.** A register goes to the value
+  with the highest floor(log2(refs)) * refs / length; what the original's
+  order needs says how many references or how much length are missing
+  (func_800355F0). A constant can need them too, such as the 1 of `1 << n`.
+- **A group of statements that comes again may be a macro.** Its
+  `do { } while (0)` adds weight as a loop does, without a loop's strength
+  reduction; so does a clamp in an inline function, where a plain `if` doesn't.
+- **Two values in one register, one after the other**, may be one variable:
+  try each of the function's own locals. A parameter's register that
+  everything else avoids means that a later value is kept in the parameter.
+- **A local copy of a small union or struct** (`RingPointWord aim = *second;`)
+  is stack that nothing else explains, and takes weight from the pointer.
+- **`part = tmd->objects; part += model;`** isn't the code of `tmd->objects[model]`.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
