@@ -7,7 +7,7 @@ name: Packages
 # package, which is checked (port/tools/disc_free_check.py --package); the
 # player gives the port their own disc.
 #
-# By hand, or on a tag v*: the packages are the run's artifacts.  Nothing is
+# By hand (without macOS's), or on a tag v*: the packages are the run's artifacts.  Nothing is
 # published: no release, no page.  From MechaJudgeLA's build.yml, which is
 # after FutureTankSR's (the same author: NOTICES.md).
 on:
@@ -136,14 +136,16 @@ jobs:
           path: tests
       - shell: bash
         run: |
-          unzip -q C20H25N3O-windows-x86_64.zip
+          python -m zipfile -e C20H25N3O-windows-x86_64.zip .
           d=C20H25N3O-windows-x86_64
           python port/tools/package_check.py --tests tests -- $d/c20h25n3o.exe
 
   # An app in a dmg, universal: SDL2 from source and linked in (Homebrew's is
   # sdl2-compat, and one architecture's), OpenGL the system's framework;
-  # signed ad hoc, not notarized.
+  # signed ad hoc, not notarized.  For a tag only: GitHub's Macs are seldom to
+  # be had, and a run by hand would wait for one.  (It has yet to run once.)
   macos:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: macos-latest
     env:
       ARCHS: arm64;x86_64
