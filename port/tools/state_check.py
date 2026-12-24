@@ -28,6 +28,7 @@ What a script wants is in its comments, `# check: NAME=VALUE...`:
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -117,6 +118,7 @@ class Packed:
     the program writes (or, unpacking, reads)."""
 
     def __init__(self, path, pack):
+        self.pack = pack
         self.path = path.with_name(path.name + '.pipe')
         self.path.unlink(missing_ok=True)
         os.mkfifo(self.path)
@@ -130,8 +132,10 @@ class Packed:
                 os.close(os.open(self.path, flags | os.O_NONBLOCK))
             except OSError:
                 pass
-        self.child.wait()
+        code = self.child.wait()
         self.path.unlink(missing_ok=True)
+        if self.pack and code:  # (a full disk)
+            raise Different("%s couldn't be written: zstd ended with %d" % (self.path.name[:-5], code))
 
 
 KINDS = 'blank', 'none', 'full', 'nearly', 'unformatted'
@@ -143,14 +147,27 @@ class Different(Exception):
 
 def prepare(args):
     """what every script's run needs: where the state is, what the emulator is to trace"""
-    port = args.build / 'c20h25n3o'
     args.work.mkdir(parents=True, exist_ok=True)
     state_layout(args.version, args.elf, args.work / 'layout.txt')
-    objects = sorted(args.build.glob('CMakeFiles/program_n2o.dir/gen/vars/n2o/*.o'))
-    listed = call(port, '--timing-hooks', capture_output=True).stdout
-    with (args.work / 'hooks.txt').open('wb') as f:
-        call(sys.executable, ROOT / 'port/tools/timing_hooks.py', '--elf', args.elf, '--exe', args.exe, '--layout',
-             args.work / 'layout.txt', '--port', port, '--skip', args.build / 'skip.txt', *objects, input=listed, stdout=f)
+    for build in (*args.also, args.build):  # (the hooks are args.build's)
+        port = build / 'c20h25n3o'
+        objects = sorted(build.glob('CMakeFiles/program_n2o.dir/gen/vars/n2o/*.o'))
+        listed = call(port, '--timing-hooks', capture_output=True).stdout
+        with (args.work / 'hooks.txt').open('wb') as f:
+            call(sys.executable, ROOT / 'port/tools/timing_hooks.py', '--elf', args.elf, '--exe', args.exe, '--layout',
+                 args.work / 'layout.txt', '--port', port, '--skip', build / 'skip.txt', *objects, input=listed, stdout=f)
+
+
+def follow(build, work, layout, frames, script, card1, more=()):
+    """the port of `build` along the recording; what it says, and how it ended"""
+    ram = Packed(work / 'ram', False)
+    r = subprocess.run([str(x) for x in (build / 'c20h25n3o', '--headless', '--frames', frames + 2000, '--timing', work / 'trace',
+                                         '--timing-skip', build / 'skip.txt', '--state-layout', layout, '--state-check', ram.path,
+                                         '--card1', card1, *more, '--input', script)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors='replace',
+                       env=dict(os.environ, PORT_GPULOG_VRAM='0', ASAN_OPTIONS='detect_leaks=0', UBSAN_OPTIONS='print_stacktrace=1'))
+    ram.end()
+    return r
 
 
 def check(args, script, say):
@@ -191,24 +208,21 @@ def check(args, script, say):
             log.end()
         if r.returncode:
             raise Different('the emulator ended with %d (%s)' % (r.returncode, work / 'emulator.txt'))
+        if shutil.disk_usage(work).free < 1 << 28:
+            raise Different('the disk is full: the trace may have been cut')
         done.touch()
-    ram = Packed(work / 'ram', False)
-    ours = {} if args.port_only else {x: Packed(work / ('port.' + x), True) for x in ('gpulog', 'spulog')}
+    ours = {x: Packed(work / ('port.' + x), True) for x in ('gpulog', 'spulog')}
     logged = [x for name, log in ours.items() for x in ('--' + name, log.path)]
     changes = [x for e in events for x in ('--card-event', '%s,1,%s' % tuple(e.split(',')))]
-    r = subprocess.run([str(x) for x in (port, '--headless', '--frames', frames + 2000, '--timing', work / 'trace', '--timing-skip',
-                        args.build / 'skip.txt', '--state-layout', layout, '--state-check', ram.path, '--card1',
-                        'none' if kind == 'none' else cards['port'], *changes, '--input', script, *logged,
-                        *args.port_flag, args.disc)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, env=dict(os.environ, PORT_GPULOG_VRAM='0'))
-    for log in (ram, *ours.values()):
+    fresh = None if kind == 'none' else cards['port'].read_bytes() if cards['port'].exists() else b''
+    r = follow(args.build, work, layout, frames, script, 'none' if kind == 'none' else cards['port'],
+               (*changes, *logged, *args.port_flag, args.disc))
+    for log in ours.values():
         log.end()
     (work / 'port.txt').write_text(r.stderr)
     say('\n'.join(x for x in r.stderr.splitlines() if re.match(r'(timing|state-check):|frame \d+: ', x) or 'rror' in x))
     if r.returncode:
         raise Different('the port ended with %d (%s)' % (r.returncode, work / 'port.txt'))
-    if args.port_only:
-        return
     bad = []
     end = re.search(r'state-check: (\d+) lists compared, (\d+) different', r.stderr)
     if not end or not int(end.group(1)) or int(end.group(2)):
@@ -246,6 +260,20 @@ def check(args, script, say):
             '0x%x' % n for n in unlike[:12]) if unlike else '', used))
         if unlike:
             bad.append('the memory card')
+    for build in args.also:
+        other = work / ('%s.mcd' % build.name)
+        other.unlink(missing_ok=True)
+        if fresh:
+            other.write_bytes(fresh)
+        q = follow(build, work, layout, frames, script, 'none' if kind == 'none' else other, (*changes, *args.port_flag, args.disc))
+        other.unlink(missing_ok=True)
+        (work / ('%s.txt' % build.name)).write_text(q.stderr)
+        said = [x for x in q.stderr.splitlines() if 'runtime error' in x or 'Sanitizer' in x]
+        same = re.search(r'state-check: \d+ lists compared, 0 different', q.stderr)
+        say('%s: ended with %d%s' % (build.name, q.returncode, '' if same else ', the state unlike'))
+        say('\n'.join('%s: %s' % (build.name, x) for x in said[:8]))
+        if q.returncode or said or not same:
+            bad.append(build.name)
     if bad:
         raise Different('different: ' + ', '.join(dict.fromkeys(bad)))
     say('the same state, drawn the same, the same sound')
@@ -264,8 +292,10 @@ def main():
     ap.add_argument('--work', type=lambda p: Path(p).resolve(), help='default: BUILD/runs')
     ap.add_argument('--frames', type=int, help="instead of the scripts'")
     ap.add_argument('--jobs', type=int, default=4)
-    ap.add_argument('--keep', action='store_true')
-    ap.add_argument('--port-only', action='store_true', help='the port run, the logs not compared (coverage)')
+    ap.add_argument('--keep', action='store_true', help="the recordings (some 0.5 GB a script), which else are deleted once equal,"
+                    " and used again")
+    ap.add_argument('--also', action='append', default=[], type=lambda p: Path(p).resolve(),
+                    help='another build (sanitizers, coverage) that plays along each recording')
     ap.add_argument('--port-flag', action='append', default=[])
     ap.add_argument('scripts', nargs='+', type=lambda p: Path(p).resolve())
     args = ap.parse_args()

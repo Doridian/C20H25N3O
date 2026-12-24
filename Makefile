@@ -462,14 +462,13 @@ port-check: disc build/equiv/psx_run
 	$(PYTHON) port/tools/state_check.py $(PORT_CHECK_TOOLS) --build $(PORT_CHECK_BUILD) --jobs $(PORT_CHECK_JOBS) \
 		$(foreach i,$(PORT_CHECK_INPUTS),$(TOOLS_DIR)/inputs/$(i).$(VERSION).txt) $(PORT_CHECK_FLAGS)
 
-# which of the game's lines the scripts run, in a build of its own that goes
-# through port-check's recordings again (port/tools/coverage.py)
-port-coverage: port-check
+# which of the game's lines the scripts run, in a build of its own that plays
+# along port-check's recordings too (port/tools/coverage.py)
+port-coverage: disc build/equiv/psx_run
 	cmake -S port -B build/port-cov-$(VERSION) -G Ninja -DPORT_VERSION=$(VERSION) -DPORT_TIMING=ON -DPORT_SDL=OFF -DPORT_COVERAGE=ON
 	cmake --build build/port-cov-$(VERSION)
 	find build/port-cov-$(VERSION) -name '*.gcda' -delete
-	$(PYTHON) port/tools/state_check.py $(PORT_CHECK_TOOLS) --build build/port-cov-$(VERSION) --work $(PORT_CHECK_BUILD)/runs \
-		--keep --port-only --jobs $(PORT_CHECK_JOBS) $(foreach i,$(PORT_CHECK_INPUTS),$(TOOLS_DIR)/inputs/$(i).$(VERSION).txt)
+	$(MAKE) port-check PORT_CHECK_FLAGS='$(PORT_CHECK_FLAGS) --also build/port-cov-$(VERSION)'
 	$(PYTHON) port/tools/coverage.py --build build/port-cov-$(VERSION) $(COVERAGE_FLAGS)
 
 # an input script for it written by playing the original in the emulator:
