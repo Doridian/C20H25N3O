@@ -52,6 +52,7 @@ typedef struct SceneFrame {
 extern int scene_wanted;    /* frames are to be kept */
 extern int scene_rows;      /* how many segments ahead are drawn: 24 is the game's */
 extern int scene_near_textures; /* the walls' textures by what can be seen of them, not the game's distances */
+extern int scene_ship_log;  /* where the ships are drawn, and where the game's lists have them, on stderr */
 
 /* the frame shown now, and the one after it; NULL: there is none to show */
 const SceneFrame *scene_frame(int next);

@@ -8,10 +8,13 @@ The port's own pictures are drawn from n2o's state, with n2o's functions, and
 n2o may not notice: in every frame a hash of its whole state (--state-hash)
 and the software renderer's picture (--hash) have to be the same with and
 without them.  In the attract loop, a level (game_check.py's input), and with
-the screen split for two.  DIR/<v>/*.cue is the disc; without one, or without
+the screen split for two.  And the ships have to be drawn where n2o's own lists
+have them, in the pictures of both frames, and halfway in the one between
+(--ship-log).  DIR/<v>/*.cue is the disc; without one, or without
 OpenGL here, the test is skipped (77).
 """
 import argparse
+import math
 import re
 import subprocess
 import sys
@@ -54,6 +57,27 @@ def run(program, disc, work, name, script, frames, how):
     return p.stdout.splitlines()
 
 
+SHIP = re.compile(r'ship \d+ \d \d \w+: \d+ (\S+) (\S+) (\S+), (\S+) (\S+), \d+ (\S+) (\S+) (\S+)$', re.M)
+
+
+def ships(name, log):
+    """1 if the ships' places are wrong; in the game's pixels"""
+    rows = [[float(x) for x in m.groups()] for m in SHIP.finditer(log)]
+    bad = 0
+    # (not all: half out of the picture or in an explosion there is little to compare)
+    for what, most, off in (
+            ("in a frame's own picture", 1.5, [r[2] for r in rows]),
+            ("in the next frame's", 1.5, [r[7] for r in rows]),
+            ('halfway', 3, [math.hypot(r[3] - (r[0] + r[5]) / 2, r[4] - (r[1] + r[6]) / 2) for r in rows])):
+        off.sort()
+        at = off[len(off) * 97 // 100] if off else 0
+        wrong = len(off) < 50 or at > most
+        print('%s: the ships %s: 97 of 100 (of %d) within %.2f pixels%s' %
+              (name, what, len(off), at, ': too few, or more than %s' % most if wrong else ''))
+        bad |= wrong
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--version', required=True, choices=('us', 'eu'))
@@ -72,7 +96,7 @@ def main():
     program = ['setarch', '-R'] + args.program
     # (--gl-shots: a headless run draws the pictures it would show)
     enhanced = ['--enhanced', '--whole-intro', '--window', args.window, '--gl-shots', str(args.work), '--shot-every', '7',
-                '--shot-parts', '2']
+                '--shot-parts', '2', '--ship-log']
     with ThreadPoolExecutor(6) as pool:
         jobs = {}
         for name in ('attract', 'level', 'split'):
@@ -94,6 +118,8 @@ def main():
             bad = 1
         else:
             print('%s: %d frames, %d states, the same with every enhancement' % (name, args.frames, states))
+        if name != 'attract':
+            bad |= ships(name, (args.work / ('%s.enhanced.log' % name)).read_text())
     sys.exit(bad)
 
 

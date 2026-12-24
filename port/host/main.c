@@ -211,6 +211,8 @@ static void usage(int code) {
           "  --gl-shots DIR       a BMP of it, as often\n"
           "  --shot-parts N       and of the pictures between it and the next, N - 1 of them\n"
           "  --state-hash         a hash of n2o's state each frame, on stdout\n"
+          "  --ship-log           where the port's own pictures have the ships, and n2o's lists\n"
+          "                       (port/tools/enhanced_check.py), on stderr\n"
           "  --input FILE         what the players do, by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  what they did written so, to play it again\n"
           "  --controls-log       where the game is, as the input changes it, on stderr\n"
@@ -255,6 +257,7 @@ static const struct {
     { "--mouse-invert", &host_mouse_invert, 1, 0 }, { "--no-mouse-invert", &host_mouse_invert, 0, 0 },
     { "--no-mouse", &host_no_mouse, 1, 0 },
     { "--controls-log", &port_controls_log, 1, 0 },
+    { "--ship-log", &host_ship_log, 1, 0 },
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },

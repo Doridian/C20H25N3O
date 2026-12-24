@@ -21,6 +21,7 @@ int host_wide;
 int host_far;
 double host_aspect;
 double host_fps;
+int host_ship_log;
 
 #define SHAPE (4.0 / 3.0)
 
@@ -795,6 +796,7 @@ static int put_together(double t, int dw, int dh) {
 void host_scene_init(PsxGl *g) {
     gl = g;
     host_scene = scene_wanted = 1;
+    scene_ship_log = host_ship_log;
     scene_rows = host_far > 24 ? host_far : 24;
     scene_near_textures = scene_rows > 24;
 }

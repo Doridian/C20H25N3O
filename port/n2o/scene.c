@@ -850,6 +850,7 @@ static void place(ScenePrim *p) {
 /* the things as one of the two frames' states has them */
 typedef struct Caught {
     ScenePrim *at;
+    const u32 **made; /* where the game made each: a model's are in its faces' order there */
     int n;
     struct {
         int from, n;
@@ -895,6 +896,7 @@ static void collect(Caught *c, int slot, int far) {
                 memcpy(s->words, p + 1, (size_t) len * 4);
                 s->entry = (uint16_t) (far || e > WALL_CAP ? WALL_CAP : e);
                 place(s);
+                c->made[c->n] = p;
                 c->n++;
             }
             p = port_prim_at(*p);
@@ -1072,6 +1074,91 @@ static void blend(ScenePrim *p, const ScenePrim *b, const Cam *c, double t) {
     }
 }
 
+/* ---- the ships' places, for the test (--ship-log) ---- */
+
+int scene_ship_log;
+
+typedef struct ShipPlace {
+    int n;          /* its primitives */
+    int blended;    /* they are of both frames */
+    double x, y;    /* their middle */
+    double off;     /* and how far they are from the game's own in a list, the median */
+} ShipPlace;
+
+static ShipPlace ship_place[2];
+static const Record *ship_list; /* the game's list to compare with; NULL: none */
+
+static int by_size(const void *a, const void *b) {
+    double p = *(const double *) a, q = *(const double *) b;
+
+    return (p > q) - (p < q);
+}
+
+/* how far p's corners are from those of the nearest of its kind in the list */
+static double off_list(const ScenePrim *p, int v) {
+    int first, step, at[4], i, j, k, n = corners(p->words, p->len, &first, &step), nc = colors(p, at);
+    double best = 1000;
+
+    for (i = 0; i < ship_list->frame.nitems; i++) {
+        const SceneItem *item = &ship_list->items[i];
+        const u32 *w = &ship_list->words[item->at];
+        double sum = 0;
+
+        if (item->entry >= 0 || item->scene != v || item->len != p->len || w[0] >> 24 != p->words[0] >> 24) {
+            continue;
+        }
+        for (j = 0; j < p->len; j++) {
+            int moves = j == 0;
+
+            for (k = 0; k < n; k++) {
+                moves |= j == first + k * step;
+            }
+            for (k = 0; k < nc; k++) {
+                moves |= j == at[k];
+            }
+            if (!moves && w[j] != p->words[j]) {
+                break;
+            }
+        }
+        if (j < p->len) {
+            continue;
+        }
+        for (k = 0; k < n; k++) {
+            sum += hypot(sx_of(w[first + k * step]) - p->x[k], sy_of(w[first + k * step]) - p->y[k]) / n;
+        }
+        if (sum < best) {
+            best = sum;
+        }
+    }
+    return best;
+}
+
+static void ship_placed(int ship, const ScenePrim *p, int n, int blended, int v) {
+    static double off[1024];
+    ShipPlace *s = &ship_place[ship];
+    int i, k, corner = 0;
+
+    memset(s, 0, sizeof(*s));
+    s->blended = blended;
+    for (i = 0; i < n && s->n < 1024; i++) {
+        if (p[i].n < 3) {
+            continue;
+        }
+        for (k = 0; k < p[i].n; k++) {
+            s->x += p[i].x[k];
+            s->y += p[i].y[k];
+            corner++;
+        }
+        off[s->n++] = ship_list ? off_list(&p[i], v) : 0;
+    }
+    if (s->n) {
+        s->x /= corner;
+        s->y /= corner;
+        qsort(off, (size_t) s->n, sizeof(off[0]), by_size);
+        s->off = off[s->n / 2];
+    }
+}
+
 /* the object in slot i is the same thing in both frames, and hasn't jumped */
 static int same_thing(const GameState *s, const GameState *n, int i) {
     const Object *a = &s->objects[i], *b = &n->objects[i];
@@ -1080,24 +1167,295 @@ static int same_thing(const GameState *s, const GameState *n, int i) {
            fabs(way(a->angle, b->angle, 4096)) < 0x180;
 }
 
+/* ---- which primitive of a thing is which in the next frame ----
+
+   Turning, a model shows other faces and in another order, so neither their
+   number nor their places in the lists say it.  The game makes them in the
+   model's order: the pairs are those that keep it, with the least way to go. */
+
+#define PAIRS_MOST 256
+#define ALONE 40.0f /* what it costs to leave one without a partner, in pixels */
+
+static ScenePrim partner[PAIRS_MOST]; /* a[i] in the next frame */
+
+static const u32 *const *made_at;
+
+static int by_making(const void *a, const void *b) {
+    const u32 *p = made_at[*(const s16 *) a], *q = made_at[*(const s16 *) b];
+
+    return (p > q) - (p < q);
+}
+
+static void made_order(const Caught *c, int slot, s16 *order) {
+    int i;
+
+    for (i = 0; i < c->of[slot].n; i++) {
+        order[i] = (s16) i;
+    }
+    made_at = c->made + c->of[slot].from;
+    qsort(order, (size_t) c->of[slot].n, sizeof(order[0]), by_making);
+}
+
+static float pair_cost(const ScenePrim *a, const ScenePrim *b) {
+    float sum = 0;
+    int i, first, step;
+
+    if (!same_words(a, b) || a->n == 0) {
+        return 4 * ALONE;
+    }
+    for (i = 0; i < a->n; i++) {
+        sum += hypotf(a->x[i] - b->x[i], a->y[i] - b->y[i]) / (float) a->n;
+    }
+    corners(a->words, a->len, &first, &step);
+    if (step > 1 && (a->words[0] >> 24 & 4) && a->words[first + 1] != b->words[first + 1]) {
+        sum += ALONE / 2; /* (another part of the texture) */
+    }
+    return sum;
+}
+
+/* How a thing moves as a whole: where a corner at p goes, x y z in the
+   camera's space (times the projection), is by[] (p - from, 1). */
+typedef struct Move {
+    double from[3], by[3][4];
+} Move;
+
+static void deep_corner(const ScenePrim *p, int k, const Cam *c, double out[3]) {
+    out[0] = (p->x[k] - c->ofx) / p->w[k];
+    out[1] = (p->y[k] - c->ofy) / p->w[k];
+    out[2] = c->h / p->w[k];
+}
+
+static void moved(const Move *m, const double p[3], double out[3]) {
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        out[i] = m->by[i][0] * (p[0] - m->from[0]) + m->by[i][1] * (p[1] - m->from[1]) +
+                 m->by[i][2] * (p[2] - m->from[2]) + m->by[i][3];
+    }
+}
+
+static void moved_prim(const Move *m, const Cam *c, const ScenePrim *a, ScenePrim *out) {
+    double p[3], q[3];
+    int k;
+
+    *out = *a;
+    for (k = 0; k < a->n; k++) {
+        deep_corner(a, k, c, p);
+        moved(m, p, q);
+        if (q[2] < c->h) {
+            continue;
+        }
+        out->w[k] = (float) (c->h / q[2]);
+        out->x[k] = (float) (q[0] * c->h / q[2] + c->ofx);
+        out->y[k] = (float) (q[1] * c->h / q[2] + c->ofy);
+    }
+}
+
+static float farthest(const ScenePrim *a, const ScenePrim *b) {
+    float most = 0;
+    int k;
+
+    for (k = 0; k < a->n; k++) {
+        most = fmaxf(most, hypotf(a->x[k] - b->x[k], a->y[k] - b->y[k]));
+    }
+    return most;
+}
+
+static int deep_prim(const ScenePrim *p) {
+    int k;
+
+    for (k = 0; k < p->n && p->w[k] > 0; k++) {
+    }
+    return p->n > 0 && k == p->n;
+}
+
+/* The least squares over the pairs, those that don't fit counting less each
+   time; a little of nothing but going along keeps flat things whole. */
+static int find_move(const ScenePrim *a, const u8 *has, int n, const Cam *c, Move *m) {
+    static float weight[PAIRS_MOST];
+    int round, i, j, k, l, points = 0;
+
+    for (i = 0; i < n; i++) {
+        weight[i] = has[i] && deep_prim(&a[i]) && deep_prim(&partner[i]) ? 1.0f : 0.0f;
+        points += weight[i] > 0;
+    }
+    if (points < 3) {
+        return 0;
+    }
+    for (round = 0; round < 6; round++) {
+        double sum = 0, to[3] = { 0, 0, 0 }, e[3][6], p[3], q[3], size = 0;
+
+        memset(m, 0, sizeof(*m));
+        memset(e, 0, sizeof(e));
+        for (i = 0; i < n; i++) {
+            for (k = 0; weight[i] > 0 && k < a[i].n; k++) {
+                deep_corner(&a[i], k, c, p);
+                deep_corner(&partner[i], k, c, q);
+                sum += weight[i];
+                for (j = 0; j < 3; j++) {
+                    m->from[j] += weight[i] * p[j];
+                    to[j] += weight[i] * q[j];
+                }
+            }
+        }
+        for (j = 0; j < 3; j++) {
+            m->from[j] /= sum;
+            to[j] /= sum;
+        }
+        /* e: the points' own products, and beside them those with the way to go */
+        for (i = 0; i < n; i++) {
+            for (k = 0; weight[i] > 0 && k < a[i].n; k++) {
+                deep_corner(&a[i], k, c, p);
+                deep_corner(&partner[i], k, c, q);
+                for (j = 0; j < 3; j++) {
+                    p[j] -= m->from[j];
+                    q[j] -= to[j] + p[j];
+                }
+                for (j = 0; j < 3; j++) {
+                    size += weight[i] * p[j] * p[j];
+                    for (l = 0; l < 3; l++) {
+                        e[j][l] += weight[i] * p[j] * p[l];
+                        e[j][3 + l] += weight[i] * p[j] * q[l];
+                    }
+                }
+            }
+        }
+        for (j = 0; j < 3; j++) {
+            e[j][j] += size * 0.001 + 1e-6;
+        }
+        for (j = 0; j < 3; j++) { /* (positive definite: no pivots to look for) */
+            double d = e[j][j];
+
+            for (l = 0; l < 6; l++) {
+                e[j][l] /= d;
+            }
+            for (k = 0; k < 3; k++) {
+                double f = e[k][j];
+
+                for (l = 0; k != j && l < 6; l++) {
+                    e[k][l] -= f * e[j][l];
+                }
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            for (j = 0; j < 3; j++) {
+                m->by[i][j] = e[j][3 + i] + (i == j);
+            }
+            m->by[i][3] = to[i];
+        }
+        for (i = 0; i < n; i++) {
+            if (weight[i] > 0) {
+                ScenePrim go;
+                float off;
+
+                moved_prim(m, c, &a[i], &go);
+                off = farthest(&go, &partner[i]);
+                weight[i] = 1 / (1 + off * off);
+            }
+        }
+    }
+    return 1;
+}
+
+#define ASTRAY 5.0f /* pixels between a pair and how the whole thing moves */
+
+/* fills partner[] for the thing in slot; 0: nothing of it goes on */
+static int pair_things(int slot, const Cam *c) {
+    static float cost[PAIRS_MOST + 1][PAIRS_MOST + 1];
+    static s16 oa[PAIRS_MOST], ob[PAIRS_MOST];
+    static u8 has[PAIRS_MOST];
+    const ScenePrim *a = &caught[0].at[caught[0].of[slot].from], *b = &caught[1].at[caught[1].of[slot].from];
+    int na = caught[0].of[slot].n, nb = caught[1].of[slot].n, i, j, k, pairs = 0, astray = 0;
+    float dx = 0, dy = 0;
+    ScenePrim go;
+    Move move;
+
+    if (nb == 0 || na > PAIRS_MOST || nb > PAIRS_MOST) {
+        return 0;
+    }
+    made_order(&caught[0], slot, oa);
+    made_order(&caught[1], slot, ob);
+    for (i = na; i >= 0; i--) {
+        for (j = nb; j >= 0; j--) {
+            if (i == na || j == nb) {
+                cost[i][j] = ALONE * (float) (na - i + nb - j);
+            } else {
+                float both = pair_cost(&a[oa[i]], &b[ob[j]]) + cost[i + 1][j + 1];
+                float one = ALONE + fminf(cost[i + 1][j], cost[i][j + 1]);
+
+                cost[i][j] = fminf(both, one);
+            }
+        }
+    }
+    memset(has, 0, sizeof(has));
+    for (i = j = 0; i < na && j < nb;) {
+        if (cost[i][j] < ALONE + fminf(cost[i + 1][j], cost[i][j + 1])) {
+            const ScenePrim *p = &a[oa[i]], *q = &b[ob[j]];
+
+            partner[oa[i]] = *q;
+            has[oa[i]] = 1;
+            pairs++;
+            for (k = 0; k < p->n; k++) {
+                dx += (q->x[k] - p->x[k]) / (float) p->n;
+                dy += (q->y[k] - p->y[k]) / (float) p->n;
+            }
+            i++;
+            j++;
+        } else if (cost[i + 1][j] <= cost[i][j + 1]) {
+            i++;
+        } else {
+            j++;
+        }
+    }
+    if (pairs == 0) {
+        return 0;
+    }
+    /* One that is gone in the next frame goes as the whole does.  So does one
+       paired with another face (its other side); but where most don't fit, the
+       thing isn't stiff, and they are right. */
+    if (find_move(a, has, na, c, &move)) {
+        static u8 wrong[PAIRS_MOST];
+
+        for (i = 0; i < na; i++) {
+            wrong[i] = 0;
+            if (has[i] && deep_prim(&a[i])) {
+                moved_prim(&move, c, &a[i], &go);
+                wrong[i] = !deep_prim(&partner[i]) || farthest(&go, &partner[i]) > ASTRAY;
+                astray += wrong[i];
+            }
+        }
+        for (i = 0; i < na; i++) {
+            if (deep_prim(&a[i]) && (!has[i] || (wrong[i] && astray * 2 < pairs))) {
+                moved_prim(&move, c, &a[i], &partner[i]);
+                has[i] = 1;
+            }
+        }
+    }
+    for (i = 0; i < na; i++) {
+        if (!has[i]) {
+            partner[i] = a[i];
+            for (k = 0; k < a[i].n; k++) {
+                partner[i].x[k] += dx / (float) pairs;
+                partner[i].y[k] += dy / (float) pairs;
+            }
+        }
+    }
+    return 1;
+}
+
 /* row's things, blended, into the picture; dark: 0 to 1, how far they are gone */
 static void put_things(const GameState *s, const GameState *n, const Cam *c, double t, int row, double dark) {
     int i, j, k;
 
     for (i = OBJECT_COUNT - 1; i >= 0; i--) {
         const ScenePrim *a = &caught[0].at[caught[0].of[i].from], *b = NULL;
-        int count_a = caught[0].of[i].n;
+        int count_a = caught[0].of[i].n, start = nprims;
 
         if (count_a == 0 || caught[0].of[i].row != row) {
             continue;
         }
-        if (n && caught[1].of[i].n == count_a && same_thing(s, n, i)) {
-            b = &caught[1].at[caught[1].of[i].from];
-            for (j = 0; j < count_a && same_words(&a[j], &b[j]); j++) {
-            }
-            if (j < count_a) {
-                b = NULL;
-            }
+        if (n && same_thing(s, n, i) && pair_things(i, c)) {
+            b = partner;
         }
         /* (the last to be drawn first: the picture's order is backwards, put_in_order()) */
         for (j = count_a - 1; j >= 0; j--) {
@@ -1117,6 +1475,9 @@ static void put_things(const GameState *s, const GameState *n, const Cam *c, dou
                     p->words[at[k]] = mix_color(p->words[at[k]], 0, dark);
                 }
             }
+        }
+        if (scene_ship_log && i < 2) {
+            ship_placed(i, &prims[start], nprims - start, b != NULL, s->view == 2);
         }
     }
 }
@@ -1606,7 +1967,7 @@ static int in_order(const ScenePrim ***out) {
     return n;
 }
 
-const ScenePrim *const *scene_tunnel(int v, double t, const float seen[4], int *n) {
+static const ScenePrim *const *tunnel(int v, double t, const float seen[4], int *n) {
     Record *ra = record(0), *rb = record(1);
     const Kept *a, *b = NULL;
     const GameState *s, *sn;
@@ -1626,6 +1987,8 @@ const ScenePrim *const *scene_tunnel(int v, double t, const float seen[4], int *
         prims = room(sizeof(*prims) * PRIMS_MOST);
         caught[0].at = room(sizeof(ScenePrim) * CAUGHT_MOST);
         caught[1].at = room(sizeof(ScenePrim) * CAUGHT_MOST);
+        caught[0].made = room(sizeof(u32 *) * CAUGHT_MOST);
+        caught[1].made = room(sizeof(u32 *) * CAUGHT_MOST);
     }
     if (!watching) {
         watching = 1;
@@ -1693,6 +2056,43 @@ const ScenePrim *const *scene_tunnel(int v, double t, const float seen[4], int *
     }
     *n = in_order(&order);
     return order;
+}
+
+/* the ships at both ends of the way and half of it, the ends beside the
+   game's own lists of the two frames */
+static void log_ships(int v, const float seen[4]) {
+    static const double at[3] = { 0, 0.5, 1 };
+    const Record *ra = record(0), *rb = record(1);
+    ShipPlace was[3][2];
+    int i, n;
+
+    if (!ra || !rb || !ra->frame.view[v].on || !rb->frame.view[v].on || !goes_on(&ra->view[v], &rb->view[v])) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        ship_list = i == 0 ? ra : i == 2 ? rb : NULL;
+        memset(ship_place, 0, sizeof(ship_place));
+        tunnel(v, at[i], seen, &n);
+        memcpy(was[i], ship_place, sizeof(was[i]));
+    }
+    for (i = 0; i < 2; i++) {
+        const ShipPlace *a = &was[0][i], *m = &was[1][i], *b = &was[2][i];
+
+        if (a->n && b->n) {
+            port_log("ship %u %d %d %s: %d %.2f %.2f %.2f, %.2f %.2f, %d %.2f %.2f %.2f\n", scene_pairs, v, i,
+                     m->blended ? "blended" : "kept", a->n, a->x, a->y, a->off, m->x, m->y, b->n, b->x, b->y, b->off);
+        }
+    }
+}
+
+const ScenePrim *const *scene_tunnel(int v, double t, const float seen[4], int *n) {
+    static unsigned logged[2];
+
+    if (scene_ship_log && live.kept && logged[v] != scene_pairs) {
+        logged[v] = scene_pairs;
+        log_ships(v, seen);
+    }
+    return tunnel(v, t, seen, n);
 }
 
 /* ------------------------------------------------------------------ */
