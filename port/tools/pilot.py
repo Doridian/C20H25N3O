@@ -112,7 +112,7 @@ class Game:
         self.step(4, names)
         self.step(wait)
 
-    def until(self, what, most=1200, step=1, **more):
+    def until(self, what, most=6000, step=1, **more):
         """what() waited for"""
         for _ in range(0, most, step):
             if what():

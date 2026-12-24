@@ -38,7 +38,7 @@ def to_title(g, language=0):
             g.press('RIGHT', wait=76)
         g.press('CROSS', wait=60)
     g.until(g.running, 3000)
-    g.until(lambda: g['state.demo'] and g['state.gameState'] == PAUSED, 4000)
+    g.until(lambda: g['state.demo'] and g['state.gameState'] == PAUSED, 12000)  # (eu looks for a missing card 16 times)
     g.step(150)
 
 
