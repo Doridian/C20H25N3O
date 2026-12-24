@@ -384,7 +384,7 @@ def main():
     def wide():
         for n, (w, h, aspect) in enumerate(SHAPES):
             s = mouse_run(v, (w, h), aspect[0] / aspect[1] if aspect else None)
-            how = ['--enhanced', '--window', '%dx%d' % (w, h)] + (['--aspect', '%d:%d' % aspect] if aspect else [])
+            how = ['--enhanced', '--whole-intro', '--window', '%dx%d' % (w, h)] + (['--aspect', '%d:%d' % aspect] if aspect else [])
             r = Run(args, disc, 'wide%d' % n, s.text(), s.t, how)
             if 'no OpenGL here' in (r.work / 'log.txt').read_text():
                 print('wide: no OpenGL here')
@@ -396,7 +396,7 @@ def main():
 
     def split():
         s = split_run(v, (1680, 720))
-        r = Run(args, disc, 'split', s.text(), s.t, ['--enhanced', '--window', '1680x720'])
+        r = Run(args, disc, 'split', s.text(), s.t, ['--enhanced', '--whole-intro', '--window', '1680x720'])
         if 'no OpenGL here' in (r.work / 'log.txt').read_text():
             print('split: no OpenGL here')
             return

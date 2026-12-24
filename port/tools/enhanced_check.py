@@ -71,7 +71,7 @@ def main():
     # (the state holds addresses: they have to be the same in both runs)
     program = ['setarch', '-R'] + args.program
     # (--gl-shots: a headless run draws the pictures it would show)
-    enhanced = ['--enhanced', '--window', args.window, '--gl-shots', str(args.work), '--shot-every', '7',
+    enhanced = ['--enhanced', '--whole-intro', '--window', args.window, '--gl-shots', str(args.work), '--shot-every', '7',
                 '--shot-parts', '2']
     with ThreadPoolExecutor(6) as pool:
         jobs = {}
