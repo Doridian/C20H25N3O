@@ -371,7 +371,12 @@
 #define gte_dpct() GTE_COMMAND_3(0x4AF8002A)   /* ... RGB0-RGB2 */
 /* Those two as one statement: GCC moves func_8002B554's jump table address out
    of its loop only when the loop is 25 instructions shorter than with
-   gte_dpcs and gte_dpct. */
+   gte_dpcs and gte_dpct.  gte_rtps as one gives the variables of
+   func_80050538 and func_8004F220 their registers (it takes four instructions
+   off their inner loops' lengths); func_80050CB8 needs the three.
+   gte_avsz4 as one is func_8006F8D0's; func_8004532C needs its three. */
+#define gte_rtps_1() GTE_COMMAND(0x4A180001)
+#define gte_avsz4_1() GTE_COMMAND(0x4B68002E)
 #define gte_dpcs_1() GTE_COMMAND(0x4A780010)
 #define gte_dpct_1() GTE_COMMAND(0x4AF8002A)
 
@@ -622,6 +627,8 @@
 #define gte_ncct(...) port_gte_ncct(__VA_ARGS__)
 #define gte_dpcs(...) port_gte_dpcs(__VA_ARGS__)
 #define gte_dpct(...) port_gte_dpct(__VA_ARGS__)
+#define gte_rtps_1(...) port_gte_rtps(__VA_ARGS__)
+#define gte_avsz4_1(...) port_gte_avsz4(__VA_ARGS__)
 #define gte_dpcs_1(...) port_gte_dpcs(__VA_ARGS__)
 #define gte_dpct_1(...) port_gte_dpct(__VA_ARGS__)
 
@@ -707,6 +714,8 @@
 #define gte_ncct(...)
 #define gte_dpcs(...)
 #define gte_dpct(...)
+#define gte_rtps_1(...)
+#define gte_avsz4_1(...)
 #define gte_dpcs_1(...)
 #define gte_dpct_1(...)
 

@@ -248,13 +248,6 @@ void func_8006F644(s32 language, GameState *state, u8 *buffer) {
 #define COLOR (*(u32 *) &colors)
 #define TURNED_COLOR (*(u32 *) &turned)
 
-/* fake: one asm statement here, not gte.h's three, which func_8004532C needs:
-   with three, count and a pointer change registers in func_8006F8D0 */
-#if !defined(TARGET_PC)
-#undef gte_avsz4
-#define gte_avsz4() GTE_COMMAND(0x4B68002E)
-#endif
-
 /* a point or a normal of the object, by its distance in bytes */
 #define POINT(n) ((SVECTOR *) ((u8 *) vertices + (n)))
 #define NORMAL(n) ((SVECTOR *) ((u8 *) tmd + (n)))
@@ -396,7 +389,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                         gte_rtps();
                         a = face->words[1];
                         b = face->words[2];
-                        gte_avsz4();
+                        gte_avsz4_1();
                         gte_stotz(&DEPTH);
                         if (DEPTH <= 0) {
                             goto next1D;
@@ -476,7 +469,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                         gte_ldv0(POINT(face->gt4.corner[3].v));
                         gte_rtps();
                         a = face->words[1];
-                        gte_avsz4();
+                        gte_avsz4_1();
                         prims[3] = a + clut;
                         gte_stotz(&DEPTH);
                         if (DEPTH >= 0xDC0) {
@@ -607,7 +600,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                         gte_ldv0(POINT(face->ft4.v[3]));
                         gte_rtps();
                         prims[5] = b + clut;
-                        gte_avsz4();
+                        gte_avsz4_1();
                         a = face->words[3];
                         gte_stotz(&DEPTH);
                         prims[7] = a + clut;
@@ -645,7 +638,7 @@ u32 *func_8006F8D0(OTTag *ot, Tmd *tmd, u32 *prims, s32 index, s32 clut) {
                         gte_rtps();
                         prims[7] = a + clut;
                         gte_stsxy3_at(prims, 16, 24, 32);
-                        gte_avsz4();
+                        gte_avsz4_1();
                         a = face->words[4];
                         gte_stotz(&DEPTH);
                         prims[9] = a + clut;
@@ -1764,15 +1757,15 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
             if (z <= 100) {
                 u32 x, y;
 
-                do { /* fake: keeps the seed's stores before the star's */
-                    x = (D_80091434 * 0x5E5 + 0x29) & 0xFFFF;
-                    D_80091434 = x;
-                    y = (x * 0x5E5 + 0x29) & 0xFFFF;
-                    D_80091434 = y;
-                    point->at.vx = (s8) x << 4;
-                    point->at.vy = (s16) x >> 4;
-                    point->at.vz = (y >> 4) + 5000;
-                } while (0);
+                x = D_80091434 * 0x5E5 + 0x29;
+                x &= 0xFFFF;
+                D_80091434 = x;
+                point->at.vx = (s8) x << 4;
+                point->at.vy = (s16) x >> 4;
+                y = x * 0x5E5 + 0x29;
+                y &= 0xFFFF;
+                D_80091434 = y;
+                point->at.vz = (y >> 4) + 5000;
                 point->now = 0;
                 point->before = 0;
             } else {
