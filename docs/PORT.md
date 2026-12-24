@@ -243,9 +243,24 @@ count from the frame's start; on the console they are spread over it.
 ### n2o
 
 `make VERSION=us PROG=n2o port-check` plays the original in the shift check's
-emulator with the pads of `tools/inputs/` (`PORT_CHECK_INPUTS`: the attract
-loop, one player, two players, the menus, a game lost), then the port, and compares the game's state
-each time it draws an ordering table (`port/tools/state_check.py`).
+emulator with the pads of each script in `tools/inputs/` (or of
+`PORT_CHECK_INPUTS`, `PORT_CHECK_JOBS` at a time), then the port, and compares
+(`port/tools/state_check.py`):
+
+- the game's state each time it draws an ordering table;
+- what both GPUs were fed, the drawing and the uploads each in their order
+  (`gpu/tools/gpu_stream.c`);
+- what both SPUs were fed, each register written and each transfer with its
+  data, frame by frame (`tools/spu_check.c`). What the SPUs make of it isn't:
+  the emulator's renders its own way;
+- the memory card: each event the game waits for, and the card's bytes at the
+  end, but for frame 0x3F, into which `_card_clear()` writes the first bytes
+  of the kernel's memory, which the port hasn't.
+
+A script says in comments how long it is and what card it wants:
+`# check: frames=N`, `card=none|full|nearly|unformatted`, `card=SCRIPT` (the
+card another script's run left behind in the emulator; `SCRIPT:port` the
+port's) and `card-event=FRAME,out|in` (pulled out and put back).
 
 The console's work takes time and the port's none, so the port follows the
 emulator's timing. The emulator writes down (`PSX_RUN_TRACE`) what each
@@ -255,9 +270,6 @@ interrupt filled the pads' buffers or drew the loading screen. A build with
 `PORT_TIMING` finds each of its own calls there, waits for that frame and
 returns the same (`host/timing.c`). The game's C, the libraries and the
 drawing are the port's own.
-
-At the end what both GPUs were fed is compared (`gpu/tools/gpu_stream.c`), the
-drawing and the uploads each in their order.
 
 The state is every variable of n2o's files and all of `GameState` up to the
 buffer files are read into: 0x90000 bytes, the primitives and ordering tables
@@ -272,22 +284,31 @@ compared as the console's address of what it points to. Left out are:
   in the middle of a function then;
 - what is in the primitives' buffers behind the frame's last.
 
-The emulator's BIOS starts `rand()` from 0, and so does the port when it
-follows. By itself it starts from 0x24040001, which nobody has checked on a
-console.
+The original reads two variables it never sets, so the value is what its stack
+has there: a third of the title's stars take their place on the screen from
+`screen[2][0]` (`func_80071670`), and the end of a bonus level's tunnel has an
+`unkE` (1AE4C.c). The stars land outside of the picture. The port has 0 in
+both (`port_unset()`), and the emulator's value while it follows one.
 
-| | lists of us | of eu | words drawn, us | eu |
-| --- | --- | --- | --- | --- |
-| `attract` | 2679 | 2540 | 20.4 million | 19.9 million |
-| `oneplayer` | 2860 | 2449 | 19.8 million | 18.6 million |
-| `twoplayer` | 1112 | 1182 | 12.8 million | 14.4 million |
-| `menus` | 2762 | 3406 | 19.7 million | 24.4 million |
-| `gameover` | 3918 | 4559 | 30.6 million | 35.7 million |
+`rand()` starts from 0 each time n2o does, on a console too: it is LIBC2's,
+linked into N2O.EXE with its seed in `.bss`, not the BIOS's, and the game never
+calls `srand()`.
 
-All of it is equal: every list's state, every word drawn and every upload.
-The pictures aren't compared, as the emulator's GPU isn't exact. No script
-saves or loads a game, opens the options or the high scores, finishes a level
-or enters a name, so those aren't covered.
+The longer scripts are written by the pilot: `make VERSION=us PROG=n2o pilot
+PILOT_RUN=levels PILOT_OUT=FILE` plays the original in the emulator, reads its
+state each frame and decides what to press next (`tools/pilot.py`, the runs in
+`tools/pilot_runs.py`; `PILOT_FLAGS='--set of=3'` for a run's settings). What
+comes out is a script like the others. `port-coverage` plays the same
+scripts on a build that counts too, and lists the game's functions that none
+of them ran.
+
+A script's recordings, up to 1 GB, are deleted once all was equal;
+`PORT_CHECK_FLAGS=--keep` keeps them, and the next run uses them again.
+`--also BUILD` has another build play along each recording (a sanitizer's:
+`-DPORT_TIMING=ON -DPORT_SDL=OFF` with `-DPORT_SANITIZE=ON` or
+`-DPORT_MSAN=ON`): it fails for anything one of them reports.
+
+@@TABLE@@
 
 ### boot and new
 
