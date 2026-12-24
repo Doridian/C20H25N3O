@@ -53,6 +53,14 @@ void port_idle(void);
 #define port_idle()
 #endif
 
+#ifdef TARGET_PC
+/* What a variable has that the original reads without having set it: 0, as
+   nothing of it is seen on the console; while the port follows an emulator,
+   what the stack had there. It goes to the word at `to`, and is in it at the
+   frame's next list. */
+s32 port_unset(const void *to);
+#endif
+
 /* The version being built: exactly one is 1.  The C is us's; eu's
    differences are `#if VERSION_EU` (docs/DECOMPILING.md). */
 #ifndef VERSION_US

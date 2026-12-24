@@ -1741,6 +1741,11 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
         ot = &display->ot2[0x1B6];
         break;
     }
+#ifdef TARGET_PC
+    /* (every third star's: the original draws it with what the stack had,
+       outside of the picture) */
+    screen[2][0] = port_unset(&star[2].now);
+#endif
     tag = *ot;
     for (i = 0;; i++) {
         if (i >= count) {

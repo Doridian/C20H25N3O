@@ -32,6 +32,11 @@ void port_timing_same(const char *what, uint32_t ours, uint32_t theirs) {
     (void) theirs;
 }
 
+int32_t port_unset(const void *to) {
+    (void) to;
+    return 0;
+}
+
 int port_timing_idle(void) {
     return 0;
 }

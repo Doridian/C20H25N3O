@@ -225,5 +225,7 @@ void host_state_check(const char *layout, const char *ram); /* --state-layout, -
 /* the game draws its list `list`, in the emulator's frame `frame` */
 void host_state_start(void);
 void host_state_point(uint32_t list, uint32_t frame);
+/* the emulator's word at its list `list`, where the port has `at` */
+uint32_t host_state_word(uint32_t list, const void *at);
 
 #endif /* HOST_H */

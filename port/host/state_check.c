@@ -44,11 +44,9 @@ static uint32_t ranges[16][2], nranges, record;
 static unsigned char *theirs; /* a list's record: its frame, the ranges */
 static unsigned long compared, different, outside;
 static int lines;
-static int end_drawn; /* D_800901E0 is of a bonus level's end */
 #define MAX_LINES 200
 
 extern u32 *D_8008E870; /* where the frame's next primitive goes (83C.c) */
-extern s32 D_800901E0;  /* the unkE of the object drawn last (38494.c) */
 
 static unsigned char *host_var(const char *name, uint32_t size) {
     const PortGameVar *const *t;
@@ -197,6 +195,12 @@ static uint32_t number(const unsigned char *p, uint32_t unit) {
     return v;
 }
 
+uint32_t host_state_word(uint32_t list, const void *at) {
+    const unsigned char *p = ram && read_list(list) ? psx_bytes(psx_address(at), 4) : NULL;
+
+    return p ? number(p, 4) : 0;
+}
+
 /* n2o starts: `new`, which has run in the port's own time, may have been left
    with another language than in the emulator (eu's menu) */
 void host_state_start(void) {
@@ -230,15 +234,6 @@ void host_state_point(uint32_t list, uint32_t frame) {
 
             if (!psx || v->unit == '-') {
                 continue;
-            }
-            /* (in a bonus level the last is the tunnel's end, whose unkE the
-               original doesn't set: what its stack had there, until the next
-               level's first object is drawn) */
-            if (ours == (const unsigned char *) &D_800901E0) {
-                end_drawn = MAIN_STATE->bonusPlayer != 0 || (end_drawn && memcmp(ours, psx, v->size) != 0);
-                if (end_drawn) {
-                    continue;
-                }
             }
             if (v->unit == 'p') {
                 const unsigned char *p;

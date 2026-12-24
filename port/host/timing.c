@@ -322,6 +322,15 @@ uint32_t host_timing_first_list(void) {
     return i < tr_end ? ev[i].n : 0;
 }
 
+int32_t port_unset(const void *to) {
+    size_t i = line[0].next;
+
+    while (i < tr_end && ev[i].hook != PORT_T_DRAWOTAG) {
+        i = ev[i].kind == 'I' ? ev[i].end : i + 1;
+    }
+    return active && i < tr_end ? (int32_t) host_state_word(ev[i].n, to) : 0;
+}
+
 static uint32_t frame_now(void) {
     return port_vblanks + 1 + ahead;
 }
