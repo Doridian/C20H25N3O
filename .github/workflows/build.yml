@@ -7,11 +7,15 @@ name: Packages
 # package, which is checked (port/tools/disc_free_check.py --package); the
 # player gives the port their own disc.
 #
-# By hand (without macOS's), or on a tag v*: the packages are the run's artifacts.  Nothing is
-# published: no release, no page.  From MechaJudgeLA's build.yml, which is
+# By hand (without macOS's), or on a tag v*: the packages are the run's
+# artifacts; there is no release yet.  A push to main builds the page alone, and
+# it, or a run by hand of main, puts it on GitHub Pages:
+# https://doridian.github.io/C20H25N3O/
+# From MechaJudgeLA's build.yml, which is
 # after FutureTankSR's (the same author: NOTICES.md).
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -30,6 +34,7 @@ jobs:
   # host's glibc, which has to be as new as the one it was built with (2.35).
   # port/tools/ci/linux.Containerfile is the same, to try it elsewhere.
   appimage:
+    if: github.ref != 'refs/heads/main' || github.event_name != 'push'
     strategy:
       fail-fast: false
       matrix:
@@ -77,6 +82,7 @@ jobs:
   # Cross-compiled with MinGW-w64, everything linked in (PORT_STATIC): SDL2
   # and libepoxy from source, and Windows' own DLLs.
   windows:
+    if: github.ref != 'refs/heads/main' || github.event_name != 'push'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
@@ -252,3 +258,26 @@ jobs:
           name: C20H25N3O-web
           path: C20H25N3O-web.zip
           if-no-files-found: error
+
+      # (the same files, as the site)
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web-us/package/C20H25N3O-web
+
+  pages:
+    if: github.ref == 'refs/heads/main'
+    needs: web
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

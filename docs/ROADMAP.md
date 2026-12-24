@@ -118,6 +118,6 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 
 - [x] The port in the browser, the player's disc kept in its storage.
 - [ ] Packages built by CI (AppImage, Windows, macOS, the page): the workflow
-      is there and hasn't run yet; nothing is published.
+      runs, and main's page is on GitHub Pages; macOS's hasn't run, and there is no release yet.
 - [ ] Online two-player games, as in the siblings' docs/NETPLAY.md: lockstep
       with rollback over WebRTC, each player with a full screen.

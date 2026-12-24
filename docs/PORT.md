@@ -655,7 +655,9 @@ tables and texts that `src/` writes out; the check counts those apart.
 
 `.github/workflows/build.yml` ("Packages") builds them from the repository
 alone, by hand (Actions, "Run workflow") or on a tag `v*`, and leaves them as
-the run's artifacts. **Nothing is published**: no release, no page.
+the run's artifacts. There is no release
+yet. Each push to main puts the page on GitHub Pages:
+https://doridian.github.io/C20H25N3O/
 
 | Package | Built on | Libraries |
 | --- | --- | --- |
@@ -715,7 +717,7 @@ workflow:
 
 The jobs `port` (gcc and clang) and `web` (the page in Chromium too) build both
 versions and run the tests that need no disc. "Packages" has its own workflow.
-Nothing is published.
+There is no release yet; the page is published from main.
 
 ## What is left
 
