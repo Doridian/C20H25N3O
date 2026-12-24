@@ -16,7 +16,8 @@ function start(): void {
     image = '/disc/' + d.cue;
   }
   const r = val('renderer');
-  const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--renderer', r];
+  /* (--original: the enhancements are on otherwise, and only those chosen here are to be) */
+  const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--original', '--renderer', r];
   if (r === 'gl') {
     args.push('--scale', val('scale'));
     if (val('msaa') !== '0') args.push('--msaa', val('msaa'));
