@@ -478,7 +478,8 @@ renderers, WebGL's picture beside the software's; then the level at its pace,
 where the sound may never run dry; the game's own save; and the browser's own
 keyboard and mouse: a level's code and a high score's name typed, the mouse held
 in play and let go (`controls`). Firefox has WebGL only with a display (`Xvfb`
-is enough).
+is enough). WebKit on Linux needs GStreamer's plugins for its sound:
+without them it plays nothing, and a page that has played is never left.
 
 @@MEASURED@@
 

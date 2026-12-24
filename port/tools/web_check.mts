@@ -598,7 +598,18 @@ async function controls(cue: string): Promise<void> {
   async function press(key: string, gap: number): Promise<void> { await page.keyboard.down(key); await pass(5); await page.keyboard.up(key); await pass(gap - 5); }
   async function keys(...what: [string, number][]): Promise<void> { for (const [k, gap] of what) await press(k, gap); }
   const locked = () => page.evaluate(() => document.pointerLockElement !== null);
-  async function lockIs(want: boolean): Promise<boolean> { for (let n = 0; n < 400 && await locked() !== want; n++) await page.waitForTimeout(50); return await locked() === want; }
+  async function lockIs(want: boolean, ms = 15000): Promise<boolean> {
+    for (const t = Date.now(); Date.now() - t < ms && await locked() !== want;) await page.waitForTimeout(50);
+    return await locked() === want;
+  }
+  /* clicks until the mouse is held, 3 at most: a click before the game has asked for it, a frame into play, is too early */
+  async function clicked(): Promise<number> {
+    for (let n = 1; n <= 3; n++) {
+      await page.mouse.down(); await pass(5); await page.mouse.up();
+      if (await lockIs(true, 3000)) return n;
+    }
+    return 0;
+  }
   const title = V === 'us' ? 1400 : 1000, code = 14;
   let sum = 10000, typed = '';
   for (let n = 0; n <= code; n++) sum = (sum * 0x5E5 + 0x29) & 0xFFFF;
@@ -620,8 +631,8 @@ async function controls(cue: string): Promise<void> {
   const box = await page.locator('#canvas').boundingBox() ?? { x: 0, y: 0, width: 640, height: 480 };
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   await page.mouse.move(x, y);
-  await page.mouse.down(); await pass(5); await page.mouse.up();
-  check('controls', await lockIs(true), 'the mouse held by the page in play');
+  let clicks = await clicked();
+  check('controls', clicks > 0, `the mouse held by the page in play, at click ${clicks}`);
   await pass(30);
   const a = last().angle, turned = pads.length;
   await page.evaluate(() => { window.__count = 0; document.addEventListener('mousemove', e => { window.__count += e.movementX; }, true); });
@@ -637,8 +648,9 @@ async function controls(cue: string): Promise<void> {
   await pass(20);
   check('controls', last().where === 'paused' && !await locked(), `the mouse let go: ${last().where}`);
   await pass(60);
-  await page.mouse.down(); await pass(5); await page.mouse.up(); await pass(60);
-  check('controls', last().where === 'play' && await lockIs(true), `a click: ${last().where}, the mouse held again`);
+  clicks = await clicked();
+  await pass(60);
+  check('controls', last().where === 'play' && clicks > 0, `a click: ${last().where}, the mouse held again at click ${clicks}`);
 
   await page.keyboard.down('Space');
   await until(() => last().where === 'name' || errors.length > 0, 400000);
