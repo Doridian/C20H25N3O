@@ -752,7 +752,7 @@ void func_80035C00(GameState *state, Object *object, s32 row, s32 side) {
     count = time >> 4;
     behind = row - 2;
     most = 0x9C;
-    faces = state->shownFaces[behind];
+    faces = state->shownFaces[0] + behind * RING_POINTS; /* (behind may be -1: nothing is lit then) */
     position = object->position;
     position -= time * 8;
     length = state->tunnelLength;

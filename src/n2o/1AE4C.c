@@ -23,6 +23,15 @@
 extern s32 D_800901E0; /* the unkE of the object drawn last (38494.c) */
 #endif
 
+/* A camera's segment.  For the frame in which func_8003F87C adds the tunnel's
+   length where it should take it off, it is past the last one and can be in
+   `faces`, which the port has in the same place: the original's bytes. */
+#ifdef TARGET_PC
+#define SEGMENT_AT(state, segment) (*((state)->segments + (segment)))
+#else
+#define SEGMENT_AT(state, segment) ((state)->segments[segment])
+#endif
+
 /* by ship: what its turning speed is of, times the ring's circumference */
 u32 D_8008F4D8[5] = {
     16000000 / SECONDS(1), 12800000 / SECONDS(1), 17600000 / SECONDS(1), 19200000 / SECONDS(1), 19200000 / SECONDS(1),
@@ -2562,7 +2571,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         position += length;
     }
     if (position >= length) {
-        position += length;
+        position += length; /* (-= is meant: see SEGMENT_AT) */
     }
     old = position;
     segment = position >> 9;
@@ -2582,7 +2591,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         state->cameraToRing = toRing;
         state->cameraSegment = segment;
     }
-    shapes = state->segments[segment].shapes;
+    shapes = SEGMENT_AT(state, segment).shapes;
     shape2 = shapes >> 4;
     shape = shapes & 0xF;
     ring = &state->rings[shape];
@@ -2614,7 +2623,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
                 state->cameraAngle += way;
             }
         }
-        height = state->segments[segment].scale;
+        height = SEGMENT_AT(state, segment).scale;
         SCALE_HEIGHT(height, wall.vy);
         state->cameraHeight = height;
         break;
@@ -2638,7 +2647,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
                 state->cameraAngle2 += way;
             }
         }
-        height = state->segments[segment].scale;
+        height = SEGMENT_AT(state, segment).scale;
         SCALE_HEIGHT(height, wall2.vy);
         state->cameraHeight2 = height;
         break;
@@ -2719,7 +2728,7 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         gte_SetRotMatrix2(&turn);
         v.vx = 0;
         v.vz = 0;
-        height = state->segments[segment].scale;
+        height = SEGMENT_AT(state, segment).scale;
         jump = state->players[0].jump;
         SCALE_HEIGHT(height, wall3.vy);
         if (jump != 0) {
@@ -3114,7 +3123,7 @@ u32 *func_80040CA0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 frame
         segment = 0;                                                                                                   \
     }
 #define TURN_SEGMENT()                                                                                                 \
-    func_80040AEC(state->segments[segment].turnZ, state->segments[segment].turnY, state->segments[segment].turnX,      \
+    func_80040AEC(SEGMENT_AT(state, segment).turnZ, SEGMENT_AT(state, segment).turnY, SEGMENT_AT(state, segment).turnX,      \
                   &matrix)
 #define DRAW_OBJECTS(list)                                                                                             \
     {                                                                                                                  \
@@ -3239,15 +3248,15 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         deep = (u32) state->unk78 >> 5;
         angles = &state->viewTurns[0];
     }
-    v = state->segments[segment].turnX;
+    v = SEGMENT_AT(state, segment).turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
     work[0].vx = v;
-    v = state->segments[segment].turnY;
+    v = SEGMENT_AT(state, segment).turnY;
     angles->y = v;
     v = v * part >> 9;
     work[0].vy = v;
-    v = (state->segments[segment].turnZ << 1) * part >> 9;
+    v = (SEGMENT_AT(state, segment).turnZ << 1) * part >> 9;
     angles->z = v;
     work[0].vz = v;
     RotMatrix_gte(work, &turn);
@@ -4056,15 +4065,15 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         deep = (u32) state->unk78 >> 5;
         angles = &state->viewTurns[0];
     }
-    v = state->segments[segment].turnX;
+    v = SEGMENT_AT(state, segment).turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
     work[0].vx = v;
-    v = state->segments[segment].turnY;
+    v = SEGMENT_AT(state, segment).turnY;
     angles->y = v;
     v = v * part >> 9;
     work[0].vy = v;
-    v = (state->segments[segment].turnZ << 1) * part >> 9;
+    v = (SEGMENT_AT(state, segment).turnZ << 1) * part >> 9;
     angles->z = v;
     work[0].vz = v;
     RotMatrix_gte(work, &turn);
@@ -4494,15 +4503,15 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     if (view == 2) {
         angles = &state->viewTurns[1];
     }
-    v = state->segments[segment].turnX;
+    v = SEGMENT_AT(state, segment).turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
     D_800911B4[0].vx = v;
-    v = state->segments[segment].turnY;
+    v = SEGMENT_AT(state, segment).turnY;
     angles->y = v;
     v = v * part >> 9;
     D_800911B4[0].vy = v;
-    v = (state->segments[segment].turnZ << 1) * part >> 9;
+    v = (SEGMENT_AT(state, segment).turnZ << 1) * part >> 9;
     angles->z = v;
     D_800911B4[0].vz = v;
     RotMatrix_gte(D_800911B4, &turn);
