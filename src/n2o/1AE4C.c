@@ -24,8 +24,8 @@ extern s32 D_800901E0; /* the unkE of the object drawn last (38494.c) */
 #endif
 
 /* A camera's segment.  For the frame in which func_8003F87C adds the tunnel's
-   length where it should take it off, it is past the last one and can be in
-   `faces`, which the port has in the same place: the original's bytes. */
+   length where it should take it off, it and the next are past the last one
+   and can be in `faces`, which the port has in the same place: the original's bytes. */
 #ifdef TARGET_PC
 #define SEGMENT_AT(state, segment) (*((state)->segments + (segment)))
 #else
@@ -2975,7 +2975,7 @@ static inline void scalePoint(SVECTOR *to, RingPoint *point, s16 scale) {
    when the state asks for it (unk278 is 3 or 4).  Returns the ring's place in
    the ordering table. */
 s32 func_800407E8(u32 *to, GameState *state, SVECTOR *work, u32 segment) {
-    Segment *ring = &state->segments[segment];
+    Segment *ring = &SEGMENT_AT(state, segment);
     s16 scale = ring->scale;
     union {
         RingPoint *last;
@@ -3123,14 +3123,14 @@ u32 *func_80040CA0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 frame
         segment = 0;                                                                                                   \
     }
 #define TURN_SEGMENT()                                                                                                 \
-    func_80040AEC(SEGMENT_AT(state, segment).turnZ, SEGMENT_AT(state, segment).turnY, SEGMENT_AT(state, segment).turnX,      \
+    func_80040AEC(SEGMENT_AT(state, segment).turnZ, SEGMENT_AT(state, segment).turnY, SEGMENT_AT(state, segment).turnX, \
                   &matrix)
 #define DRAW_OBJECTS(list)                                                                                             \
     {                                                                                                                  \
         Object *first = list;                                                                                          \
                                                                                                                        \
         if (first != NULL) {                                                                                           \
-            prim = (u32 *) func_8005AF88((Prim *) prim, first, &matrix, ot, (s16) position, &state->segments[segment], state);          \
+            prim = (u32 *) func_8005AF88((Prim *) prim, first, &matrix, ot, (s16) position, &SEGMENT_AT(state, segment), state); \
         }                                                                                                              \
     }
 #define GT4 ((PrimGT4 *) prim)
@@ -3638,7 +3638,7 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
 #ifdef TARGET_PC
         end.unkE = port_unset(&D_800901E0); /* (the original leaves what the stack had) */
 #endif
-        prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &state->segments[segment], state);
+        prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &SEGMENT_AT(state, segment), state);
         prim = func_800624FC(prim, &buffer->ot[OT_LENGTH - 2], -(state->cameraAngle * 2) | 0x2000, state,
                              state->unk380 & 0xF,
                              *(s32 *) &end.screenX);
@@ -4381,7 +4381,7 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
 #ifdef TARGET_PC
         end.unkE = port_unset(&D_800901E0); /* (the original leaves what the stack had) */
 #endif
-        prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &state->segments[segment], state);
+        prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &SEGMENT_AT(state, segment), state);
         prim = func_800624FC(prim, &buffer->ot[OT_LENGTH - 2], -(state->cameraAngle * 2) | 0x2000, state,
                              state->unk380 & 0xF,
                              *(s32 *) &end.screenX);
@@ -4740,7 +4740,7 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
 #ifdef TARGET_PC
         end.unkE = port_unset(&D_800901E0); /* (the original leaves what the stack had) */
 #endif
-        prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &state->segments[segment], state);
+        prim = (u32 *) func_8005AF88((Prim *) prim, &end, &matrix, ot, (s16) position, &SEGMENT_AT(state, segment), state);
         prim = func_800624FC(prim, &buffer->ot[OT_LENGTH - 2], -(state->cameraAngle * 2) | 0x2000, state,
                              state->unk380 & 0xF,
                              *(s32 *) &end.screenX);
