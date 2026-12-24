@@ -9,6 +9,9 @@
 #include "n2o/1AE4C.h"
 #include "n2o/2AE10.h"
 #include "n2o/C7F0.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 /* a vertex's number, and then its z and y too (func_80034D54) */
 s32 D_8007EC1C[64] = {
@@ -2221,6 +2224,9 @@ void func_80030108(Object *object, GameState *state, s32 shift, s32 player) {
                 turn = turnSpeed << shift;
             }
         }
+#ifdef TARGET_PC
+        turn += port_mouse_turn(player, turnSpeed << shift, &lean);
+#endif
         if (jump != 0) {
             turn = 0;
             lean = 0;

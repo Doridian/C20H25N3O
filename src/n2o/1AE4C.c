@@ -15,6 +15,9 @@
 #include "n2o/656C.h"
 #include "n2o/83C.h"
 #include "n2o/C7F0.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 /* by ship: what its turning speed is of, times the ring's circumference */
 u32 D_8008F4D8[5] = {
@@ -2669,7 +2672,11 @@ void func_8003F87C(GameState *state, u8 speed, MATRIX *matrix, u32 view) {
         if (way != 0) {
             s32 most = state->players[0].turnSpeed;
 
+#ifdef TARGET_PC
+            if (state->padType[0] == 2 || port_mouse_steers(0)) {
+#else
             if (state->padType[0] == 2) {
+#endif
                 most *= 4;
                 way >>= 2;
             } else {
