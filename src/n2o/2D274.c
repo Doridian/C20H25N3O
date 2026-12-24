@@ -35,13 +35,14 @@ u8 D_8007FB60[256] = {
 /* the words shown, used in turn */
 BitmapText D_8007FC60[32] = { 0 };
 
-/* sixteen directions around the y axis, x and z of each, 0x1000 long
-   (func_8004E1A0) */
-s16 D_8008FA98[16][2] = {
-    { -1047, 3720 }, { 1013, 3366 }, { 2429, 2481 }, { 3701, 1886 },
-    { 3540, 502 }, { 3314, -1124 }, { 2526, -3039 }, { 2059, -3860 },
-    { 611, -3924 }, { -999, -3715 }, { -2930, -2926 }, { -3687, -2234 },
-    { -4041, -931 }, { -3751, 904 }, { -2930, 2095 }, { -2961, 3527 },
+/* sixteen directions around the y axis, x and z of each, 0x1000 long, in one
+   word like D_80085D9C's sines and cosines (func_8004E1A0) */
+#define DIRECTION(x, z) ((u32) (z) << 16 | ((x) & 0xFFFF))
+s32 D_8008FA98[16] = {
+    DIRECTION(-1047, 3720), DIRECTION(1013, 3366), DIRECTION(2429, 2481), DIRECTION(3701, 1886),
+    DIRECTION(3540, 502), DIRECTION(3314, -1124), DIRECTION(2526, -3039), DIRECTION(2059, -3860),
+    DIRECTION(611, -3924), DIRECTION(-999, -3715), DIRECTION(-2930, -2926), DIRECTION(-3687, -2234),
+    DIRECTION(-4041, -931), DIRECTION(-3751, 904), DIRECTION(-2930, 2095), DIRECTION(-2961, 3527),
 };
 
 /* where the trails of func_8004EB48 start, for each ship: a count, then x, y
@@ -325,8 +326,6 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
 /* a flash from above: a ring of sixteen sparks on the ground that widens and
    fades, a bolt that comes down with sparks around its end, and lines of
    light where it starts; its flags are cleared once nothing is drawn */
-#ifdef NON_MATCHING
-/* 17 differing words (us 17, eu 17): the original's frame has 16 bytes more, and it sets i after gray before the second loop */
 u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     SVECTOR v;
     PrimFT4 *start = p;
@@ -365,7 +364,7 @@ u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     s32 across;
     s32 ypos;
     s32 z;
-    s16 *table;
+    s32 *table;
     u32 *entry;
     u32 *place1;
     u32 *place2;
@@ -390,14 +389,14 @@ u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     }
     i = 0;
     color = gray | 0x2E000000;
-    table = D_8008FA98[0];
+    table = D_8008FA98;
     while (1) {
         if (i >= 16) {
             break;
         }
         v.vy = 0;
-        x = table[0] * d;
-        y = table[1] * d;
+        x = (s16) *table * d;
+        y = (*table >> 16) * d;
         x = (u32) x >> 12;
         v.vx = x;
         v.vz = (u32) y >> 12;
@@ -437,20 +436,20 @@ u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
                 }
             }
         }
-        table += 2;
+        table++;
         i++;
     }
 skip:
     scale = 0x13880;
+    gray = 0xB0B0E0;
+    i = 0;
+    low = -600;
     w = D_80085D9C[((time << 1) + 0x800) & 0xFFF];
     w = w >> 18;
     cx = w + 0x400;
-    i = 0;
     ypos = -(cx << 3);
     object->screenX = ypos;
-    gray = 0xB0B0E0;
     bright = w + 0x3BA;
-    low = -600;
     while (1) {
         if (cx < 0) {
             break;
@@ -472,10 +471,10 @@ skip:
             k = i & 0xF;
             object->screenX = 1000;
             i += 7;
-            x = D_8008FA98[k][0];
+            x = (s16) D_8008FA98[k];
             d = d >> 2;
             x *= d;
-            across = D_8008FA98[k][1] * d;
+            across = (D_8008FA98[k] >> 16) * d;
             v.vy = low;
             v.vz = (u32) across >> 12;
             x = (u32) x >> 12;
@@ -605,9 +604,6 @@ skip:
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004E1A0);
-#endif
 
 /* twelve triples of lights that go out along a wall: kind chooses the colours */
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind) {
@@ -847,7 +843,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 index;
     s32 time;
     s32 xy;
-    s32 kind; /* then an x, and an entry of the ordering table */
+    s32 kind;
     s32 uv;
     s32 angle;
     s32 scale;
@@ -861,6 +857,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
     Object *trail;
     Object *next;
     u32 *entry;
+    s32 x; /* then an entry of the ordering table */
 
     index = object->unkA;
     time = object->unk8;
@@ -873,12 +870,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
     near = depth;
     if ((u32) near < 0xC8) {
-        /* fake: for the registers; both arms are the same, across isn't set yet */
-        if (across || kind) {
-            near = 0xC8;
-        } else {
-            near = 0xC8;
-        }
+        near = 0xC8;
     }
     scale = 0x138800 / (u32) near;
     across = D_80085D9C[angle & 0xFFF];
@@ -921,18 +913,14 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
         if ((u32) depth < 0x3700) {
             near = depth;
             if ((u32) near < 0x320) {
-                /* fake: the same */
-                if (across || along) {
-                    near = 0x320;
-                } else {
-                    near = 0x320;
-                }
+                near = 0x320;
             }
             scale = 0x138800 / (u32) near;
-            kind = xy & 0xFFFF;
+            x = xy;
+            x &= 0xFFFF;
             near = xy >> 16;
-            p->xy0 = ((near - along) << 16) | ((kind - across) & 0xFFFF);
-            p->xy1 = ((near + along) << 16) | ((kind + across) & 0xFFFF);
+            p->xy0 = ((near - along) << 16) | ((x - across) & 0xFFFF);
+            p->xy1 = ((near + along) << 16) | ((x + across) & 0xFFFF);
             across = D_80085D9C[angle & 0xFFF];
             along = across >> 16;
             across <<= 16;
@@ -947,19 +935,20 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
             xy = *(s32 *) &next->screenX;
             across >>= 18;
             along >>= 18;
-            kind = xy & 0xFFFF;
+            x = xy;
+            x &= 0xFFFF;
             near = xy >> 16;
-            p->xy2 = ((near - along) << 16) | ((kind - across) & 0xFFFF);
-            p->xy3 = ((near + along) << 16) | ((kind + across) & 0xFFFF);
+            p->xy2 = ((near - along) << 16) | ((x - across) & 0xFFFF);
+            p->xy3 = ((near + along) << 16) | ((x + across) & 0xFFFF);
             entry = &ot[depth];
-            kind = *entry;
+            x = *entry;
             angle += 0x320;
             if (i == 0) {
                 p->color = firstColor;
             } else {
                 p->color = color;
             }
-            SET_TAG(p, kind, 9);
+            SET_TAG(p, x, 9);
             *entry = PRIM_ADDR(p++);
             color += 0xFFF9F9FA;
             if (color & 0x800000) {
@@ -1050,20 +1039,18 @@ u32 *func_8004F220(u32 *ot, u32 *prim, Object *object, s32 depth) {
                 time >>= 1;
                 for (i = 0; i < 2; i++) {
                     for (j = 0; j < 2; j++) {
-                        do { /* fake: the uses in it count double, which gives z's copy its register */
-                            v.vx = x;
-                            v.vy = time;
-                            v.vz = z << 1;
-                            gte_ldv0(&v);
-                            gte_rtps();
-                            v.vx = x >> 1;
-                            v.vy = time >> 1;
-                            v.vz = z;
-                            SET_TAG(p, tag, 4);
-                            gte_stsxy(&p->xy0);
-                        } while (0);
+                        v.vx = x;
+                        v.vy = time;
+                        v.vz = z << 1;
                         gte_ldv0(&v);
-                        gte_rtps();
+                        gte_rtps_1();
+                        v.vx = x >> 1;
+                        v.vy = time >> 1;
+                        v.vz = z;
+                        SET_TAG(p, tag, 4);
+                        gte_stsxy(&p->xy0);
+                        gte_ldv0(&v);
+                        gte_rtps_1();
                         p->color0 = color | 0x52000000;
                         p->color1 = dark;
                         x = -x;
@@ -1179,8 +1166,6 @@ u32 *func_8004F38C(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
 /* rings of flames above the object, as one of three tables has them, that
    grow and burn out with time */
-#ifdef NON_MATCHING
-/* 9 differing words (us 9, eu 9): registers of a product, of x and of the depth */
 u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
     SVECTOR v;
     PrimFT4 *p = (PrimFT4 *) prim;
@@ -1192,17 +1177,17 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
     u32 tag;
     s32 *table;
     u32 code;
-    s32 n;
-    s32 product;
     s32 color;
     s32 count;
+    s32 along;
     s32 across;
+    s32 z;
+    s32 rise;
+    s32 reach;
     s32 radius;
     s32 frame;
     s32 gray;
     s32 height;
-    s32 left;
-    s32 corner;
     s32 screenx;
     s32 screeny;
     s32 shape;
@@ -1227,20 +1212,20 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
     code = 0x2E000000;
     do {
         angle += 0x333;
-        n = *table++;
-        radius = n;
+        kind = *table++; /* from here on a ring's word */
+        radius = kind;
         frame = radius >> 8;
         height = radius >> 16;
         height &= 0xFF;
         if (time < 0x80) {
-            n = height * time;
-            height = n >> 7;
+            rise = height * time;
+            height = rise >> 7;
         }
         count = radius >> 24;
         radius &= 0xFF;
-        product = radius * (time + 0x32);
+        reach = radius * (time + 0x32);
         step = D_8008FB90[count];
-        radius = product >> 8;
+        radius = reach >> 8;
         frame &= 0xFF;
         if (time > 0xD2) {
             frame++;
@@ -1265,14 +1250,17 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
             }
             v.vy = 0x50 - height;
             across = (s16) D_80085D9C[angle & 0xFFF] * radius;
-            gray = (D_80085D9C[angle & 0xFFF] >> 16) * radius;
-            across = (u32) across >> 12;
-            v.vx = across;
-            gray = (u32) gray >> 12;
+            along = (D_80085D9C[angle & 0xFFF] >> 16) * radius;
             height += 0x14;
-            v.vz = gray;
+            {
+                s16 vx = (u32) across >> 12;
+                s16 vz = (u32) along >> 12;
+
+                v.vx = vx;
+                v.vz = vz;
+            }
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             switch (shape) {
             case 0:
                 p->clut = 0x6BB33FE4;
@@ -1307,10 +1295,10 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
             }
             gte_stsxy(&v);
             gte_stsz(&v.vz);
-            n = v.vz;
-            if (n > 0) {
-                if (n < 0x3700) {
-                    size = 40000 / (u32) n;
+            z = v.vz;
+            if (z > 0) {
+                if (z < 0x3700) {
+                    size = 40000 / (u32) z;
                     p->color = color;
                     screenx = v.vx;
                     screeny = v.vy;
@@ -1321,19 +1309,16 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
                     screenx -= (u32) size >> 1;
                     if (screeny < SCREEN_HEIGHT) {
                         screenx--;
-                        left = screenx & 0xFFFF;
-                        p->xy0 = (screeny << 16) | left;
+                        p->xy0 = (screeny << 16) | (screenx & 0xFFFF);
+                        p->xy2 = ((screeny + size) << 16) | (screenx & 0xFFFF);
                         screenx += 2;
-                        corner = ((screeny + size) << 16) | left;
-                        p->xy2 = corner;
+                        z >>= 5;
                         p->xy1 = (screeny << 16) | ((screenx + size) & 0xFFFF);
-                        across = n >> 5;
                         p->xy3 = ((screeny + size) << 16) | ((screenx + size) & 0xFFFF);
-                        entry = &ot[across];
+                        entry = &ot[z];
                         tag = *entry;
                         *entry = PRIM_ADDR(p);
-                        tag |= 0x9000000;
-                        *(OTTag *) p = tag;
+                        SET_TAG(p, tag, 9);
                         p++;
                     }
                 }
@@ -1344,9 +1329,6 @@ u32 *func_8004F5AC(u32 *ot, u32 *prim, Object *object, s32 depth, s32 kind) {
 end:
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004F5AC);
-#endif
 
 /* a ring of 32 sparks that grows and dims */
 u32 *func_8004F960(u32 *ot, u32 *prim, Object *object) {
@@ -1676,12 +1658,11 @@ u32 *func_8004FD7C(u32 *ot, u32 *prim, Object *object, s32 depth, s32 cameraAngl
 /* up to four rings of eight quads around the object, as the four bytes of
    how say: the low two bits how it fades or grows, the rest which of the
    pairs of sizes (radius, height) */
-#ifdef NON_MATCHING
-/* 13 differing words (us 13, eu 13): the colour's store comes before the corners' in the original, and the last stores and a load stand elsewhere */
 u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) {
     SVECTOR v;
-    s32 xy;
-    s32 z;
+    s32 xy[2];
+    s32 last0;
+    s32 last1;
     u8 *list;
     u32 tag;
     s32 which;
@@ -1699,8 +1680,6 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
     s32 page;
     s32 n;
     s32 depth;
-    s32 last0;
-    s32 last1;
     u32 *entry;
     s32 *table;
 
@@ -1732,10 +1711,12 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
         bright = 0x80;
         switch (how & 3) {
         case 0:
-            bright = grow << 2;
+            bright = grow;
+            bright <<= 2;
             break;
         case 2:
-            bright = shrink << 2;
+            bright = shrink;
+            bright <<= 2;
             break;
         case 3:
             height = height * grow >> 5;
@@ -1756,16 +1737,21 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
             v.vz = w >> 11;
         }
         gte_ldv0(&v);
-        gte_rtps();
+        gte_rtps_1();
         v.vy = height;
-        gte_stsxy(&xy);
+        gte_stsxy(&xy[0]);
         gte_ldv0(&v);
-        gte_rtps();
-        gte_stsxy(&z);
-        if (gray == 1) {
-            bright = bright | (bright << 8) | (bright << 16) | 0x2E000000;
-        } else {
-            bright = bright | ((bright & 0xFE) << 7) | (bright << 16) | 0x2E000000;
+        gte_rtps_1();
+        gte_stsxy(&xy[1]);
+        {
+            s32 green;
+
+            if (gray == 1) {
+                green = bright << 8;
+            } else {
+                green = (bright & 0xFE) << 7;
+            }
+            bright = bright | green | (bright << 16) | 0x2E000000;
         }
         j = 0;
         while (1) {
@@ -1778,8 +1764,8 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
                 w = table[angle & 0xFFF];
                 y = w >> 16;
                 x = (s16) w;
-                last0 = xy;
-                last1 = z;
+                last0 = xy[0];
+                last1 = xy[1];
                 v.vy = top;
                 w = x * radius;
                 v.vx = w >> 11;
@@ -1787,32 +1773,35 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
                 v.vz = w >> 11;
             }
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             p->clut = uv + 0x7A710000;
             page = uv + 0x3C003C;
             p->page = page;
             v.vy = height;
-            gte_stsxy(&xy);
-            gte_stsz(&z);
+            gte_stsxy(&xy[0]);
+            gte_stsz(&xy[1]);
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             p->uv2 = uv + 0x3F00;
+            depth = xy[1];
             p->uv3 = uv + 0x3F3C;
-            depth = z;
             depth >>= 5;
-            gte_stsxy(&z);
+            gte_stsxy(&xy[1]);
             if (depth >= 0) {
                 if (depth < 0x1B8) {
+                    s32 left;
+
                     p->color = bright;
                     entry = &ot[depth];
-                    w = z;
+                    w = xy[1];
+                    left = xy[0];
                     p->xy0 = w;
-                    p->xy2 = xy;
+                    p->xy2 = left;
                     tag = *entry;
                     p->xy1 = last1;
                     SET_TAG(p, tag, 9);
-                    p->xy3 = last0;
                     *entry = PRIM_ADDR(p);
+                    p->xy3 = last0;
                     p++;
                 }
             }
@@ -1824,9 +1813,6 @@ u32 *func_80050180(u32 *ot, PrimFT4 *p, s32 time, s32 how, s32 gray, u8 *sizes) 
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80050180);
-#endif
 
 /* func_80050180 with a pattern of rays that changes with the object's time */
 u32 *func_800504CC(u32 *ot, u32 *prim, Object *object) {
@@ -1841,8 +1827,6 @@ u32 *func_800504CC(u32 *ot, u32 *prim, Object *object) {
 
 /* two bands of eight quads around the object, one inside the other, whose
    edges rise and fall with time while they fade */
-#ifdef NON_MATCHING
-/* 2 differing words (us 2, eu 2): the original loads the table's entry before the last corner */
 u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
     SVECTOR v;
     u32 xy[2];
@@ -1923,7 +1907,7 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
                 v.vy = top;
                 v.vz = az;
                 gte_ldv0(&v);
-                gte_rtps();
+                gte_rtps_1();
                 old0 = xy[0];
                 gte_stsxy(&xy[0]);
                 gte_stsz(&v.vx);
@@ -1934,9 +1918,9 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
                     v.vx = cx;
                     v.vz = cz;
                     gte_ldv0(&v);
-                    gte_rtps();
-                    old1 = xy[1];
+                    gte_rtps_1();
                     tag = *entry;
+                    old1 = xy[1];
                     gte_stsxy(&xy[1]);
                     if (j != 0) {
                         SET_TAG(p, tag, 9);
@@ -1986,9 +1970,6 @@ u32 *func_80050538(u32 *ot, u32 *prim, Object *object) {
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80050538);
-#endif
 
 /* a flash: grows and fades, for kind 1 it closes to a line */
 u32 *func_800508B8(u32 *ot, u32 *prim, Object *object, s32 depth) {
@@ -2499,13 +2480,9 @@ u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth) {
 /* a burst: eight to fourteen squares that fly out in a ring with the object's
    time and shrink with the distance, and round each three lines through its
    middle, that turn.  turn: a clock, for the colours */
-#ifdef NON_MATCHING
-/* 28 differing words (us 28, eu 28): the original's frame has 16 bytes more, turn is masked one place later, and the first line's end and the second's colour are the other way round */
 u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
     DVECTOR spokes[3];
     DVECTOR center;
-    DVECTOR *sine;
-    DVECTOR *sine2;
     u16 count;
     u16 step;
     s32 time;
@@ -2518,6 +2495,7 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
     s16 y;
     u16 angle;
     s32 dx;
+    s32 sine;
     s32 dy;
     u32 color;
     u32 tag;
@@ -2549,10 +2527,10 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
                 angle = spin;
                 j = 0;
                 do {
-                    sine = (DVECTOR *) &D_80085D9C[angle & 0xFFF];
-                    dx = sine->vx;
+                    sine = D_80085D9C[angle & 0xFFF];
+                    dx = (s16) sine;
                     angle += 0x2AA;
-                    dy = sine->vy;
+                    dy = sine >> 16;
                     dx *= radius;
                     dy *= radius;
                     dx >>= 12;
@@ -2561,9 +2539,9 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
                     spokes[j].vy = dy;
                     j++;
                 } while (j < 3);
-                sine2 = (DVECTOR *) &D_80085D9C[place & 0xFFF];
-                dy = sine2->vy;
-                dx = sine2->vx;
+                sine = D_80085D9C[place & 0xFFF];
+                dx = (s16) sine;
+                dy = sine >> 16;
                 dx *= size;
                 dy *= size;
                 dx >>= 14;
@@ -2596,10 +2574,10 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
                 tag = PRIM_ADDR(&LINES[0]);
                 LINES[0].xy2 = ((center.vy + spokes[1].vy) << 16) | ((center.vx + spokes[1].vx) & 0xFFFF);
                 LINES[0].end = 0x55555555;
-                LINES[1].color1 = color;
                 SET_TAG(&LINES[1], tag, 7);
-                LINES[1].xy0 = ((center.vy + spokes[2].vy) << 16) | ((center.vx + spokes[2].vx) & 0xFFFF);
                 LINES[1].color0 = 0x58691C09;
+                LINES[1].xy0 = ((center.vy + spokes[2].vy) << 16) | ((center.vx + spokes[2].vx) & 0xFFFF);
+                LINES[1].color1 = color;
                 tag = PRIM_ADDR(&LINES[1]);
                 LINES[1].xy1 = (center.vy << 16) | (center.vx & 0xFFFF);
                 LINES[1].color2 = 0x4040;
@@ -2623,9 +2601,6 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051430);
-#endif
 
 /* a wall of fire across the tunnel: sixteen quads between the ring's outline
    and half way to the object's place.  points: the ring before the object,
@@ -3039,7 +3014,7 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
     SVECTOR v;
     s32 z;
     PrimFT4 *p = (PrimFT4 *) prim;
-    u16 bits;
+    s16 bits; /* first the object's kind of them */
     s32 i;
     s32 depth;
     s32 gray;
@@ -3049,7 +3024,8 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
     u32 *entry;
 
     i = 0;
-    bits = D_8008FC7C[object->unk8];
+    bits = object->unk8;
+    bits = D_8008FC7C[bits];
     do {
         if (bits & 0x8000) {
             v.vx = 0;
@@ -3168,9 +3144,7 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
                 }
             }
         }
-        do {
-            bits += 0xA9;
-        } while (0); /* fake: the loop only gives bits its register */
+        bits += 0xA9;
         i++;
     }
     return (u32 *) p;
@@ -3794,7 +3768,7 @@ u32 *func_80053414(u32 *ot, u32 *prim, Object *object, s32 length, u32 depth) {
 /* a band of eight quads around the object's place, that widens and turns
    with time */
 #ifdef NON_MATCHING
-/* 17 differing words (us 17, eu 17): registers of left and right swapped, and p steps later */
+/* 4 differing words (us 4, eu 4): the load of a corner two instructions early */
 u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
     SVECTOR v;
     u32 xy[4];
@@ -3810,6 +3784,7 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 farY;
     s32 bright;
     s32 i;
+    PrimFT4 *q; /* p, one step behind while a quad is written */
     s32 x;
     s32 y;
     s32 left;
@@ -3831,8 +3806,8 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
         entry += (s32) depth >> 5;
         tag = *entry;
         left = 0;
-        right = 31;
         bright = time + 10;
+        right = 31;
         if ((u32) time > 0x10C) {
             bright = 300 - time;
             bright <<= 2;
@@ -3841,6 +3816,7 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
             bright = 0x80;
         }
         bright = bright | (bright << 8) | (bright << 16) | 0x2E000000;
+        q = p;
         for (i = 0; i < 9; i++) {
             x = D_80085D9C[angle & 0xFFF];
             v.vz = 0;
@@ -3849,7 +3825,7 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
             v.vx = x >> 20;
             v.vy = y >> 20;
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             gte_stsxy(&xy[0]);
             x >>= 16;
             far = x * time;
@@ -3859,31 +3835,38 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
             v.vx = (u32) far >> 13;
             v.vy = (u32) farY >> 13;
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             gte_stsxy(&xy[1]);
             if (i != 0) {
+                u32 value;
+                u32 corner;
 
                 clut = 0x56A54A60;
                 page = 0x394A60;
                 SET_TAG(p, tag, 9);
                 tag = PRIM_ADDR(p);
-                swap = left;
-                p->color = bright;
-                p->xy0 = xy[0];
-                clut += swap;
-                do {
-                    p->clut = clut;
-                } while (0);
-                p->xy1 = xy[2];
-                page += right;
-                p->page = page;
-                p->xy2 = xy[1];
-                p->uv2 = swap + 0x5960;
-                left = right;
-                p->xy3 = xy[3];
-                p->uv3 = left + 0x5960;
                 p++;
+                swap = left;
+                q->color = bright;
+                value = xy[0];
+                q->xy0 = value;
+                clut += swap;
+                q->clut = clut;
+                value = xy[2];
+                page += right;
+                q->page = page;
+                corner = xy[1];
+                q->xy1 = value;
+                value = swap + 0x5960;
+                left = right;
+                q->uv2 = value;
+                value = left + 0x5960;
+                q->xy2 = corner;
+                corner = xy[3];
                 right = swap;
+                q->xy3 = corner;
+                q->uv3 = value;
+                q++;
             }
             swap = angle - 0x400;
             angle = spin;

@@ -28,6 +28,6 @@ in=$(realpath "$in") out=$(realpath -m "$out")
 cd "$ROOT"
 cpp -P -undef -nostdinc -I include "${cppflags[@]}" "$in" \
     | "tools/gcc/$GCC/cc1" -quiet "-G$G" $CHAR "$opt" -o - \
-    | .env/bin/python3 tools/maspsx/maspsx.py "--aspsx-version=$ASPSX" "-G$G" \
+    | .env/bin/python3 tools/maspsx.py "--aspsx-version=$ASPSX" "-G$G" \
         --use-comm-section --macro-inc "${maspsx[@]}" \
     | mips-linux-gnu-as -EL -march=r3000 -mtune=r3000 -mabi=32 -no-pad-sections -G0 -I include -o "$out"

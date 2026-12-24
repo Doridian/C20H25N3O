@@ -830,7 +830,7 @@ void func_8002E314(Object *object, GameState *state, s32 tunnelLength) {
     s32 angle;
     s32 turn;
     s32 speed;
-    s32 i;
+    s32 i; /* first the seed */
     Object *new;
     Object *free;
 
@@ -864,15 +864,15 @@ void func_8002E314(Object *object, GameState *state, s32 tunnelLength) {
             object->unk8 = 0;
             func_8004C504(0x26);
         }
-        i = angle; /* fake: gives i its register */
-        object->angle = i;
+        object->angle = angle;
         object->unkA = height;
     } else {
         if (unk5 & 0x20) {
             unk5 = object->unk12;
             if ((u32) unk5 > 0x10) {
                 state->seed = state->seed * 1509 + 41;
-                if (!(state->seed & 0x801)) {
+                i = state->seed;
+                if (!(i & 0x801)) {
                     new = &state->objects[22];
                     free = NULL;
                     for (i = 0; i < 10; new++, i++) {
@@ -1106,8 +1106,7 @@ void func_8002E84C(Object *object, GameState *state) {
                 x = (angle & 0xF00) | 0x80;
             }
             object->angle = x;
-            angle = 0; /* fake: gives the angle its register */
-            object->unk5 = angle;
+            object->unk5 = 0;
             break;
         case 0:
             object->position += BY_VERSION(0x1F, 0x26);
@@ -1158,7 +1157,8 @@ void func_8002E84C(Object *object, GameState *state) {
             }
             break;
         case 3:
-            object->model = D_8008EEB8[(step >> 1) & 3];
+            angle = step >> 1;
+            object->model = D_8008EEB8[angle & 3];
             object->position += BY_VERSION(0x1F, 0x26);
             if (object->position >= tunnelLength) {
                 object->position -= tunnelLength;

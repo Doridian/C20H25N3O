@@ -17,7 +17,9 @@ data and all of 2C48, 24454,
 | `n2o` | 2.7.2 | `-O2 -G128` | 2.34 |
 
 GCC is Psy-Q's (decompals' `gcc-2.7.2-psx`), ASPSX is played by maspsx
-(`--aspsx-version=2.34 --use-comm-section`, no `--expand-div`). The settings
+(`--aspsx-version=2.34 --use-comm-section`, no `--expand-div`). It is called
+through `tools/maspsx.py`, which has a fix of ours: a load or store with an
+index register is never `$gp`-relative. The settings
 are in `tools/cc_flags.mk`, which the Makefile and `tools/cc.sh` read.
 **`char` is unsigned in `boot` and `n2o`** (the compiler's default) and signed
 in `new`.
@@ -575,6 +577,47 @@ Found in this game's functions:
 - **A local copy of a small union or struct** (`RingPointWord aim = *second;`)
   is stack that nothing else explains, and takes weight from the pointer.
 - **`part = tmd->objects; part += model;`** isn't the code of `tmd->objects[model]`.
+- **Registers go by loop depth.** A value's priority is floor(log2 of its
+  references) * references / its length, references count more in a loop, and
+  ties go by the order of declaration. `do { } while (0)` around statements
+  changes it (a fake, so marked), and nothing is scheduled across its ends.
+- **A constant in a loop** made in two steps that aren't adjacent
+  (`uv = 0x78A70000; size = ...; uv |= 0x94D8;`) isn't moved out of it, though
+  the asm is one `lui`/`ori`.
+- **Two values in one register** are often one variable of the source, and a
+  copy that should have gone means the variable is set or used again later.
+- **`gte_dpcs()`** counts as three statements, `gte_dpcs_1()` as one: try both.
+- **`sra 16` and then `sra 7`** stay two when the variable changes in between.
+- **An intermediate with a register of its own** is a statement of its own
+  (`x = count - 1; x = -(x * 200);`).
+- **`for (;;) { if (i < 7) { ... } else { break; } }`** keeps the test at the
+  top, `if (i >= 7) break;` puts it at the bottom.
+- **`(a + (which & 1))->field` and `a[which & 1].field`** add in different
+  orders.
+- **`li v0,1` / `li v0,3` before one shared compare**, after a `sltiu`, is a
+  `switch`; the order of its cases decides which bodies are joined.
+- **The stack**: arrays are at multiples of 8, a spilled scalar takes 8 bytes,
+  in the order of the declarations.
+- **A long near miss** is several independent groups of differences: solve one
+  at a time.
+- **A frame 8 bytes too small** for each place where a word of the sine table
+  is one variable in the original and two `s16` fields in the draft:
+  `w = D_80085D9C[a]`, `(s16) w` and `w >> 16` become two `lh`, and `w` keeps a
+  stack slot that no instruction uses (func_8004E1A0, func_80051430).
+- **A stack slot out of the declarations' order** belongs to a variable of an
+  inner block: slots go by the values' numbers, which it gets later.
+- **A value used once in a variable that is there anyway** gives that variable
+  its register: `i = state->seed; if (!(i & 0x801))`, `angle = step >> 1;
+  model = table[angle & 3];`, `bits = object->unk8; bits = table[bits];`.
+- **`x = xy; x &= 0xFFFF;` isn't `x = xy & 0xFFFF;`** for the registers of
+  others, though the instructions are the same (func_8004EE10).
+- **Two steps of the random number in a row**: use the first before the second
+  is worked out, with its `& 0xFFFF` in a statement of its own (func_80071670).
+- **A `u8` copy of an `s32`** (`u8 turned = phase;`) keeps GCC from making the
+  two one register.
+- **What moves out of a loop** comes in the order of its first uses there.
+- **`gte_rtps_1`, `gte_avsz4_1`**: the one-statement forms again; try them where
+  only registers differ in a loop.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`
   is missing for the next draft and the permuter.
 - **`jal` targets are masked** by `fdiff.py` and `vermap.py --functions`: a
