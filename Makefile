@@ -481,6 +481,7 @@ selftest: $(CDSECTOR_LIB) $(ASSET_LIBS)
 	$(PYTHON) $(TOOLS_DIR)/vag.py
 	$(PYTHON) $(TOOLS_DIR)/movie.py selftest
 	$(PYTHON) $(TOOLS_DIR)/assets.py selftest
+	$(PYTHON) $(TOOLS_DIR)/state_map.py --headers
 	$(PYTHON) -m py_compile $(TOOLS_DIR)/*.py
 
 clean: assets-kept

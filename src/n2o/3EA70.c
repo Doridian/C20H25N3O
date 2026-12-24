@@ -21,6 +21,9 @@
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 /* a sprite linked in before tag: its words are worked out first */
 #define PUT_SPRITE(p, tag, rgb, xy, uv, size) \
@@ -2319,6 +2322,11 @@ u32 *func_80062A28(char *text, u32 *prim, u32 *entry, s32 fade, TextStyle *style
     s32 c;
 #endif
 
+#ifdef TARGET_PC
+    if (text == NULL) {
+        text = ""; /* (no code entered yet: the PlayStation reads its kernel's memory at 0) */
+    }
+#endif
 #if VERSION_EU
     c = *text;
     if (c == '}') {
@@ -3668,6 +3676,11 @@ u32 *func_80064A50(GameState *state, u32 *prim, u32 *entry, u32 fade, u32 pads) 
     prim = func_80062A28(text, prim, entry, fade >> 3, &D_80090AF8);
     last = *entry;
     cursor = D_8009138C[player];
+#ifdef TARGET_PC
+    if (fade == 0 && D_80090624.shown == 0x17) {
+        pads = port_typed_name(score, &cursor, pads);
+    }
+#endif
     if (pads & 0x80) {
         if ((cursor & 7) == 0) {
             cursor += 6;
@@ -3807,6 +3820,9 @@ pressed:
                 prim[3] = u | uv;
                 prim[4] = (h << 16) | w;
                 prim += 5;
+#ifdef TARGET_PC
+                port_area((xy & 0xFFFF) - 20, (xy >> 16) - 8, 40, 27, PORT_AREA_LETTER, letter);
+#endif
                 xy += 40;
                 letter++;
             }
@@ -4646,6 +4662,10 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
     TextStyle style;
     u32 flags;
 
+#ifdef TARGET_PC
+    row = port_row(row);
+    D_80090B5C = row;
+#endif
     if (keys & 0x40) {
         last = 1;
         if (row == 4) {
@@ -4749,6 +4769,10 @@ u32 *func_800667E0(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
             style.shadow = 0x101010;
             style.color = 0x606060;
         }
+#ifdef TARGET_PC
+        port_area(0, y - 2, 0xB0, 0x14, PORT_AREA_ROW, i);
+        port_area(0xB0, y - 2, 0xC0, 0x14, PORT_AREA_ROW, i | PORT_AREA_NEXT);
+#endif
         prim = func_80062A28(title, prim, &buffer->ot[2], tag | flags, &style);
         y += 0x14;
         style.shadow = 0x101030;
@@ -4792,6 +4816,9 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
     char *text;
     u32 flags;
 
+#ifdef TARGET_PC
+    D_80090B60 = port_row(D_80090B60);
+#endif
     D_800901EC = 0x20;
     pressed = state->pads & ~state->padsBefore;
     tag = fade >> 3;
@@ -4856,6 +4883,11 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
             }
         }
     }
+#ifdef TARGET_PC
+    if (step == 0 && count == 32) {
+        step = port_bar(D_8008E884.values[setting]);
+    }
+#endif
     if (step != 0) {
         s32 value;
         s32 before;
@@ -4952,6 +4984,15 @@ u32 *func_80066B58(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade)
         if (row >= 5) {
             goto done;
         }
+#ifdef TARGET_PC
+        if (row == 0 || row == 4) { /* (the first is two high: the loudspeakers) */
+            port_area(0, y - 2, 0x98, 0x14, PORT_AREA_ROW, row);
+            port_area(0x98, y - 2, 0xD0, 0x14, PORT_AREA_ROW, row | PORT_AREA_NEXT);
+        } else {
+            port_area(0, y - 2, 0x98, 0x14, PORT_AREA_ROW, row);
+            port_area(0x98, y - 2, 32 * 6, 0x14, PORT_AREA_BAR, row);
+        }
+#endif
         switch (row) {
         case 0: {
             u32 line = y + 0x12;
@@ -6213,6 +6254,27 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         prim = func_80062A28(name, prim, &buffer->ot[2], fade >> 3, &D_80090858);
         prim = func_80062A28(D_80084090, prim, &buffer->ot[2], fade >> 3, &D_80090838);
         button = 0;
+#ifdef TARGET_PC
+        if (fade == 0) {
+            s32 back = port_typed_back();
+
+            if (back != 0 && D_8009139C != 0) {
+                D_8009139C--;
+                if (back == 2 || D_8009139C >= 7) {
+                    D_8009139C = 0;
+                    D_800913A8 = 0;
+                }
+                if (D_8009139C == 0) {
+                    D_80091268 = 0;
+                }
+                func_8004C4E0(0x3C);
+            }
+            button = port_typed_sign();
+            if (button == 1 && D_80091268 == 0) {
+                button = 0; /* (no code starts with it: on a pad it goes back) */
+            }
+        }
+#endif
         if (pressed & 0x1000) {
             button = D_80091268 != 0;
         }
@@ -7776,7 +7838,18 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
     case 0x18: /* and at the game's end, with the way to save them */
         state->unk394 = 0;
         prim = func_800619B8(prim, &buffer->ot[4], state);
+#ifdef TARGET_PC
+        {
+            TextStyle style = D_80090638;
+
+            if (port_keys_shown()) {
+                style.x -= 44; /* ("[Enter] next" is wider than the button's picture) */
+            }
+            prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &style);
+        }
+#else
         prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &D_80090638);
+#endif
         prim = func_80029744(prim, state, buffer, (fade << 16) | 2, 7);
         if (pressed & 0x8000) {
             func_8004C4E0(0x3C);
@@ -8013,6 +8086,10 @@ shownNames:
             at2 = names->angle;
             line[0].width = names->width;
             line[0].u.text = names->text;
+#ifdef TARGET_PC
+            port_text_area((at2 & 0x4000) || ((at2 & 0x8000) && (state->padStatus & 8)) ? PORT_AREA_NONE : PORT_AREA_NAME,
+                n | (((at2 - turned) & 0xFFF) < 0x800 ? PORT_AREA_DOWN : 0));
+#endif
             way = turned + 0x400;
             way -= at2;
             bright = way + 0x400;
@@ -8121,6 +8198,26 @@ shownNames:
             names++;
         }
     ringDrawn:
+#ifdef TARGET_PC
+        port_text_area(PORT_AREA_NONE, 0);
+        if (count != 0) {
+            port_ring(found ? (s32) (picked & 0xF) - 1 : -1, D_800912FC != 0);
+        }
+        switch (screen) {
+        case 3: /* what is chosen left and right: a click at its side, or on it */
+        case 5:
+        case 0xD:
+        case 4:
+        case 6:
+        case 0xB:
+        case 0xC:
+        case 8:
+            port_area(0, 0x38, 0x70, SCREEN_HEIGHT - 0x70, PORT_AREA_BUTTON, 0x80);
+            port_area(0x100, 0x38, 0x70, SCREEN_HEIGHT - 0x70, PORT_AREA_BUTTON, 0x20);
+            port_area(0x70, 0x38, 0x90, SCREEN_HEIGHT - 0x70, PORT_AREA_BUTTON, 0x4000);
+            break;
+        }
+#endif
         if (count != 0) {
             if (found) {
                 if (D_800912FC != 0) {
@@ -8459,7 +8556,7 @@ s32 func_8006C4D0(s32 *out, GameState *state, SVECTOR *v, u32 segment) {
 
     shapes = at->shapes;
     scale = at->scale;
-    points = state->ringPoints[shapes & 0xF];
+    points = &state->ringPoints[shapes & 0xF][0].point;
     depth = shapes;
     if (scale == 0) {
         for (i = 0; i < 5; i++) {

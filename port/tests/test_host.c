@@ -10,6 +10,7 @@
 #include <strings.h>
 
 #include "host.h"
+#include "port_input.h"
 #include "sha1.h"
 
 #ifdef PORT_HAVE_SDL
@@ -207,6 +208,104 @@ static int attach(void) {
 #endif
 }
 
+static void key(int down, SDL_Scancode code) {
+    SDL_Event ev;
+
+    SDL_zero(ev);
+    ev.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+    ev.key.keysym.scancode = code;
+    host_input_event(&ev);
+}
+
+static void button(int which) {
+    SDL_Event ev;
+
+    SDL_zero(ev);
+    ev.type = SDL_MOUSEBUTTONDOWN;
+    ev.button.button = (Uint8) which;
+    host_input_event(&ev);
+}
+
+static void type(const char *text) {
+    SDL_Event ev;
+
+    SDL_zero(ev);
+    ev.type = SDL_TEXTINPUT;
+    snprintf(ev.text.text, sizeof(ev.text.text), "%s", text);
+    host_input_event(&ev);
+}
+
+static PortInput next(void) {
+    PortInput in[2];
+
+    port_vblanks++;
+    host_input_poll();
+    port_input_take(in);
+    return in[0];
+}
+
+/* the keyboard and the mouse, by events (a key let go before the frame counts) */
+static void keyboard(void) {
+    PortInput in, recorded[8];
+    SDL_Event ev;
+    int i, n = 0, same = 1;
+
+    host_input_program();
+    key(1, SDL_SCANCODE_RETURN);
+    host_input_poll();
+    check(port_pad_buttons(0) == (uint16_t) ~(1 << 14), "a program that knows of pads alone: Enter is CROSS");
+    next();
+    host_input_record("t.keys");
+    key(1, SDL_SCANCODE_A);
+    recorded[n++] = in = next();
+    check(in.keys == PORT_KEY_LEFT && in.flags == PORT_INPUT_KEYS && in.buttons == 0, "A: left");
+    check(next().keys == 0, "and let go");
+    n++;
+    memset(&recorded[1], 0, sizeof(recorded[1]));
+    key(1, SDL_SCANCODE_SPACE);
+    button(SDL_BUTTON_RIGHT);
+    recorded[n++] = in = next();
+    check(in.keys == (PORT_KEY_LASER | PORT_KEY_CONFIRM | PORT_KEY_WEAPON | PORT_KEY_CLICK2), "Space, the right button");
+    SDL_zero(ev);
+    ev.type = SDL_MOUSEWHEEL;
+    ev.wheel.y = -1;
+    host_input_event(&ev);
+    recorded[n++] = in = next();
+    check(in.wheel == -1 && in.keys == PORT_KEY_SWITCH, "the wheel");
+    port_input_mode(PORT_MODE_TEXT, 1);
+    key(1, SDL_SCANCODE_A);
+    type("\xC3\xA9");
+    key(1, SDL_SCANCODE_BACKSPACE);
+    key(1, SDL_SCANCODE_RETURN);
+    recorded[n++] = in = next();
+    check(in.keys == PORT_KEY_SWITCH && in.typed_count == 1 && in.typed[0] == 0xE9,
+          "typed: a letter of Latin-1, and its key is no other");
+    recorded[n++] = in = next();
+    check(in.typed_count == 1 && in.typed[0] == PORT_TYPED_DELETE, "Backspace");
+    recorded[n++] = in = next();
+    check(in.typed_count == 1 && in.typed[0] == PORT_TYPED_ENTER, "Enter");
+    port_input_mode(PORT_MODE_MENU, 1);
+    host_input_key("LEFT=J");
+    host_input_key("CROSS=Mouse Left");
+    key(1, SDL_SCANCODE_A);
+    key(1, SDL_SCANCODE_J);
+    button(SDL_BUTTON_LEFT);
+    recorded[n++] = in = next();
+    check(in.keys == (PORT_KEY_LEFT | PORT_KEY_LASER | PORT_KEY_CLICK) && in.buttons == 1 << 14, "--key");
+    host_input_record("t.none");
+    host_headless = 1;
+    host_input_script("t.keys");
+    port_vblanks -= (uint32_t) n;
+    for (i = 0; i < n; i++) {
+        in = next();
+        same &= i == 1 || memcmp(&in, &recorded[i], sizeof(in)) == 0;
+    }
+    host_headless = 0;
+    check(same, "the records written, and played again");
+    host_input_script(NULL);
+    remove("t.keys");
+}
+
 static void pads(void) {
     static const struct {
         int button;
@@ -267,7 +366,19 @@ static void pads(void) {
     check(two >= 0 && port_pad_present(1), "a second controller: a pad in port 2");
     SDL_JoystickDetachVirtual(two);
     frame();
-    check(!port_pad_present(1), "taken out");
+    check(port_pad_present(1) && port_pad_analog(1, s) == 0 && port_pad_buttons(1) == 0xFFFF,
+          "taken out: a pad in port 2 for a game of two, the keyboard being the other's");
+    port_input_mode(PORT_MODE_PLAY, 2);
+    frame();
+    SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 1);
+    frame();
+    check(port_pad_buttons(0) == 0xFFFF && port_pad_buttons(1) == (uint16_t) ~(1 << 14),
+          "in a game of two the one controller is the second player's");
+    port_input_mode(PORT_MODE_MENU, 1);
+    frame();
+    check(port_pad_buttons(0) == 0xFFFF, "and what is held then is nothing to the first");
+    SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, 0);
+    frame();
     for (n = 0; n < 40; n++) {
         SDL_JoystickSetVirtualButton(j, SDL_CONTROLLER_BUTTON_A, (uint8_t) (n / 5 % 2));
         SDL_JoystickSetVirtualAxis(j, SDL_CONTROLLER_AXIS_LEFTY, (int16_t) (n * 700));
@@ -312,6 +423,7 @@ int main(void) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
         printf("skipped: SDL: %s\n", SDL_GetError());
     } else {
+            keyboard();
         pads();
     }
 #endif

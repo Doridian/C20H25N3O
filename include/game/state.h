@@ -318,7 +318,7 @@ typedef struct GameState {
 #ifdef TARGET_PC
     u32 port_align;         /* what follows has no pointers and is where it is on the PlayStation (83C.h's MAIN_STATE) */
 #endif
-    RingPoint ringPoints[16][RING_POINTS]; /* 0x37EC: [15] is the one that moves (func_80033258) */
+    RingPointWord ringPoints[16][RING_POINTS]; /* 0x37EC: [15] is the one that moves (func_80033258) */
     WallTexture textures[0x100];  /* 0x3BEC: by Face's texture */
     WallTexture textures2[0x100]; /* 0x43EC: further away */
     FarTexture texturesFar[0x100];       /* 0x4BEC */

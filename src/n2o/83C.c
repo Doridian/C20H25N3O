@@ -22,6 +22,9 @@
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
 #include "psyq/libtap.h"
+#ifdef TARGET_PC
+#include "port_controls.h"
+#endif
 
 #define SCREEN_MIDDLE BY_VERSION(0x82, 0x8A)
 
@@ -190,6 +193,9 @@ u32 func_8002153C(GameState *state) {
     state->padStatus = status;
     buttons2 <<= 16;
     buttons2 |= buttons1;
+#ifdef TARGET_PC
+    return port_controls(state, ~buttons2);
+#endif
     return ~buttons2;
 }
 
@@ -890,7 +896,7 @@ static inline void copyWords(u32 count, u32 *to, u32 *from) {
    rings' measures, the players' first angle and the bonus stage's edges.  The
    bends are weaker in the first levels and when the game is easy. */
 void func_80022E68(GameState *state, LevelFile *file, s32 mirrored, s32 level) {
-    RingPoint *point = state->ringPoints[0];
+    RingPoint *point = &state->ringPoints[0][0].point;
     u8 *shape = (u8 *) file + file->map;
     LevelMap *map;
     s32 count;
@@ -1027,9 +1033,9 @@ void func_80022E68(GameState *state, LevelFile *file, s32 mirrored, s32 level) {
             left--;
         }
     }
-    state->circumference = func_80032AA8(state->ringPoints[0], &state->rings[0]);
+    state->circumference = func_80032AA8(&state->ringPoints[0][0].point, &state->rings[0]);
     for (ring = 1; ring < 16; ring++) {
-        func_80032D54(state->ringPoints[ring], &state->rings[ring], &state->rings[0]);
+        func_80032D54(&state->ringPoints[ring][0].point, &state->rings[ring], &state->rings[0]);
     }
     weakerRoll = 0;
     weaker = state->difficulty & 3;
@@ -1105,7 +1111,7 @@ void func_80022E68(GameState *state, LevelFile *file, s32 mirrored, s32 level) {
         s32 lowest;
         s16 *starts;
 
-        point = state->ringPoints[0];
+        point = &state->ringPoints[0][0].point;
         best = -16000;
         weaker = 16000;
         lowest = 0;
