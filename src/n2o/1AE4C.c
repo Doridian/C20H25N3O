@@ -3776,8 +3776,9 @@ u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
 }
 
 #ifdef NON_MATCHING
-/* 404 differing words (us 404, eu 404): the same C as func_8003E9B8's, which matches; here GCC
-   keeps the middle's x in memory and `color >> 1` in a register, not the other way round */
+/* 404 differing words (us 404, eu 404), nearly all registers: GCC gives up t9 for its reloads, where
+   the middle's x is, and in the original s5, where `color >> 1` is.  It takes the one with fewer uses:
+   x would need two more */
 /* As func_800421DC, but with four quads a face: the ring halfway between
    the two is `warp` nearer to `near` (func_8003E4FC's faces are flat). */
 u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
@@ -3851,7 +3852,7 @@ u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
                 nearColor = (color >> 1) + (color2 >> 1);
                 farColor = row[1].sides[i].color.word & 0xFEFEFE;
                 sideColor2 = (color2 >> 1) + (farColor2 >> 1);
-                farMean = ((farColor >> 1) + (farColor2 >> 1)) | 0x3C000000;
+                farMean = (farColor >> 1) + (farColor2 >> 1);
                 sideColor = (color >> 1) + (farColor >> 1);
                 mean = ((sideColor2 & 0xFEFEFE) >> 1) + ((sideColor & 0xFEFEFE) >> 1);
                 prim->quads[0].color0 = sideColor2 | 0x3C000000;
@@ -3868,14 +3869,14 @@ u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
                 func_80041FD8((u32 *) &prim->quads[1], away, amount, side, center, *(s32 *) &near[i], nearMiddle);
                 SET_TAG(&prim->quads[1], last, 12);
                 last = PRIM_ADDR(&prim->quads[1]);
-                prim->quads[2].color0 = farMean;
+                prim->quads[2].color0 = farMean | 0x3C000000;
                 prim->quads[2].color1 = farColor2;
                 prim->quads[2].color2 = mean;
                 prim->quads[2].color3 = sideColor2;
                 func_80041FD8((u32 *) &prim->quads[2], away, amount, farMiddle, *(s32 *) &far[j], center, side2);
                 SET_TAG(&prim->quads[2], last, 12);
                 last = PRIM_ADDR(&prim->quads[2]);
-                prim->quads[3].color0 = farMean;
+                prim->quads[3].color0 = farMean | 0x3C000000;
                 prim->quads[3].color1 = farColor;
                 prim->quads[3].color2 = mean;
                 prim->quads[3].color3 = sideColor;
