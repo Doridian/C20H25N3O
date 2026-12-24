@@ -5,7 +5,7 @@ WebAssembly. What is there is everything under the game: the PlayStation's
 hardware in software, Psy-Q's libraries over it, the host (window, sound,
 pads, disc, memory cards) and the frame the game's three programs run in.
 The three programs run the game's own C: `boot` and `new` the introduction's
-films with their sound (START or CROSS ends one after three seconds), the
+films with their sound (any button passes them all: "The introduction"), the
 copyright screen, the logo and the ending; `n2o` the game itself.
 
 Most of it is adapted from FutureTankSR's and MechaJudgeLA's ports
@@ -237,6 +237,19 @@ in play the button that the player's layout gives an action, in the menus the
 d-pad's and the four buttons, and what a pad has no button for. The drawing
 code tells it what can be clicked (`port_area()`), and where.
 
+## The introduction
+
+On the PlayStation a film can be ended after three seconds, one at a time, and
+the pictures after them stay. Here (`--quick-intro`, on with `--enhanced`) the
+first button, key or click passes all of it, whenever it comes: the films and
+the waits end, and the rest up to the title is run unseen, unheard and as fast
+as it goes (`port/host/intro.c`). The game sees that press no more, so the title
+doesn't take it for its own. eu's language menu still asks. The ending is
+as on the PlayStation. `--no-intro` never shows the introduction, and
+`--whole-intro` has the PlayStation's.
+
+A script (`--input`) that was recorded with one of the three needs the same one.
+
 ## Settings
 
 A window's run first reads the options in `settings.txt`, in the user's
@@ -348,7 +361,7 @@ for the keyboard and mouse
 | `program_names`, `programs` | the three programs: no name twice; two runs give the same pictures, sound and card, those in `tests/standin.<v>.txt` |
 | `discs` | images taken and refused: .cue, zip, one .bin, changed, incomplete, the other version's |
 | `psyq_asm` | Sony's own code, from the player's NEW.EXE and N2O.EXE, run in a small R3000 beside the port's functions (LIBGTE, LIBSPU, LIBGPU's packets, LIBCD's positions, `DecDCTvlc` on every movie frame). Needs `make extract` |
-| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
+| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, passed by one press (the title there at once and the same), and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
 | `game` | n2o on the player's disc: the title and the demo, and a one-player level flown by a script, 6000 frames of each. Each twice, with the same pictures, sound and card |
 | `enhanced` | n2o with `--original` and with everything on, in the attract loop, a level and the split screen: the game's state and the software renderer's picture are the same in every frame |
 | `controls` | n2o by the keyboard alone and by the mouse alone, through the menus and into a level: every screen reached in its order, a level's code typed, the ship turned as far as it has to; the mouse's run again from its record, with the same pictures, sound and card; a game lost, with a name typed into the high scores; and the mouse's again by the windows' pixels at 16:9, 21:9, 2:3 and with `--aspect`, and with the screen split |

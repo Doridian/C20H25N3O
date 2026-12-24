@@ -17,7 +17,7 @@ function start(): void {
   }
   const r = val('renderer');
   /* (--original: the enhancements are on otherwise, and only those chosen here are to be) */
-  const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--original', '--renderer', r];
+  const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--original', '--quick-intro', '--renderer', r];
   if (r === 'gl') {
     args.push('--scale', val('scale'));
     if (val('msaa') !== '0') args.push('--msaa', val('msaa'));

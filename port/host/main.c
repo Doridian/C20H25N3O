@@ -118,7 +118,7 @@ void port_host_vblank(void) {
     }
     libgpu_port_log_frame(port_vblanks);
     host_spulog_frame();
-    host_video_frame(!host_pace_skip());
+    host_video_frame(!host_intro_hurry() && !host_pace_skip());
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
@@ -131,7 +131,7 @@ void port_host_vblank(void) {
         snprintf(path, sizeof(path), "%s/%06u.bmp", shot_dir, port_vblanks);
         host_frame_shot(path);
     }
-    if (!host_no_pace) {
+    if (!host_no_pace && !host_intro_hurry()) {
         host_pace(host_video_sync_hz(), host_video_between_hz());
     }
     host_interp_blank();
@@ -173,6 +173,10 @@ static void usage(int code) {
           "                       4:3 is the PlayStation's\n"
           "  --draw-distance original|N   the tunnel seen so many segments ahead (24 to 64)\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
+          "The introduction:\n"
+          "  --quick-intro        any button, key or click passes all of it at once\n"
+          "  --whole-intro        as on the PlayStation: a film can be ended after 3 seconds\n"
+          "  --no-intro           never shown\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
           "  --key USE=KEY        what a key or a mouse button is for (LASER=Space,\n"
@@ -252,6 +256,9 @@ static const struct {
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
     { "--gl-hash", &gl_hash, 1, 1 },            { "--state-hash", &state_hash, 1, 0 },
     { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
+    { "--quick-intro", &host_quick_intro, HOST_INTRO_QUICK, 0 },
+    { "--whole-intro", &host_quick_intro, HOST_INTRO_WHOLE, 0 },
+    { "--no-intro", &host_quick_intro, HOST_INTRO_NONE, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--drive-timing", &port_drive_timing, 1, 0 }, { "--card-timing", &port_card_timing, 1, 0 },
     { "--standins", &host_standins, 1, 0 },     { "--test-ending", &host_test_ending, 1, 0 },
@@ -269,6 +276,7 @@ static void enhancements(int on) {
     host_wide = on;
     host_aspect = 0;
     host_far = on ? 48 : 0;
+    host_quick_intro = on ? HOST_INTRO_QUICK : HOST_INTRO_WHOLE;
 }
 
 /* --aspect: the window's shape, or one of the player's */

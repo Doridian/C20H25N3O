@@ -212,6 +212,16 @@ extern int host_input_digital;
 extern int host_no_rumble;        /* --no-rumble */
 /* the players' input as the next frame's game code reads them */
 void host_input_poll(void);
+/* ---- the introduction (intro.c) ---- */
+enum { HOST_INTRO_WHOLE, HOST_INTRO_QUICK, HOST_INTRO_NONE };
+extern int host_quick_intro;      /* --whole-intro, --quick-intro, --no-intro: HOST_INTRO_* */
+struct PortInput;
+/* each vertical blank's input before the game has it: a press may pass the
+   introduction, and is taken out */
+void host_intro_input(struct PortInput *in); /* (both players') */
+/* it is being passed: no picture, sound or pace */
+int host_intro_hurry(void);
+
 /* ---- the sound (audio.c) ---- */
 /* wav_path: --wav's file or NULL */
 void host_audio_init(const char *wav_path);

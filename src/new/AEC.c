@@ -9,6 +9,9 @@
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
 #include "psyq/libgte.h"
+#ifdef TARGET_PC
+#include "port_intro.h"
+#endif
 
 #if VERSION_EU
 static const char D_new_8004BA08_eu[] = "\\N2O.EXE;1";
@@ -336,6 +339,9 @@ int main(void) {
     if (runCount == 0) {
         func_new_800218F0();
 #if VERSION_EU
+#ifdef TARGET_PC
+        if (!port_intro_passed())
+#endif
         VSync(150);
 #endif
     }

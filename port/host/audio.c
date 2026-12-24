@@ -182,6 +182,9 @@ void port_vsync_hooks(void) {
         wav_frames += FRAME;
     }
 #ifdef PORT_HAVE_SDL
+    if (host_intro_hurry()) {
+        return;
+    }
 #ifdef PORT_WEB
     if (web_sound) {
         host_web_sound(buf, FRAME);

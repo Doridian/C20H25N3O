@@ -1014,6 +1014,7 @@ void host_input_poll(void) {
     if (record) {
         record_frame();
     }
+    host_intro_input(now);
     for (i = 0; i < 2; i++) {
         PortInput was = sum[i];
 

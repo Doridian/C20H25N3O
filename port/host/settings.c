@@ -31,6 +31,8 @@ static const char template[] =
     "#aspect 4:3       # the PlayStation's shape, whatever the window's\n"
     "#draw-distance original   # the tunnel seen no further ahead than on the PlayStation\n"
     "\n"
+    "#no-intro         # straight to the title (else any button passes the films)\n"
+    "\n"
     "#volume 80\n"
     "#mouse-speed 100  # how far the mouse moves the ship, in percent\n"
     "#mouse-invert\n"

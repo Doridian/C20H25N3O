@@ -36,6 +36,7 @@
 #include "gte_watch.h"
 #include "libgpu_port.h"
 #include "port.h"
+#include "port_intro.h"
 #include "port_scene.h"
 #include "programs.h"
 #include "scene.h"
@@ -407,6 +408,7 @@ void port_scene_waited(void) {
 }
 
 void port_scene_drawn(void) {
+    port_intro_over();
     mains = 0;
 }
 

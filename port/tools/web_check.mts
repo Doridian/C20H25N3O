@@ -189,7 +189,7 @@ if (only.includes('disc')) {
   check('disc', /Ready/.test(await give([path.join(discs, 'test.zip')])), 'the zip (--any-disc): ' + await text('#disc'));
 }
 /* (the made-up disc isn't the original's: --any-disc from here on) */
-const ANY = '--any-disc --standins';
+const ANY = '--any-disc --standins --whole-intro';
 await open(ANY);
 check('disc', /Ready/.test(await give(made)), 'the .cue and .bin files: ' + await text('#disc'));
 page = await browser();

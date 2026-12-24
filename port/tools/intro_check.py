@@ -4,8 +4,10 @@ docs/PORT.md, "Tests").
 
     intro_check.py --version us|eu --discs DIR --work DIR -- PROGRAM...
 
-Three runs: `whole` presses nothing, `skips` taps START all the time, and
-`ending` plays the ending in the introduction's place.  Each goes on until n2o
+Four runs: `whole` presses nothing, `skips` taps START all the time, `ending`
+plays the ending in the introduction's place, and `quick` passes the
+introduction with one press (--quick-intro), held until after the title is there:
+that has to come at once, and be the same as in `whole`.  Each goes on until n2o
 has started, and is made twice, and both runs have to give the same pictures and sound, frame by
 frame.  The programs have to start and end in the game's order, and the
 pictures and the sound have to be there.  In `whole` and `ending` each film has to be there
@@ -25,8 +27,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ORDER = ['boot starts', 'new starts', 'new ends (0)', 'n2o starts']
-FRAMES = {'us': {'whole': 2600, 'skips': 1500, 'ending': 4000}, 'eu': {'whole': 8300, 'skips': 1500, 'ending': 4000}}
+FRAMES = {'us': {'whole': 2600, 'skips': 1500, 'ending': 4000, 'quick': 1000}, 'eu': {'whole': 8300, 'skips': 1500, 'ending': 4000, 'quick': 1000}}
 SKIPS = ''.join('%d START\n%d\n' % (f, f + 5) for f in range(30, 1500, 30))
+# (eu's language menu asks still: the second press)
+QUICK = {'us': '100 START\n400\n', 'eu': '100 START\n200\n400 START\n600\n'}
+QUICK_BLANKS = 100  # from the press to the title at most (eu: from the second)
 # what `whole` and `ending` show between black pictures: how many different
 # pictures, and the vertical blanks the last is on show in the emulator
 # (port_check.py's figures; the drive's phase moves it by up to PLACE).  eu's
@@ -40,12 +45,12 @@ FILMS = {
 PLACE = 2
 
 
-def run(program, disc, work, name, frames):
+def run(program, disc, work, name, frames, version):
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    (work / 'pads.txt').write_text(SKIPS if name == 'skips' else '')
-    more = ['--test-ending'] if name == 'ending' else []
-    p = subprocess.run(program + more + ['--headless', '--original', '--hash', '--frames', str(frames),
+    (work / 'pads.txt').write_text({'skips': SKIPS, 'quick': QUICK[version]}.get(name, ''))
+    more = {'ending': ['--test-ending'], 'quick': ['--quick-intro']}.get(name, [])
+    p = subprocess.run(program + ['--headless', '--original'] + more + ['--hash', '--frames', str(frames),
                                          '--input', str(work / 'pads.txt'),
                                   '--card1', str(work / 'card1.mcd'), '--wav', str(work / 'sound.wav'), str(disc)],
                        capture_output=True, text=True, timeout=1200)
@@ -60,7 +65,7 @@ def run(program, disc, work, name, frames):
     (work / 'sound.wav').unlink()
     loudest = max(map(abs, array('h', data)), default=0)
     return p.stdout.splitlines(), hashlib.sha1(data).hexdigest(), loudest, \
-        re.findall(r'^frame (\d+): (\w+ (?:starts|ends \(-?\d+\)))$', p.stderr, re.M)
+        re.findall(r'^frame (\d+): (\w+ (?:starts|ends \(-?\d+\))|the title)$', p.stderr, re.M)
 
 
 def films(lines):
@@ -98,6 +103,20 @@ def check_films(lines, version, name):
     print('%s: %d films to their last picture' % (name, len(FILMS[version][name])))
 
 
+def check_quick(quick, whole, press):
+    at = {what: int(f) for f, what in quick[3]}
+    if not press <= at.get('the title', 0) <= press + QUICK_BLANKS:
+        sys.exit('quick: pressed at %d, the title at %s' % (press, at.get('the title')))
+    skip = at['the title'] - at['n2o starts']
+    a = [line.split()[1] for line in quick[0][at['the title']:]]
+    start = [int(f) for f, what in whole[3] if what == 'n2o starts'][0]
+    b = [line.split()[1] for line in whole[0][start + skip:]]
+    n = min(len(a), len(b))
+    if n < 60 or a[:n] != b[:n]:
+        sys.exit('quick: the title isn\'t the same as after the whole introduction (%d frames compared)' % n)
+    print('quick: pressed at %d, the title at %d, as in `whole` for %d frames' % (press, at['the title'], n))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--version', required=True, choices=('us', 'eu'))
@@ -111,11 +130,11 @@ def main():
         sys.exit(77)
     with ThreadPoolExecutor(3) as pool:
         runs = {(name, n): pool.submit(run, args.program, disc, args.work / (name + n), name,
-                                     FRAMES[args.version][name])
-                for name in ('whole', 'skips', 'ending') for n in '12'}
+                                     FRAMES[args.version][name], args.version)
+                for name in ('whole', 'skips', 'ending', 'quick') for n in '12'}
         runs = {k: v.result() for k, v in runs.items()}
     ends = {}
-    for name in ('whole', 'skips', 'ending'):
+    for name in ('whole', 'skips', 'ending', 'quick'):
         a, b = runs[name, '1'], runs[name, '2']
         for x, y in zip(a[0], b[0]):
             if x != y:
@@ -126,12 +145,13 @@ def main():
         if order[:len(ORDER)] != ORDER:
             sys.exit('%s: the programs\' order is %s' % (name, ', '.join('%s at %s' % (w, f) for f, w in a[3])))
         different = len({line.split(None, 1)[1] for line in a[0]})
-        if different < 200 or a[2] < 1000:
+        if name != 'quick' and different < 200 or a[2] < 1000:
             sys.exit('%s: %d different pictures, the loudest sample %d' % (name, different, a[2]))
         ends[name] = [int(f) for f, what in a[3] if what == 'new ends (0)'][0]
         print('%s: %d frames, %d different pictures; new ends at %d' % (name, len(a[0]), different, ends[name]))
     for name in ('whole', 'ending'):
         check_films(runs[name, '1'][0], args.version, name)
+    check_quick(runs['quick', '1'], runs['whole', '1'], 400 if args.version == 'eu' else 100)
     if ends['skips'] >= ends['whole']:
         sys.exit('START has skipped nothing')
 

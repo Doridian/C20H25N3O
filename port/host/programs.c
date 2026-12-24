@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "host.h"
+#include "port_intro.h"
 #include "programs.h"
 #include "game/shared.h"
 #include "psyq/libapi.h"
@@ -84,6 +85,9 @@ static s32 run(int which, s32 argc, char **argv) {
     if (host_test_ending && strcmp(prog->name, "new") == 0) {
         SHARED_MEM->runCount = 1; /* (as n2o leaves it: new plays the ending) */
         host_test_ending = 0;
+    }
+    if (strcmp(prog->name, "new") == 0 && SHARED_MEM->runCount != 0) {
+        port_intro_over(); /* (the ending) */
     }
     r = prog->start(argc, argv);
 #ifdef PORT_TIMING

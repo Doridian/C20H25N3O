@@ -210,7 +210,7 @@ foreach(v us eu)
 endforeach()
 file(CONFIGURE OUTPUT ${GEN}/disc_sums.h CONTENT "${DISC_SUMS}" @ONLY)
 add_library(port_host STATIC host/paths.c host/settings.c host/sha1.c host/zip.c host/disc.c host/discfind.c host/beside.c
-    host/cards.c host/input.c host/pace.c host/drift.c)
+    host/cards.c host/input.c host/intro.c host/pace.c host/drift.c)
 target_include_directories(port_host PUBLIC ${PORT}/host ${GEN})
 target_link_libraries(port_host PUBLIC psyq_headers)
 if(PORT_SDL)
