@@ -6,10 +6,27 @@ Gremlin Interactive, published by Fox Interactive), aimed at a PC port,
 of the game's code or data is in this repository.
 
 Both releases' discs rebuild byte for byte: the data track from its files,
-and the game's three programs from C and disassembled code in which every
-address is symbolic. Psy-Q's libraries (4.1) are identified and named. The
-two small programs, `boot` and `new`, are C; the game itself,
-`n2o`, has only its first functions. docs/ROADMAP.md has the plan.
+and the game's three programs from C, with Psy-Q's libraries (4.1,
+identified and named) as disassembled code in which every address is
+symbolic. The two small programs, `boot` and `new`, are C whole; so is the
+game itself, `n2o`, but for ten of its 493 functions, whose C doesn't match
+to the last word yet.
+
+The port plays the whole game, with both releases' discs, and is built for
+Linux, Windows, macOS and the browser. Online two-player games are what is left.
+docs/ROADMAP.md has the plan.
+
+## Playing
+
+- **In the browser**: https://doridian.github.io/C20H25N3O/
+- **Packages** for Linux (AppImage), Windows and macOS: the
+  [latest release](https://github.com/Doridian/C20H25N3O/releases/latest).
+  macOS's passes the tests that need no disc; the game itself hasn't been
+  tried there yet
+
+Either asks for your disc image: one of the zips below as it is, or its
+`.cue` with all the `.bin` files. docs/PORT.md has the controls, the settings
+and how to build it.
 
 ## Discs
 

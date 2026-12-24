@@ -699,19 +699,20 @@ podman build -t c20h25n3o-ci-linux -f port/tools/ci/linux.Containerfile port/too
 `cross-macos.cmake` compiles the program without its window for macOS, with
 zig: a check only.
 
-Tried so far, all of it on one Linux server and none of it by GitHub's
-workflow:
+Tried so far. GitHub's workflow has built and released all of them (`v0.1.1`),
+after the tests that need no disc and no OpenGL, on each system itself. The
+rest was tried on one Linux server:
 
-- **Windows** (3.3 MB), in Wine only: both versions' tests; 6000 frames
-  of us's level give Linux's pictures, sound and memory card; a window with
-  both renderers, started from a directory with non-ASCII letters. Not on
-  Windows itself, and not the file dialogue.
-- **AppImage** (5.4 MB, x86-64), built in Ubuntu 22.04's root: the tests, the
-  same window. Not arm64's, and no real screen or sound card.
+- **Windows** (3.3 MB), in Wine: 6000 frames of us's level give Linux's
+  pictures, sound and memory card; a window with both renderers, started from
+  a directory with non-ASCII letters. On Windows itself only the workflow's
+  tests, and not the file dialogue.
+- **AppImage** (5.4 MB, x86-64), built in Ubuntu 22.04's root: the same
+  window. arm64's has only the workflow's tests, and neither has had a real
+  screen or sound card.
 - **The page's zip** (1.4 MB): its files are `web-test`'s.
-- **macOS**: compiled and linked by zig without its window, both versions and
-  architectures. It has never run, and the app and its dmg have never been
-  built.
+- **macOS**: only the workflow's tests, on one of the app's two architectures.
+  The app's window, sound and file dialogue haven't been tried, nor N2O itself.
 
 ## CI
 

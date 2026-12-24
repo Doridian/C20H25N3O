@@ -1,8 +1,9 @@
 {
   "$schema": "https://recomp.fyi/schema/v1.json",
   "game": "N2O: Nitrous Oxide",
+  "wikidata": "Q4044806",
   "project": "C20H25N3O",
-  "targets": ["PS1"],
+  "targets": ["Windows", "Linux", "macOS", "Browser", "PS1"],
   "system": "PS1",
   "type": ["decomp", "port"],
   "original": [
@@ -10,5 +11,9 @@
     { "region": "Europe", "serial": "SLES-00809", "sha1": "0353ac56987456019cc0019c7c4a02f64f7b1c09" }
   ],
   "toolchain": "Splat",
-  "status": "in-progress"
+  "status": "released",
+  "links": [
+    { "label": "Play in the browser (with your own disc image)", "url": "https://doridian.github.io/C20H25N3O/" }
+  ],
+  "notes": "The whole game plays in the port, from the player's own disc. Both releases rebuild byte for byte; ten of the game's functions are still assembly there, with C that almost matches beside them. Next: online two-player games."
 }

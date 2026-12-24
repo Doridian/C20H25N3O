@@ -19,7 +19,7 @@ docs/ROADMAP.md has the phases and where the work is.
 ## Versions and programs
 
 `VERSION` is `us` (SLUS-00637, the working version) or `eu` (SLES-00809,
-six languages). Both build from one tree; once there is C, eu's
+six languages). Both build from one tree; eu's
 differences are `#if`s in the same C (`VERSION_US`/`VERSION_EU`), with us's
 names everywhere.
 

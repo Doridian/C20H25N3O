@@ -1,9 +1,8 @@
 # Decompiling
 
 How the C is written and checked (docs/ROADMAP.md, phase 4). `boot` (2F1C)
-and `new` (AEC, 1420, 1E54) are C whole, with their data; so are 656C's
-data and all of 2C48, 24454,
-34594, 34690, 4C7E8 and 4E944 of `n2o`, and `make progress` says where the others are.
+and `new` (AEC, 1420, 1E54) are C whole, with their data; so is `n2o`, but for
+ten near misses in 1AE4C, 2D274 and 3EA70. `make progress` has the numbers.
 
 `PROG=boot|new|n2o` in front of a tool chooses the program; without it, it is
 `n2o`. `make` does all three.
@@ -25,9 +24,8 @@ are in `tools/cc_flags.mk`, which the Makefile and `tools/cc.sh` read.
 in `new`.
 
 How sure it is: `boot`'s 13 functions in both versions and `new`'s 29 in us
-match with these, no function with a setting of its own. For `n2o` it is 16
-functions, and features of the whole program's code that only these settings
-give (below).
+match with these, no function with a setting of its own, and so do all but
+ten of `n2o`'s 493 in both. The table below is from when `n2o` had 16.
 
 ### The evidence
 

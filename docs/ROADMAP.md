@@ -61,12 +61,16 @@ are what tell us each C function is right.
 - [x] `boot`, with its data, in both versions.
 - [x] `new`, with its data, in both versions (eu's has its own title screen,
       with a menu for the language).
-- [ ] `n2o`: 493 functions, 331 KB. Five functions are 13 to 21 KB each. A
-      good part is GTE code (over 2,500 `lwc2`/`swc2`), inline asm in
-      compiled functions.
-- [ ] The game's state (`main`'s frame) as one typed structure, shared by
-      every object: it comes first, and grows with each.
-- [ ] The data as C.
+- [ ] `n2o`: 493 functions, 331 KB. All but ten match, in both versions: 13
+      of its 16 objects are C whole, 88% of the code's bytes. The ten, in
+      `1AE4C` (3), `2D274` (1) and `3EA70` (6), have their C beside the asm
+      (docs/DECOMPILING.md, "Near misses"), which the port runs. Five differ
+      in 2 to 4 words, the others in 38 to 404 (us).
+- [ ] The fakes gone (`make progress` counts them: 16).
+- [x] The game's state (`main`'s frame) as one typed structure, shared by
+      every object (docs/STATE.md). Fields whose meaning isn't known are still
+      `unk`.
+- [x] The data as C, but for the packed pictures and the unpacker.
 
 ## Phase 5: assets
 
@@ -78,7 +82,7 @@ docs/ASSETS.md has the inventory and the formats.
       `CHECKSUM.BIN`: readable forms with a byte-exact rebuild.
 - [x] The streams decoded for checking; they stay as they are on the disc.
 - [ ] The packed pictures in `boot` and `new`, which can be viewed but not
-      changed yet (they come with those programs' data as C).
+      changed yet: they stay bytes.
 
 ## Phase 6: the PC port, C20H25N3O
 
@@ -86,7 +90,7 @@ docs/ASSETS.md has the inventory and the formats.
 architecture is the siblings' (their docs/PORT.md), and what of their
 `port/` is game-agnostic is copied, with attribution in NOTICES.md.
 
-- [ ] One CMake build, 64-bit, under ASan and UBSan; the three programs in
+- [x] One CMake build, 64-bit, under ASan and UBSan (`PORT_SANITIZE`); the three programs in
       one executable.
 - [x] Psy-Q's libraries replaced: GPU (software reference, OpenGL/WebGL 2),
       GTE bit-exact, SPU, MDEC, CD from the player's disc image, pads and the
@@ -98,9 +102,9 @@ architecture is the siblings' (their docs/PORT.md), and what of their
       at every list it draws (`make PROG=n2o port-check`).
 - [x] The SPU's output explained against the emulator's: with the emulator's
       ways put in, every sample is equal (the test `replay`; docs/PORT.md).
-- [ ] Frame for frame the emulator's (`make port-check`), deterministic.
-- [ ] Loads as fast as possible; only gameplay speed is timed as on the
-      console, and no lag frames.
+- [x] Frame for frame the emulator's (`make port-check`), deterministic.
+- [x] Loads as fast as possible; only gameplay speed is timed as on the
+      console, and no lag frames (docs/PORT.md, "Loading").
 - [x] Enhancements: widescreen, resolution, interpolated frame rates,
       artefacts off, the memory limits lifted. **On by default**, each with an
       option to turn it off, and one option for all of the original's
@@ -117,8 +121,9 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 ## Phase 7: WebAssembly, packages, online
 
 - [x] The port in the browser, the player's disc kept in its storage.
-- [ ] Packages built by CI (AppImage, Windows, macOS, the page): the workflow
-      runs, and main's page is on GitHub Pages; a tag makes a release. macOS's
-      hasn't run yet.
+- [x] Packages built by CI (AppImage, Windows, macOS, the page): a tag makes
+      a release, `v0.1.1` the first with all of them, and main's page is on
+      GitHub Pages.
 - [ ] Online two-player games, as in the siblings' docs/NETPLAY.md: lockstep
-      with rollback over WebRTC, each player with a full screen.
+      with rollback over WebRTC, each player with a full screen. The
+      transport is there (`port/net/`); docs/PORT.md, "What is left".

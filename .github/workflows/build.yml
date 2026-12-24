@@ -149,7 +149,7 @@ jobs:
   # An app in a dmg, universal: SDL2 from source and linked in (Homebrew's is
   # sdl2-compat, and one architecture's), OpenGL the system's framework;
   # signed ad hoc, not notarized.  For a tag only: GitHub's Macs are seldom to
-  # be had, and a run by hand would wait for one.  (It has yet to run once.)
+  # be had, and a run by hand would wait for one.
   macos:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: macos-latest
