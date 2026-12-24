@@ -1,0 +1,66 @@
+# The scores saved, as a new start finds them, and loaded with the
+# options.
+#
+# Written by port/tools/pilot.py scores_loaded.
+#
+# check: frames=3132
+# check: card=scores
+1 -
+300 - every 60 START
+780 -
+840 CROSS
+844 -
+1494 CROSS
+1498 -
+1601 DOWN
+1605 -
+1665 DOWN
+1669 -
+1691 CROSS
+1695 -
+1940 TRIANGLE
+1944 -
+1989 DOWN
+1993 -
+2014 CROSS
+2018 -
+2063 DOWN
+2067 -
+2085 DOWN
+2089 -
+2110 CROSS
+2114 -
+# 2255: the card says 1
+2255 RIGHT
+2259 -
+2299 CROSS
+2303 -
+# 2400: the card says 1
+2400 CROSS
+2404 -
+2449 DOWN
+2453 -
+2470 DOWN
+2474 -
+2492 DOWN
+2496 -
+2513 DOWN
+2517 -
+2534 DOWN
+2538 -
+2556 DOWN
+2560 -
+2581 CROSS
+2585 -
+2630 DOWN
+2634 -
+2651 DOWN
+2655 -
+2673 DOWN
+2677 -
+2694 DOWN
+2698 -
+2758 DOWN
+2762 -
+2783 CROSS
+2787 -

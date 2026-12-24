@@ -1,0 +1,94 @@
+# A card pulled out and put in again: before it is looked at, between the
+# question and the answer, and for good.
+#
+# Written by port/tools/pilot.py card_out.
+#
+# check: frames=10117
+# check: card=options
+# check: card-event=2700,out
+# check: card-event=3100,in
+# check: card-event=3900,out
+# check: card-event=4300,in
+# check: card-event=5400,out
+1 -
+300 - every 60 START
+780 -
+840 CROSS
+844 -
+1494 CROSS
+1498 -
+1601 DOWN
+1605 -
+1665 DOWN
+1669 -
+1687 DOWN
+1691 -
+1712 CROSS
+1716 -
+2800 DOWN
+2804 -
+2822 DOWN
+2826 -
+2847 CROSS
+2851 -
+# 4944: the card says 6
+4944 TRIANGLE
+4948 -
+4997 CROSS
+5001 -
+# 5141: the card says 1
+5141 RIGHT
+5145 -
+5185 CROSS
+5189 -
+# 5286: the card says 1
+5286 TRIANGLE
+5290 -
+5335 DOWN
+5339 -
+5356 DOWN
+5360 -
+5378 DOWN
+5382 -
+5399 DOWN
+5403 -
+5420 DOWN
+5424 -
+5442 DOWN
+5446 -
+5463 DOWN
+5467 -
+5488 CROSS
+5492 -
+# 7586: the card says 6
+7586 TRIANGLE
+7590 -
+7635 DOWN
+7639 -
+7657 DOWN
+7661 -
+7678 DOWN
+7682 -
+7699 DOWN
+7703 -
+7721 DOWN
+7725 -
+7742 DOWN
+7746 -
+7763 DOWN
+7767 -
+7789 CROSS
+7793 -
+7838 DOWN
+7842 -
+7859 DOWN
+7863 -
+7881 DOWN
+7885 -
+7902 DOWN
+7906 -
+7970 CROSS
+7974 -
+# 10068: the card says 6
+10068 TRIANGLE
+10072 -

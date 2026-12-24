@@ -1,0 +1,100 @@
+# A card that isn't formatted: not to be, then to be; the options' file
+# made and used.
+#
+# Written by port/tools/pilot.py card_unformatted.
+#
+# check: frames=3442
+# check: card=unformatted
+1 -
+300 - every 60 START
+780 -
+840 CROSS
+844 -
+1423 CROSS
+1427 -
+1530 DOWN
+1534 -
+1598 CROSS
+1602 -
+# 1672: the card says 5
+1672 TRIANGLE
+1676 -
+1721 DOWN
+1725 -
+1743 DOWN
+1747 -
+1768 CROSS
+1772 -
+1817 DOWN
+1821 -
+1839 DOWN
+1843 -
+1864 CROSS
+1868 -
+# 1938: the card says 5
+1938 TRIANGLE
+1942 -
+1987 DOWN
+1991 -
+2008 DOWN
+2012 -
+2030 DOWN
+2034 -
+2051 DOWN
+2055 -
+2072 DOWN
+2076 -
+2094 DOWN
+2098 -
+2115 DOWN
+2119 -
+2140 CROSS
+2144 -
+# 2214: the card says 5
+2214 LEFT
+2218 -
+2258 CROSS
+2262 -
+2311 CROSS
+2315 -
+# 2384: the card says 5
+2384 RIGHT
+2388 -
+2428 CROSS
+2432 -
+# 2605: the card says 1
+2605 CROSS
+2609 -
+2654 DOWN
+2658 -
+2680 CROSS
+2684 -
+# 2825: the card says 1
+2825 LEFT
+2829 -
+2869 CROSS
+2873 -
+2922 CROSS
+2926 -
+# 3067: the card says 1
+3067 RIGHT
+3071 -
+3111 CROSS
+3115 -
+# 3212: the card says 1
+3212 CROSS
+3216 -
+3261 DOWN
+3265 -
+3282 DOWN
+3286 -
+3303 DOWN
+3307 -
+3325 DOWN
+3329 -
+3346 DOWN
+3350 -
+3367 DOWN
+3371 -
+3393 CROSS
+3397 -
