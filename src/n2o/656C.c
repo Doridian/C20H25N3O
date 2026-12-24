@@ -17,6 +17,7 @@
 #include "psyq/gte.h"
 #ifdef TARGET_PC
 #include "port_controls.h"
+#include "port_scene.h"
 #endif
 
 extern u32 D_8008FF0C[]; /* by weapon: its picture's place and CLUT */
@@ -1583,6 +1584,9 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             left = 0;
         }
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_TOP);
+#endif
     xy = (xy >> 1) + ((21 << 16) | 9);
     xyLeft = xy - 21;
     entry = &buffer->ot[3];
@@ -1679,6 +1683,9 @@ u32 *func_800292E4(u32 *prim, GameState *state, DisplayBuffer *buffer) {
     ((PrimPage *) prim)->page = D_8008F6AC | 0x1C;
     tag = PRIM_ADDR(prim);
     *entry = tag;
+#ifdef TARGET_PC
+    port_scene_place(prim + 2, PORT_PLACE_MIDDLE);
+#endif
     return prim + 2;
 }
 
@@ -2084,6 +2091,9 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         D_8008EB78++;
         highColor = D_8008EB7C[(D_8008EB78 >> 1) & 0xF];
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_LEFT);
+#endif
     if (both != 0) {
         layers = both & 3;
         xy = (16 << 16) | 24;
@@ -2254,6 +2264,9 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
         }
         both >>= 2;
         if (both != 0) {
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_RIGHT);
+#endif
             xy = (16 << 16) | 0x120;
             if (state->splitScreen) {
                 xy = (16 << 16) | 0x1B0;
@@ -2426,6 +2439,9 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
             }
         }
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_TOP);
+#endif
     if (state->splitScreen) {
         xyTitle = BY_VERSION((13 << 16) | 0xCF, (5 << 16) | 0xE7);
         xy = (12 << 16) | BY_VERSION(0x107, 0xEB);
@@ -2461,6 +2477,9 @@ u32 *func_80029ED0(u32 *prim, GameState *state, DisplayBuffer *buffer) {
     SET_TAG(prim, tag, 1);
     tag = PRIM_ADDR(prim);
     *entry = tag;
+#ifdef TARGET_PC
+    port_scene_place(prim + 2, PORT_PLACE_MIDDLE);
+#endif
     return prim + 2;
 }
 
@@ -2986,6 +3005,9 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
 #endif
 
         for (j = 0; j < count; j++) {
+#ifdef TARGET_PC
+            port_scene_place(prim, j < 4 ? PORT_PLACE_LEFT : PORT_PLACE_RIGHT);
+#endif
             if (j == 4) {
                 cooldown = *(u32 *) state->players[1].cooldown;
             }
@@ -3041,6 +3063,9 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         if (i >= 2) {
             break;
         }
+#ifdef TARGET_PC
+        port_scene_place(prim, i == 0 ? PORT_PLACE_LEFT : PORT_PLACE_RIGHT);
+#endif
         y = state->hud[i].unk0;
         to = state->hud[i].hidden;
         moved = state->moved[i];
@@ -3565,6 +3590,9 @@ u32 *func_8002B884(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         screen++;
         i++;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
     D_80091174.vx += 0x28;
     D_80091174.vy += 2;
     D_80091174.vz += 0xD;
@@ -4150,6 +4178,9 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
     prim = drawHint(prim, buffer, state->hint);
     object = state->hintObject;
     if (object != NULL) {
+#ifdef TARGET_PC
+        port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
         clock = D_8008EB64;
         xy = (u16) object->screenX | (object->screenY << 16);
         D_8008EB64 = clock + 2;
@@ -4182,6 +4213,9 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
         tag = PRIM_ADDR(&((PrimLineG3 *) prim)[1]);
         buffer->ot[2] = tag;
         prim += 16;
+#ifdef TARGET_PC
+        port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
     }
     if (D_8009117C != 0) {
         D_8009117C--;

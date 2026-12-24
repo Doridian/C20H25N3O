@@ -5,6 +5,9 @@
 #include "new/AEC.h"
 #include "psyq/libetc.h"
 #include "psyq/libgpu.h"
+#ifdef TARGET_PC
+#include "port_intro.h"
+#endif
 
 /* the GPU's texture page command: 0xE1000000, drawing to the shown picture
    too, dithered */
@@ -579,6 +582,11 @@ void func_new_80022D8C(NewState *state) {
     disp = &D_new_8005EC64[0];
     func_new_80022BA8(disp, 0, 0, 640, 480);
     D_new_8005EC64[0].screen.y = 2;
+#ifdef TARGET_PC
+    if (port_intro_passed()) {
+        return;
+    }
+#endif
     for (i = 0; i < 16; i++) {
         VSync(0);
         disp->screen.h = 0;
@@ -877,6 +885,9 @@ s32 func_new_800233EC(NewState *state, s32 ntsc, s32 runCount) {
     func_new_800232E0(state, 0);
     SetDispMask(1);
     while (func_new_80023918_eu(state) == 0) {
+#ifdef TARGET_PC
+        port_intro_choice(D_new_8004C6F8_eu == MENU_CHOICE);
+#endif
     }
     func_new_800232E0(state, 256);
     func_new_800232E0(state, 256);
@@ -915,6 +926,11 @@ s32 func_new_800233EC(NewState *state, s32 ntsc, s32 runCount) {
     for (i = 8; i < 256; i += 8) {
         func_new_800232E0(state, i);
     }
+#ifdef TARGET_PC
+    if (port_intro_passed()) {
+        D_new_8005EC94 = 330;
+    }
+#endif
     while (D_new_8005EC94 < 330) {
         func_new_800232E0(state, 256);
     }

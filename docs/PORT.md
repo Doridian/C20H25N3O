@@ -4,11 +4,9 @@
 WebAssembly. What is there is everything under the game: the PlayStation's
 hardware in software, Psy-Q's libraries over it, the host (window, sound,
 pads, disc, memory cards) and the frame the game's three programs run in.
-**`boot` and `new` run the game's own C**: the introduction's films with their
-sound (START or CROSS ends one after three seconds), the copyright screen, the
-logo, and the ending. **`n2o`, the game itself, isn't linked in yet**: a page
-of text is in its place (`port/standin/game/`), where START goes on to the
-ending and SELECT back to the introduction.
+The three programs run the game's own C: `boot` and `new` the introduction's
+films with their sound (any button passes them all: "The introduction"), the
+copyright screen, the logo and the ending; `n2o` the game itself.
 
 Most of it is adapted from FutureTankSR's and MechaJudgeLA's ports
 (NOTICES.md). Where a comment names a README of FutureTankSR's, that file has
@@ -50,6 +48,7 @@ refuses the other's disc. Options, given in `PORT_FLAGS`:
 | `psyq/` | LIBETC, LIBAPI, LIBCD with the streaming and CD audio, LIBCARD and the `bu` files, LIBTAP |
 | `host/` | the executable: window, sound, input, disc, cards, pace, `programs.c` |
 | `game/` | n2o's part of the port: the keyboard and the mouse (`controls.c`) |
+| `n2o/` | the port's own pictures, the game's side: what n2o's frames were made from, and its tunnel drawn once more |
 | `net/` | the online transport: session, WebRTC, link |
 | `web/` | the page (TypeScript only: `port/tools/no_js_check.py`) |
 | `include/` | the port's own headers, beside `include/psyq/` |
@@ -238,10 +237,91 @@ in play the button that the player's layout gives an action, in the menus the
 d-pad's and the four buttons, and what a pad has no button for. The drawing
 code tells it what can be clicked (`port_area()`), and where.
 
+## The introduction
+
+On the PlayStation a film can be ended after three seconds, one at a time, and
+the pictures after them stay. Here (`--quick-intro`, on with `--enhanced`) the
+first button, key or click passes all of it, whenever it comes: the films and
+the waits end, and the rest up to the title is run unseen, unheard and as fast
+as it goes (`port/host/intro.c`). The game sees that press no more, so the title
+doesn't take it for its own. eu's language menu still asks. The ending is
+as on the PlayStation. `--no-intro` never shows the introduction, and
+`--whole-intro` has the PlayStation's.
+
+A script (`--input`) that was recorded with one of the three needs the same one.
+
 ## Settings
 
 A window's run first reads the options in `settings.txt`, in the user's
 configuration directory (`--settings FILE`: another; `--no-settings`: none).
+A first run writes one with every line a comment. `--headless` reads none.
+
+Every enhancement of the picture is on in a window, and off with
+`--headless`, where the tests are; each has an option (all of them go in
+settings.txt without the dashes):
+
+| Off | On | |
+| --- | --- | --- |
+| `--original` | `--enhanced` | all of the below |
+| `--scale 1` | `--scale 0` | the window's resolution (2 to 8: times the PlayStation's) |
+| `--msaa 0` | `--msaa 4` | edges smoothed |
+| `--no-perspective` | `--perspective` | textures without the PlayStation's warping |
+| `--wobble` | `--no-wobble` | corners where they are, not on whole pixels |
+| `--no-bilinear` | `--bilinear` | the tunnel's textures smoothed; the interface's stay sharp |
+| `--dither` | `--no-dither` | 24-bit shades in place of the dither pattern |
+| `--no-interpolate` | `--interpolate` | pictures between the game's (`--fps N`: no more than N a second) |
+| `--aspect 4:3` | `--aspect window` | the picture as wide or tall as the window (or a shape: `16:9`) |
+| `--draw-distance original` | `--draw-distance 48` | the tunnel seen 48 segments ahead, not 24 |
+
+They need OpenGL 3.3 (WebGL 2 in the browser). Without it, and with
+`--renderer soft`, the picture is the software renderer's: the
+PlayStation's own. The page has the same settings, and the same defaults
+where the browser's WebGL runs on a graphics card.
+
+## The port's own pictures
+
+With `--interpolate`, `--aspect` or `--draw-distance`, what is shown of n2o
+isn't what the game draws. The game puts a frame's list together before each
+vertical blank, and calls a few functions of `port_scene.h` as it does
+(`#ifdef TARGET_PC`). They keep a copy of the state the list was made from
+and of the list's 2D (`n2o/scene.c`). While the game waits for the vertical
+blank, the port puts together pictures of its own (`host/compose.c`) and the
+OpenGL renderer draws them in an image of their own (`gpu/gl_scene.c`):
+
+- **The walls** are drawn anew, in floating point, by the rules of the game's
+  three functions (`func_80040D44`, `func_80042FC0`, `func_800440DC`):
+  neighbours share their corners exactly, so there are no cracks. Faces that
+  reach behind the camera are cut there, where the game leaves them out.
+- **The things in the tunnel** are drawn by the game's own function
+  (`func_8005AF88`) from the state that was kept. It moves timers as it draws,
+  so the whole state is set aside before and put back after.
+- **Between two frames** the camera is part of the way from one to the other,
+  and each thing's corners and colours are blended from the two. Something
+  that is in one of them only is drawn where that one has it. When the camera
+  has jumped (more than two segments, or most of a quarter turn), the first
+  frame stays until the next.
+- **The 2D** is placed by what the game says of it: `port_scene_place()` puts
+  the scores and the lower displays at the picture's edges, lets the menus'
+  grounds grow over all of it, and keeps the rest in the middle. What went
+  over the whole screen still does.
+  `host_scene_point()` goes the other way, for the mouse: what `port_area()`
+  says can be clicked is where it is drawn.
+
+The picture between frames k and k + 1 is shown while the console shows
+frame k, so nothing comes later than on the PlayStation, and nothing in the
+game waits for it. The game's state doesn't know: the test `enhanced`
+compares a hash of all of it, frame by frame, with and without.
+
+boot, new, the films and the loading screens keep the PlayStation's 4:3, with
+black at the sides.
+
+What was limited by the console and no longer is, in these pictures: how far
+the tunnel, its textures and what is in it are drawn, how many primitives a
+frame has room for (1 MB of their own), how near faces are cut, the ordering
+tables' depth. What the game's rules depend on stays: the 150 slots for
+objects, how far ahead enemies appear and are moved, the speed. So a thing
+can't be seen before the game has made it; most are made more than 24
+segments ahead, and those come out of the dark.
 
 ## Input
 
@@ -260,6 +340,7 @@ for the keyboard and mouse
 | --- | --- |
 | `KEY=USE` | held: a word of the tables above, `CLICK`, `CLICK2` (the mouse's left and right button in the menus) |
 | `POINT=X,Y` | where the mouse points, 0 to 4096 across the picture and down it |
+| `MOUSE=X,Y` | the same as a pixel of the window (`--window`), wherever its shape puts the picture's parts |
 | `TURN=N` | its way, in 1/16 of a step of the angle; that frame alone, as the next two |
 | `WHEEL=N` | |
 | `TYPED=HEX` | characters of Latin-1, two digits each, 4 at most (`08` Backspace, `0D` Enter) |
@@ -280,12 +361,13 @@ for the keyboard and mouse
 | `program_names`, `programs` | the three programs: no name twice; two runs give the same pictures, sound and card, those in `tests/standin.<v>.txt` |
 | `discs` | images taken and refused: .cue, zip, one .bin, changed, incomplete, the other version's |
 | `psyq_asm` | Sony's own code, from the player's NEW.EXE and N2O.EXE, run in a small R3000 beside the port's functions (LIBGTE, LIBSPU, LIBGPU's packets, LIBCD's positions, `DecDCTvlc` on every movie frame). Needs `make extract` |
-| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
+| `intro` | boot and new on the player's disc in `disc/<v>/`: the introduction whole, with START tapped, passed by one press (the title there at once and the same), and the ending in its place (`--test-ending`). Each twice, with the same pictures and sound frame by frame, and the programs in their order; every film to its last picture, that one on show as long as in the emulator, within 2 vertical blanks |
 | `game` | n2o on the player's disc: the title and the demo, and a one-player level flown by a script, 6000 frames of each. Each twice, with the same pictures, sound and card |
-| `controls` | n2o by the keyboard alone and by the mouse alone, through the menus and into a level: every screen reached in its order, a level's code typed, the ship turned as far as it has to; the mouse's run again from its record, with the same pictures, sound and card; and a game lost, with a name typed into the high scores |
+| `enhanced` | n2o with `--original` and with everything on, in the attract loop, a level and the split screen: the game's state and the software renderer's picture are the same in every frame |
+| `controls` | n2o by the keyboard alone and by the mouse alone, through the menus and into a level: every screen reached in its order, a level's code typed, the ship turned as far as it has to; the mouse's run again from its record, with the same pictures, sound and card; a game lost, with a name typed into the high scores; and the mouse's again by the windows' pixels at 16:9, 21:9, 2:3 and with `--aspect`, and with the screen split |
 | `replay` | N2O's own GPU and SPU streams through both renderers and the SPU, whose output has to equal the recording to the last sample. Needs `make port-record` |
 
-The last five hold or read the game's data, and are skipped without it.
+The last six hold or read the game's data, and are skipped without it.
 
 On Mesa's software driver (llvmpipe) up to 13 pixels in a frame differ, and
 `replay` allows 32 there; on a graphics card none.
@@ -492,9 +574,8 @@ tests that need no disc. Nothing is published.
 
 ## What is left
 
-- Widescreen, pictures between the frames, the memory limits lifted, one
-  player's view alone. The renderer's side of the first two is in
-  `gpu/gl_wide.c`.
+- One player's view alone (for online games). `gpu/gl_wide.c`, a way to widen
+  the game's own list, is tested and not used.
 - The online match around `net/`: when it starts, the state's digest,
   rollback. The page has no part for it either.
 - Packages (AppImage, Windows, macOS), and the cross-compiling files.

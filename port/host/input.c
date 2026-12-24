@@ -64,6 +64,21 @@ int host_mouse_speed = 100;
 int host_mouse_invert;
 int host_no_mouse;
 
+static int16_t within(double v, double limit) {
+    return (int16_t) (v < -limit ? -limit : v > limit ? limit : v);
+}
+
+/* where in the game's picture the window shows at x, y */
+static void point_at(int x, int y, int w, int h, int16_t to[2]) {
+    double fx, fy;
+
+    if (w > 0 && h > 0) {
+        host_scene_point(x + 0.5, y + 0.5, w, h, &fx, &fy);
+        to[0] = within(fx * PORT_POINT_ONE, 32767);
+        to[1] = within(fy * PORT_POINT_ONE, 32767);
+    }
+}
+
 /* --input: from FRAME on, BUTTON... held, and the ones after `every N`
    pressed for the last 4 of every N frames, until the next line;
    `2:BUTTON` is player 2's.  The keyboard's and the mouse's: docs/PORT.md,
@@ -74,7 +89,8 @@ static struct step {
     uint32_t keys, keytap; /* KEY=, held and after `every` */
     int analog;      /* ANALOG or a stick on the line */
     int cut;         /* UNPLUGGED */
-    PortInput in;    /* the rest: sticks (0x80 when not given), KEYS, POINT=; TURN=, WHEEL= and TYPED= are FRAME's alone */
+    int mouse, at[2]; /* MOUSE=: a pixel of the window's */
+    PortInput in;    /* the rest: sticks (0x80 when not given), KEYS, POINT=, MOUSE=; TURN=, WHEEL= and TYPED= are FRAME's alone */
 } *steps[2];
 static int nsteps[2];
 
@@ -138,6 +154,13 @@ static int script_keys(const char *path, int lineno, const char *tok, struct ste
             port_fatal("%s:%d: %s: POINT=X,Y\n", path, lineno, tok);
         }
         s->in.y = (int16_t) value(path, lineno, tok, end + 1, &end, -32767, 32767);
+    } else if (strncmp(tok, "MOUSE=", 6) == 0) {
+        s->mouse = 1;
+        s->at[0] = (int) value(path, lineno, tok, tok + 6, &end, 0, 32767);
+        if (*end != ',') {
+            port_fatal("%s:%d: %s: MOUSE=X,Y\n", path, lineno, tok);
+        }
+        s->at[1] = (int) value(path, lineno, tok, end + 1, &end, 0, 32767);
     } else if (strncmp(tok, "TYPED=", 6) == 0) { /* (two hexadecimal digits each) */
         unsigned c;
         int n;
@@ -290,6 +313,13 @@ static void script_frame(int pad) {
     in->kind = s->analog ? 0x73 : 0x41;
     in->buttons = (uint16_t) s->held;
     in->keys = s->keys;
+    if (s->mouse) {
+        int16_t to[2];
+
+        point_at(s->at[0], s->at[1], host_window_w ? host_window_w : 960, host_window_h ? host_window_h : 720, to);
+        in->x = to[0];
+        in->y = to[1];
+    }
     if (frame != s->frame) {
         in->turn = 0;
         in->wheel = 0;
@@ -544,27 +574,16 @@ static void capture(void) {
 #endif
 }
 
-static int16_t within(double v, double limit) {
-    return (int16_t) (v < -limit ? -limit : v > limit ? limit : v);
-}
-
-/* where the mouse points in the picture, which is 4:3 in the window's middle */
+/* where the mouse points */
 static void point(PortInput *in) {
     static int16_t last[2];
     SDL_Window *win = SDL_GetMouseFocus();
     int x, y, w, h;
 
     if (win && !captured && !host_no_mouse) {
-        double width, height;
-
         SDL_GetMouseState(&x, &y);
         SDL_GetWindowSize(win, &w, &h);
-        height = w * 3 > h * 4 ? h : w * 0.75;
-        width = height * 4 / 3;
-        if (height > 0) {
-            last[0] = within((x + 0.5 - (w - width) / 2) * PORT_POINT_ONE / width, 32767);
-            last[1] = within((y + 0.5 - (h - height) / 2) * PORT_POINT_ONE / height, 32767);
-        }
+        point_at(x, y, w, h, last);
     }
     in->x = last[0];
     in->y = last[1];
@@ -995,6 +1014,7 @@ void host_input_poll(void) {
     if (record) {
         record_frame();
     }
+    host_intro_input(now);
     for (i = 0; i < 2; i++) {
         PortInput was = sum[i];
 

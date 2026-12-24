@@ -50,7 +50,8 @@ def run(program, disc, work, script, frames):
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
     (work / 'pads.txt').write_text(script)
-    p = subprocess.run(program + ['--headless', '--hash', '--frames', str(frames), '--input', str(work / 'pads.txt'),
+    p = subprocess.run(program + ['--headless', '--original', '--hash', '--frames', str(frames),
+                                  '--input', str(work / 'pads.txt'),
                                   '--card1', str(work / 'card1.mcd'), '--wav', str(work / 'sound.wav'), str(disc)],
                        capture_output=True, text=True, timeout=1800)
     (work / 'log.txt').write_text(p.stderr)

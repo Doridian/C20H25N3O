@@ -20,6 +20,11 @@ extern "C" {
    attaches the software renderer. */
 void libgpu_port_init(const PsxRenderer *r);
 
+/* memory for primitives of the host's own that the game's functions write
+   (port_prim_addr() knows it) */
+#define PORT_PRIM_ROOM 0x100000
+extern unsigned long long port_prim_room[PORT_PRIM_ROOM / 8];
+
 /* the GPU front end libgpu feeds */
 PsxGpu *libgpu_port_gpu(void);
 

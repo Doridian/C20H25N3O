@@ -17,6 +17,7 @@
 #include "n2o/C7F0.h"
 #ifdef TARGET_PC
 #include "port_controls.h"
+#include "port_scene.h"
 #endif
 
 #ifdef TARGET_PC
@@ -3248,6 +3249,9 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         deep = (u32) state->unk78 >> 5;
         angles = &state->viewTurns[0];
     }
+#ifdef TARGET_PC
+    port_scene_tunnel(state, prim, &matrix, PORT_TUNNEL, deep);
+#endif
     v = SEGMENT_AT(state, segment).turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
@@ -3626,6 +3630,9 @@ u32 *func_80040D44(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         D_8008F68A = state->objects[1].screenY;
         break;
     }
+#ifdef TARGET_PC
+    port_scene_tunnel_end(state, prim);
+#endif
     if (state->bonusPlayer != 0) {
         segment++;
         WRAP_SEGMENT();
@@ -3785,8 +3792,9 @@ u32 *func_800421DC(GameState *state, WallPrims *prim, DVECTOR *near, DVECTOR *fa
 }
 
 #ifdef NON_MATCHING
-/* 404 differing words (us 404, eu 404): the same C as func_8003E9B8's, which matches; here GCC
-   keeps the middle's x in memory and `color >> 1` in a register, not the other way round */
+/* 404 differing words (us 404, eu 404), nearly all registers: GCC gives up t9 for its reloads, where
+   the middle's x is, and in the original s5, where `color >> 1` is.  It takes the one with fewer uses:
+   x would need two more */
 /* As func_800421DC, but with four quads a face: the ring halfway between
    the two is `warp` nearer to `near` (func_8003E4FC's faces are flat). */
 u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *far, u32 *ot, s32 warp, WallRow *faces,
@@ -3860,7 +3868,7 @@ u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
                 nearColor = (color >> 1) + (color2 >> 1);
                 farColor = row[1].sides[i].color.word & 0xFEFEFE;
                 sideColor2 = (color2 >> 1) + (farColor2 >> 1);
-                farMean = ((farColor >> 1) + (farColor2 >> 1)) | 0x3C000000;
+                farMean = (farColor >> 1) + (farColor2 >> 1);
                 sideColor = (color >> 1) + (farColor >> 1);
                 mean = ((sideColor2 & 0xFEFEFE) >> 1) + ((sideColor & 0xFEFEFE) >> 1);
                 prim->quads[0].color0 = sideColor2 | 0x3C000000;
@@ -3877,14 +3885,14 @@ u32 *func_800426E8(GameState *state, WallQuads *prim, DVECTOR *near, DVECTOR *fa
                 func_80041FD8((u32 *) &prim->quads[1], away, amount, side, center, *(s32 *) &near[i], nearMiddle);
                 SET_TAG(&prim->quads[1], last, 12);
                 last = PRIM_ADDR(&prim->quads[1]);
-                prim->quads[2].color0 = farMean;
+                prim->quads[2].color0 = farMean | 0x3C000000;
                 prim->quads[2].color1 = farColor2;
                 prim->quads[2].color2 = mean;
                 prim->quads[2].color3 = sideColor2;
                 func_80041FD8((u32 *) &prim->quads[2], away, amount, farMiddle, *(s32 *) &far[j], center, side2);
                 SET_TAG(&prim->quads[2], last, 12);
                 last = PRIM_ADDR(&prim->quads[2]);
-                prim->quads[3].color0 = farMean;
+                prim->quads[3].color0 = farMean | 0x3C000000;
                 prim->quads[3].color1 = farColor;
                 prim->quads[3].color2 = mean;
                 prim->quads[3].color3 = sideColor;
@@ -4065,6 +4073,9 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         deep = (u32) state->unk78 >> 5;
         angles = &state->viewTurns[0];
     }
+#ifdef TARGET_PC
+    port_scene_tunnel(state, prim, &matrix, PORT_TUNNEL_FADE, deep);
+#endif
     v = SEGMENT_AT(state, segment).turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
@@ -4369,6 +4380,9 @@ u32 *func_80042FC0(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 speed
         D_8008F68A = state->objects[1].screenY;
         break;
     }
+#ifdef TARGET_PC
+    port_scene_tunnel_end(state, prim);
+#endif
     if (state->bonusPlayer != 0) {
         segment++;
         WRAP_SEGMENT();
@@ -4503,6 +4517,9 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
     if (view == 2) {
         angles = &state->viewTurns[1];
     }
+#ifdef TARGET_PC
+    port_scene_tunnel(state, prim, &matrix, PORT_TUNNEL_MENU, deep);
+#endif
     v = SEGMENT_AT(state, segment).turnX;
     angles->x = v;
     v = v * (part = toRing) >> 9;
@@ -4728,6 +4745,9 @@ u32 *func_800440DC(GameState *state, DisplayBuffer *buffer, u32 *prim, u32 shift
         break;
     }
     state->flags &= ~0x10;
+#ifdef TARGET_PC
+    port_scene_tunnel_end(state, prim);
+#endif
     if (state->bonusPlayer != 0) {
         segment++;
         WRAP_SEGMENT();

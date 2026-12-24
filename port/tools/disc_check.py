@@ -35,7 +35,8 @@ def main():
 
     def run(what, disc, want, *options):
         """want: a text its messages have; None: it plays, and the pictures are the first run's."""
-        p = subprocess.run(args.program + ['--standins', '--headless', '--hash', '--frames', '40', *options, str(disc)],
+        p = subprocess.run(args.program + ['--standins', '--headless', '--original', '--hash', '--frames', '40',
+                                           *options, str(disc)],
                            capture_output=True, text=True, env=env, timeout=300)
         if want is None:
             run.first = getattr(run, 'first', p.stdout)

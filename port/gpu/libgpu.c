@@ -53,6 +53,9 @@ static const OtEnd ot_end = {4u << 24 | OT_NOPS, {0x80000000, 0, 0, 2}};
    n2o's state with its primitives, the memory for files, what the programs
    leave each other (common.h's RAM_PTR). */
 u64 port_memory[0x200000 / sizeof(u64)];
+/* Behind it in the tags' numbers, which it leaves free: the primitives of the
+   port's own pictures (port/n2o/scene.c), made by the game's functions. */
+u64 port_prim_room[PORT_PRIM_ROOM / sizeof(u64)];
 
 /* Addresses in tags.  One in port_memory is the PlayStation's own, its low 24
    bits.  Of another, a program's variable, a tag has the low 23 bits, with
@@ -78,6 +81,8 @@ u32 port_prim_addr(const void *p) {
         return OT_NOPS;
     if (at - (uintptr_t) port_memory < sizeof(port_memory))
         return (u32) (at - (uintptr_t) port_memory);
+    if (at - (uintptr_t) port_prim_room < sizeof(port_prim_room))
+        return (u32) (sizeof(port_memory) + (at - (uintptr_t) port_prim_room));
     page_rest[at >> PAGE_SHIFT & (PAGES - 1)] = at & ~(uintptr_t) (TAG_OUTSIDE - 1);
     page_rest[next >> PAGE_SHIFT & (PAGES - 1)] = next & ~(uintptr_t) (TAG_OUTSIDE - 1);
     return TAG_OUTSIDE | ((u32) at & (TAG_OUTSIDE - 1));
@@ -93,8 +98,12 @@ void *port_prim_at(u32 tag) {
     case OT_NOPS:
         return (void *) &ot_nops;
     default:
-        if (!(tag & TAG_OUTSIDE))
-            return tag < sizeof(port_memory) ? (u8 *) port_memory + tag : NULL;
+        if (!(tag & TAG_OUTSIDE)) {
+            if (tag < sizeof(port_memory))
+                return (u8 *) port_memory + tag;
+            tag -= sizeof(port_memory);
+            return tag < sizeof(port_prim_room) ? (u8 *) port_prim_room + tag : NULL;
+        }
         tag &= TAG_OUTSIDE - 1;
         return (void *) (page_rest[tag >> PAGE_SHIFT] | tag);
     }

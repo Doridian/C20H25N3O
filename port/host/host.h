@@ -121,6 +121,7 @@ void *host_gl_init(struct PsxSoft *soft);
 void host_gl_present(void);
 /* the picture host_interp_draw() made: shown; as a BMP; its hash */
 void host_gl_between_present(void);
+void host_gl_between_size(void); /* (first: how large it is to be) */
 void host_gl_between_shot(const char *path);
 uint32_t host_gl_between_hash(void);
 /* that one (1), or the frame's own (0): RGBA bytes */
@@ -138,8 +139,26 @@ void host_precise_attach(struct PsxGl *gl);
 extern const void *(*host_precise_hint)(const void *prim);
 extern void (*host_precise_drawn)(void);
 
-/* ---- the pictures between the game's frames: interp.c has none yet; what
-   the pace and the window ask of it ---- */
+/* ---- the port's own pictures (compose.c; docs/PORT.md): n2o's frames at the
+   window's shape, and between two of them ---- */
+extern int host_far;              /* --draw-distance: segments ahead; 0: the game's 24 */
+extern int host_scene;            /* there are such: OpenGL, and one of the options that need them */
+extern int host_wide;             /* --aspect: the picture has the window's shape, */
+extern double host_aspect;        /* or this one; 0: the window's */
+void host_scene_init(struct PsxGl *gl);
+void host_scene_size(int w, int h); /* the window's, in pixels */
+double host_scene_aspect(void);   /* the picture's shape, as shown */
+/* What a window of w by h points shows at fx, fy: x and y in the game's
+   picture, 0 to 1 across and down it (beyond: outside).  Where a part of it
+   was moved to an edge or a player's view, x and y are its own. */
+void host_scene_point(double fx, double fy, int w, int h, double *x, double *y);
+int host_interp_drawn(void);      /* host_interp_draw() has drawn one */
+void host_scene_foreign(void);    /* something not of a frame has been drawn or is shown */
+int host_scene_mains(void);       /* what is drawn now is a frame of n2o's, which this has already */
+uint32_t host_state_hash(void);   /* of all of n2o's state (--state-hash) */
+extern int host_window_w, host_window_h; /* --window */
+extern int host_shot_parts;       /* --shot-parts: pictures a frame, for --gl-shots */
+/* what the pace and the window ask of it */
 extern int host_interpolate;      /* --interpolate */
 extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
 /* whether there will be pictures between, for now: nothing is kept else */
@@ -193,6 +212,16 @@ extern int host_input_digital;
 extern int host_no_rumble;        /* --no-rumble */
 /* the players' input as the next frame's game code reads them */
 void host_input_poll(void);
+/* ---- the introduction (intro.c) ---- */
+enum { HOST_INTRO_WHOLE, HOST_INTRO_QUICK, HOST_INTRO_NONE };
+extern int host_quick_intro;      /* --whole-intro, --quick-intro, --no-intro: HOST_INTRO_* */
+struct PortInput;
+/* each vertical blank's input before the game has it: a press may pass the
+   introduction, and is taken out */
+void host_intro_input(struct PortInput *in); /* (both players') */
+/* it is being passed: no picture, sound or pace */
+int host_intro_hurry(void);
+
 /* ---- the sound (audio.c) ---- */
 /* wav_path: --wav's file or NULL */
 void host_audio_init(const char *wav_path);

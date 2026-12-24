@@ -42,6 +42,7 @@ static const char *disc;        /* the disc's image given */
 static const char *wav_path;    /* --wav */
 static long test_stall;         /* --test-stall: ms */
 static int gl_hash;             /* --gl-hash */
+static int state_hash;          /* --state-hash */
 static int check_disc = -1;     /* --check-disc, --any-disc; -1: with a window */
 
 void port_log(const char *fmt, ...) {
@@ -117,7 +118,7 @@ void port_host_vblank(void) {
     }
     libgpu_port_log_frame(port_vblanks);
     host_spulog_frame();
-    host_video_frame(!host_pace_skip());
+    host_video_frame(!host_intro_hurry() && !host_pace_skip());
     if (hash_frames) {
         printf("%u %08x\n", port_vblanks, host_frame_hash());
     }
@@ -130,10 +131,13 @@ void port_host_vblank(void) {
         snprintf(path, sizeof(path), "%s/%06u.bmp", shot_dir, port_vblanks);
         host_frame_shot(path);
     }
-    if (!host_no_pace) {
+    if (!host_no_pace && !host_intro_hurry()) {
         host_pace(host_video_sync_hz(), host_video_between_hz());
     }
     host_interp_blank();
+    if (state_hash) { /* (what the game goes on with, after the pictures) */
+        printf("%u state %08x\n", port_vblanks, host_state_hash());
+    }
     /* (the pads after the wait: as late as can be) */
     host_video_events();
 #ifdef PORT_TIMING
@@ -153,21 +157,30 @@ static void usage(int code) {
     fputs("C20H25N3O, a port of N2O: Nitrous Oxide\n"
           "usage: c20h25n3o [options] [DISC]\n"
           "DISC: the zip or the .cue; without one, the disc played last, or it asks\n"
-          "  --enhanced           every enhancement: --scale 0 --msaa 4 --perspective\n"
-          "                       --no-wobble --bilinear --no-dither\n"
-          "  --original           none of them (the default); options after either change it\n"
+          "  --enhanced           every enhancement of the picture (the default in a window)\n"
+          "  --original           none of them: the PlayStation's picture (the default of\n"
+          "                       --headless); options after either change it\n"
           "Picture:\n"
           "  --fullscreen         (F11 or Alt+Enter changes it)\n"
-          "  --renderer soft|gl   the software renderer (the default) or OpenGL 3.3's;\n"
-          "                       the options below need gl, and choose it:\n"
+          "  --window WxH         the window's size (with --headless, the picture's)\n"
+          "  --renderer soft|gl   OpenGL 3.3's, which every enhancement needs, or the software\n"
+          "                       renderer: the PlayStation's own picture\n"
           "  --scale N            the resolution, 1 to 8 times the PlayStation's; 0: the window's\n"
-          "  --msaa N             edges smoothed, 2 to 8 samples (above scale 1)\n"
-          "  --perspective        textures without the PlayStation's warping (above scale 1)\n"
-          "  --no-wobble          corners not cut to whole pixels (above scale 1)\n"
-          "  --bilinear           textures smoothed (above scale 1)\n"
-          "  --no-dither          smooth shades in place of the dither pattern\n"
-          "                       (--no-perspective, --wobble, --no-bilinear, --dither: off)\n"
+          "  --msaa N             edges smoothed, 2 to 8 samples; 0: not (above scale 1)\n"
+          "  --perspective, --no-perspective   textures without the PlayStation's warping\n"
+          "  --no-wobble, --wobble             corners not cut to whole pixels\n"
+          "  --bilinear, --no-bilinear         the tunnel's textures smoothed\n"
+          "  --no-dither, --dither             smooth shades in place of the dither pattern\n"
+          "  --interpolate, --no-interpolate   pictures between the game's, at the display's rate\n"
+          "  --fps N              no more than N pictures a second (0: the display's rate)\n"
+          "  --aspect window|W:H  the picture's shape: the window's, or its own, such as 16:9;\n"
+          "                       4:3 is the PlayStation's\n"
+          "  --draw-distance original|N   the tunnel seen so many segments ahead (24 to 64)\n"
           "  --no-vsync           pictures shown without waiting for the display\n"
+          "The introduction:\n"
+          "  --quick-intro        any button, key or click passes all of it at once\n"
+          "  --whole-intro        as on the PlayStation: a film can be ended after 3 seconds\n"
+          "  --no-intro           never shown\n"
           "Sound: --volume 0-100, --no-sound, --sound-buffer SAMPLES (512; more if it crackles)\n"
           "Controls (docs/PORT.md, \"Controls\"):\n"
           "  --key USE=KEY        what a key or a mouse button is for (LASER=Space,\n"
@@ -196,6 +209,8 @@ static void usage(int code) {
           "  --gl-check           the OpenGL picture compared with the software one's (scale 1)\n"
           "  --gl-hash            a hash of it each frame, on stdout\n"
           "  --gl-shots DIR       a BMP of it, as often\n"
+          "  --shot-parts N       and of the pictures between it and the next, N - 1 of them\n"
+          "  --state-hash         a hash of n2o's state each frame, on stdout\n"
           "  --input FILE         what the players do, by frame (docs/PORT.md, \"Input\")\n"
           "  --record-input FILE  what they did written so, to play it again\n"
           "  --controls-log       where the game is, as the input changes it, on stderr\n"
@@ -243,7 +258,11 @@ static const struct {
     { "--no-rumble", &host_no_rumble, 1, 0 },   { "--any-disc", &check_disc, 0, 0 },
     { "--check-disc", &check_disc, 1, 0 },      { "--no-dialogs", &host_no_dialogs, 1, 0 },
     { "--pace", &host_no_pace, 0, 0 },          { "--fast", &host_no_pace, 1, 0 },          { "--hash", &hash_frames, 1, 0 },
-    { "--gl-hash", &gl_hash, 1, 1 },
+    { "--gl-hash", &gl_hash, 1, 1 },            { "--state-hash", &state_hash, 1, 0 },
+    { "--interpolate", &host_interpolate, 1, 1 }, { "--no-interpolate", &host_interpolate, 0, 0 },
+    { "--quick-intro", &host_quick_intro, HOST_INTRO_QUICK, 0 },
+    { "--whole-intro", &host_quick_intro, HOST_INTRO_WHOLE, 0 },
+    { "--no-intro", &host_quick_intro, HOST_INTRO_NONE, 0 },
     { "--gl-check", &host_gl_check, 1, 1 },     { "--pace-stats", &host_pace_stats, 1, 0 },
     { "--drive-timing", &port_drive_timing, 1, 0 }, { "--card-timing", &port_card_timing, 1, 0 },
     { "--standins", &host_standins, 1, 0 },     { "--test-ending", &host_test_ending, 1, 0 },
@@ -257,6 +276,30 @@ static void enhancements(int on) {
     host_gl_scale = on ? 0 : 1;
     host_gl_msaa = on ? 4 : 0;
     host_gl_perspective = host_gl_no_wobble = host_gl_bilinear = host_gl_no_dither = on;
+    host_interpolate = on;
+    host_wide = on;
+    host_aspect = 0;
+    host_far = on ? 48 : 0;
+    host_quick_intro = on ? HOST_INTRO_QUICK : HOST_INTRO_WHOLE;
+}
+
+/* --aspect: the window's shape, or one of the player's */
+static void aspect(const char *v) {
+    double w, h = 1;
+
+    host_wide = 1;
+    host_aspect = 0;
+    if (strcmp(v, "window") != 0) {
+        if (sscanf(v, "%lf:%lf", &w, &h) < 1 || !(w > 0) || !(h > 0) || w / h < 0.5 || w / h > 4) {
+            port_fatal("--aspect %s: \"window\", or a shape such as 16:9\n", v);
+        }
+        host_aspect = w / h;
+    }
+    if (host_aspect > 1.32 && host_aspect < 1.34) {
+        host_wide = 0;
+    } else {
+        host_renderer = HOST_GL;
+    }
 }
 
 /* the options of argv; from: the settings' file they are of, NULL: the
@@ -314,6 +357,21 @@ static void options(int argc, char **argv, const char *from) {
         } else if (strcmp(a, "--msaa") == 0) {
             host_gl_msaa = (int) number(a, v, 0, 16);
             host_renderer = HOST_GL;
+        } else if (strcmp(a, "--aspect") == 0) {
+            aspect(v);
+        } else if (strcmp(a, "--draw-distance") == 0) {
+            host_far = strcmp(v, "original") == 0 ? 0 : (int) number(a, v, 24, 64);
+            if (host_far) {
+                host_renderer = HOST_GL;
+            }
+        } else if (strcmp(a, "--fps") == 0) {
+            host_fps = number(a, v, 0, 1000);
+        } else if (strcmp(a, "--window") == 0) {
+            if (sscanf(v, "%dx%d", &host_window_w, &host_window_h) != 2 || host_window_w < 64 || host_window_h < 64) {
+                port_fatal("--window %s: a size, such as 1280x720\n", v);
+            }
+        } else if (strcmp(a, "--shot-parts") == 0 && !from) {
+            host_shot_parts = (int) number(a, v, 1, 32);
         } else if (strcmp(a, "--test-hz") == 0 && !from) {
             host_test_hz = number(a, v, 0, 1000);
         } else if (strcmp(a, "--gl-shots") == 0) {
@@ -409,7 +467,11 @@ int main(int argc, char **argv) {
         port_fatal("this build has no window (PORT_SDL): --headless\n");
     }
 #endif
-    /* (a headless run is a test: the same whatever the user's settings) */
+    /* (a headless run is a test: the original's, and the same whatever the
+       user's settings) */
+    if (!host_headless) {
+        enhancements(1);
+    }
     if (!no_settings && (settings || !host_headless)) {
         char **args = host_settings_read(settings, &n);
 

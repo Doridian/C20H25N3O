@@ -19,6 +19,13 @@
 #endif
 
 int host_headless, host_quiet, host_no_dialogs = 1;
+int host_window_w, host_window_h;
+
+/* (compose.c's: the picture fills the window here) */
+void host_scene_point(double fx, double fy, int w, int h, double *x, double *y) {
+    *x = fx / w;
+    *y = fy / h;
+}
 uint32_t port_vblanks;
 static int failed;
 

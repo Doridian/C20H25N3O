@@ -787,7 +787,7 @@ void psxgl__flush_batch(PsxGl *gl, GlBatch *b, const GlDest *d) {
     glScissor(b->clip.x0 * s, b->clip.y0 * s, (b->clip.x1 - b->clip.x0 + 1) * s, (b->clip.y1 - b->clip.y0 + 1) * s);
     glUseProgram(gl->prog_draw);
     glUniform1f(gl->u_draw_vscale, (float)s);
-    glUniform1f(gl->u_draw_corner, gl->ms_fbo ? 0.0f : 0.5f);
+    glUniform1f(gl->u_draw_corner, d->tex ? 0.5f : 0.0f); /* (no image of its own: multisampled) */
     glUniform2f(gl->u_draw_size, (float)d->pw, (float)d->ph);
     glUniform1i(gl->u_draw_scale, s);
     glUniform1i(gl->u_draw_abr, b->abr);
@@ -866,6 +866,14 @@ static void flush_hi(PsxGl *gl) {
 static void flush(PsxGl *gl) {
     flush_hi(gl);
     if (gl->wide)
+        psxgl__wide_flush(gl);
+}
+
+/* what batch b is of */
+static void flush_of(PsxGl *gl, const GlBatch *b) {
+    if (b->hi)
+        flush_hi(gl);
+    else if (!psxgl__scene_flush(gl))
         psxgl__wide_flush(gl);
 }
 
@@ -1027,10 +1035,7 @@ static GlVtx *batch_room_tri(PsxGl *gl, GlBatch *b, const PsxPrim *p, Box bx, in
             }
         }
         if (!ok) {
-            if (b->hi)
-                flush_hi(gl);
-            else
-                psxgl__wide_flush(gl);
+            flush_of(gl, b);
         }
     }
     if (!b->open) {
@@ -1048,10 +1053,7 @@ static GlVtx *batch_room_tri(PsxGl *gl, GlBatch *b, const PsxPrim *p, Box bx, in
         }
         if (!semi_add(b, &sh)) {
             gl->st.flush_full++;
-            if (b->hi)
-                flush_hi(gl);
-            else
-                psxgl__wide_flush(gl);
+            flush_of(gl, b);
             b->open = 1;
             b->clip = clip;
             b->mask_check = mc;
@@ -1119,6 +1121,7 @@ typedef struct {
     int ix, iy;
     int u, v, r, g, b;
     float w;                      /* 1 / depth (the precise hint's), or 0 */
+    float fu, fv;                 /* u, v, unrounded where the hint has them so */
 } TV;
 
 /* one triangle, as gpu_soft.c's draw_triangle decides what it draws and
@@ -1205,7 +1208,7 @@ static void tri(PsxGl *gl, GlBatch *b, const PsxPrim *p, TV a, TV bb, TV c, int 
     }
     if (pr && ((flags & VF_TEXTURED) || pr->moved)) {
         float px[3] = {A->x, B->x, C->x}, py[3] = {A->y, B->y, C->y}, pw[3] = {A->w, B->w, C->w};
-        int pu[3] = {A->u, B->u, C->u}, pv[3] = {A->v, B->v, C->v};
+        float pu[3] = {A->fu, B->fu, C->fu}, pv[3] = {A->fv, B->fv, C->fv};
         psxgl__precise_tri(gl, t, pr, px, py, pu, pv, pw, flags & VF_TEXTURED);
     }
     out[1] = out[2] = *t;
@@ -1235,12 +1238,17 @@ static void poly_into(PsxGl *gl, GlBatch *b, const PsxPrim *p) {
         v[i].y = precise ? (float)s->y + pr->dy[i] : (float)s->y;
         v[i].w = pr ? pr->w[i] : 0;
         v[i].u = s->u, v[i].v = s->v;
+        v[i].fu = pr && pr->has_uv ? pr->u[i] : s->u, v[i].fv = pr && pr->has_uv ? pr->v[i] : s->v;
         v[i].r = cs->r, v[i].g = cs->g, v[i].b = cs->b;
         if (s->u < umin) umin = s->u;
         if (s->u > umax) umax = s->u;
         if (s->v < vmin) vmin = s->v;
         if (s->v > vmax) vmax = s->v;
+        if (pr && pr->has_uv && pr->flat) /* (its plane is the integers') */
+            v[i].u = (int)pr->u[i], v[i].v = (int)pr->v[i];
     }
+    if (pr && pr->has_uv)
+        umin = pr->range[0], umax = pr->range[1], vmin = pr->range[2], vmax = pr->range[3];
     if (b->hi && (p->flags & PSXPRIM_TEXTURED))
         need_texture(gl, &p->st, umin, umax, vmin, vmax);
     int flags = prim_flags(gl, p, 1, 0);
@@ -1284,6 +1292,9 @@ static void polygon(PsxGl *gl, const PsxPrim *p, void (*into)(PsxGl *gl, const P
             for (int i = 0; i < 3; i++)
                 h.dx[i] = pr->dx[i + 1], h.dy[i] = pr->dy[i + 1], h.w[i] = pr->w[0] > 0 ? pr->w[i + 1] : 0;
             h.h.next = p->hint;
+            if (pr->has_uv)
+                for (int i = 0; i < 3; i++)
+                    h.u[i] = pr->u[i + 1], h.v[i] = pr->v[i + 1];
             t.hint = &h;
         }
         if (tag) {
@@ -1296,6 +1307,13 @@ static void polygon(PsxGl *gl, const PsxPrim *p, void (*into)(PsxGl *gl, const P
     } else {
         into(gl, p);
     }
+}
+
+static GlBatch *scene_batch;
+static void polygon_scene(PsxGl *gl, const PsxPrim *p) { poly_into(gl, scene_batch, p); }
+void psxgl__poly_split(PsxGl *gl, GlBatch *b, const PsxPrim *p) {
+    scene_batch = b;
+    polygon(gl, p, polygon_scene);
 }
 
 static void gl_polygon(void *ctx, const PsxPrim *p) {
@@ -1904,6 +1922,7 @@ void psxgl_destroy(PsxGl *gl) {
     glDeleteVertexArrays(1, &gl->vao);
     glDeleteVertexArrays(1, &gl->qvao);
     psxgl__wide_free(gl);
+    psxgl__scene_free(gl);
     psxgl__batch_free(&gl->hb);
     free(gl->rgba);
     free(gl->rowbuf);
@@ -2026,6 +2045,8 @@ int psxgl__display_into(PsxGl *gl, int pad, int *wp, int *hp) {
 
 /* the display into out (sized *wp x *hp), top row at out's top */
 static int render_display(PsxGl *gl, int *wp, int *hp) {
+    if (gl->show_scene)
+        return psxgl__scene_display(gl, wp, hp);
     if (gl->between)
         return psxgl__between_display(gl, wp, hp);
     if (gl->wide && !gl->narrow)

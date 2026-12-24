@@ -101,7 +101,7 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 - [ ] Frame for frame the emulator's (`make port-check`), deterministic.
 - [ ] Loads as fast as possible; only gameplay speed is timed as on the
       console, and no lag frames.
-- [ ] Enhancements: widescreen, resolution, interpolated frame rates,
+- [x] Enhancements: widescreen, resolution, interpolated frame rates,
       artefacts off, the memory limits lifted. **On by default**, each with an
       option to turn it off, and one option for all of the original's
       (which `port-check` and the tests against the emulator use).

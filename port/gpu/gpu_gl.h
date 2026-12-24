@@ -53,6 +53,9 @@ typedef struct PsxGlPrecise {
     uint8_t flat;         /* and nothing else: neither w nor the filter */
     float dx[4], dy[4];   /* added to the integer vertices (v[].x, v[].y) */
     float w[4];           /* each vertex's 1 / depth (any common scale, > 0), or w[0] 0: none */
+    uint8_t has_uv;       /* the texture coordinates are these, not the vertices' bytes, */
+    float u[4], v[4];
+    uint8_t range[4];     /* within these texels: u's first and last, v's */
 } PsxGlPrecise;
 
 /* the PlayStation's artefacts optional (docs/PORT.md, "The precise GTE
@@ -155,6 +158,22 @@ int psxgl_tape_whole(const PsxGl *gl);
 int psxgl_between(PsxGl *gl, PsxGlMove move, void *ctx); /* 0: it can't */
 void psxgl_between_present(PsxGl *gl, unsigned fb, int x, int y, int w, int h);
 const uint32_t *psxgl_between_rgba(PsxGl *gl, int *w, int *h);
+
+/* ---- the scene (gl_scene.c; port/host/scene.c) ----
+
+   A picture of w by h native pixels at a scale of its own, drawn from the
+   primitives given to psxgl_scene_prim() (kind 0 a polygon, 1 a line, 2 a
+   rectangle, with the image's coordinates and drawing area in it) over the
+   colour rgb, between psxgl_scene_begin() (0: it can't be) and
+   psxgl_scene_end(): nothing else may be drawn in between.  The textures
+   are VRAM's as it was written: what was drawn into VRAM since psxgl_flush()
+   and is a texture is not brought down for it.  It is shown in the display's
+   place by psxgl_scene_present() and psxgl_scene_rgba(). */
+int psxgl_scene_begin(PsxGl *gl, int w, int h, int scale, const uint8_t rgb[3]);
+void psxgl_scene_prim(PsxGl *gl, const PsxPrim *p, int kind);
+void psxgl_scene_end(PsxGl *gl);
+void psxgl_scene_present(PsxGl *gl, unsigned fb, int x, int y, int w, int h);
+const uint32_t *psxgl_scene_rgba(PsxGl *gl, int *w, int *h);
 
 typedef struct PsxGlStats {
     uint64_t prims, tris, draws, batches;

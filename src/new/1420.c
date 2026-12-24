@@ -7,6 +7,9 @@
 #include "psyq/libpress.h"
 #include "psyq/libsnd.h"
 #include "psyq/libtap.h"
+#ifdef TARGET_PC
+#include "port_intro.h"
+#endif
 
 /* a movie's sectors begin with its frame's width and height */
 #define STHEADER_WIDTH 8
@@ -101,6 +104,11 @@ u32 func_new_800221AC(NewState *state) {
 void func_new_80022224(s32 movie, s32 unused1, s32 unused2) {
     NewState *state = D_new_8005EB70;
 
+#ifdef TARGET_PC
+    if (port_intro_passed()) {
+        return;
+    }
+#endif
     D_new_8005EB8C = movie;
     D_new_8005EB90 = 0;
     D_new_8005EB94 = 0;
@@ -164,6 +172,11 @@ void func_new_80022350(s32 unused, NewState *state) {
         if (D_new_8005EB94 > SKIP_AFTER && (pressed & (PAD_CROSS | PAD_START))) {
             state->skipped = 1;
         }
+#ifdef TARGET_PC
+        if (port_intro_passed()) {
+            break;
+        }
+#endif
         if (D_new_8005EB8C == 3 && D_new_8005EB90 >= 288) {
             break;
         }

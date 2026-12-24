@@ -104,7 +104,7 @@ function(port_library name)
 endfunction()
 port_library(port_timing psyq/timing.c)
 link_libraries(port_timing)
-port_library(psx_gte gte/gte.c gte/gte_macros.c gte/libgte.c)
+port_library(psx_gte gte/gte.c gte/gte_macros.c gte/gte_precise.c gte/libgte.c)
 port_library(psx_gpu gpu/gpu.c gpu/gpu_soft.c gpu/libgpu.c)
 port_library(psx_spu spu/spu.c spu/resample.c spu/libspu.c)
 if(PORT_MDEC_PCSX)
@@ -168,7 +168,7 @@ if(PORT_GL AND PORT_SDL)
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
     endif()
-    port_library(psx_gpu_gl gpu/gpu_gl.c gpu/gl_wide.c gpu/gl_precise.c gte/gte_precise.c)
+    port_library(psx_gpu_gl gpu/gpu_gl.c gpu/gl_wide.c gpu/gl_scene.c gpu/gl_precise.c)
     target_include_directories(psx_gpu_gl PUBLIC ${PORT}/gte)
     target_compile_definitions(psx_gpu_gl PUBLIC PORT_HAVE_GL)
     if(APPLE)
@@ -211,7 +211,7 @@ foreach(v us eu)
 endforeach()
 file(CONFIGURE OUTPUT ${GEN}/disc_sums.h CONTENT "${DISC_SUMS}" @ONLY)
 add_library(port_host STATIC host/paths.c host/settings.c host/sha1.c host/zip.c host/disc.c host/discfind.c host/beside.c
-    host/cards.c host/input.c host/pace.c host/drift.c)
+    host/cards.c host/input.c host/intro.c host/pace.c host/drift.c)
 target_include_directories(port_host PUBLIC ${PORT}/host ${GEN})
 target_link_libraries(port_host PUBLIC psyq_headers)
 if(PORT_SDL)
@@ -393,8 +393,10 @@ add_custom_command(OUTPUT ${GEN}/program_data.c
 
 # ---- the host ----
 add_executable(c20h25n3o
-    host/main.c host/programs.c host/video.c host/video_gl.c host/overlay.c host/precise.c host/interp.c host/audio.c
+    host/main.c host/programs.c host/video.c host/video_gl.c host/overlay.c host/precise.c host/compose.c n2o/scene.c host/audio.c
     host/spulog.c host/program_data.c ${GEN}/programs.c ${GEN}/program_data.c)
+# (it calls n2o's own functions: the names and the char they have)
+set_source_files_properties(n2o/scene.c PROPERTIES COMPILE_OPTIONS "-funsigned-char;-Wno-unused-function;-Wno-parentheses")
 foreach(p ${PROGRAMS})
     target_sources(c20h25n3o PRIVATE $<TARGET_OBJECTS:program_${p}>)
 endforeach()
@@ -455,6 +457,10 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
         add_test(NAME game COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_check.py --version ${PORT_VERSION}
             --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/game-check -- $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(game PROPERTIES SKIP_RETURN_CODE 77)
+        # (the same with the port's own pictures as without)
+        add_test(NAME enhanced COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/enhanced_check.py --version ${PORT_VERSION}
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/enhanced-check -- $<TARGET_FILE:c20h25n3o>)
+        set_tests_properties(enhanced PROPERTIES SKIP_RETURN_CODE 77)
         # (the keyboard and the mouse in it)
         add_test(NAME controls COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/controls_check.py --version ${PORT_VERSION}
             --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/controls-check -- $<TARGET_FILE:c20h25n3o>)

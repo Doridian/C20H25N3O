@@ -23,6 +23,7 @@
 #include "psyq/libgte.h"
 #ifdef TARGET_PC
 #include "port_controls.h"
+#include "port_scene.h"
 #endif
 
 /* a sprite linked in before tag: its words are worked out first */
@@ -1397,31 +1398,31 @@ u32 *func_80060F50(u32 *prim, u32 *ot, RECT *rect, s32 time) {
 }
 
 #ifdef NON_MATCHING
-/* 58 differing words (us 58, eu 58): `prim` and `u2` in each other's registers, `swap` in t2 and not `xy0` */
+/* 38 differing words (us 38, eu 38), all in the two inner loops: `swap` belongs in t2 and `xy0` in a0 */
 /* The ground behind a menu's window: a tunnel of tiles that move, in six rings above, below and at each side of
  * `rect`'s height.  It comes in while `time` goes down and is gone from 0xFF on. */
 u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     s32 ys[6];
-    u32 clock;
-    u32 *entry;
-    u32 last;
     u32 glow;
     u32 x;
-    u32 x2;
-    u32 next;
-    u32 y;
-    u32 y2;
-    u32 nextY;
+    u32 *entry;
     s32 dx;
-    s32 dx2;
-    u32 u;
+    u32 x2;
+    u32 y;
+    u32 last;
     u32 u2;
+    u32 right;
+    u32 nextY;
+    s32 dx2;
+    u32 y2;
+    u32 u;
+    s32 side;
+    u32 clock;
     u32 v;
     u32 firstU;
+    s32 i;
     u32 v2;
     u32 xy0;
-    s32 side;
-    s32 i;
 
     ot += 0x1B5;
     clock = state->frames;
@@ -1431,10 +1432,13 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     if (time >= 0xFF) {
         return prim;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_BORDER);
+#endif
     time >>= 1;
     time = 0x80 - time;
-    glow = clock;
     time >>= 1;
+    glow = clock;
     if (glow & 0x80) {
         glow = ~glow;
     }
@@ -1458,12 +1462,13 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     glow = clock;
     u = glow & 0x7F;
     glow += 0x40;
-    glow >>= 7;
     ys[1] = x << 16;
+    glow >>= 7;
     ys[2] = y << 16;
     ys[5] = (SCREEN_HEIGHT - y) << 16;
+    right = x;
+    ys[4] = (SCREEN_HEIGHT - right) << 16;
     y = 0;
-    ys[4] = (SCREEN_HEIGHT - x) << 16;
     y2 = ys[0];
     x = 0;
     if (glow & 0x80) {
@@ -1473,8 +1478,8 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     v = (glow << 8) + 0x6000;
     v2 = (glow << 8) + 0x7700;
     u2 = u + 0x20;
-    firstU = u;
     entry = ot;
+    firstU = u;
     for (side = 0; side < 6; side++) {
         glow = x2;
         nextY = y2;
@@ -1484,14 +1489,14 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
 
             xy0 = x >> 3;
             x += dx;
+            swap = v2;
             xy2 = x2 >> 3;
             x2 += dx2;
-            swap = v2;
-            uv1 = swap + u;
+            uv1 = u + swap;
             uv3 = swap + u2;
             prim[0] = last | 0x09000000;
             v2 = v;
-            uv0 = v2 + u;
+            uv0 = u + v2;
             xy0 = y | xy0;
             uv2 = v2 + u2;
             prim[4] = y | (x >> 3);
@@ -1499,8 +1504,8 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             v = swap;
             xy2 = y2 | xy2;
             prim[1] = time;
-            prim[2] = xy0;
             uv0 |= 0x3FE00000;
+            prim[2] = xy0;
             prim[3] = uv0;
             prim[5] = uv1 + 0x9A0000;
             prim[6] = xy2;
@@ -1522,8 +1527,8 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             x2 = 0x218;
             break;
         case 1:
-            y2 = ys[2];
             x2 = 0x280;
+            y2 = ys[2];
             break;
         case 2:
             x = 0;
@@ -1531,12 +1536,12 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             y = SCREEN_HEIGHT << 16;
             y2 = ys[3];
             u = firstU;
-            entry = ot;
             dx = 0x170;
+            entry = ot;
             break;
         case 3:
-            y2 = ys[4];
             x2 = 0x218;
+            y2 = ys[4];
             break;
         case 4:
             x2 = 0x280;
@@ -1553,7 +1558,7 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
     u = firstU;
     entry = ot;
     y2 = ys[0];
-    u2 = u + 0x20;
+    right = u + 0x20;
     dx2 = (SCREEN_HEIGHT - (y2 >> 15)) << 13;
     for (side = 0; side < 6; side++) {
         glow = x2;
@@ -1566,22 +1571,22 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             y += dx;
             xy2 = y2 & 0xFFFF0000;
             swap = v2;
-            uv1 = swap + u;
-            uv3 = swap + u2;
+            uv1 = u + swap;
+            uv3 = right + swap;
             prim[0] = last | 0x09000000;
-            xy0 = xy0 | x;
             v2 = v;
+            clock = xy0 | x;
             uv0 = v2 + u;
-            uv2 = v2 + u2;
+            uv2 = v2 + right;
             y2 += dx2;
             last = PRIM_ADDR(prim);
             prim[1] = time;
-            prim[2] = xy0;
+            xy2 |= x2;
             v = swap;
             uv0 |= 0x3FE00000;
+            prim[2] = clock;
             prim[3] = uv0;
             prim[4] = (y & 0xFFFF0000) | x;
-            xy2 = xy2 | x2;
             prim[5] = uv1 + 0x9A0000;
             prim[6] = xy2;
             prim[7] = uv2;
@@ -1596,8 +1601,8 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
         y = nextY;
         switch (side) {
         case 0:
-            y2 = ys[1];
             x2 = 0x43;
+            y2 = ys[1];
             break;
         case 1:
             x2 = 0x50;
@@ -1609,8 +1614,8 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
             y = 0;
             dx = SCREEN_HEIGHT << 13;
             y2 = ys[0];
-            entry = ot;
             u += 0x20;
+            entry = ot;
             break;
         case 3:
             y2 = ys[1];
@@ -1623,9 +1628,12 @@ u32 *func_800613EC(u32 *prim, u32 *ot, RECT *rect, GameState *state, u32 time) {
         }
         u += 0x20;
         u &= 0x7F;
-        u2 = u + 0x20;
+        right = u + 0x20;
         dx2 = (SCREEN_HEIGHT - (y2 >> 15)) << 13;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
     return prim;
 }
 #else
@@ -1917,6 +1925,9 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     } else {
         last = *entry;
     }
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_ALL);
+#endif
     clock = state->frames;
     shift = 4;
     a = clock;
@@ -2098,6 +2109,9 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
     prim[14] = (SCREEN_HEIGHT / 2 + 8) << 16 | 0xC0;
     last += 0x28;
     *entry = last;
+#ifdef TARGET_PC
+    port_scene_place(prim + 20, PORT_PLACE_MIDDLE);
+#endif
     return prim + 20;
 }
 
@@ -2132,6 +2146,9 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
     s32 sum;
     s32 edge;       /* the texture's other column, `sum` + 0x20 */
 
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_ALL);
+#endif
     shift = 20;
     clut = 0x3FE00000;
     clut -= page << 22;
@@ -2283,6 +2300,9 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
     prim[1] = 0x60000000;
     prim[2] = (ix - 8) | ((iy - 8) << 16);
     *entry = last;
+#ifdef TARGET_PC
+    port_scene_place(prim + 4, PORT_PLACE_MIDDLE);
+#endif
     return prim + 4;
 }
 #else
@@ -7995,7 +8015,7 @@ u32 *func_8006761C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             TextStyle style = D_80090638;
 
             if (port_keys_shown()) {
-                style.x -= 44; /* ("[Enter] next" is wider than the button's picture) */
+                style.x -= 54; /* ("[Enter] next" is wider than the button's picture) */
             }
             prim = func_80062A28(D_80084248, prim, &buffer->ot[1], fade >> 3, &style);
         }

@@ -24,6 +24,7 @@
 #include "psyq/libtap.h"
 #ifdef TARGET_PC
 #include "port_controls.h"
+#include "port_scene.h"
 #endif
 
 #define SCREEN_MIDDLE BY_VERSION(0x82, 0x8A)
@@ -434,7 +435,13 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         state->unk2C0 += PER_FRAME(5) << shift;
     }
     func_8004D384(state);
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
     prim = func_8002AA54(prim, state, buffer, shift);
+#ifdef TARGET_PC
+    port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
     shown = 0;
     if (state->padStatus & 4) {
         if (state->gameState != STATE_PAUSED) {
@@ -467,7 +474,13 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
         state->padsBefore = padsBefore;
         prim = func_80040D44(state, buffer, prim, shift, 0);
         if (state->unk3AA) {
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
             prim = func_80071B90(state, buffer, prim);
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
         }
         break;
     }
@@ -510,7 +523,13 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
                 prim = func_80040D44(state, buffer, prim, shift, 2);
             }
 #if VERSION_EU
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
             prim = func_80063A00_eu(state, buffer, prim, shift);
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
 #endif
         } else if (state->gameState == STATE_FADE) {
             prim = func_80042FC0(state, buffer, prim, shift, 0);
@@ -518,7 +537,13 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             prim = func_80040D44(state, buffer, prim, shift, 0);
         }
         if (state->unk3AA) {
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
             prim = func_80071B90(state, buffer, prim);
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
         }
         break;
     case STATE_FADE: {
@@ -580,10 +605,16 @@ u32 *func_80021C9C(GameState *state, DisplayBuffer *buffer, u32 *prim, s32 shift
             if (state->splitScreen) {
                 ClearOTagR(buffer->ot2, OT2_LENGTH);
                 prim = func_80044F14(state, prim, buffer);
+#ifdef TARGET_PC
+                port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
                 prim = (u32 *) func_8005F5E4(state, buffer, (Prim *) prim, state->level, 1);
                 view = 2;
             }
             prim = (u32 *) func_8005F5E4(state, buffer, (Prim *) prim, state->level, view);
+#ifdef TARGET_PC
+            port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
         }
         if (state->unk2F8) {
             func_8003F758(state, shift);
@@ -830,6 +861,9 @@ int main(void) {
         STACK_TO_SCRATCHPAD();
         D_8008E870 = func_80021C9C(D_8008E874, D_8008E868, D_8008E870, vblanks + (lines << 1));
         STACK_BACK();
+#ifdef TARGET_PC
+        port_scene_built(D_8008E874, D_8008E868, D_8008E870);
+#endif
         if (!state.splitScreen) {
             lines = VSync(0);
             if (lines >= BY_VERSION(259, 311)) {
@@ -841,6 +875,9 @@ int main(void) {
             lines = VSync(2);
             vblanks = 2;
         }
+#ifdef TARGET_PC
+        port_scene_waited();
+#endif
         DrawSync(0);
         shown = &game->buffers[frame & 1];
         PutDispEnv(&shown->disp);
@@ -854,6 +891,9 @@ int main(void) {
         game->buffers[next & 1].draw.isbg = state.unk36A;
         state.unk36A = 1;
         DrawOTag(&shown->ot[OT_LENGTH - 1]);
+#ifdef TARGET_PC
+        port_scene_drawn();
+#endif
         if (state.screenEffect & 0xC000) {
             func_80023684(game, shown, D_8008E874->prims[next & 1]);
         }

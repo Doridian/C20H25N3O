@@ -1813,7 +1813,7 @@ placed:
                         p = EFFECT(func_80052F38, object, state->unk2C0);
                         break;
                     case KIND(0x4B):
-                        p = (Prim *) func_80051D88(state, ot, (u32 *) p, object, D_8008F568, v.vx, D_8008F56C, ahead);
+                        p = (Prim *) func_80051D88(state, ot, (PrimFT4 *) p, object, D_8008F568, v.vx, D_8008F56C, ahead);
                         break;
                     case KIND(0x69):
                         p = EFFECT(func_80053748, object, v.vx);
@@ -1851,7 +1851,7 @@ placed:
                         p = EFFECT(func_8005119C, object, v.vx);
                         break;
                     case KIND_FIREWALL:
-                        p = EFFECT(func_80051904, D_8008F568, object, v.vx, ahead, D_8008F56C);
+                        p = EFFECT_FT4(func_80051904, D_8008F568, object, v.vx, ahead, D_8008F56C);
                         break;
                     case KIND(0x62):
                         if (v.vx <= 0) {

@@ -12,6 +12,7 @@
 #include "common.h"
 #include "port.h"
 #include "port_controls.h"
+#include "port_scene.h"
 #include "game/timing.h"
 #include "n2o/2AE10.h"
 #include "n2o/83C.h"
@@ -880,6 +881,7 @@ void port_area(s32 x, s32 y, s32 w, s32 h, s32 kind, u32 value) {
     area->kind = kind;
     area->value = value;
     c.count++;
+    port_scene_area(x, y, w, h);
 }
 
 void port_text_area(s32 kind, u32 value) {

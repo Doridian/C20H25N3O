@@ -163,7 +163,7 @@ def prepare(args):
 def follow(build, work, layout, frames, script, card1, more=()):
     """the port of `build` along the recording; what it says, and how it ended"""
     ram = Packed(work / 'ram', False)
-    r = subprocess.run([str(x) for x in (build / 'c20h25n3o', '--headless', '--frames', frames + 2000, '--timing', work / 'trace',
+    r = subprocess.run([str(x) for x in (build / 'c20h25n3o', '--headless', '--original', '--frames', frames + 2000, '--timing', work / 'trace',
                                          '--timing-skip', build / 'skip.txt', '--state-layout', layout, '--state-check', ram.path,
                                          '--card1', card1, *more, '--input', script)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors='replace',
