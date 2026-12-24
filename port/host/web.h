@@ -10,8 +10,8 @@
    size, 0: none; and n bytes of it, 0: they aren't there */
 int host_web_file_open(const char *path, double *size);
 int host_web_file_read(int h, long off, void *buf, int n);
-/* the sha1 the page made of it (web_sum_add), 0: it made none */
-int host_web_file_sum(int h, uint8_t sum[20]);
+/* the sha1 the page made of track t (web_sum_add), 0: it made none */
+int host_web_track_sum(int t, uint8_t sum[20]);
 
 /* the browser's turns until `t` (pace.c's clock, seconds) */
 void host_web_sleep_until(double t);

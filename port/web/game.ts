@@ -10,11 +10,8 @@ function start(): void {
      browser's (port/host/web.c reads them a piece at a time) */
   const files: Record<string, DiscFile> = Module.discFiles = {};
   d.files.forEach(function (f) { files['/disc/' + f.name] = f; });
-  let image = '/disc/' + d.files[0].name;
-  if (d.cue) {
-    FS.writeFile('/disc/' + d.cue, d.cueText || '');
-    image = '/disc/' + d.cue;
-  }
+  const image = '/disc/' + d.cue;
+  FS.writeFile(image, d.cueText);
   const r = val('renderer');
   /* (--original: the enhancements are on otherwise, and only those chosen here are to be) */
   const args = ['--no-settings', '--no-dialogs', '--no-vsync', '--card1', CARD, '--original', '--quick-intro', '--renderer', r];
@@ -65,4 +62,4 @@ $('full').onclick = function () {
   }).catch(function (e: unknown) { showStatus('Full screen: ' + reason(e)); });
 };
 
-loadDisc().then(showDisc).catch(function (e: unknown) { showStatus('The browser\'s storage: ' + reason(e)); });
+loadDisc().then(showDisc).then(function () { persist(false); }).catch(function (e: unknown) { showStatus('The browser\'s storage: ' + reason(e)); });

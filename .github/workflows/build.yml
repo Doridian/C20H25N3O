@@ -1,0 +1,252 @@
+name: Packages
+
+# The port, C20H25N3O, packaged for Linux (an AppImage, x86-64 and arm64),
+# Windows (x86-64: a zip), macOS (an app in a dmg, universal) and the browser
+# (the page's files in a zip), each for both releases' discs (docs/PORT.md,
+# "Packages").  Built from the repository alone, so nothing of a disc is in a
+# package, which is checked (port/tools/disc_free_check.py --package); the
+# player gives the port their own disc.
+#
+# By hand, or on a tag v*: the packages are the run's artifacts.  Nothing is
+# published: no release, no page.  From MechaJudgeLA's build.yml, which is
+# after FutureTankSR's (the same author: NOTICES.md).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EMSDK_VERSION: 6.0.12
+  SDL2_VERSION: 2.32.10
+  SDL2_SHA256: 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+  EPOXY_VERSION: 1.5.10
+  EPOXY_SHA256: 072cda4b59dd098bba8c2363a6247299db1fa89411dc221c8b81b8ee8192e623
+
+jobs:
+  # The oldest Ubuntu LTS still supported, on purpose: an AppImage uses the
+  # host's glibc, which has to be as new as the one it was built with (2.35).
+  # port/tools/ci/linux.Containerfile is the same, to try it elsewhere.
+  appimage:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          # (libepoxy's pkg-config file wants x11's)
+          sudo apt-get install -y cmake ninja-build pkg-config libsdl2-dev libepoxy-dev libx11-dev git file
+          # 22.04's own clang (14) is too old (-ftrivial-auto-var-init=zero)
+          curl -sSLfo llvm.sh https://apt.llvm.org/llvm.sh
+          sudo bash llvm.sh 18
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+
+      - name: Build and test us and eu
+        run: |
+          for v in us eu; do
+              cmake -S port -B build/$v -G Ninja -DPORT_VERSION=$v -DCMAKE_C_COMPILER=clang \
+                  -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
+              # a window and the OpenGL renderer, not a headless build
+              grep -q PORT_HAVE_SDL build/$v/compile_commands.json
+              grep -q PORT_HAVE_GL build/$v/compile_commands.json
+              cmake --build build/$v
+              ctest --test-dir build/$v --output-on-failure
+          done
+
+      - name: Package
+        timeout-minutes: 15
+        run: python3 port/tools/appimage.py build/us build/eu --out C20H25N3O-linux-${{ matrix.arch }}.AppImage
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: C20H25N3O-linux-${{ matrix.arch }}
+          path: C20H25N3O-linux-${{ matrix.arch }}.AppImage
+          if-no-files-found: error
+
+  # Cross-compiled with MinGW-w64, everything linked in (PORT_STATIC): SDL2
+  # and libepoxy from source, and Windows' own DLLs.
+  windows:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config meson gcc-mingw-w64-x86-64-posix
+
+      - name: SDL2 and libepoxy
+        run: port/tools/ci/win64_libs.sh "$PWD/win64-libs"
+
+      - name: Build us and eu
+        run: |
+          for v in us eu; do
+              cmake -S port -B build/$v -G Ninja -DPORT_VERSION=$v -DPORT_TARGET_ROOT="$PWD/win64-libs" \
+                  -DCMAKE_TOOLCHAIN_FILE="$PWD/port/tools/cross-mingw64.cmake" "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
+              grep -q PORT_HAVE_SDL build/$v/compile_commands.json
+              grep -q PORT_HAVE_GL build/$v/compile_commands.json
+              cmake --build build/$v
+          done
+
+      - name: Package
+        run: |
+          python3 port/tools/windows_zip.py build/us build/eu --libs win64-libs --out C20H25N3O-windows-x86_64.zip
+          # the tests' programs, for windows-try
+          mkdir tests
+          for v in us eu; do mkdir tests/$v; cp build/$v/*.exe tests/$v/; done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: C20H25N3O-windows-x86_64
+          path: C20H25N3O-windows-x86_64.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-tests
+          path: tests
+          retention-days: 1
+
+  # and on Windows itself: the tests, the package started
+  windows-try:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v8
+        with:
+          name: C20H25N3O-windows-x86_64
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-tests
+          path: tests
+      - shell: bash
+        run: |
+          unzip -q C20H25N3O-windows-x86_64.zip
+          d=C20H25N3O-windows-x86_64
+          python port/tools/package_check.py --tests tests -- $d/c20h25n3o.exe
+
+  # An app in a dmg, universal: SDL2 from source and linked in (Homebrew's is
+  # sdl2-compat, and one architecture's), OpenGL the system's framework;
+  # signed ad hoc, not notarized.
+  macos:
+    runs-on: macos-latest
+    env:
+      ARCHS: arm64;x86_64
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: brew install ninja
+
+      - name: SDL2
+        run: |
+          curl -sSLfo sdl2.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz"
+          echo "$SDL2_SHA256  sdl2.tar.gz" | shasum -a 256 -c
+          tar xzf sdl2.tar.gz
+          cmake -S "SDL2-$SDL2_VERSION" -B sdl2-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF "-DCMAKE_OSX_ARCHITECTURES=$ARCHS" \
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_INSTALL_PREFIX=$PWD/sdl2"
+          cmake --build sdl2-build
+          cmake --install sdl2-build
+
+      - name: Build and test us and eu
+        run: |
+          for v in us eu; do
+              cmake -S port -B build/$v -G Ninja -DPORT_VERSION=$v -DPORT_STATIC=ON \
+                  "-DCMAKE_PREFIX_PATH=$PWD/sdl2" "-DCMAKE_OSX_ARCHITECTURES=$ARCHS" \
+                  -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"
+              grep -q PORT_HAVE_SDL build/$v/compile_commands.json
+              grep -q PORT_HAVE_GL build/$v/compile_commands.json
+              cmake --build build/$v
+              ctest --test-dir build/$v --output-on-failure
+          done
+
+      - name: Package
+        timeout-minutes: 10
+        run: |
+          app=dmg/C20H25N3O.app
+          c=$app/Contents
+          mkdir -p $c/MacOS $c/Resources/licenses
+          cp build/us/c20h25n3o $c/MacOS/c20h25n3o
+          cp build/eu/c20h25n3o $c/MacOS/c20h25n3o-eu
+          # both architectures, and nothing but the system's libraries
+          for f in "$c"/MacOS/*; do
+              lipo "$f" -verify_arch arm64 x86_64
+              if otool -L "$f" | grep -v -e "(architecture " -e ":$" -e /System/Library/ -e /usr/lib/; then exit 1; fi
+          done
+          v=0.0.0
+          case "$GITHUB_REF" in refs/tags/v*) v=${GITHUB_REF_NAME#v} ;; esac
+          sed "s/@VERSION@/$v/" port/res/Info.plist > $c/Info.plist
+          plutil -lint $c/Info.plist
+          mkdir c20h25n3o.iconset
+          for n in 16 32 128 256 512; do
+              sips -z $n $n port/res/c20h25n3o.png --out c20h25n3o.iconset/icon_${n}x${n}.png > /dev/null
+              if [ $n -le 256 ]; then
+                  sips -z $((n * 2)) $((n * 2)) port/res/c20h25n3o.png \
+                      --out c20h25n3o.iconset/icon_${n}x${n}@2x.png > /dev/null
+              fi
+          done
+          iconutil -c icns c20h25n3o.iconset -o $c/Resources/c20h25n3o.icns
+          cp LICENSE NOTICES.md $c/Resources/licenses/
+          cp "SDL2-$SDL2_VERSION/LICENSE.txt" $c/Resources/licenses/SDL2-LICENSE.txt
+          # (the other program, then the app around both)
+          codesign --force -s - $c/MacOS/c20h25n3o-eu
+          codesign --force -s - $app
+          codesign --verify --strict --verbose $app
+          python3 port/tools/package_check.py -- $c/MacOS/c20h25n3o
+          cp port/res/README.txt LICENSE dmg/
+          python3 port/tools/disc_free_check.py --package dmg
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname C20H25N3O -srcfolder dmg -ov -format UDZO C20H25N3O-macos.dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: C20H25N3O-macos
+          path: C20H25N3O-macos.dmg
+          if-no-files-found: error
+
+  # The page with both versions' programs: to unzip and serve (ci.yml tests
+  # it).
+  web:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang cmake ninja-build
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install $EMSDK_VERSION
+          "$RUNNER_TEMP/emsdk/emsdk" activate $EMSDK_VERSION
+
+      - name: Build us and eu, and package them
+        run: |
+          npm ci
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          for v in us eu; do
+              emcmake cmake -S port -B build/web-$v -G Ninja -DPORT_VERSION=$v -DPORT_WASM_TARGET=web
+              grep -q PORT_HAVE_GL build/web-$v/compile_commands.json
+              cmake --build build/web-$v
+          done
+          python3 port/tools/web_zip.py build/web-us build/web-eu --out C20H25N3O-web.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: C20H25N3O-web
+          path: C20H25N3O-web.zip
+          if-no-files-found: error

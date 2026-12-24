@@ -130,6 +130,9 @@ void host_frame_shot(const char *path) {
 static int soft_window(void) {
     win = SDL_CreateWindow("C20H25N3O", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 960, 720,
                            SDL_WINDOW_RESIZABLE);
+    /* (the logical size is the pictures': the held mouse's way isn't to get
+       shorter in a larger window) */
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SCALING, "0");
     ren = win ? SDL_CreateRenderer(win, -1, host_vsync && !host_no_pace ? SDL_RENDERER_PRESENTVSYNC : 0) : NULL;
     if (win && !ren) {
         ren = SDL_CreateRenderer(win, -1, 0);

@@ -38,7 +38,7 @@ const VERSIONS = new Map<string, Release>([
   ['SLES_008.09', { version: 'eu', label: 'European' }]]);
 /* more options from the address: ?args=--pace-stats */
 const MORE = (new URLSearchParams(location.search).get('args') || '').split(' ').filter(Boolean);
-let ready = false, started = false, syncTimer = 0, disc: Disc | null = null, loading: string | null = null;
+let ready = false, started = false, syncTimer = 0, cardWrites = 0, disc: Disc | null = null, loading: string | null = null;
 
 /* (var: c20h25n3o-<v>.js declares it again, `var Module = typeof Module
    != 'undefined' ? Module : {}`, and takes this one) */
@@ -57,22 +57,72 @@ var Module: PortModule = {
     FS.mkdir('/disc');
     FS.syncfs(true, function (err) {
       if (err) console.warn('IndexedDB (the card):', err);
+      restoreCard();
       ready = true;
       showDisc(disc);
     });
   },
-  /* the game wrote its memory card (port/host/web.c): to IndexedDB once
-     the burst of writes is over */
-  syncSave: function () {
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(function () {
-      FS.syncfs(false, function (err) { if (err) console.warn('saving the card:', err); });
-    }, 500);
-  },
+  syncSave: function () { keepCard(500); },   /* the game wrote its memory card (port/host/web.c) */
   touchButtons: 0,    /* the on-screen buttons held: pad 1's, pad 2's (web.c) */
   touchButtons2: 0,
   touchPad2: 0,       /* pad 2 connected by the on-screen buttons */
 };
+
+/* ---- the mouse held in play: SDL asks for it from the game's loop, where
+   Firefox and Safari refuse it: they want it asked for by what a click or a
+   key does.  So the wish is kept, and asked for again there; and by the click
+   that goes on with a game the browser's Escape has paused ---- */
+(function () {
+  const canvas = element('canvas', HTMLCanvasElement);
+  if (!canvas.requestPointerLock) return;   /* (a phone) */
+  const ask = canvas.requestPointerLock.bind(canvas), free = document.exitPointerLock.bind(document);
+  let wanted = false;
+  function hold(): Promise<void> {
+    /* (older browsers give no promise; a refusal: at the next click) */
+    return Promise.resolve(ask()).catch(function () { /* */ });
+  }
+  canvas.requestPointerLock = function () { wanted = true; return hold(); };
+  document.exitPointerLock = function () { wanted = false; free(); };
+  function again(e: Event): void {
+    const lost = Module.__pointerLost && e.type === 'mousedown';
+    if (!started || document.pointerLockElement || !(wanted || lost)) return;
+    if (e.type === 'mousedown' && e.target !== canvas) return;
+    if (e instanceof KeyboardEvent && e.key === 'Escape') return;   /* (the browser's way out) */
+    Module.__pointerLost = false;
+    void hold();
+  }
+  addEventListener('mousedown', again, true);
+  addEventListener('keydown', again, true);
+})();
+
+/* ---- the memory card kept: in IndexedDB, once the burst of writes is over
+   (`wait` ms).  That takes its time, and a page closed meanwhile takes the
+   save with it: so until it is done the card is in localStorage too, which
+   is written before the game goes on, and put back at the next visit ---- */
+const UNSAVED = 'c20h25n3o.card-unsaved';
+function keepCard(wait: number): void {
+  const mine = ++cardWrites;
+  try {
+    let s = '';
+    const d = FS.readFile(CARD);
+    for (let at = 0; at < d.length; at += 0x8000) s += String.fromCharCode(...d.subarray(at, at + 0x8000));
+    localStorage.setItem(UNSAVED, btoa(s));
+  } catch (e) { wait = 0; console.warn('the card, until it is saved:', e); }
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(function () {
+    FS.syncfs(false, function (err) {
+      if (err) showStatus('The browser didn\'t keep the card: ' + reason(err));
+      else if (mine === cardWrites) localStorage.removeItem(UNSAVED);
+    });
+  }, wait);
+}
+function restoreCard(): void {
+  const s = localStorage.getItem(UNSAVED);
+  if (!s) return;
+  FS.writeFile(CARD, Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }));
+  console.log('the memory card: the last save put back');
+  keepCard(0);
+}
 
 /* ---- the settings (localStorage): the program's options, its defaults
    the defaults here ---- */

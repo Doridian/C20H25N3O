@@ -3,9 +3,9 @@
    (the same author: NOTICES.md).
 
    - The disc's .cue and .bins are the files the player gave, kept in the browser's
-     storage (IndexedDB) as Blobs, never copied whole into memory: disc.c
+     storage (IndexedDB) in parts of 1 MiB, never whole in memory: disc.c
      opens them by name and reads sectors from a cache of 1 MiB pieces, a piece
-     the cache lacks read from the Blob (asynchronously: Asyncify unwinds
+     the cache lacks read from the storage (asynchronously: Asyncify unwinds
      the game's loop meanwhile).
    - The page makes each track's sha1 once, when the player gives it, with
      sha1.c (web_sum_...), and keeps it with the disc; disc.c compares it.
@@ -37,7 +37,7 @@ int web_file_open(const char *path, double *size);
    when a piece isn't there */
 int web_read_cached(int h, double off, void *buf, int n);
 
-/* the pieces that hold `n` bytes at `off` of file `h`, read from its Blob
+/* the pieces that hold `n` bytes at `off` of file `h`, read from the storage
    into the cache (the oldest pieces dropped past 64 MiB) */
 int web_read_fetch(int h, double off, int n);
 
@@ -52,8 +52,8 @@ int host_web_file_read(int h, long off, void *buf, int n) {
     return web_read_fetch(h, (double) off, n) && web_read_cached(h, (double) off, buf, n);
 }
 
-/* its sha1: the page gives the file's bytes in order, and keeps the sum's
-   text with the file */
+/* a track's sha1: the page gives its bytes in order, and keeps the sum's
+   text with the disc */
 static Sha1 summing;
 
 EMSCRIPTEN_KEEPALIVE void web_sum_begin(void) {
@@ -96,12 +96,12 @@ EMSCRIPTEN_KEEPALIVE int web_sum_track(const char *text) {
     return strlen(text) == 40 && sum_of(text, sum) ? host_disc_track_of(PORT_VERSION_NAME, sum) : 0;
 }
 
-void web_file_sum(int h, char *out);
+void web_track_sum(int t, char *out);
 
-int host_web_file_sum(int h, uint8_t sum[20]) {
+int host_web_track_sum(int t, uint8_t sum[20]) {
     char text[41];
 
-    web_file_sum(h, text);
+    web_track_sum(t, text);
     return strlen(text) == 40 && sum_of(text, sum);
 }
 

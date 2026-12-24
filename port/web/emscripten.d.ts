@@ -48,13 +48,12 @@ interface WebAudio {
   gain?: GainNode;
 }
 
-/* a file of the kept disc image (port/web/disc.ts); sum: its sha1 in hex,
-   once the page has made it */
+/* a file of the disc image (port/web/disc.ts): `n` bytes of it at `off`,
+   fewer at its end */
 interface DiscFile {
   name: string;
   size: number;
-  blob: Blob;
-  sum?: string;
+  read(off: number, n: number): Promise<Uint8Array<ArrayBuffer>>;
 }
 
 interface PortModule {
@@ -72,6 +71,8 @@ interface PortModule {
   touchPad2: number;
   /* the disc's files by their path in /disc (web.c reads them) */
   discFiles?: Record<string, DiscFile>;
+  /* its tracks' sha1 in hex */
+  trackSums?: string[];
   /* the files web.c has open (by handle, from 1) and the cache of their
      1 MiB pieces, by "handle:piece" (port/host/web_lib.ts) */
   discHandles?: (DiscFile | null)[];
@@ -85,6 +86,7 @@ interface PortModule {
   __turnLast?: number;
   __turnHz?: number;
   __pointerHeld?: boolean;
+  __pointerLost?: boolean;
   __turnAsked?: number;
   /* the sound (port/host/audio_lib.ts; SDL's when that has none) */
   audioVolume?: number;

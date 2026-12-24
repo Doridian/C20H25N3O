@@ -3,10 +3,12 @@
 "Tests").
 
     game_check.py --version us|eu --discs DIR --work DIR [--frames N] -- PROGRAM...
+    game_check.py --version us|eu --pads attract|level|save [--frames N]
 
 Two sets of pad input after START has skipped the introduction: `attract`
 presses nothing, so the title screen and the demo play themselves; `level`
 starts a one-player game and flies, turns, fires, jumps and pauses in it.
+(`save`, for web_check.mts, saves the set-up from the game's options.)
 Each is run twice, and both runs have to give the same pictures, sound and
 memory card.  DIR/<v>/*.cue is the disc; without one the test is skipped (77).
 """
@@ -43,6 +45,12 @@ def pads(name, version, frames):
                 f += 60
                 at[f + 90], at[f + 98] = 'START', '-'
             f += 100
+    if name == 'save':  # (game options, save set-up, yes)
+        f = start + 400
+        for wait, button in ((0, 'CROSS'), (100, 'DOWN'), (50, 'DOWN'), (50, 'DOWN'), (50, 'DOWN'), (50, 'CROSS'),
+                             (110, 'DOWN'), (50, 'CROSS'), (150, 'RIGHT'), (50, 'CROSS')):
+            f += wait
+            tap(f, f + 1, 1, button)
     return ''.join('%d %s\n' % (f, '' if b == '-' else b) for f, b in sorted(at.items()))
 
 
@@ -70,11 +78,17 @@ def run(program, disc, work, script, frames):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--version', required=True, choices=('us', 'eu'))
-    ap.add_argument('--discs', required=True, type=Path)
-    ap.add_argument('--work', required=True, type=Path)
+    ap.add_argument('--discs', type=Path)
+    ap.add_argument('--work', type=Path)
+    ap.add_argument('--pads', choices=('attract', 'level', 'save'), help='write that pad input and stop (web_check.mts)')
     ap.add_argument('--frames', type=int, default=6000)
-    ap.add_argument('program', nargs='+')
+    ap.add_argument('program', nargs='*')
     args = ap.parse_args()
+    if args.pads:
+        print(pads(args.pads, args.version, args.frames), end='')
+        return
+    if not (args.discs and args.work and args.program):
+        ap.error('--discs, --work and the program are needed')
     disc = next(iter(sorted((args.discs / args.version).glob('*.cue'))), None)
     if disc is None:
         print('skipped: no disc in %s' % (args.discs / args.version))

@@ -59,6 +59,8 @@ if(WIN32)
         link_libraries(-l:libwinpthread.a)
     endif()
     link_libraries(comdlg32)
+    # (%zu: Windows' own printf before the UCRT has none)
+    add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
 endif()
 
 # for everything: the version, the host's C
@@ -409,6 +411,9 @@ if(PORT_COVERAGE)
     target_link_options(c20h25n3o PRIVATE --coverage)
 endif()
 if(WIN32)
+    # (the icon, and that paths are UTF-8)
+    enable_language(RC)
+    target_sources(c20h25n3o PRIVATE res/c20h25n3o.rc)
     # (n2o's main() alone has 0xE4EA8 bytes of locals)
     target_link_options(c20h25n3o PRIVATE -Wl,--stack,0x800000)
 endif()
@@ -448,14 +453,18 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
     set_tests_properties(programs PROPERTIES FIXTURES_REQUIRED disc)
     add_test(NAME discs COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/disc_check.py --version ${PORT_VERSION}
         --work ${CMAKE_CURRENT_BINARY_DIR}/disc-check -- ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:c20h25n3o>)
+    if(PORT_SDL AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME first_start COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/first_start_check.py --version ${PORT_VERSION}
+            --work ${CMAKE_CURRENT_BINARY_DIR}/first-start -- $<TARGET_FILE:c20h25n3o>)
+    endif()
     if(NOT EMSCRIPTEN)
         # (boot's and new's own C, on the player's disc: skipped without)
         add_test(NAME intro COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/intro_check.py --version ${PORT_VERSION}
-            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/intro-check -- $<TARGET_FILE:c20h25n3o>)
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/intro-check -- ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(intro PROPERTIES SKIP_RETURN_CODE 77)
         # (n2o's)
         add_test(NAME game COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/game_check.py --version ${PORT_VERSION}
-            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/game-check -- $<TARGET_FILE:c20h25n3o>)
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/game-check -- ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(game PROPERTIES SKIP_RETURN_CODE 77)
         # (the same with the port's own pictures as without)
         add_test(NAME enhanced COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/enhanced_check.py --version ${PORT_VERSION}
@@ -463,7 +472,7 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
         set_tests_properties(enhanced PROPERTIES SKIP_RETURN_CODE 77)
         # (the keyboard and the mouse in it)
         add_test(NAME controls COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/controls_check.py --version ${PORT_VERSION}
-            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/controls-check -- $<TARGET_FILE:c20h25n3o>)
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/controls-check -- ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(controls PROPERTIES SKIP_RETURN_CODE 77)
         # (the recordings make port-record makes: skipped without)
         add_test(NAME replay COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/replay_check.py

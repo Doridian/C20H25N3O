@@ -116,8 +116,8 @@ architecture is the siblings' (their docs/PORT.md), and what of their
 
 ## Phase 7: WebAssembly, packages, online
 
-- [ ] The port in the browser, the player's disc kept in its storage (the
-      page works, but not with n2o).
-- [ ] Packages built by CI (AppImage, Windows, macOS, the page).
+- [x] The port in the browser, the player's disc kept in its storage.
+- [ ] Packages built by CI (AppImage, Windows, macOS, the page): the workflow
+      is there and hasn't run yet; nothing is published.
 - [ ] Online two-player games, as in the siblings' docs/NETPLAY.md: lockstep
       with rollback over WebRTC, each player with a full screen.
