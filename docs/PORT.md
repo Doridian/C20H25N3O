@@ -283,8 +283,9 @@ OpenGL renderer draws them in an image of their own (`gpu/gl_scene.c`):
   (`func_8005AF88`) from the state that was kept. It moves timers as it draws,
   so the whole state is set aside before and put back after.
 - **Between two frames** the camera is part of the way from one to the other,
-  and each thing's corners and colours are blended from the two. Something
-  that is in one of them only is drawn where that one has it. When the camera
+  and each thing's corners and colours are blended from the two. Turning, a
+  model shows other faces: which is which goes by the order the game makes
+  them in. A thing that is new in the second frame comes with it. When the camera
   has jumped (more than two segments, or most of a quarter turn), the first
   frame stays until the next.
 - **The 2D** is placed by what the game says of it: `port_scene_place()` puts
@@ -297,7 +298,17 @@ OpenGL renderer draws them in an image of their own (`gpu/gl_scene.c`):
 The picture between frames k and k + 1 is shown while the console shows
 frame k, so nothing comes later than on the PlayStation, and nothing in the
 game waits for it. The game's state doesn't know: the test `enhanced`
-compares a hash of all of it, frame by frame, with and without.
+compares a hash of all of it, frame by frame, with and without. It also
+compares where the ships are drawn (`--ship-log`) with the lists the game made
+of the two frames: nothing is drawn ahead of what the game has worked out.
+
+At a vertical blank `--shots` writes the picture that was up until then, and
+`--gl-shots` of these pictures the one that goes up: `--gl-shots`' frame N is
+to be compared with `--shots`' N + 1.
+
+The high scores' screens (2 and 0x18) read their lines through pointers that
+are only set on the way there. Forced without it they crash, with `--original`
+too, and the PlayStation would read its kernel's memory; no player gets there so.
 
 boot, new, the films and the loading screens keep the PlayStation's 4:3, with
 black at the sides.

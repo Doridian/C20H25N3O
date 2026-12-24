@@ -158,6 +158,7 @@ int host_scene_mains(void);       /* what is drawn now is a frame of n2o's, whic
 uint32_t host_state_hash(void);   /* of all of n2o's state (--state-hash) */
 extern int host_window_w, host_window_h; /* --window */
 extern int host_shot_parts;       /* --shot-parts: pictures a frame, for --gl-shots */
+extern int host_ship_log;         /* --ship-log */
 /* what the pace and the window ask of it */
 extern int host_interpolate;      /* --interpolate */
 extern double host_fps;           /* --fps: the pictures a second at most, headless exactly; 0: the display's */
