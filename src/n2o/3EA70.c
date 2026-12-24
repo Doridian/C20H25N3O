@@ -3967,8 +3967,7 @@ void func_80065090(GameState *state, s32 a1) {
 }
 
 #ifdef NON_MATCHING
-/* 1036 differing words (us 1036, eu 1036), all but 3 only moved by one nop: maspsx puts it before the indexed store to
- * D_80091394, which it takes for one relative to $gp. The 3 are the ring's two shifts, in the other order */
+/* 3 differing words (us 3, eu 3): the ring's two shifts, in the other order */
 /* A player's choice of the ship and its three colours: the ship turns between the two sides' bars, the buttons go to
  * the next ship (row 0), change a colour (rows 1 to 3) or turn the ship (row 4); & 0x8000 is the next page. */
 u32 *func_80065394(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, u32 which) {
