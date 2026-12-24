@@ -54,6 +54,9 @@ def main():
             print('package_check.py: 600 frames of %s' % disc)
     failed = 0
     for test in sorted(a.tests.rglob('test_*.exe')) if a.tests else []:
+        if test.stem == 'test_psyq_asm':
+            print('%s: skipped (it needs the disc\'s programs)' % test)
+            continue
         args = [str(PORT.parent / 'include/psyq/gte.h')] if test.stem == 'test_gte_macros' else []
         r = subprocess.run(a.program[:-1] + [str(test.resolve())] + args, capture_output=True, text=True, timeout=600)
         said = {0: 'ok', 77: 'skipped'}.get(r.returncode, 'FAIL (exit code %d)' % r.returncode)
