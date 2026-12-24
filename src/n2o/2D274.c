@@ -3776,7 +3776,7 @@ u32 *func_80053414(u32 *ot, u32 *prim, Object *object, s32 length, u32 depth) {
 /* a band of eight quads around the object's place, that widens and turns
    with time */
 #ifdef NON_MATCHING
-/* 17 differing words (us 17, eu 17): registers of left and right swapped, and p steps later */
+/* 4 differing words (us 4, eu 4): the load of a corner two instructions early */
 u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
     SVECTOR v;
     u32 xy[4];
@@ -3792,6 +3792,7 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 farY;
     s32 bright;
     s32 i;
+    PrimFT4 *q; /* p, one step behind while a quad is written */
     s32 x;
     s32 y;
     s32 left;
@@ -3813,8 +3814,8 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
         entry += (s32) depth >> 5;
         tag = *entry;
         left = 0;
-        right = 31;
         bright = time + 10;
+        right = 31;
         if ((u32) time > 0x10C) {
             bright = 300 - time;
             bright <<= 2;
@@ -3823,6 +3824,7 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
             bright = 0x80;
         }
         bright = bright | (bright << 8) | (bright << 16) | 0x2E000000;
+        q = p;
         for (i = 0; i < 9; i++) {
             x = D_80085D9C[angle & 0xFFF];
             v.vz = 0;
@@ -3831,7 +3833,7 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
             v.vx = x >> 20;
             v.vy = y >> 20;
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             gte_stsxy(&xy[0]);
             x >>= 16;
             far = x * time;
@@ -3841,31 +3843,38 @@ u32 *func_80053538(u32 *ot, u32 *prim, Object *object, s32 depth) {
             v.vx = (u32) far >> 13;
             v.vy = (u32) farY >> 13;
             gte_ldv0(&v);
-            gte_rtps();
+            gte_rtps_1();
             gte_stsxy(&xy[1]);
             if (i != 0) {
+                u32 value;
+                u32 corner;
 
                 clut = 0x56A54A60;
                 page = 0x394A60;
                 SET_TAG(p, tag, 9);
                 tag = PRIM_ADDR(p);
-                swap = left;
-                p->color = bright;
-                p->xy0 = xy[0];
-                clut += swap;
-                do {
-                    p->clut = clut;
-                } while (0);
-                p->xy1 = xy[2];
-                page += right;
-                p->page = page;
-                p->xy2 = xy[1];
-                p->uv2 = swap + 0x5960;
-                left = right;
-                p->xy3 = xy[3];
-                p->uv3 = left + 0x5960;
                 p++;
+                swap = left;
+                q->color = bright;
+                value = xy[0];
+                q->xy0 = value;
+                clut += swap;
+                q->clut = clut;
+                value = xy[2];
+                page += right;
+                q->page = page;
+                corner = xy[1];
+                q->xy1 = value;
+                value = swap + 0x5960;
+                left = right;
+                q->uv2 = value;
+                value = left + 0x5960;
+                q->xy2 = corner;
+                corner = xy[3];
                 right = swap;
+                q->xy3 = corner;
+                q->uv3 = value;
+                q++;
             }
             swap = angle - 0x400;
             angle = spin;
