@@ -1,0 +1,74 @@
+# The port's own card of the game saves made, loaded by the original too.
+#
+# Written by port/tools/pilot.py loads_port.
+#
+# check: frames=4782
+# check: card=saves:port
+1 -
+300 - every 60 START
+1560 -
+2235 CROSS
+2239 -
+2359 DOWN
+2363 -
+2440 CROSS
+2444 -
+# 2629: the card says 200
+2629 DOWN
+2633 -
+2710 CROSS
+2714 -
+2758 RIGHT
+2762 -
+2802 CROSS
+2806 -
+# 2904: the card says 1
+2904 CROSS
+2908 -
+# 2940: screen 7
+2960 CROSS
+2964 -
+2996 - every 16 CROSS
+3028 -
+3076 - every 8 CROSS
+3284 LEFT every 8 CROSS
+3300 RIGHT every 8 CROSS
+3308 LEFT every 8 CROSS
+3316 RIGHT every 8 CROSS
+3324 LEFT every 8 CROSS
+3332 RIGHT every 8 CROSS
+3340 LEFT every 8 CROSS
+3348 RIGHT every 8 CROSS
+3356 LEFT every 8 CROSS
+3364 - every 16 CROSS
+3396 - every 8 CROSS
+3404 - every 16 CROSS
+3436 RIGHT every 8 CROSS
+3444 LEFT every 8 CROSS
+3452 RIGHT every 8 CROSS
+3460 LEFT every 8 CROSS
+3468 RIGHT every 8 CROSS
+3476 SELECT
+3484 SELECT START
+3614 -
+3768 CROSS
+3772 -
+3897 CROSS
+3901 -
+# 4085: the card says 200
+4085 DOWN
+4089 -
+4217 CROSS
+4221 -
+4265 RIGHT
+4269 -
+4309 CROSS
+4313 -
+# 4410: the card says 1
+4410 CROSS
+4414 -
+# 4446: screen 7
+4466 CROSS
+4470 -
+4582 - every 8 CROSS
+4766 LEFT every 8 CROSS

@@ -28,12 +28,35 @@ typedef struct Value {
     uint32_t lists, last; /* in how many it differed, and in which last */
 } Value;
 
+/* Values one after the other.  While neither side's bytes have changed since
+   all of them were the same, they aren't looked at one by one again. */
+typedef struct Group {
+    int first, count;
+    uint32_t psx, psx_size, host, host_size;
+    unsigned char *was; /* the port's bytes then, the emulator's; NULL: not kept */
+    int same;
+} Group;
+#define GROUP 256
+
+/* MemorySanitizer: the values one by one, as what lies between them may never
+   have been set; that takes long, so not at each list. */
+#ifdef __has_feature
+#if __has_feature(memory_sanitizer)
+#define EVERY 32
+#endif
+#endif
+#ifndef EVERY
+#define EVERY 1
+#endif
+
 typedef struct Var {
     char *name;
     uint32_t psx, size, host_size;
     unsigned char *host;
     Value *values;
     int count;
+    Group *groups;
+    int ngroups;
 } Var;
 
 static Var *vars;
@@ -104,6 +127,43 @@ static int read_list(uint32_t list) {
     return loaded == (long) list;
 }
 
+static uint32_t psx_size(const Value *v) {
+    return v->unit == 'p' ? 4 : v->size;
+}
+
+static uint32_t host_size(const Value *v) {
+    return v->unit == 'p' ? (uint32_t) sizeof(void *) : v->size;
+}
+
+static void make_groups(Var *var) {
+    int i, k;
+
+    var->ngroups = (var->count + GROUP - 1) / GROUP;
+    var->groups = calloc((size_t) var->ngroups, sizeof(*var->groups));
+    for (i = 0; i < var->ngroups; i++) {
+        Group *g = &var->groups[i];
+        uint32_t psx_end = 0, host_end = 0;
+        int keep = EVERY == 1;
+
+        g->first = i * GROUP;
+        g->count = var->count - g->first < GROUP ? var->count - g->first : GROUP;
+        g->psx = g->host = UINT32_MAX;
+        for (k = g->first; k < g->first + g->count; k++) {
+            const Value *v = &var->values[k];
+
+            /* (what is left out, and the primitives, whose end depends on another variable) */
+            keep &= v->unit != '-' && var->host + v->host != (unsigned char *) MAIN_STATE->prims[0];
+            g->psx = v->psx < g->psx ? v->psx : g->psx;
+            g->host = v->host < g->host ? v->host : g->host;
+            psx_end = v->psx + psx_size(v) > psx_end ? v->psx + psx_size(v) : psx_end;
+            host_end = v->host + host_size(v) > host_end ? v->host + host_size(v) : host_end;
+        }
+        g->psx_size = psx_end - g->psx;
+        g->host_size = host_end - g->host;
+        g->was = keep ? malloc((size_t) g->host_size + g->psx_size) : NULL;
+    }
+}
+
 void host_state_check(const char *layout, const char *path) {
     FILE *f = layout ? fopen(layout, "r") : NULL;
     char text[512], name[400], unit;
@@ -116,7 +176,7 @@ void host_state_check(const char *layout, const char *path) {
     while (fgets(text, sizeof(text), f)) {
         if (sscanf(text, "var %399s %x %x %x", name, &a, &b, &c) == 4) {
             vars = realloc(vars, (size_t) (nvars + 1) * sizeof(*vars));
-            vars[nvars] = (Var) { strdup(name), a, b, c, host_var(name, c), NULL, 0 };
+            vars[nvars] = (Var) { strdup(name), a, b, c, host_var(name, c), NULL, 0, NULL, 0 };
             if (!vars[nvars].host) {
                 port_fatal("--state-check: the port's %s isn't 0x%x bytes\n", name, c);
             }
@@ -140,6 +200,9 @@ void host_state_check(const char *layout, const char *path) {
         record += ranges[i][1] - ranges[i][0];
     }
     theirs = malloc(record);
+    for (i = 0; i < nvars; i++) {
+        make_groups(&vars[i]);
+    }
     atexit(summary);
 }
 
@@ -215,10 +278,78 @@ void host_state_start(void) {
     }
 }
 
+/* a group's values one by one; 1 if one differs */
+static int compare(const Var *var, const Group *g, uint32_t list, uint32_t frame) {
+    int k, bad = 0;
+
+    for (k = g->first; k < g->first + g->count; k++) {
+        Value *v = &var->values[k];
+        const unsigned char *ours = var->host + v->host;
+        const unsigned char *psx = psx_bytes(var->psx + v->psx, psx_size(v));
+        uint32_t a = 0, b = 0, at = 0, unit, size;
+
+        if (!psx || v->unit == '-') {
+            continue;
+        }
+        if (v->unit == 'p') {
+            const unsigned char *p;
+
+            memcpy(&p, ours, sizeof(p));
+            a = p ? psx_address(p) : 0;
+            b = number(psx, 4);
+            if (a == b || (p && b && a == 0)) {
+                continue;
+            }
+        } else {
+            if (memcmp(ours, psx, v->size) == 0) {
+                continue;
+            }
+            unit = v->unit == 'x' ? 4 : (uint32_t) (v->unit - '0');
+            size = v->size;
+            if (ours == MAIN_STATE->prims[0]) {
+                /* (this frame's: what loading left behind them has pointers) */
+                ptrdiff_t used = (u8 *) D_8008E870 - ours;
+
+                at = used >= PRIM_BYTES ? PRIM_BYTES : 0;
+                size = used >= 0 && used <= (ptrdiff_t) v->size ? (uint32_t) used : 0;
+            }
+            for (; at < size; at += unit) {
+                a = number(ours + at, unit);
+                b = number(psx + at, unit);
+                if (a == b) {
+                    continue;
+                }
+                /* (a tag to what the port has elsewhere) */
+                if (v->unit == 'x' && (a & 0x800000) && !(b & 0xE00000) && (a ^ b) >> 24 == 0) {
+                    outside++;
+                    continue;
+                }
+                break;
+            }
+            if (at >= size) {
+                continue;
+            }
+            at /= unit;
+        }
+        bad = 1;
+        v->last = list;
+        if (v->lists++ == 0) {
+            if (lines++ < MAX_LINES) {
+                fprintf(stderr, "state-check: list %u, frame %u: %s", list, frame, v->path);
+                if (v->unit != 'p' && v->size > (uint32_t) (v->unit == 'x' ? 4 : v->unit - '0')) {
+                    fprintf(stderr, "[0x%x]", at);
+                }
+                fprintf(stderr, " is 0x%x, the emulator's 0x%x\n", a, b);
+            }
+        }
+    }
+    return bad;
+}
+
 void host_state_point(uint32_t list, uint32_t frame) {
     int i, k, bad = 0;
 
-    if (!ram || !read_list(list)) {
+    if (!ram || list % EVERY != 0 || !read_list(list)) {
         return;
     }
     if (number(theirs, 4) != frame) {
@@ -226,65 +357,20 @@ void host_state_point(uint32_t list, uint32_t frame) {
     }
     compared++;
     for (i = 0; i < nvars; i++) {
-        for (k = 0; k < vars[i].count; k++) {
-            Value *v = &vars[i].values[k];
-            const unsigned char *ours = vars[i].host + v->host;
-            const unsigned char *psx = psx_bytes(vars[i].psx + v->psx, v->unit == 'p' ? 4 : v->size);
-            uint32_t a = 0, b = 0, at = 0, unit, size;
+        for (k = 0; k < vars[i].ngroups; k++) {
+            Group *g = &vars[i].groups[k];
+            const unsigned char *ours = vars[i].host + g->host;
+            const unsigned char *psx = g->was ? psx_bytes(vars[i].psx + g->psx, g->psx_size) : NULL;
 
-            if (!psx || v->unit == '-') {
+            if (psx && g->same && memcmp(ours, g->was, g->host_size) == 0 &&
+                memcmp(psx, g->was + g->host_size, g->psx_size) == 0) {
                 continue;
             }
-            if (v->unit == 'p') {
-                const unsigned char *p;
-
-                memcpy(&p, ours, sizeof(p));
-                a = p ? psx_address(p) : 0;
-                b = number(psx, 4);
-                if (a == b || (p && b && a == 0)) {
-                    continue;
-                }
-            } else {
-                if (memcmp(ours, psx, v->size) == 0) {
-                    continue;
-                }
-                unit = v->unit == 'x' ? 4 : (uint32_t) (v->unit - '0');
-                size = v->size;
-                if (ours == MAIN_STATE->prims[0]) {
-                    /* (this frame's: what loading left behind them has pointers) */
-                    ptrdiff_t used = (u8 *) D_8008E870 - ours;
-
-                    at = used >= PRIM_BYTES ? PRIM_BYTES : 0;
-                    size = used >= 0 && used <= (ptrdiff_t) v->size ? (uint32_t) used : 0;
-                }
-                for (; at < size; at += unit) {
-                    a = number(ours + at, unit);
-                    b = number(psx + at, unit);
-                    if (a == b) {
-                        continue;
-                    }
-                    /* (a tag to what the port has elsewhere) */
-                    if (v->unit == 'x' && (a & 0x800000) && !(b & 0xE00000) && (a ^ b) >> 24 == 0) {
-                        outside++;
-                        continue;
-                    }
-                    break;
-                }
-                if (at >= size) {
-                    continue;
-                }
-                at /= unit;
-            }
-            bad = 1;
-            v->last = list;
-            if (v->lists++ == 0) {
-                if (lines++ < MAX_LINES) {
-                    fprintf(stderr, "state-check: list %u, frame %u: %s", list, frame, v->path);
-                    if (v->unit != 'p' && v->size > (uint32_t) (v->unit == 'x' ? 4 : v->unit - '0')) {
-                        fprintf(stderr, "[0x%x]", at);
-                    }
-                    fprintf(stderr, " is 0x%x, the emulator's 0x%x\n", a, b);
-                }
+            g->same = !compare(&vars[i], g, list, frame);
+            bad |= !g->same;
+            if (psx && g->same) {
+                memcpy(g->was, ours, g->host_size);
+                memcpy(g->was + g->host_size, psx, g->psx_size);
             }
         }
     }

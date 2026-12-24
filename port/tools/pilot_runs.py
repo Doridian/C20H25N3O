@@ -752,10 +752,11 @@ levels.pads = 2
 
 @run()
 def ending(g):
-    """The last level, the ending (which NEW.EXE plays), and the game after it."""
+    """The last level, the ending (which NEW.EXE plays), and the game after it.
+    eu's hard difficulty has 15 levels: --set level=14 difficulty=2."""
     to_menu(g)
     codes(g, 'firewalls', 'weapons', 'lives', 'levels')
-    play(g, level=29)
+    play(g, level=number(g, 'level', 29), difficulty=number(g, 'difficulty'))
     tour(g, 1, extra=weapons)
     g.step(100)
     g.press('CROSS', wait=60)
