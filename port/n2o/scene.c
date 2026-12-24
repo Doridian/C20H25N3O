@@ -172,6 +172,11 @@ void port_scene_place(u32 *prim, s32 place) {
         return;
     }
     next_record();
+    if (nplaces && prim < places[nplaces - 1].from) {
+        /* (a frame's primitives go up: those were of the other buffer, from
+           main's own drawing of the title's window after the last frame) */
+        nplaces = 0;
+    }
     places[nplaces].from = prim;
     places[nplaces++].place = place;
 }
@@ -1263,12 +1268,13 @@ typedef struct Hoop {
 static void hoop(Hoop *h, const Cam *c, const GameState *s, const GameState *n, double t, int seg, const double m[3][3],
                  const double o[3], double ahead) {
     const Segment *g = &s->segments[seg], *g2 = &n->segments[seg];
-    const RingPoint *a = s->ringPoints[g->shapes & 0xF], *b = n->ringPoints[g2->shapes & 0xF];
+    const RingPointWord *a = s->ringPoints[g->shapes & 0xF], *b = n->ringPoints[g2->shapes & 0xF];
     double sa = g->scale ? g->scale / 128.0 : 1, sb = g2->scale ? g2->scale / 128.0 : 1;
     int i, j, waves = s->unk278 == 3 ? 16 : s->unk278 == 4 ? 5 : 0;
 
     for (i = 0; i < RING_POINTS; i++) {
-        double x = mix(a[i].x * sa, b[i].x * sb, t), y = mix(a[i].y * sa, b[i].y * sb, t), v[3];
+        double x = mix(a[i].point.x * sa, b[i].point.x * sb, t);
+        double y = mix(a[i].point.y * sa, b[i].point.y * sb, t), v[3];
 
         for (j = 0; j < 3; j++) {
             v[j] = o[j] + m[j][0] * x + m[j][1] * y + m[j][2] * ahead;
