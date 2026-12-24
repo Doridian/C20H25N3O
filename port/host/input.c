@@ -425,6 +425,7 @@ static struct {
 static uint8_t typed[32];
 static int typed_count;
 static int pausing;                       /* PAUSE pressed by itself: the window has lost the keyboard */
+static int let_go;                        /* and the frames the mouse isn't held in, for the game to get there */
 static int captured;
 
 static void type(uint8_t c) {
@@ -458,6 +459,7 @@ static int types(int key) {
 static void pause_game(void) {
     if (mode == PORT_MODE_PLAY && keys_last > 0) {
         pausing = 2;
+        let_go = 10;
     }
 }
 
@@ -527,7 +529,9 @@ static int key_down(const uint8_t *keyboard, uint32_t mouse, int key) {
 
 /* the mouse held in the window while the game is played, and free else */
 static void capture(void) {
-    int want = mode == PORT_MODE_PLAY && !host_no_mouse && keys_last > 0 && SDL_GetKeyboardFocus() != NULL;
+    int want = mode == PORT_MODE_PLAY && let_go == 0 && !host_no_mouse && keys_last > 0 && SDL_GetKeyboardFocus() != NULL;
+
+    let_go -= let_go > 0;
 
     if (want != captured) {
         captured = want;

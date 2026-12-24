@@ -299,7 +299,7 @@ if (only.includes('same')) {
   await hashed({ renderer: 'gl' }, '--gl-check', 'WebGL 2');
   await page.evaluate(() => loaded(Module._web_gl_check, 'web_gl_check')());
   await page.waitForTimeout(300);
-  const said = log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report';
+  const said = (log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report') + ` (${await page.evaluate(() => glInfo.name ?? glInfo.why)})`;
   const counts = /^gl-check: (\d+) frames compared, (\d+) differ/.exec(said);
   check('same', counts !== null && Number(counts[1]) >= FRAMES - 5 && Number(counts[2]) === 0, said);
   await page.click('#opensettings');
@@ -410,6 +410,10 @@ if (only.includes('card')) {
   await page.evaluate(n => { window.__count = n; }, mine[0x2000] + 1);
   await page.click('#play');
   await until(() => starts() === 1, 60000);
+  const counted = (): Promise<boolean> => page.waitForFunction(() => {
+    try { const c = FS.readFile('/save/card1.mcd'); return c[0x2000] === window.__count && (!window.__file || c[0x1E000] === 0x43); } catch (e) { return false; }
+  }, undefined, { timeout: 60000, polling: 5 }).then(() => true, () => false);
+  await counted();
   mine.fill('C20H25N3O', 0x1E000, 0x1F000);
   fs.writeFileSync(path.join(work, 'card.mcd'), mine);
   await page.setInputFiles('#cardimport', path.join(work, 'card.mcd'));
@@ -417,13 +421,14 @@ if (only.includes('card')) {
   check('card', log.some(l => /card 1 put in/.test(l)) && starts() === 1, 'one loaded while playing, put in');
   mine[0x2000]++;
   /* closed as soon as the game has written it: nothing waited for */
-  const written = await page.waitForFunction(() => { try { return FS.readFile('/save/card1.mcd')[0x2000] === window.__count; } catch (e) { return false; } },
-                                             undefined, { timeout: 60000, polling: 5 }).then(() => true, () => false);
+  await page.evaluate(() => { window.__file = true; });
+  const written = await counted();
   page = await browser();
   await open(ANY);
   const kept = Buffer.from(await readCard() || []);
   check('card', written && kept.equals(mine), 'written to by the program, the page closed at once, and kept' +
-        (log.some(l => /last save put back/.test(l)) ? ' (from localStorage)' : ''));
+        (log.some(l => /last save put back/.test(l)) ? ' (from localStorage)' : '') +
+        (written && kept.equals(mine) ? '' : `: written ${written}, its count ${kept[0x2000]} of ${mine[0x2000]}, the file on it ${kept[0x1E000] === mine[0x1E000]}`));
   await page.click('#opensettings');
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#cardexport')]);
   await d.saveAs(path.join(work, 'out.mcd'));
@@ -523,7 +528,7 @@ async function game(cue: string): Promise<void> {
   await compared({ renderer: 'gl' }, '--gl-check', 'WebGL 2');
   await page.evaluate(() => loaded(Module._web_gl_check, 'web_gl_check')());
   await page.waitForTimeout(300);
-  const said = log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report';
+  const said = (log.find(l => /^gl-check: /.test(l)) ?? 'gl-check: no report') + ` (${await page.evaluate(() => glInfo.name ?? glInfo.why)})`;
   const counts = /^gl-check: (\d+) frames compared, (\d+) differ(?:, (\d+) pixels in all \(most in frame \d+: (\d+)\))?/.exec(said);
   check('game', counts !== null && Number(counts[1]) >= GAME - 5 && Number(counts[4] ?? 0) <= 64, said);
 
