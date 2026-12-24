@@ -624,6 +624,15 @@ Found in this game's functions:
   field stored last. Texture words that are stored together near the end are
   sums made for the store (`p->uv2 = shift + uv2;`), not variables changed in
   steps.
+- **A swap's three copies**: `nextEdge = nextU; u = nextU; nextU = swap;` keeps
+  the last one late (it waits for `nextEdge`, which is worked out where it is
+  used); with `nextEdge = u` it moves up to `u`'s (func_80051D88).
+- **A short-lived variable in a register that is too high** (`t1` with `v0`
+  free) is used in another block too: a loop's `swap` that is the next loop's
+  counter.
+- **`sll 1; sra 11`** (`y *= 6; y >>= 11;`) becomes `sra 10` when GCC knows that
+  the value is small. It doesn't if a variable that is set twice went into it:
+  `shade = centerY; ... y = points[i].y - shade;`.
 - **`gte_rtps_1`, `gte_avsz4_1`**: the one-statement forms again; try them where
   only registers differ in a loop.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`

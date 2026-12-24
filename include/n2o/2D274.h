@@ -55,7 +55,7 @@ u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth);
 u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn);
 u32 *func_80051904(u32 *ot, PrimFT4 *p, RingPoint *points, Object *object, s32 depth, u16 distance, RingPoint *nextPoints);
 s32 func_80051D3C(s32 angle, Ring *ring);
-u32 *func_80051D88(GameState *state, u32 *ot, u32 *prim, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s32 distance);
+u32 *func_80051D88(GameState *state, u32 *ot, PrimFT4 *p, Object *object, RingPoint *points, s32 depth, RingPoint *nextPoints, s32 distance);
 u32 *func_80052434(u32 *ot, u32 *prim, Object *object);
 u32 *func_800527B4(u32 *ot, u32 *prim, s32 x, s32 y, s32 how);
 u32 *func_80052C68(u32 *ot, u32 *prim, s32 time, RingPoint *points);
