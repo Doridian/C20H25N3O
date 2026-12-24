@@ -843,7 +843,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
     s32 index;
     s32 time;
     s32 xy;
-    s32 kind; /* then an x, and an entry of the ordering table */
+    s32 kind;
     s32 uv;
     s32 angle;
     s32 scale;
@@ -857,6 +857,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
     Object *trail;
     Object *next;
     u32 *entry;
+    s32 x; /* then an entry of the ordering table */
 
     index = object->unkA;
     time = object->unk8;
@@ -869,12 +870,7 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
 
     near = depth;
     if ((u32) near < 0xC8) {
-        /* fake: for the registers; both arms are the same, across isn't set yet */
-        if (across || kind) {
-            near = 0xC8;
-        } else {
-            near = 0xC8;
-        }
+        near = 0xC8;
     }
     scale = 0x138800 / (u32) near;
     across = D_80085D9C[angle & 0xFFF];
@@ -917,18 +913,14 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
         if ((u32) depth < 0x3700) {
             near = depth;
             if ((u32) near < 0x320) {
-                /* fake: the same */
-                if (across || along) {
-                    near = 0x320;
-                } else {
-                    near = 0x320;
-                }
+                near = 0x320;
             }
             scale = 0x138800 / (u32) near;
-            kind = xy & 0xFFFF;
+            x = xy;
+            x &= 0xFFFF;
             near = xy >> 16;
-            p->xy0 = ((near - along) << 16) | ((kind - across) & 0xFFFF);
-            p->xy1 = ((near + along) << 16) | ((kind + across) & 0xFFFF);
+            p->xy0 = ((near - along) << 16) | ((x - across) & 0xFFFF);
+            p->xy1 = ((near + along) << 16) | ((x + across) & 0xFFFF);
             across = D_80085D9C[angle & 0xFFF];
             along = across >> 16;
             across <<= 16;
@@ -943,19 +935,20 @@ u32 *func_8004EE10(u32 *ot, u32 *prim, Object *object, s32 depth) {
             xy = *(s32 *) &next->screenX;
             across >>= 18;
             along >>= 18;
-            kind = xy & 0xFFFF;
+            x = xy;
+            x &= 0xFFFF;
             near = xy >> 16;
-            p->xy2 = ((near - along) << 16) | ((kind - across) & 0xFFFF);
-            p->xy3 = ((near + along) << 16) | ((kind + across) & 0xFFFF);
+            p->xy2 = ((near - along) << 16) | ((x - across) & 0xFFFF);
+            p->xy3 = ((near + along) << 16) | ((x + across) & 0xFFFF);
             entry = &ot[depth];
-            kind = *entry;
+            x = *entry;
             angle += 0x320;
             if (i == 0) {
                 p->color = firstColor;
             } else {
                 p->color = color;
             }
-            SET_TAG(p, kind, 9);
+            SET_TAG(p, x, 9);
             *entry = PRIM_ADDR(p++);
             color += 0xFFF9F9FA;
             if (color & 0x800000) {
