@@ -1704,6 +1704,9 @@ u32 *func_80071670(GameState *state, DisplayBuffer *display, u32 *prims, s32 vie
     v.vx = 0;
     v.vy = 0;
     v.vz = -angle;
+#ifdef TARGET_PC
+    m.t[0] = m.t[1] = m.t[2] = 0; /* (the original loads what the stack had; gte_rtv0 doesn't add it) */
+#endif
     RotMatrix_gte(&v, &m);
     gte_SetRotTransMatrix(&m);
     v.vz = 0;

@@ -56,6 +56,9 @@ void func_new_80022120(NewState *state) {
     state->tapSend[3][2] = 0;
     SendTAP(state->tapSend[2], 7, state->tapSend[3], 7);
 #else
+#ifdef TARGET_PC
+    state->tapSend[1][0] = 0; /* (the original never sets it, as eu does [3]: pad 2's motors by what the stack had) */
+#endif
     SendTAP(state->tapSend[2], 7, state->tapSend[1], sizeof(TapBuffer));
 #endif
 }
