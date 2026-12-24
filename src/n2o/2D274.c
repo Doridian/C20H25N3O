@@ -35,13 +35,14 @@ u8 D_8007FB60[256] = {
 /* the words shown, used in turn */
 BitmapText D_8007FC60[32] = { 0 };
 
-/* sixteen directions around the y axis, x and z of each, 0x1000 long
-   (func_8004E1A0) */
-s16 D_8008FA98[16][2] = {
-    { -1047, 3720 }, { 1013, 3366 }, { 2429, 2481 }, { 3701, 1886 },
-    { 3540, 502 }, { 3314, -1124 }, { 2526, -3039 }, { 2059, -3860 },
-    { 611, -3924 }, { -999, -3715 }, { -2930, -2926 }, { -3687, -2234 },
-    { -4041, -931 }, { -3751, 904 }, { -2930, 2095 }, { -2961, 3527 },
+/* sixteen directions around the y axis, x and z of each, 0x1000 long, in one
+   word like D_80085D9C's sines and cosines (func_8004E1A0) */
+#define DIRECTION(x, z) ((u32) (z) << 16 | ((x) & 0xFFFF))
+s32 D_8008FA98[16] = {
+    DIRECTION(-1047, 3720), DIRECTION(1013, 3366), DIRECTION(2429, 2481), DIRECTION(3701, 1886),
+    DIRECTION(3540, 502), DIRECTION(3314, -1124), DIRECTION(2526, -3039), DIRECTION(2059, -3860),
+    DIRECTION(611, -3924), DIRECTION(-999, -3715), DIRECTION(-2930, -2926), DIRECTION(-3687, -2234),
+    DIRECTION(-4041, -931), DIRECTION(-3751, 904), DIRECTION(-2930, 2095), DIRECTION(-2961, 3527),
 };
 
 /* where the trails of func_8004EB48 start, for each ship: a count, then x, y
@@ -325,8 +326,6 @@ u32 *func_8004DF74(u32 *ot, u32 *prim, Object *object, s32 depth) {
 /* a flash from above: a ring of sixteen sparks on the ground that widens and
    fades, a bolt that comes down with sparks around its end, and lines of
    light where it starts; its flags are cleared once nothing is drawn */
-#ifdef NON_MATCHING
-/* 17 differing words (us 17, eu 17): the original's frame has 16 bytes more, and it sets i after gray before the second loop */
 u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     SVECTOR v;
     PrimFT4 *start = p;
@@ -365,7 +364,7 @@ u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     s32 across;
     s32 ypos;
     s32 z;
-    s16 *table;
+    s32 *table;
     u32 *entry;
     u32 *place1;
     u32 *place2;
@@ -390,14 +389,14 @@ u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
     }
     i = 0;
     color = gray | 0x2E000000;
-    table = D_8008FA98[0];
+    table = D_8008FA98;
     while (1) {
         if (i >= 16) {
             break;
         }
         v.vy = 0;
-        x = table[0] * d;
-        y = table[1] * d;
+        x = (s16) *table * d;
+        y = (*table >> 16) * d;
         x = (u32) x >> 12;
         v.vx = x;
         v.vz = (u32) y >> 12;
@@ -437,20 +436,20 @@ u32 *func_8004E1A0(u32 *ot, PrimFT4 *p, Object *object) {
                 }
             }
         }
-        table += 2;
+        table++;
         i++;
     }
 skip:
     scale = 0x13880;
+    gray = 0xB0B0E0;
+    i = 0;
+    low = -600;
     w = D_80085D9C[((time << 1) + 0x800) & 0xFFF];
     w = w >> 18;
     cx = w + 0x400;
-    i = 0;
     ypos = -(cx << 3);
     object->screenX = ypos;
-    gray = 0xB0B0E0;
     bright = w + 0x3BA;
-    low = -600;
     while (1) {
         if (cx < 0) {
             break;
@@ -472,10 +471,10 @@ skip:
             k = i & 0xF;
             object->screenX = 1000;
             i += 7;
-            x = D_8008FA98[k][0];
+            x = (s16) D_8008FA98[k];
             d = d >> 2;
             x *= d;
-            across = D_8008FA98[k][1] * d;
+            across = (D_8008FA98[k] >> 16) * d;
             v.vy = low;
             v.vz = (u32) across >> 12;
             x = (u32) x >> 12;
@@ -605,9 +604,6 @@ skip:
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_8004E1A0);
-#endif
 
 /* twelve triples of lights that go out along a wall: kind chooses the colours */
 u32 *func_8004E888(u32 *ot, u32 *prim, Object *object, s32 kind) {
