@@ -7,12 +7,12 @@ name: Packages
 # package, which is checked (port/tools/disc_free_check.py --package); the
 # player gives the port their own disc.
 #
-# By hand (without macOS's), or on a tag v*: the packages are the run's
-# artifacts; there is no release yet.  A push to main builds the page alone, and
-# it, or a run by hand of main, puts it on GitHub Pages:
-# https://doridian.github.io/C20H25N3O/
-# From MechaJudgeLA's build.yml, which is
-# after FutureTankSR's (the same author: NOTICES.md).
+# On a tag v*: every package goes on the tag's release, macOS's when GitHub has
+# had a Mac for it.  By hand: the packages, without macOS's, are the run's
+# artifacts.  A push to main builds the page alone, and it, or a run by hand of
+# main, puts it on GitHub Pages: https://doridian.github.io/C20H25N3O/
+# From MechaJudgeLA's build.yml, which is after FutureTankSR's (the same author:
+# NOTICES.md).
 on:
   push:
     branches: [main]
@@ -281,3 +281,45 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # the tag's release, with every package but macOS's, which may be hours late
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [appimage, windows, windows-try, web]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: C20H25N3O-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l dist
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          gh release upload "$TAG" dist/* --clobber
+
+  release-macos:
+    needs: [macos, release]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: C20H25N3O-macos
+          path: dist
+
+      - name: Add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" dist/* --clobber

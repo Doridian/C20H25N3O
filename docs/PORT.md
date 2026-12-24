@@ -654,9 +654,9 @@ tables and texts that `src/` writes out; the check counts those apart.
 ## Packages
 
 `.github/workflows/build.yml` ("Packages") builds them from the repository
-alone, by hand (Actions, "Run workflow") or on a tag `v*`, and leaves them as
-the run's artifacts. There is no release
-yet. Each push to main puts the page on GitHub Pages:
+alone. A tag `v*` puts them on its GitHub release, macOS's later than the rest
+if GitHub has no Mac free; by hand (Actions, "Run workflow") they are the run's
+artifacts, without macOS's. Each push to main puts the page on GitHub Pages:
 https://doridian.github.io/C20H25N3O/
 
 | Package | Built on | Libraries |
@@ -717,7 +717,7 @@ workflow:
 
 The jobs `port` (gcc and clang) and `web` (the page in Chromium too) build both
 versions and run the tests that need no disc. "Packages" has its own workflow.
-There is no release yet; the page is published from main.
+A tag makes the release, a push to main the page.
 
 ## What is left
 
