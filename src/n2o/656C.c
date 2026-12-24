@@ -4214,6 +4214,9 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
     prim = drawHint(prim, buffer, state->hint);
     object = state->hintObject;
     if (object != NULL) {
+#ifdef TARGET_PC
+        port_scene_place(prim, PORT_PLACE_VIEW);
+#endif
         clock = D_8008EB64;
         xy = (u16) object->screenX | (object->screenY << 16);
         D_8008EB64 = clock + 2;
@@ -4246,6 +4249,9 @@ u32 *func_8002CA04(u32 *prim, DisplayBuffer *buffer, GameState *state) {
         tag = PRIM_ADDR(&((PrimLineG3 *) prim)[1]);
         buffer->ot[2] = tag;
         prim += 16;
+#ifdef TARGET_PC
+        port_scene_place(prim, PORT_PLACE_MIDDLE);
+#endif
     }
     if (D_8009117C != 0) {
         D_8009117C--;
