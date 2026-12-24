@@ -2487,13 +2487,9 @@ u32 *func_8005119C(u32 *ot, u32 *prim, Object *object, s32 depth) {
 /* a burst: eight to fourteen squares that fly out in a ring with the object's
    time and shrink with the distance, and round each three lines through its
    middle, that turn.  turn: a clock, for the colours */
-#ifdef NON_MATCHING
-/* 28 differing words (us 28, eu 28): the original's frame has 16 bytes more, turn is masked one place later, and the first line's end and the second's colour are the other way round */
 u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
     DVECTOR spokes[3];
     DVECTOR center;
-    DVECTOR *sine;
-    DVECTOR *sine2;
     u16 count;
     u16 step;
     s32 time;
@@ -2506,6 +2502,7 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
     s16 y;
     u16 angle;
     s32 dx;
+    s32 sine;
     s32 dy;
     u32 color;
     u32 tag;
@@ -2537,10 +2534,10 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
                 angle = spin;
                 j = 0;
                 do {
-                    sine = (DVECTOR *) &D_80085D9C[angle & 0xFFF];
-                    dx = sine->vx;
+                    sine = D_80085D9C[angle & 0xFFF];
+                    dx = (s16) sine;
                     angle += 0x2AA;
-                    dy = sine->vy;
+                    dy = sine >> 16;
                     dx *= radius;
                     dy *= radius;
                     dx >>= 12;
@@ -2549,9 +2546,9 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
                     spokes[j].vy = dy;
                     j++;
                 } while (j < 3);
-                sine2 = (DVECTOR *) &D_80085D9C[place & 0xFFF];
-                dy = sine2->vy;
-                dx = sine2->vx;
+                sine = D_80085D9C[place & 0xFFF];
+                dx = (s16) sine;
+                dy = sine >> 16;
                 dx *= size;
                 dy *= size;
                 dx >>= 14;
@@ -2584,10 +2581,10 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
                 tag = PRIM_ADDR(&LINES[0]);
                 LINES[0].xy2 = ((center.vy + spokes[1].vy) << 16) | ((center.vx + spokes[1].vx) & 0xFFFF);
                 LINES[0].end = 0x55555555;
-                LINES[1].color1 = color;
                 SET_TAG(&LINES[1], tag, 7);
-                LINES[1].xy0 = ((center.vy + spokes[2].vy) << 16) | ((center.vx + spokes[2].vx) & 0xFFFF);
                 LINES[1].color0 = 0x58691C09;
+                LINES[1].xy0 = ((center.vy + spokes[2].vy) << 16) | ((center.vx + spokes[2].vx) & 0xFFFF);
+                LINES[1].color1 = color;
                 tag = PRIM_ADDR(&LINES[1]);
                 LINES[1].xy1 = (center.vy << 16) | (center.vx & 0xFFFF);
                 LINES[1].color2 = 0x4040;
@@ -2611,9 +2608,6 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051430);
-#endif
 
 /* a wall of fire across the tunnel: sixteen quads between the ring's outline
    and half way to the object's place.  points: the ring before the object,
