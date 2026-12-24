@@ -29,7 +29,7 @@ def to_title(g, language=0):
     """from power-on, the films skipped"""
     g.step(299)
     while not g.running():
-        if g.version == 'eu' and g.frame >= 740:
+        if g.version == 'eu' and g.frame >= (680 if language else 740):  # (a later START takes English)
             break
         g.step(60, tap=['START'], every=60)
     if g.version == 'eu':  # new's language menu
@@ -39,6 +39,8 @@ def to_title(g, language=0):
         g.press('CROSS', wait=60)
     g.until(g.running, 3000)
     g.until(lambda: g['state.demo'] and g['state.gameState'] == PAUSED, 12000)  # (eu looks for a missing card 16 times)
+    if g['D_8008EB6C'] != language:
+        g.fail('the texts are in language %d' % g['D_8008EB6C'])
     g.step(150)
 
 
