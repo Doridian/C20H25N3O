@@ -2817,19 +2817,18 @@ s32 func_800631C4(u32 button, u32 pads, u32 padsBefore) {
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 531 differing words (us 531, eu 531): registers and stack slots */
 /* The shop between levels: a player's credits buy firewalls, 30 each, and what is left counts as points. */
 u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade, s32 shift, s32 which) {
     s16 to[8];
     s32 diff;
     u32 screen;
+    s32 y;
     u32 credits;
     u32 bought;
     u32 wait;
     u32 bonus;
     u32 pads = state->pads;
-    s32 y;
+    u32 before = state->padsBefore;
     u32 most;
     u32 count;
     s32 slide;
@@ -2837,31 +2836,32 @@ u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
     char *text;
     TextStyle *style;
     s16 *at;
-    s16 *next;
     s32 x;
-    u32 i;
+    s16 *next;
+    u32 limit;
     s32 turn;
+    s32 place;
     u32 chosen;
 
     if (state->hint > 0) {
         pads = 0;
     }
-    pads &= ~state->padsBefore;
+    pads &= ~before;
     if (which & 1) {
         pads >>= 16;
     }
     switch (which) {
-    default:
-        y = SCREEN_HEIGHT / 2;
-        break;
     case 2:
         y = SCREEN_HEIGHT / 2 - 0x32;
         break;
     case 3:
         y = SCREEN_HEIGHT / 2 + 0x32;
         break;
+    default:
+        y = SCREEN_HEIGHT / 2;
+        break;
     }
-    credits = state->scores[which & 1].credits;
+    credits = (state->scores + (which & 1))->credits;
     wait = 0;
     bonus = state->levelBonus[which & 1];
     count = credits / 30;
@@ -2872,15 +2872,17 @@ u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         wait = D_80091348[which & 1];
     }
     if (!(which & 2) && !(bought & 0x400)) {
+        TextStyle *shown;
+
         if (credits >= 30) {
             text = (char *) state->text;
-            style = &D_80090900;
+            shown = &D_80090900;
             func_800567AC(text, D_800841BC, credits);
         } else {
-            style = &D_80090910;
+            shown = &D_80090910;
             text = D_800841C0;
         }
-        prim = func_80062A28(text, prim, &buffer->ot[2], fade >> 3, style);
+        prim = func_80062A28(text, prim, &buffer->ot[2], fade >> 3, shown);
     }
     if (count >= (bought & 0x1FF)) {
         count = bought;
@@ -2939,9 +2941,9 @@ u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
             count--;
         }
     }
+    D_80091218[which & 1] = slide;
     style = &D_80090960[which];
     text = (char *) state->text;
-    D_80091218[which & 1] = slide;
     if (bonus != 0) {
         func_800567AC(text, D_80084194, bonus);
         prim = func_80062A28(text, prim, &buffer->ot[1], fade, style);
@@ -2984,18 +2986,19 @@ u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         count = 7;
     }
     if (count >= 2) {
-        x = -((count - 1) * 200);
+        x = count - 1;
+        x = -(x * 200);
     } else {
         x = 0;
     }
     next = to;
-    for (i = 0; i < count; i++) {
+    limit = count;
+    for (count = 0; count < limit; count++, x += 400) {
         *next++ = x;
-        x += 400;
     }
     x = 0x700;
-    for (; i < 7; i++) {
-        *next++ = x;
+    for (; count < 7; count++, next++) {
+        *next = x;
         x += 400;
     }
     SetGeomOffset(0xB8, y);
@@ -3007,55 +3010,61 @@ u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
         D_80091220 = turn + 0x18;
     }
     pads = BY_VERSION(40, 48) << shift;
-    for (i = 0;; i++) {
-        if (i >= 7) {
+    bonus = 0x65;
+    for (count = 0;; count++) {
+        if (count < 7) {
+            place = at[count];
+            diff = to[count];
+            diff -= place;
+            if (diff != 0) {
+                if (diff > 0) {
+                    diff >>= 3;
+                    if (diff > (s32) pads) {
+                        diff = pads;
+                    }
+                } else {
+                    diff = -diff;
+                    diff >>= 3;
+                    if (diff > (s32) pads) {
+                        diff = pads;
+                    }
+                    diff = -diff;
+                }
+                place += diff;
+                at[count] = place;
+            }
+            if (place > -0x700 && place < 0x700) {
+                D_8009127C.t[0] = place;
+                D_8009129C.vx = 0;
+                D_8009129C.vy = turn;
+                D_8009129C.vz = 0;
+                D_8009127C.t[1] = fade * 4;
+                D_8009127C.t[2] = 0x960;
+                RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
+                func_80059DBC(&D_8009127C, &D_8008E7A0);
+                gte_SetRotTransMatrix(&D_8009127C);
+                prim = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) prim, bonus);
+                D_8009129C.vy = 0;
+                gte_ldv0(&D_8009129C);
+                gte_rtps();
+                gte_stsxy(&screen);
+                prim = func_800527B4(&buffer->ot[2], prim, screen & 0xFFFF, screen >> 16, 0x80);
+            }
+            turn += 0x14D;
+        } else {
             break;
         }
-        x = *at;
-        diff = to[i] - x;
-        if (diff != 0) {
-            if (diff > 0) {
-                diff >>= 3;
-                if (diff > (s32) pads) {
-                    diff = pads;
-                }
-            } else {
-                diff = -diff >> 3;
-                if (diff > (s32) pads) {
-                    diff = pads;
-                }
-                diff = -diff;
-            }
-            x += diff;
-            *at = x;
-        }
-        if (x > -0x700 && x < 0x700) {
-            D_8009127C.t[0] = x;
-            D_8009129C.vx = 0;
-            D_8009129C.vy = turn;
-            D_8009129C.vz = 0;
-            D_8009127C.t[1] = fade * 4;
-            D_8009127C.t[2] = 0x960;
-            RotMatrixZYX_gte(&D_8009129C, &D_8009127C);
-            func_80059DBC(&D_8009127C, &D_8008E7A0);
-            gte_SetRotTransMatrix(&D_8009127C);
-            prim = (u32 *) func_80045214(&buffer->ot[1], state->models, (Prim *) prim, 0x65);
-            D_8009129C.vy = 0;
-            gte_ldv0(&D_8009129C);
-            gte_rtps();
-            gte_stsxy(&screen);
-            prim = func_800527B4(&buffer->ot[2], prim, screen & 0xFFFF, screen >> 16, 0x80);
-        }
-        turn += 0x14D;
-        at++;
     }
     if (chosen & 0x400) {
         if (wait > BY_VERSION(60, 50)) {
+            s32 *all = D_80091340;
             s32 player = which & 1;
+            s32 *held = &all[player];
             s32 left;
 
-            if (D_80091340[player] & 0x1FF) {
-                D_80091340[player]--;
+            diff = *held;
+            if (diff & 0x1FF) {
+                *held = diff - 1;
                 if (state->players[player].firewalls != 0xFF) {
                     state->players[player].firewalls++;
                 }
@@ -3063,59 +3072,56 @@ u32 *func_80063218(GameState *state, u32 *prim, DisplayBuffer *buffer, u32 fade,
                 func_80027DF4(state, player, 0);
                 func_8004C504(0x3A);
                 D_80091348[player] = 0;
-                return prim;
-            }
-            left = state->scores[player].credits;
-            if (left != 0) {
-                left--;
-                state->scores[player].credits = left;
+            } else {
+                left = state->scores[player].credits;
                 if (left != 0) {
-                    D_80091348[player]--;
+                    left--;
+                    state->scores[player].credits = left;
+                    if (left != 0) {
+                        D_80091348[player]--;
+                    } else {
+                        D_80091348[player] = 0;
+                    }
+                    func_80027DF4(state, player, 0);
+                    func_80027C84(state, player, 800);
+                    func_8004C504(0x22);
                 } else {
-                    D_80091348[player] = 0;
+                    left = state->levelBonus[player];
+                    if (left != 0) {
+                        left -= 1000;
+                        if (left == 0) {
+                            D_80091348[player] = 0;
+                        } else {
+                            D_80091348[player]--;
+                        }
+                        state->levelBonus[player] = left;
+                        func_80027C84(state, player, 1000);
+                        func_8004C504(0x22);
+                    } else {
+                        left = state->killBonus[player];
+                        if (left != 0) {
+                            left -= 500;
+                            if (left <= 0) {
+                                D_80091348[player] = 0;
+                                left = 0;
+                            } else {
+                                D_80091348[player]--;
+                            }
+                            state->killBonus[player] = left;
+                            func_80027C84(state, player, 500);
+                            func_8004C504(0x22);
+                        } else {
+                            *held = diff | 0x800;
+                        }
+                    }
                 }
-                func_80027DF4(state, player, 0);
-                func_80027C84(state, player, 800);
-                func_8004C504(0x22);
-                return prim;
             }
-            left = state->levelBonus[player];
-            if (left != 0) {
-                left -= 1000;
-                if (left == 0) {
-                    D_80091348[player] = 0;
-                } else {
-                    D_80091348[player]--;
-                }
-                state->levelBonus[player] = left;
-                func_80027C84(state, player, 1000);
-                func_8004C504(0x22);
-                return prim;
-            }
-            left = state->killBonus[player];
-            if (left != 0) {
-                left -= 500;
-                if (left <= 0) {
-                    D_80091348[player] = 0;
-                    left = 0;
-                } else {
-                    D_80091348[player]--;
-                }
-                state->killBonus[player] = left;
-                func_80027C84(state, player, 500);
-                func_8004C504(0x22);
-                return prim;
-            }
-            D_80091340[player] |= 0x800;
         } else {
             D_80091348[which & 1]++;
         }
     }
     return prim;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/3EA70", func_80063218);
-#endif
 
 /* A game that starts with a level. */
 void func_80063C14(GameState *state, u32 level) {
