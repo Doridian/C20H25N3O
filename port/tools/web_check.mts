@@ -176,7 +176,10 @@ if (only.includes('disc')) {
     await open();
     check('disc', /Ready/.test(await status()), 'and kept for the next visit');
     await page.click('#play');
-    check('disc', await until(() => log.some(l => /n2o starts/.test(l)) || errors.length > 0, 60000) && !errors.length,
+    /* (Return: the European disc waits for a language) */
+    const started = () => log.some(l => /n2o starts/.test(l)) || errors.length > 0;
+    for (let i = 0; i < 60 && !await until(started, 1500); i++) await page.keyboard.press('Enter', { delay: 150 });
+    check('disc', started() && !errors.length,
           'and read: its three programs started' + errors.map(e => '\n      ' + e).join(''));
     await open();
   }
@@ -321,8 +324,9 @@ if (only.includes('card')) {
   mine.fill('C20H25N3O', 0x1E000, 0x1F000);
   fs.writeFileSync(path.join(work, 'card.mcd'), mine);
   await page.setInputFiles('#cardimport', path.join(work, 'card.mcd'));
-  await page.waitForTimeout(2000);
+  await until(() => log.some(l => /card 1 put in/.test(l)), 30000);
   check('card', log.some(l => /card 1 put in/.test(l)), 'one loaded while playing, put in');
+  for (let i = 0; i < 60 && (await readCard())?.[0x2000] !== (mine[0x2000] + 1 & 0xFF); i++) await page.waitForTimeout(500);
   page = await browser();
   await open(ANY);
   /* (n2o's stand-in went on, and counted once more in its file, at 0x2000) */
