@@ -338,7 +338,9 @@ emulator with the pads of each script in `tools/inputs/` (or of
 A script says in comments how long it is and what card it wants:
 `# check: frames=N`, `card=none|full|nearly|unformatted`, `card=SCRIPT` (the
 card another script's run left behind in the emulator; `SCRIPT:port` the
-port's) and `card-event=FRAME,out|in` (pulled out and put back).
+port's), `card-event=FRAME,out|in` (pulled out and put back) and
+`lid-event=FRAME,open|close` (the console's lid). `UNPLUGGED` among a line's
+buttons is a controller that is out.
 
 The console's work takes time and the port's none, so the port follows the
 emulator's timing. The emulator writes down (`PSX_RUN_TRACE`) what each
@@ -386,7 +388,44 @@ A script's recordings, up to 1 GB, are deleted once all was equal;
 `-DPORT_TIMING=ON -DPORT_SDL=OFF` with `-DPORT_SANITIZE=ON` or
 `-DPORT_MSAN=ON`): it fails for anything one of them reports.
 
-@@TABLE@@
+`tools/inputs` has 41 scripts for us and 48 for eu, all equal:
+
+| Scripts | | us: lists, million words drawn, thousand writes to the SPU | eu |
+| --- | --- | --- | --- |
+| `attract`, `oneplayer`, `twoplayer`, `menus`, `gameover` | the attract loop, short games, the menus | 13331, 103, 63 | 14136, 113, 67 |
+| `saves`, `loads`, `loads_port`, `options_kept` | games and options saved, written over and loaded, the emulator's and the port's | 16257, 119, 70 | 12476, 93, 50 |
+| `card_*` | the card missing, full, nearly full, unformatted, pulled out | 11431, 81, 10 | 9478, 71, 10 |
+| `options`, `settings_*` | every option, the settings and the buttons' layouts in play | 25038, 182, 67 | 23709, 178, 67 |
+| `scores`, `scores_two`, `scores_loaded` | names with every letter, the scores kept and loaded | 13416, 106, 47 | 13994, 112, 49 |
+| `levels_1` to `levels_28` | all 30 levels, three a script, by every ship | 222987, 1612, 1308 | 187784, 1389, 1116 |
+| `levels_long` | 12 levels in a row, over 20 minutes | 78520, 540, 473 | 62690, 441, 396 |
+| `levels_two`, `levels_split`, `levels_bonus`, `alone`, `alone_11` | two players, a split screen, the bonus code, one player left | 83286, 664, 277 | 74383, 644, 290 |
+| `ending`, `ending_hard` | the last level, the ending, the game after it (`_hard`: eu's difficulty with 15 levels) | 11009, 84, 60 | 24316, 183, 137 |
+| `pauses`, `lid` | the pause's menus, controllers pulled out, the lid opened | 17990, 136, 86 | 19569, 142, 92 |
+| `language_*` | eu's six languages | - | 59490, 452, 198 |
+| all of them |  | 493265, 3627, 2461 | 502025, 3817, 2472 |
+
+Every function that anything calls is run by one of these scripts. The others
+have no caller in the game: `func_boot_8001309C`, `func_boot_800130C4`,
+`func_boot_800136AC`, `func_new_80021C78` and the two it calls
+(`func_new_80021A8C`, `func_new_80021B8C`), `func_80021950`, `func_80028750`,
+`func_800287A8`, `func_80033060`, `func_80034D54`, `func_8004517C`,
+`func_8004BAFC`, `func_80055584`, `func_80055A10`, `func_80055A1C`,
+`func_80055AD8`, `func_800566F0`, `func_800640EC_eu`, `func_8006F43C`; and
+each program's `printf` and `puts` (n2o has one call of `printf`, for a letter
+that a saved game's title can't have).
+
+What the scripts don't do:
+
+- about a tenth of the lines, in functions that ran otherwise
+  (`port-coverage` lists them);
+- a card in slot 2: the game only asks for slot 1's;
+- a disc taken out while a file is read (`lid` opens the lid in play);
+- the analog controller's sticks and the motors, as the emulator is given a
+  digital one;
+- all 30 levels in one game: `levels_long` plays 12 in a row, the others three
+  each from a level chosen with the game's own code (`TO_OPTIONS`, `CODES` in
+  `tools/pilot_runs.py`), with its codes for lives and weapons.
 
 ### boot and new
 
