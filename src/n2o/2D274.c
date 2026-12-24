@@ -2607,29 +2607,23 @@ u32 *func_80051430(u32 *ot, PrimFT4 *p, Object *object, s32 depth, s32 turn) {
    nextPoints: the one after it, for the outline between them when distance
    (within the segment) says so; for its first 0x80 frames it grows out of
    its place */
-#ifdef NON_MATCHING
-/* 69 differing words (us 69, eu 69): registers and the order of the last loop, and one more value on the stack in the original */
-u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 depth, u16 distance, RingPoint *nextPoints) {
-    PrimFT4 *p = (PrimFT4 *) prim;
+u32 *func_80051904(u32 *ot, PrimFT4 *p, RingPoint *points, Object *object, s32 depth, u16 distance, RingPoint *nextPoints) {
     s16 time;
     s16 x;
     s16 y;
-    s32 n; /* a corner, the brightness, then the last corner */
+    s32 n; /* the brightness, then the corner before */
     s32 color;
+    s32 nx;
     s32 clut;
-    s32 uv2;
-    s32 uv3;
     s32 w;
+    s32 uvTop; /* the texture's upper edge, then with its page */
     s32 dx;
     s32 middle;
     s32 dy;
-    s32 dy2;
-    s32 nextY;
+    s32 ny;
     s32 px;
-    s32 py;
-    s32 u;
+    s32 shift;
     u32 tag;
-    u32 *entry;
     u16 cornerX;
     u16 cornerY;
     u16 middleX;
@@ -2637,9 +2631,10 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
     u8 i;
     u8 j;
     u8 k;
-    u8 v;
-    u8 nextV;
+    u8 u;
+    u8 nextU;
     u8 swap;
+    u8 turned; /* the texture's shift, back and forth */
 
     depth >>= 2;
     if (depth > 0) {
@@ -2654,10 +2649,10 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
                     do {
                         dy = points[j].y;
                         dx = points[j].x;
-                        clut = nextPoints[j].x;
-                        dx += clut;
-                        nextY = nextPoints[j].y;
-                        dy += nextY;
+                        nx = nextPoints[j].x;
+                        dx += nx;
+                        ny = nextPoints[j].y;
+                        dy += ny;
                         dx >>= 1;
                         dx -= x;
                         dy >>= 1;
@@ -2675,18 +2670,18 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
                 } else {
                     k = 0;
                     do {
-                        dy2 = points[k].y;
+                        dy = points[k].y;
                         dx = points[k].x;
                         dx -= x;
                         dx *= time;
-                        dy2 -= y;
-                        dy2 *= time;
+                        dy -= y;
+                        dy *= time;
                         dx >>= 7;
                         dx += x;
                         D_8008FF34[k].x = dx;
-                        dy2 >>= 7;
-                        dy2 += y;
-                        D_8008FF34[k].y = dy2;
+                        dy >>= 7;
+                        dy += y;
+                        D_8008FF34[k].y = dy;
                         k++;
                     } while (k < RING_POINTS);
                 }
@@ -2695,91 +2690,96 @@ u32 *func_80051904(u32 *ot, u32 *prim, RingPoint *points, Object *object, s32 de
                 j = 0;
                 do {
                     dx = points[j].x;
-                    n = nextPoints[j].x;
-                    dy2 = points[j].y;
-                    dx += n;
+                    nx = nextPoints[j].x;
+                    dy = points[j].y;
+                    dx += nx;
                     dx >>= 1;
-                    nextY = nextPoints[j].y;
-                    dy2 += nextY;
-                    dy2 >>= 1;
+                    ny = nextPoints[j].y;
+                    dy += ny;
+                    dy >>= 1;
                     D_8008FF34[j].x = dx;
-                    D_8008FF34[j].y = dy2;
+                    D_8008FF34[j].y = dy;
                     j++;
                 } while (j < RING_POINTS);
                 points = D_8008FF34;
             }
-            depth >>= 3;
-            n = depth >> 2;
-            n -= 0x14;
-            if (n < 0) {
-                n = 0;
+            {
+                u32 *entry;
+
+                depth >>= 3;
+                n = depth >> 2;
+                n -= 0x14;
+                if (n < 0) {
+                    n = 0;
+                }
+                if (n > 0x80) {
+                    n = 0x80;
+                }
+                n = 0x80 - n;
+                color = n + (n << 8) + (n << 16);
+                entry = &ot[depth];
+                color += 0x202000;
+                cornerY = points[RING_POINTS - 1].y;
+                tag = *entry;
+                cornerX = points[RING_POINTS - 1].x;
+                dx = object->unk8 >> 2;
+                middleX = (u32) (points[RING_POINTS - 1].x + x) >> 1;
+                color += 0x2E000000;
+                middleY = (u32) (points[RING_POINTS - 1].y + y) >> 1;
+                turned = dx;
+                if (dx & 0x40) {
+                    turned = ~dx;
+                }
+                u = 0;
+                nextU = 0x20;
+                i = 0;
+                do {
+                    s32 edge;
+                    s32 uv2;
+                    s32 uv3;
+                    s32 nextEdge;
+                    s32 py;
+
+                    n = cornerX | (cornerY << 16);
+                    edge = u;
+                    cornerX = points[i].x;
+                    px = points[i].x;
+                    cornerY = points[i].y;
+                    uvTop = 0xA000;
+                    clut = edge | uvTop;
+                    uvTop += 0x3C0000;
+                    middle = (px + x) >> 1;
+                    py = points[i].y;
+                    SET_TAG(p, tag, 9);
+                    w = (py + y) >> 1;
+                    shift = turned & 0x3F;
+                    p->clut = (shift + clut) | 0x7A710000;
+                    p->color = color;
+                    p->xy1 = (middleY << 16) | middleX;
+                    swap = u;
+                    tag = PRIM_ADDR(p);
+                    middleX = middle;
+                    u = nextU;
+                    nextEdge = nextU;
+                    p->page = shift + (nextEdge + uvTop);
+                    uv2 = edge + 0xDF00;
+                    uv3 = nextEdge + 0xDF00;
+                    middleY = w;
+                    p->xy0 = (w << 16) | (middle & 0xFFFF);
+                    p->uv2 = shift + uv2;
+                    p->xy3 = n;
+                    p->xy2 = (py << 16) | (px & 0xFFFF);
+                    nextU = swap;
+                    p->uv3 = shift + uv3;
+                    p++;
+                    i++;
+                } while (i < RING_POINTS);
+                *entry = tag;
             }
-            if (n > 0x80) {
-                n = 0x80;
-            }
-            n = 0x80 - n;
-            color = n + (n << 8) + (n << 16);
-            color += 0x202000;
-            color += 0x2E000000;
-            entry = &ot[depth];
-            tag = *entry;
-            u = object->unk8 >> 2;
-            dy = u;
-            cornerX = points[RING_POINTS - 1].x;
-            cornerY = points[RING_POINTS - 1].y;
-            middleX = (u32) (points[RING_POINTS - 1].x + x) >> 1;
-            middleY = (u32) (points[RING_POINTS - 1].y + y) >> 1;
-            if (dy & 0x40) {
-                dy = ~dy;
-            }
-            u = dy & 0x3F;
-            v = 0;
-            nextV = 0x20;
-            i = 0;
-            do {
-                swap = v;
-                SET_TAG(p, tag, 9);
-                n = cornerX | (cornerY << 16);
-                uv2 = v + 0xDF00;
-                clut = v;
-                clut |= 0xA000;
-                cornerX = points[i].x;
-                px = points[i].x;
-                tag = PRIM_ADDR(p);
-                v = nextV;
-                clut = u + clut;
-                middle = px + x;
-                cornerY = points[i].y;
-                middle >>= 1;
-                w = v + 0x3CA000;
-                py = points[i].y;
-                clut |= 0x7A710000;
-                p->page = u + w;
-                p->color = color;
-                p->clut = clut;
-                uv3 = v + 0xDF00;
-                w = py + y;
-                nextV = swap;
-                p->xy1 = (middleY << 16) | middleX;
-                middleX = middle;
-                w >>= 1;
-                p->xy0 = (w << 16) | (middle & 0xFFFF);
-                p->uv2 = u + uv2;
-                p->xy3 = n;
-                p->xy2 = (py << 16) | (px & 0xFFFF);
-                p->uv3 = u + uv3;
-                middleY = w;
-                i++;
-                p++;
-            } while (i < RING_POINTS);
-            *entry = tag;
         }
     }
     return (u32 *) p;
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/2D274", func_80051904);
-#endif
 
 /* the side of ring that an angle is on: the first whose place is behind it */
 s32 func_80051D3C(s32 angle, Ring *ring) {

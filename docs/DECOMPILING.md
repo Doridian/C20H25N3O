@@ -616,6 +616,14 @@ Found in this game's functions:
 - **A `u8` copy of an `s32`** (`u8 turned = phase;`) keeps GCC from making the
   two one register.
 - **What moves out of a loop** comes in the order of its first uses there.
+- **A constant that stays in the loop** while others like it move out has a
+  variable that is set twice there, even if one of the two leaves no
+  instruction: `uvTop = 0xA000; clut = edge | uvTop; uvTop += 0x3C0000;`
+  (func_80051904).
+- **Quads that a loop fills**: the base register is `p` plus the offset of the
+  field stored last. Texture words that are stored together near the end are
+  sums made for the store (`p->uv2 = shift + uv2;`), not variables changed in
+  steps.
 - **`gte_rtps_1`, `gte_avsz4_1`**: the one-statement forms again; try them where
   only registers differ in a loop.
 - **Extract with the `INCLUDE_ASM` in place**: without it the function's `.s`

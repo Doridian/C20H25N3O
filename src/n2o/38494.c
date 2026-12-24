@@ -1851,7 +1851,7 @@ placed:
                         p = EFFECT(func_8005119C, object, v.vx);
                         break;
                     case KIND_FIREWALL:
-                        p = EFFECT(func_80051904, D_8008F568, object, v.vx, ahead, D_8008F56C);
+                        p = EFFECT_FT4(func_80051904, D_8008F568, object, v.vx, ahead, D_8008F56C);
                         break;
                     case KIND(0x62):
                         if (v.vx <= 0) {
