@@ -454,7 +454,7 @@ if(NOT PORT_WASM_TARGET STREQUAL "web")
         set_tests_properties(game PROPERTIES SKIP_RETURN_CODE 77)
         # (the keyboard and the mouse in it)
         add_test(NAME controls COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/controls_check.py --version ${PORT_VERSION}
-            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/controls-check -- $<TARGET_FILE:c20h25n3o>)
+            --discs ${ROOT}/disc --work ${CMAKE_CURRENT_BINARY_DIR}/controls-check -- ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:c20h25n3o>)
         set_tests_properties(controls PROPERTIES SKIP_RETURN_CODE 77)
         # (the recordings make port-record makes: skipped without)
         add_test(NAME replay COMMAND ${Python3_EXECUTABLE} ${PORT}/tools/replay_check.py

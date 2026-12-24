@@ -952,7 +952,7 @@ static void poll_input(void) {
         }
     }
 #ifdef PORT_HAVE_SDL
-    if (!host_headless) {
+    if (!host_headless && !nsteps[0] && !nsteps[1]) { /* (--input's is all there is: a run repeats) */
         int keyboard = host_input_keyboard == 2 && players == 2;
 
         controllers();

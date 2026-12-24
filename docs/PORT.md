@@ -268,7 +268,7 @@ sticks, the keys by what they are for, the mouse's way, place and wheel, and
 what was typed. The settings are already in it (a mouse's way is in the game's
 angle). The game gets nothing else, so a run repeats from its records.
 
-`--input FILE` plays them by frame: lines `FRAME WORD...`, held until the next
+`--input FILE` plays them by frame, in place of the real devices: lines `FRAME WORD...`, held until the next
 line (`-` for none, `2:` before a word for player 2); `--record-input` writes
 them. The words are a pad's buttons, `LX=N` (`LY`, `RX`, `RY`), `UNPLUGGED`, and
 for the keyboard and mouse
@@ -306,7 +306,9 @@ for the keyboard and mouse
 The last five hold or read the game's data, and are skipped without it.
 
 On Mesa's software driver (llvmpipe) up to 13 pixels in a frame differ, and
-`replay` allows 32 there; on a graphics card none.
+`replay` allows 32 there; on a graphics card none. In 6000 frames of a level it is
+up to 46 with llvmpipe, and 49 with Chromium's software WebGL, in about a third
+of the frames, a pixel or two in most; `web-test` allows 64.
 
 What `replay` shows (732 frames of each version: the attract loop, one player
 and two): the OpenGL renderer's VRAM equals the software renderer's at every
