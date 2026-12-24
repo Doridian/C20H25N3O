@@ -1203,6 +1203,7 @@ CdlFILE *CdSearchFile(CdlFILE *fp, char *name) {
         port_log("libcd: CdSearchFile(\"%s\"): not on the disc\n", name);
         return NULL;
     }
+    memset(fp, 0, sizeof(*fp)); /* (libcd copies its table's entry whole: pos.track is 0) */
     CdIntToPos((s32) lba - 150, &fp->pos);
     fp->size = size;
     base = name;
