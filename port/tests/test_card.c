@@ -37,6 +37,15 @@ static int ended(int hw) {
     return r;
 }
 
+/* _card_info's and _card_load's: the software's event, and the hardware's
+   that the "bu" device made it of */
+static int both(void) {
+    int r = ended(0);
+
+    CHECK(ended(1) == r);
+    return r;
+}
+
 static s32 handled;
 static s32 handler(u32 desc) {
     handled = (s32) desc;
@@ -67,15 +76,15 @@ static void all(int timing) {
 
     /* a card not formatted, new until it is written to */
     _card_info(0x10);
-    CHECK(ended(0) == 2);
+    CHECK(both() == 2);
     _card_info(0);
-    CHECK(ended(0) == 3);
+    CHECK(both() == 3);
     _card_clear(0);
     CHECK(ended(1) == 0);
     _card_info(0);
-    CHECK(ended(0) == 0);
+    CHECK(both() == 0);
     _card_load(0);
-    CHECK(ended(0) == 3);
+    CHECK(both() == 3);
     CHECK(format("bu10:") == 0);
     CHECK(format("cd00:") == 0);
     _card_wait(0);
@@ -86,7 +95,7 @@ static void all(int timing) {
         TestEvent(ev[1][i]); /* (format()'s own) */
     }
     _card_load(0);
-    CHECK(ended(0) == 0);
+    CHECK(both() == 0);
 
     /* frames */
     at = port_vblanks;
