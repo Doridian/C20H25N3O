@@ -19,8 +19,8 @@
 /* the lights' colours; for a while func_80059194's is brighter when closer */
 MATRIX D_80090028 = { { { 0x2000, 0x400, 0 }, { 0x2000, 0, 0x400 }, { 0x2000, 0, 0 } }, { 0, 0, 0 } };
 MATRIX D_80090048 = { { { 0x2000, 0x400, 0 }, { 0x2000, 0, 0x400 }, { 0x2000, 0, 0 } }, { 0, 0, 0 } };
-/* its red in each frame after a hit (Object.unkE) */
-s16 D_80090068[7] = { 9000, 10000, 11000, 12000, 20000, 30000, 31000 };
+/* its red in each frame after a hit (Object.unkE, from 7 down to 2) */
+s16 D_80090068[8] = { 9000, 10000, 11000, 12000, 20000, 30000, 31000, 0 };
 /* a model's colour in each frame after a hit, from the last but one on */
 u32 D_80090078[8] = {
     0x606060, 0x202020, 0x4040FF, 0xD0FFFF, 0xFFFFFF, 0xD0D0D0, 0xE0E0E0, 0xFFFFFF,
