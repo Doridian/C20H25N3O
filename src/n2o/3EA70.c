@@ -2099,7 +2099,7 @@ u32 *func_80061EC0(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page)
 }
 
 #ifdef NON_MATCHING
-/* 53 differing words (us 53, eu 53): the order in the first half of the inner loop */
+/* 50 differing words (us 50, eu 50): the order in the first half of the inner loop */
 /* The same tunnel with its end at `to` (y << 16 | x), darker with each ring. */
 u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page, s32 to) {
     s32 rows[2][3]; /* the three rows of the texture: at the start, and from `bright` on */
@@ -2222,11 +2222,11 @@ u32 *func_800624FC(u32 *prim, u32 *entry, u32 angle, GameState *state, s32 page,
             prim[0] = last | 0x09000000;
             turn += 0x80;
             a = row2;
-            last = PRIM_ADDR(prim);
             edge = a + step;
             i++;
             sum = a + clock;
             row2 = row;
+            last = PRIM_ADDR(prim);
             row = a;
             prim[2] = xy;
             prim[7] = row2 + step;
