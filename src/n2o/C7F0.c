@@ -3948,12 +3948,10 @@ none:
     return 0;
 }
 
-#ifdef NON_MATCHING
-/* 7 differing words (us 7, eu 7): i and the product in a2 and a3 (mine the other way) */
 void func_80033060(GameState *state) {
     s32 count = RING_POINTS;
-    s32 pad[2]; /* not used: the frame has room for it */
-    RingPointWord *to = (RingPointWord *) state->ringPoints[0];
+    RingPointWord aim;
+    RingPointWord *to = state->ringPoints[0];
     s32 phase = D_8008EFB8;
     RingPointWord *from = D_8008EF70;
     s32 word;
@@ -3969,23 +3967,21 @@ void func_80033060(GameState *state) {
     D_8008EFB8 = phase;
     phase = func_800566D4(phase) + 0x1000;
     for (i = 0; i < RING_POINTS; i++) {
-        word = ((RingPointWord *) state->ringPoints[15])[i].word;
+        word = state->ringPoints[15][i].word;
         y = word >> 16;
         x = (s16) word;
-        word += (state->ringPoints[0][i].x - x) * phase >> 13;
+        aim = state->ringPoints[0][i];
+        word += (aim.point.x - x) * phase >> 13;
         word &= 0xFFFF;
-        y += (state->ringPoints[0][i].y - y) * phase >> 13;
+        y += (aim.point.y - y) * phase >> 13;
         word |= y << 16;
-        ((RingPointWord *) state->ringPoints[0])[i].word = word;
+        state->ringPoints[0][i].word = word;
     }
-    func_80032D54(state->ringPoints[0], &state->rings[0], &state->rings[0]);
+    func_80032D54(&state->ringPoints[0][0].point, &state->rings[0], &state->rings[0]);
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033060);
-#endif
 
 void func_80033144(GameState *state, s32 ring) {
-    RingPointWord *points = (RingPointWord *) state->ringPoints[ring];
+    RingPointWord *points = state->ringPoints[ring];
     s32 count = RING_POINTS;
     RingPointWord *to = points;
     s32 phase = D_8008EFB8;
@@ -3995,7 +3991,7 @@ void func_80033144(GameState *state, s32 ring) {
     RingPointWord *target;
     s32 x;
     s32 y;
-    s32 pad[2]; /* not used: the frame has room for it */
+    RingPointWord aim;
     u8 i;
 
     do {
@@ -4007,25 +4003,24 @@ void func_80033144(GameState *state, s32 ring) {
     phase = func_800566D4(phase) + 0x1000;
     outline = points;
     for (i = 0; i < RING_POINTS; i++) {
-        target = (RingPointWord *) state->ringPoints[15];
+        target = state->ringPoints[15];
         target += i;
         word = target->word;
         y = word >> 16;
         x = (s16) word;
-        word += (points->point.x - x) * phase >> 13;
+        aim = *points;
+        word += (aim.point.x - x) * phase >> 13;
         word &= 0xFFFF;
-        y += (points->point.y - y) * phase >> 13;
+        y += (aim.point.y - y) * phase >> 13;
         word |= y << 16;
         points->word = word;
         points++;
     }
-    func_80032D54((RingPoint *) outline, &state->rings[ring], &state->rings[0]);
+    func_80032D54(&outline->point, &state->rings[ring], &state->rings[0]);
 }
 
-#ifdef NON_MATCHING
-/* 12 differing words (us 12, eu 12): registers of the loop's pointers */
 void func_80033258(GameState *state, s32 ring) {
-    RingPointWord *points = (RingPointWord *) state->ringPoints[ring];
+    RingPointWord *points = state->ringPoints[ring];
     s32 count = RING_POINTS;
     RingPointWord *to = points;
     s32 phase = D_8008EFB8;
@@ -4038,7 +4033,7 @@ void func_80033258(GameState *state, s32 ring) {
     s32 word;
     s32 x;
     s32 y;
-    s32 pad[2]; /* not used: the frame has room for it */
+    RingPointWord aim;
     u8 i;
 
     do {
@@ -4062,31 +4057,29 @@ void func_80033258(GameState *state, s32 ring) {
     phase &= 0x1FFF;
     D_8008EED4 = shape;
     outline = points;
-    second = (RingPointWord *) state->ringPoints[next];
-    first = (RingPointWord *) state->ringPoints[shape];
+    second = state->ringPoints[next];
+    first = state->ringPoints[shape];
     for (i = 0; i < RING_POINTS; i++) {
         word = first->word;
         y = word >> 16;
         x = (s16) word;
-        word += (second->point.x - x) * phase >> 13;
+        aim = *second;
+        word += (aim.point.x - x) * phase >> 13;
         word &= 0xFFFF;
-        y += (second->point.y - y) * phase >> 13;
+        y += (aim.point.y - y) * phase >> 13;
         word |= y << 16;
         points->word = word;
         first++;
         second++;
         points++;
     }
-    func_80032D54((RingPoint *) outline, &state->rings[ring], &state->rings[0]);
+    func_80032D54(&outline->point, &state->rings[ring], &state->rings[0]);
     D_800911A0++;
     if (!(phase & 0xF)) {
-        state->circumference = func_800329F4((RingPoint *) outline) << 1;
+        state->circumference = func_800329F4(&outline->point) << 1;
         func_8003BB4C(state);
     }
 }
-#else
-INCLUDE_ASM("asm/n2o/nonmatchings/C7F0", func_80033258);
-#endif
 
 void func_800333E4(Tmd *models) {
     TmdObject *objects = models->objects;
