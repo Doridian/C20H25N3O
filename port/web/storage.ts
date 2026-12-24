@@ -20,7 +20,7 @@ $('cardimport').onchange = function () {
     const n = b.byteLength, K = 128 * 1024;
     if (n !== K && n !== K + 64 && n !== K + 3904) { showStatus(f.name + ' isn\'t a memory card image (128 KiB)'); return; }
     FS.writeFile(CARD, new Uint8Array(b));
-    FS.syncfs(false, function (err) { if (err) showStatus('The browser didn\'t keep the card: ' + reason(err)); });
+    keepCard(0);
     if (started && Module._web_card_reload) Module._web_card_reload();
     showStatus('Memory card: ' + f.name + (started ? ', put in' : ''));
   }).catch(function (e: unknown) { showStatus(f.name + ': ' + reason(e)); });

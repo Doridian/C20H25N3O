@@ -27,14 +27,17 @@
 //   pace      the frames a second, and that the sound's queue doesn't run dry
 //   keys      the keyboard, a game controller (a made-up one) and the
 //             on-screen buttons reach the pads
-//   card      the memory card is the native build's, kept over a visit;
-//             another one put in while playing; downloaded
+//   card      the memory card is the native build's, kept over a visit,
+//             also when the page is closed the moment it is written; another
+//             one put in while playing; downloaded
 //   storage   a browser that keeps nothing: played from the picked files
 //   game      (--real) N2O's title and a level flown by game_check.py's pads:
 //             node's build gives the native one's pictures and sound, the
 //             page its pictures with both renderers and the same memory
 //             card; the pace, the time a frame takes and the sound in the
-//             level; and the memory taken
+//             level; the memory taken; and the game's own save, kept
+//   controls  (--real) N2O by keyboard and mouse: a level's code and a high
+//             score's name typed, the mouse held in play and let go
 import { spawn, spawnSync } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -45,7 +48,7 @@ import * as playwright from 'playwright-core';
 import type { BrowserContext, Page } from 'playwright-core';
 
 const opt: Record<string, string> = { version: 'us', browser: 'chromium', work: 'build/web-check',
-                                      only: 'disc,same,pace,keys,card,storage,game' };
+                                      only: 'disc,same,pace,keys,card,storage,game,controls' };
 for (let i = 2; i < process.argv.length; i += 2) opt[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 type Engine = 'chromium' | 'firefox' | 'webkit';
 const ENGINES: Record<Engine, string> = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' };
@@ -400,22 +403,27 @@ if (only.includes('card')) {
   page = await browser();
   await open(ANY);
   check('card', want.equals(Buffer.from(await readCard() || [])), 'kept for the next visit');
+  /* a card of the test's own, given while playing: the page keeps it.  n2o's
+     stand-in starts twice, and counts in its file (at 0x2000) when it does:
+     the card goes in after the first, so it has one more */
+  const starts = () => log.filter(l => /: n2o starts$/.test(l)).length;
+  await page.evaluate(n => { window.__count = n; }, mine[0x2000] + 1);
   await page.click('#play');
-  await page.waitForTimeout(3000);
-  /* a card of the test's own, given while playing: the page keeps it */
+  await until(() => starts() === 1, 60000);
   mine.fill('C20H25N3O', 0x1E000, 0x1F000);
   fs.writeFileSync(path.join(work, 'card.mcd'), mine);
   await page.setInputFiles('#cardimport', path.join(work, 'card.mcd'));
   await until(() => log.some(l => /card 1 put in/.test(l)), 30000);
-  check('card', log.some(l => /card 1 put in/.test(l)), 'one loaded while playing, put in');
-  /* (n2o's stand-in goes on, and counts once more in its file, at 0x2000) */
+  check('card', log.some(l => /card 1 put in/.test(l)) && starts() === 1, 'one loaded while playing, put in');
   mine[0x2000]++;
-  for (let n = 0; n < 60 && !mine.equals(Buffer.from(await readCard() || [])); n++) await page.waitForTimeout(500);
-  await page.waitForTimeout(1500);
+  /* closed as soon as the game has written it: nothing waited for */
+  const written = await page.waitForFunction(() => { try { return FS.readFile('/save/card1.mcd')[0x2000] === window.__count; } catch (e) { return false; } },
+                                             undefined, { timeout: 60000, polling: 5 }).then(() => true, () => false);
   page = await browser();
   await open(ANY);
   const kept = Buffer.from(await readCard() || []);
-  check('card', kept.equals(mine), 'written to by the program, and kept');
+  check('card', written && kept.equals(mine), 'written to by the program, the page closed at once, and kept' +
+        (log.some(l => /last save put back/.test(l)) ? ' (from localStorage)' : ''));
   await page.click('#opensettings');
   const [d] = await Promise.all([page.waitForEvent('download'), page.click('#cardexport')]);
   await d.saveAs(path.join(work, 'out.mcd'));
@@ -569,9 +577,85 @@ async function game(cue: string): Promise<void> {
     await page.screenshot({ path: path.join(work, `level-${renderer}.png`) });
   }
 }
+/* N2O by the browser's own keyboard and mouse events, at its pace: into a
+   level by its code, the mouse held and let go, a game lost, a name typed
+   (controls_check.py's `name`, whose waits these are; the state is
+   --controls-log's) */
+async function controls(cue: string): Promise<void> {
+  await open('--controls-log --record-input /dev/stdout --card1 blank');
+  if (!/Ready/.test(await status())) await give(image(cue));
+  await page.evaluate(() => preset(ORIGINAL));
+  const lines = () => log.map(l => /^controls \d+: (\w+) screen (-?\d+) .* level (-?\d+) .* angle (-?\d+) .* name "(.*)"$/.exec(l)).filter(m => m !== null)
+    .map(m => ({ where: m[1], screen: Number(m[2]), level: Number(m[3]), angle: Number(m[4]), name: m[5] }));
+  const last = () => lines().at(-1) ?? { where: '', screen: -1, level: -1, angle: 0, name: '' };
+  const frames = () => page.evaluate(() => Module._web_frames?.() ?? 0);
+  async function pass(n: number): Promise<void> { const to = await frames() + n; while (await frames() < to && !errors.length) await page.waitForTimeout(10); }
+  async function press(key: string, gap: number): Promise<void> { await page.keyboard.down(key); await pass(5); await page.keyboard.up(key); await pass(gap - 5); }
+  async function keys(...what: [string, number][]): Promise<void> { for (const [k, gap] of what) await press(k, gap); }
+  const locked = () => page.evaluate(() => document.pointerLockElement !== null);
+  async function lockIs(want: boolean): Promise<boolean> { for (let n = 0; n < 400 && await locked() !== want; n++) await page.waitForTimeout(50); return await locked() === want; }
+  const title = V === 'us' ? 1400 : 1000, code = 14;
+  let sum = 10000, typed = '';
+  for (let n = 0; n <= code; n++) sum = (sum * 0x5E5 + 0x29) & 0xFFFF;
+  if (!(sum & 0xC000)) sum += 0x8000;
+  for (let n = 0; n < 8; n++) typed += '1234'[sum >> (14 - 2 * n) & 3];
+
+  await page.click('#play');
+  await until(() => log.some(l => /boot starts$/.test(l)), 30000);
+  while (await frames() < title - 300 && !errors.length) await press('Enter', 30);
+  while (await frames() < title && !errors.length) await page.waitForTimeout(20);
+  await keys(['Enter', 160], ['ArrowDown', 90], ['ArrowDown', 60], ['ArrowDown', 60], ['Enter', 130], ['ArrowUp', 60], ['Enter', 130]);
+  check('controls', last().where === 'code', `the keyboard through the menus, to a level's code (${last().where})`);
+  for (const c of typed) await press(c, 12);
+  await pass(60);
+  await keys(['Escape', 130], ['Escape', 130], ['ArrowDown', 90], ['ArrowDown', 60], ['ArrowDown', 60], ['Enter', 130], ['Enter', 200], ['e', 90], ['Enter', 400],
+             ['Escape', 60]);
+  check('controls', last().where === 'play' && last().level === code - 1, `the code typed, and that level begun (${last().where}, level ${last().level + 1})`);
+
+  const box = await page.locator('#canvas').boundingBox() ?? { x: 0, y: 0, width: 640, height: 480 };
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down(); await pass(5); await page.mouse.up();
+  check('controls', await lockIs(true), 'the mouse held by the page in play');
+  await pass(30);
+  const a = last().angle, turned = pads.length;
+  await page.evaluate(() => { window.__count = 0; document.addEventListener('mousemove', e => { window.__count += e.movementX; }, true); });
+  for (let n = 1; n <= 20; n++) { await page.mouse.move(x + 10 * n, y); await pass(1); }
+  await pass(30);
+  const by = (a - last().angle + 2048 & 4095) - 2048;
+  /* (what the browser says of the test's mouse: not always all of it) */
+  const said = await page.evaluate(() => window.__count);
+  const given = pads.slice(turned).reduce((n, l) => n + Number(/ TURN=(-?\d+)/.exec(l)?.[1] ?? 0), 0) / 16;
+  check('controls', Math.abs(given - said) <= 2 && Math.abs(by - given) <= 2 && said > 50, `the held mouse turns the ship: ${said} pixels, by ${by} of 4096`);
+  /* (what Escape does in a browser: its own key, which no page sees) */
+  await page.evaluate(() => document.exitPointerLock());
+  await pass(20);
+  check('controls', last().where === 'paused' && !await locked(), `the mouse let go: ${last().where}`);
+  await pass(60);
+  await page.mouse.down(); await pass(5); await page.mouse.up(); await pass(60);
+  check('controls', last().where === 'play' && await lockIs(true), `a click: ${last().where}, the mouse held again`);
+
+  await page.keyboard.down('Space');
+  await until(() => last().where === 'name' || errors.length > 0, 400000);
+  await page.keyboard.up('Space');
+  await pass(60);
+  check('controls', last().where === 'name' && await lockIs(false), `the game lost: ${last().where}, the mouse free`);
+  const from = lines().length;
+  for (const k of ['z', 'Backspace', 'r', '2']) await press(k, 15);
+  const names = lines().slice(from).map(l => l.name).filter((n, i, all) => n !== (i ? all[i - 1] : ''));
+  check('controls', names.join(' ') === 'Z  R R2', `a name typed: ${names.map(n => n || '-').join(' ')}`);
+  await press('Enter', 200);
+  check('controls', last().screen === 0x18 && !errors.length, `and in the table (screen ${last().screen})` + errors.map(e => '\n      ' + e).join(''));
+  await page.screenshot({ path: path.join(work, 'name.png') });
+  if (failed) console.log(log.filter(l => /^controls /.test(l)).slice(-40).join('\n'));
+}
 if (only.includes('game')) {
   if (opt.real) await game(path.resolve(opt.real));
   else console.log('NOT RUN  game: no disc of N2O (--real)');
+}
+if (only.includes('controls')) {
+  if (opt.real) await controls(path.resolve(opt.real));
+  else console.log('NOT RUN  controls: no disc of N2O (--real)');
 }
 await there<BrowserContext>(ctx, 'browser').close();
 srv.close();

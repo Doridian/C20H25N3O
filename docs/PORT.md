@@ -452,8 +452,10 @@ the disc it is given.
   player's own in Safari), and never whole in memory: 64 MB of it at most. A
   browser that keeps nothing plays from the files picked, for this visit, but
   not from a zip.
-- **The memory card** is a file in IDBFS, kept there after each save; it can be
-  downloaded and replaced. The settings are in localStorage. The page asks the
+- **The memory card** is a file in IDBFS, kept there after each save. That
+  takes the browser a moment, so until it is done the card is in localStorage
+  too: a page closed right after a save keeps it. It can be downloaded and
+  replaced. The settings are in localStorage. The page asks the
   browser for lasting storage, and says so where that is refused in Safari,
   which clears pages not visited for a week.
 - **The program** has 64 MB of memory and 8 MB of stack (n2o's `main` alone has
@@ -471,7 +473,10 @@ Where the player's disc is in `disc/<v>/`, it plays N2O too: 6000 frames
 through the title into a one-player level, whose pictures and memory card are
 to be the native build's, in node (with the sound) and in the page with both
 renderers, WebGL's picture beside the software's; then the level at its pace,
-where the sound may never run dry.
+where the sound may never run dry; the game's own save; and the browser's own
+keyboard and mouse: a level's code and a high score's name typed, the mouse held
+in play and let go (`controls`). Firefox has WebGL only with a display (`Xvfb`
+is enough).
 
 @@MEASURED@@
 

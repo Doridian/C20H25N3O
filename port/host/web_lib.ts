@@ -172,6 +172,7 @@ addToLibrary({
   web_pointer_lost: function (): number {
     const held = document.pointerLockElement !== null, lost = !!Module.__pointerHeld && !held;
     Module.__pointerHeld = held;
+    if (lost) Module.__pointerLost = true;   /* (page.ts) */
     return lost ? 1 : 0;
   },
 

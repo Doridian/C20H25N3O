@@ -86,6 +86,7 @@ interface PortModule {
   __turnLast?: number;
   __turnHz?: number;
   __pointerHeld?: boolean;
+  __pointerLost?: boolean;
   __turnAsked?: number;
   /* the sound (port/host/audio_lib.ts; SDL's when that has none) */
   audioVolume?: number;
