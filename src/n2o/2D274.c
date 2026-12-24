@@ -3014,7 +3014,7 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
     SVECTOR v;
     s32 z;
     PrimFT4 *p = (PrimFT4 *) prim;
-    u16 bits;
+    s16 bits; /* first the object's kind of them */
     s32 i;
     s32 depth;
     s32 gray;
@@ -3024,7 +3024,8 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
     u32 *entry;
 
     i = 0;
-    bits = D_8008FC7C[object->unk8];
+    bits = object->unk8;
+    bits = D_8008FC7C[bits];
     do {
         if (bits & 0x8000) {
             v.vx = 0;
@@ -3143,9 +3144,7 @@ u32 *func_80052434(u32 *ot, u32 *prim, Object *object) {
                 }
             }
         }
-        do {
-            bits += 0xA9;
-        } while (0); /* fake: the loop only gives bits its register */
+        bits += 0xA9;
         i++;
     }
     return (u32 *) p;
